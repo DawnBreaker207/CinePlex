@@ -1,0 +1,36 @@
+# CinePlex — Quy tắc cho AI Agent & Developer
+
+Đọc `docs/architecture/overview.md` trước để nắm bức tranh tổng thể, rồi áp dụng đúng các luật bắt buộc bên dưới.
+
+## Stack thật đang dùng
+
+| Layer | Tech |
+| --- | --- |
+| Backend | Spring Boot 3.5.3 · Java 21 · 10 Maven Modules (`dawn-*`) · MySQL + Flyway |
+| Cache & Async | Redis (soft-hold ghế, lockout, velocity) · RabbitMQ + Outbox (`ProcessedEvent`) |
+| AI | LangChain4j (`dawn-ai`) |
+| Frontend | Angular 20 · NgRx Signals (ưu tiên cho tính năng mới) · `ng-zorro-antd` · Tailwind v4 · `@ngx-translate` |
+| Observability | Prometheus + Grafana + Tempo (Tracing) + Loki + Promtail |
+
+## Luật theo loại việc — đọc trước khi làm
+
+| Loại việc | Đọc |
+| --- | --- |
+| Mọi task có sửa code hoặc docs | `docs/rules/workflow.md` |
+| Code trong `backend/` | `docs/rules/backend.md` |
+| Code trong `frontend/` | `docs/rules/frontend.md` |
+| Viết, sửa hoặc chạy test (unit, ArchUnit, E2E) | `docs/rules/testing.md` |
+| Bảo mật, phân quyền, thanh toán, SRE | `docs/security/INVARIANTS.md` |
+
+## Tuyệt đối không làm — Backend & Infra
+
+| # | Không được | Lý do |
+| --- | --- | --- |
+| 1 | Import `internal/` hoặc `service.impl/` của module khác | Chỉ giao tiếp qua `*ModuleApi` hoặc `dawn-common` — enforce bởi `ModularArchitectureTest` |
+| 2 | Gắn `@Transactional` hoặc inject `Repository`/`*ServiceImpl` trong Controller | Controller chỉ điều phối HTTP DTO → Service interface |
+| 3 | Dùng `@Autowired` field injection | Dùng constructor injection (`@RequiredArgsConstructor`) |
+| 4 | Đặt `@Scheduled` ngoài các class `*Job` / `*Scheduler` / `*Publisher` | Giữ ranh giới tác vụ nền rõ ràng |
+| 5 | Bật `hibernate.ddl-auto` khác `none` hoặc tắt `flyway.validate-on-migrate` | Mọi thay đổi schema phải qua Flyway migration `V*__*.sql` |
+| 6 | Bỏ demo seed SQL vào `db/migration/` mặc định | Seed demo đặt ở `db/seed/` và chỉ nạp qua profile `local` |
+| 7 | Gọi payment gateway / AI / HTTP ngoài bên trong DB `@Transactional` | Giữ transaction ngắn, tránh giữ lock & connection pool |
+| 8 | Bắn SSE / RabbitMQ / xóa cache trước khi DB commit | Dùng `AfterCommit.run(...)` |

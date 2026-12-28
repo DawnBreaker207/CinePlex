@@ -18,9 +18,10 @@ import java.util.Set;
 public class UserRoleSecurity {
 
     private final UserRepository userRepository;
+    private final SecurityPolicy securityPolicy;
 
     public boolean canUpdate(Long userId, Authentication auth) {
-        if (!SecurityPolicy.isEnabled()) return true;
+        if (!securityPolicy.isEnabled()) return true;
         String currentUsername = auth.getName();
         User currentUser = userRepository
                 .findByUsername(currentUsername)
@@ -47,7 +48,7 @@ public class UserRoleSecurity {
     }
 
     public boolean canUpdateProfile(Long userId, Authentication auth) {
-        if (!SecurityPolicy.isEnabled()) return true;
+        if (!securityPolicy.isEnabled()) return true;
         String currentUsername = auth.getName();
         User currentUser = userRepository
                 .findByUsername(currentUsername)

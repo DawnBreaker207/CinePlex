@@ -67,6 +67,8 @@ class AuthServiceTest {
     RabbitTemplate rabbitTemplate;
     @Mock
     VelocityGuard velocityGuard;
+    @Mock
+    LoginLockoutService loginLockoutService;
 
     @InjectMocks
     AuthServiceImpl service;

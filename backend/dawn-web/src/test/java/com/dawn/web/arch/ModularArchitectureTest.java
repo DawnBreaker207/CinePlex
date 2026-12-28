@@ -2,10 +2,16 @@ package com.dawn.web.arch;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.transaction.annotation.Transactional;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 public class ModularArchitectureTest {
@@ -14,9 +20,12 @@ public class ModularArchitectureTest {
 
     @BeforeAll
     static void importClasses() {
-        classes = new ClassFileImporter().importPackages("com.dawn.booking", "com.dawn.catalog",
-                "com.dawn.cinema", "com.dawn.identity", "com.dawn.notification", "com.dawn.payment",
-                "com.dawn.report", "com.dawn.ai", "com.dawn.common");
+        classes = new ClassFileImporter()
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages(
+                        "com.dawn.booking", "com.dawn.catalog", "com.dawn.cinema",
+                        "com.dawn.identity", "com.dawn.notification", "com.dawn.payment",
+                        "com.dawn.report", "com.dawn.ai", "com.dawn.common", "com.dawn.web");
     }
 
     private static final String INTERNAL_OTHER_BOOKING = "com.dawn.catalog.internal..";
@@ -66,5 +75,56 @@ public class ModularArchitectureTest {
         ArchRule rule = noClasses().that().resideOutsideOfPackage("com.dawn.catalog..")
                 .should().dependOnClassesThat().resideInAPackage("com.dawn.catalog.internal.impl..");
         rule.check(classes);
+    }
+
+    @Test
+    void controllersMustNotBeTransactional() {
+        noClasses()
+                .that().resideInAPackage("..controller..")
+                .and().haveSimpleNameEndingWith("Controller")
+                .should().beAnnotatedWith(Transactional.class)
+                .check(classes);
+
+        methods()
+                .that().areDeclaredInClassesThat().resideInAPackage("..controller..")
+                .and().areDeclaredInClassesThat().haveSimpleNameEndingWith("Controller")
+                .should().notBeAnnotatedWith(Transactional.class)
+                .check(classes);
+    }
+
+    @Test
+    void controllersMustNotDependOnRepositories() {
+        noClasses()
+                .that().resideInAPackage("..controller..")
+                .and().haveSimpleNameEndingWith("Controller")
+                .should().dependOnClassesThat().resideInAPackage("..repository..")
+                .check(classes);
+    }
+
+    @Test
+    void controllersMustNotInjectServiceImplDirectly() {
+        noClasses()
+                .that().resideInAPackage("..controller..")
+                .and().haveSimpleNameEndingWith("Controller")
+                .should().dependOnClassesThat().resideInAPackage("..service.impl..")
+                .check(classes);
+    }
+
+    @Test
+    void noAutowiredFieldInjection() {
+        fields()
+                .that().areDeclaredInClassesThat().resideInAPackage("com.dawn..")
+                .should().notBeAnnotatedWith(Autowired.class)
+                .check(classes);
+    }
+
+    @Test
+    void scheduledMethodsMustResideInJobSchedulerOrPublisherClasses() {
+        methods()
+                .that().areAnnotatedWith(Scheduled.class)
+                .should().beDeclaredInClassesThat().haveSimpleNameEndingWith("Job")
+                .orShould().beDeclaredInClassesThat().haveSimpleNameEndingWith("Scheduler")
+                .orShould().beDeclaredInClassesThat().haveSimpleNameEndingWith("Publisher")
+                .check(classes);
     }
 }

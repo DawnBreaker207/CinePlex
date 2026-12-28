@@ -4,7 +4,7 @@ import com.dawn.common.infra.security.handler.AuthEntryPointJwt;
 import com.dawn.common.infra.security.handler.RoleAccessHandler;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -33,8 +33,9 @@ public class SecurityConfig {
 
     private final CorsConfig corsConfig;
 
-    @Autowired(required = false)
-    private LogoutHandler logoutHandler;
+    private final SecurityPolicy securityPolicy;
+
+    private final ObjectProvider<LogoutHandler> logoutHandlerProvider;
 
     private final AuthTokenFilter authTokenFilter;
 
@@ -63,7 +64,7 @@ public class SecurityConfig {
                 .sessionManagement(this::configSession)
                 .logout(this::configLogout);
 
-        if (SecurityPolicy.isEnabled()) {
+        if (securityPolicy.isEnabled()) {
             http.authorizeHttpRequests(this::configAuth);
             http.addFilterBefore(authTokenFilter, UsernamePasswordAuthenticationFilter.class);
         } else {
@@ -87,7 +88,7 @@ public class SecurityConfig {
     private void configAuth(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry config) {
         config
                 .requestMatchers("/api/v1/auth/**").permitAll()
-                .requestMatchers("/api/v1/notification/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/notification/subscribe/showtime/**").permitAll()
                 .requestMatchers("/api/v1/payment/**").permitAll()
                 .requestMatchers("/ws/**").permitAll()
                 .requestMatchers("/api/v1/report/**", "/api/v1/dashboard/**").hasAnyRole("ADMIN", "OWNER")
@@ -107,8 +108,9 @@ public class SecurityConfig {
     }
 
     private void configLogout(LogoutConfigurer<HttpSecurity> config) {
-        if (logoutHandler != null) {
-            config.addLogoutHandler(logoutHandler);
+        LogoutHandler handler = logoutHandlerProvider.getIfAvailable();
+        if (handler != null) {
+            config.addLogoutHandler(handler);
         }
         config.logoutUrl("/api/v1/auth/logout")
                 .logoutSuccessHandler(

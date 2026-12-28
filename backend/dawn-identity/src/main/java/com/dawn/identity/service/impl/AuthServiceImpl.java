@@ -25,6 +25,7 @@ import com.dawn.identity.model.UserDetailsImpl;
 import com.dawn.identity.repository.RoleRepository;
 import com.dawn.identity.repository.UserRepository;
 import com.dawn.identity.service.AuthService;
+import com.dawn.identity.service.LoginLockoutService;
 import com.dawn.identity.service.RefreshTokenService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -68,9 +69,8 @@ public class AuthServiceImpl implements AuthService {
 
     private final VelocityGuard velocityGuard;
 
-    private static final int LOGIN_MAX_ATTEMPTS = 5;
-    private static final Duration LOGIN_WINDOW = Duration.ofMinutes(15);
-    private static final String LOGIN_FAIL_PREFIX = "login:fail:";
+    private final LoginLockoutService loginLockoutService;
+
     private static final String VERIFY_EMAIL_PREFIX = "verify:email:";
     private static final Duration VERIFY_EMAIL_TTL = Duration.ofHours(24);
     private static final String RESET_PASSWORD_PREFIX = "reset:password:";
@@ -253,13 +253,13 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public JwtResponse login(LoginRequest user) {
         String identifier = user.getIdentifier().trim().toLowerCase();
-        checkLoginAllowed(identifier);
+        loginLockoutService.checkAllowed(identifier);
         try {
             JwtResponse response = doLogin(identifier, user.getPassword());
-            redisService.delete(LOGIN_FAIL_PREFIX + identifier);
+            loginLockoutService.clearFailures(identifier);
             return response;
         } catch (RuntimeException e) {
-            recordLoginFailure(identifier);
+            loginLockoutService.recordFailure(identifier);
             throw e;
         }
     }
@@ -304,30 +304,6 @@ public class AuthServiceImpl implements AuthService {
                 .accessToken(jwt)
                 .refreshToken(refreshToken.getRawToken())
                 .build();
-    }
-
-    private void checkLoginAllowed(String identifier) {
-        try {
-            Object count = redisService.get(LOGIN_FAIL_PREFIX + identifier);
-            if (count instanceof Number n && n.longValue() >= LOGIN_MAX_ATTEMPTS) {
-                throw new InvalidRequestException(ErrorCode.LOGIN_TOO_MANY_ATTEMPTS);
-            }
-        } catch (InvalidRequestException e) {
-            throw e;
-        } catch (RuntimeException ignored) {
-            // fail-open when Redis is down
-        }
-    }
-
-    private void recordLoginFailure(String identifier) {
-        try {
-            Long fails = redisService.increment(LOGIN_FAIL_PREFIX + identifier, 1L);
-            if (fails != null && fails == 1L) {
-                redisService.expire(LOGIN_FAIL_PREFIX + identifier, LOGIN_WINDOW);
-            }
-        } catch (RuntimeException ignored) {
-            // fail-open
-        }
     }
 
     @Override

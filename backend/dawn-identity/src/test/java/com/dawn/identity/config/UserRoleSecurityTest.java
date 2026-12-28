@@ -1,9 +1,11 @@
 package com.dawn.identity.config;
 
 import com.dawn.common.core.exception.wrapper.PermissionDeniedException;
+import com.dawn.common.infra.security.SecurityPolicy;
 import com.dawn.identity.model.Role;
 import com.dawn.identity.model.User;
 import com.dawn.identity.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -18,6 +20,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -28,8 +31,16 @@ class UserRoleSecurityTest {
     @Mock
     UserRepository userRepository;
 
+    @Mock
+    SecurityPolicy securityPolicy;
+
     @InjectMocks
     UserRoleSecurity roleSecurity;
+
+    @BeforeEach
+    void enableSecurity() {
+        lenient().when(securityPolicy.isEnabled()).thenReturn(true);
+    }
 
     private Authentication authAs(String username) {
         Authentication auth = mock(Authentication.class);

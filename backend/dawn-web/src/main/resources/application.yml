@@ -26,6 +26,7 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
   # JPA config
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: none
   #    show-sql: true
@@ -38,14 +39,17 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
-    validate-on-migrate: false
+    validate-on-migrate: true
     baseline-on-migrate: true
   # Config Redis
   data:
+    web:
+      pageable:
+        max-page-size: 100
     redis:
       host: ${REDIS_HOST}
       port: ${REDIS_PORT}
-      timeout: 60000
+      timeout: 3000ms
       repositories:
         enabled: true
       lettuce:
@@ -68,17 +72,13 @@ spring:
       enabled: true
       max-file-size: 10MB
       max-request-size: 10MB
-logging:
-  level:
-    org:
-      springframework:
-        #        security: TRACE
-        #        web:
-        #          client:
-        #            RestTemplate: DEBUG
-        boot:
-          autoconfigure:
-            jdbc: debug
+#logging:
+#  level:
+#    org:
+#      springframework:
+#        boot:
+#          autoconfigure:
+#            jdbc: debug
   #Config Payment
 payment:
   # VNPay
@@ -187,7 +187,7 @@ management:
             requests: true
   tracing:
     sampling:
-      probability: 1.0
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
   zipkin:
     tracing:
       endpoint: ${ZIPKIN_URL:http://localhost:9411/api/v2/spans}
