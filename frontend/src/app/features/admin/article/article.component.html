@@ -1,26 +1,23 @@
-<div class="min-h-screen bg-[var(--color-bg-admin)] py-10 px-4 sm:px-6 lg:px-8">
+<div class="min-h-screen bg-[var(--color-bg-admin)] py-6 px-4 sm:px-6 lg:px-8">
   <div
-    class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8"
+    class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6"
   >
     <div>
-      <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">
+      <h1 class="text-2xl font-bold tracking-tight text-neutral-950 dark:text-white m-0">
         {{ "admin.article.manage" | translate }}
       </h1>
-      <p class="text-gray-600 dark:text-gray-400">
+      <p class="text-sm text-[var(--color-text-secondary)] mt-1 mb-0">
         {{ "admin.article.subtitle" | translate }}
       </p>
     </div>
     <button
       nz-button
       nzType="primary"
-      nzSize="large"
-      nzShape="circle"
-      [attr.aria-label]="'common.add' | translate"
-      nz-tooltip
-      [nzTooltipTitle]="'common.add' | translate"
+      class="h-9 px-4 rounded-lg font-semibold text-xs inline-flex items-center gap-1.5"
       (click)="openDrawer()"
     >
       <nz-icon nzType="plus" nzTheme="outline" aria-hidden="true" />
+      <span>{{ "common.add" | translate }}</span>
     </button>
   </div>
 
@@ -37,7 +34,7 @@
 
   <app-loading [isLoading]="articleStore.loading()">
     <div
-      class="bg-white dark:bg-surface-card rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm p-6 overflow-x-auto"
+      class="bg-surface-card rounded-xl border border-[var(--color-border)] p-5 overflow-x-auto"
     >
       <nz-table
         [nzData]="articleStore.articles()"

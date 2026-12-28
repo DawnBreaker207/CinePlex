@@ -1,23 +1,20 @@
-<div class="min-h-screen bg-[var(--color-bg-admin)] py-10 px-4 sm:px-6 lg:px-8">
+<div class="min-h-screen bg-[var(--color-bg-admin)] py-6 px-4 sm:px-6 lg:px-8">
   <div
-    class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8"
+    class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6"
   >
     <div>
-      <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">
+      <h1 class="text-2xl font-bold tracking-tight text-neutral-950 dark:text-white m-0">
         {{ "admin.movie.manage" | translate }}
       </h1>
     </div>
     <button
       nz-button
       nzType="primary"
-      nzSize="large"
-      nzShape="circle"
-      [attr.aria-label]="'common.add' | translate"
-      nz-tooltip
-      [nzTooltipTitle]="'common.add' | translate"
+      class="h-9 px-4 rounded-lg font-semibold text-xs inline-flex items-center gap-1.5"
       (click)="openMovieModal('add')"
     >
-      <nz-icon nzType="plus" nzTheme="outline" />
+      <nz-icon nzType="plus" nzTheme="outline" aria-hidden="true" />
+      <span>{{ "common.add" | translate }}</span>
     </button>
   </div>
   <!-- Search -->

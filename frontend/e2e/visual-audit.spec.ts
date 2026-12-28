@@ -192,6 +192,56 @@ async function setupApiMocks(page: Page) {
         roles: ['ADMIN'],
       });
     }
+    if (url.includes('/user')) {
+      return json({
+        content: [
+          {
+            userId: 1,
+            username: 'admin',
+            email: 'admin@cineplex.vn',
+            isActive: true,
+            createdAt: TODAY,
+            role: 'ADMIN',
+          },
+          {
+            userId: 2,
+            username: 'nhanvien01',
+            email: 'staff01@cineplex.vn',
+            isActive: true,
+            createdAt: TODAY,
+            role: 'STAFF',
+          },
+        ],
+        pagination: { pageNumber: 0, pageSize: 10, totalElements: 2, totalPages: 1 },
+      });
+    }
+    if (url.includes('/audit')) {
+      return json({
+        content: [
+          {
+            id: 1,
+            actorId: 1,
+            action: 'MOVIE_CREATED',
+            entity: 'MOVIE',
+            entityId: '1',
+            status: 'OK',
+            createdAt: new Date().toISOString(),
+          },
+        ],
+        pagination: { pageNumber: 0, pageSize: 10, totalElements: 1, totalPages: 1 },
+      });
+    }
+    if (url.includes('/permission')) {
+      return json([
+        {
+          userId: 2,
+          username: 'nhanvien01',
+          email: 'staff01@cineplex.vn',
+          role: 'STAFF',
+          permissions: ['POS', 'CHECKIN'],
+        },
+      ]);
+    }
     if (url.includes('/seats/showtime')) return json(MOCK_SEATS);
 
     if (url.includes('/showtime/available/movies/')) return json(MOCK_SHOWTIMES.slice(0, 2));
@@ -524,5 +574,26 @@ test.describe('CinePlex 7-Screen Data-Rich Visual Audit', () => {
     await codeInput.press('Enter');
     await expect(page.getByText('Dune: Part Two').first()).toBeVisible();
     await captureThemeShots(page, '07-admin-check-in');
+  });
+
+  test('8. Admin CRUD pages visual audit (Light & Dark)', async ({ page }) => {
+    await setupApiMocks(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    const routes = [
+      { path: '/admin/movie', shot: '08-admin-movie' },
+      { path: '/admin/theater', shot: '09-admin-theater' },
+      { path: '/admin/reservation', shot: '10-admin-reservation' },
+      { path: '/admin/voucher', shot: '11-admin-voucher' },
+      { path: '/admin/user', shot: '12-admin-user' },
+      { path: '/admin/audit-logs', shot: '13-admin-audit' },
+      { path: '/admin/permission', shot: '14-admin-permission' },
+    ];
+
+    for (const r of routes) {
+      await page.goto(r.path);
+      await expect(page.locator('h1').first()).toBeVisible();
+      await captureThemeShots(page, r.shot);
+    }
   });
 });
