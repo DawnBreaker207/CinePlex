@@ -5,7 +5,6 @@ import {
   input,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { Store } from '@ngrx/store';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzRadioModule } from 'ng-zorro-antd/radio';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -13,7 +12,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { FormsModule } from '@angular/forms';
 import { CurrencyPipe, NgClass } from '@angular/common';
-import { selectJwt } from '@core/auth/auth.selectors';
+import { AuthStore } from '@core/auth/auth.store';
 import { TranslatePipe } from '@ngx-translate/core';
 import { VoucherStore } from '@domain/voucher/data-access/voucher.store';
 import { SeatStore } from '@features/client/reservation/components/seat/seat.store';
@@ -51,10 +50,10 @@ interface PaymentOption {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConfirmComponent {
-  private store = inject(Store);
+  private authStore = inject(AuthStore);
   readonly voucherStore = inject(VoucherStore);
   readonly seatStore = inject(SeatStore);
-  user = this.store.selectSignal(selectJwt);
+  user = this.authStore.jwt;
   readonly combos = input<ComboSelection[]>([]);
   readonly comboTotal = computed(() =>
     this.combos().reduce((sum, c) => sum + c.price * c.qty, 0),

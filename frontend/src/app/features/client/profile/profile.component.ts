@@ -26,8 +26,7 @@ import { BookingHistoryComponent } from '@features/client/profile/booking-histor
 import { InfoComponent } from '@features/client/profile/info/info.component';
 import { UserVouchersComponent } from '@features/client/profile/user-vouchers/user-vouchers.component';
 import { UserStore } from '@domain/user/data-access/user.store';
-import { Store } from '@ngrx/store';
-import { selectUserId } from '@core/auth/auth.selectors';
+import { AuthStore } from '@core/auth/auth.store';
 import { ReservationStore } from '@domain/reservation/data-access/reservation.store';
 import { ReservationStatus } from '@core/constants/enum';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -65,7 +64,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   host: { '(window:resize)': 'onResize()' },
 })
 export class ProfileComponent implements OnInit {
-  private store = inject(Store);
+  private authStore = inject(AuthStore);
   readonly userStore = inject(UserStore);
   readonly reservationStore = inject(ReservationStore);
   private document = inject(DOCUMENT);
@@ -74,7 +73,7 @@ export class ProfileComponent implements OnInit {
 
   ngOnInit() {
     this.checkScreenSize();
-    const userId = this.store.selectSignal(selectUserId)();
+    const userId = this.authStore.userId();
 
     if (userId !== undefined && userId !== null) {
       this.userStore.loadUser(userId);
@@ -83,7 +82,7 @@ export class ProfileComponent implements OnInit {
   }
 
   loadTickets() {
-    const userId = this.store.selectSignal(selectUserId)();
+    const userId = this.authStore.userId();
     if (userId !== undefined && userId !== null) {
       this.reservationStore.loadReservationProfile({
         id: userId,

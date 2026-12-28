@@ -11,7 +11,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { fromEvent, throttleTime } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Store } from '@ngrx/store';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
@@ -21,17 +20,12 @@ import { NzEmptyModule } from 'ng-zorro-antd/empty';
 import { NzSkeletonModule } from 'ng-zorro-antd/skeleton';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { MovieItemComponent } from '@shared/components/movie-item/movie-item.component';
-import {
-  selectAllMovies,
-  selectMovieLoading,
-  selectMoviesError,
-} from '@domain/movie/data-access/movie.selectors';
+import { MovieStore } from '@domain/movie/data-access/movie.store';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
 import { errorMessage } from '@shared/utils/error.helper';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import dayjs from 'dayjs';
 import { Movie } from '@domain/movie/models/movie.model';
-import { MovieActions } from '@domain/movie/data-access/movie.actions';
 
 @Component({
   selector: 'app-movies',
@@ -53,15 +47,15 @@ import { MovieActions } from '@domain/movie/data-access/movie.actions';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MoviesComponent implements OnInit {
-  private store = inject(Store);
+  private movieStore = inject(MovieStore);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private translate = inject(TranslateService);
 
-  readonly loading = this.store.selectSignal(selectMovieLoading);
-  readonly allMovies = this.store.selectSignal(selectAllMovies);
+  readonly loading = this.movieStore.loading;
+  readonly allMovies = this.movieStore.movies;
   readonly loadError = computed(() => {
-    const err = this.store.selectSignal(selectMoviesError)();
+    const err = this.movieStore.error();
     return err ? errorMessage(err) : null;
   });
 
@@ -157,7 +151,7 @@ export class MoviesComponent implements OnInit {
   }
 
   reload() {
-    this.store.dispatch(MovieActions.loadMovies({ page: 0, size: 18 }));
+    this.movieStore.loadMovies({ page: 0, size: 18 });
   }
 
   isNowShowing(movie: Movie) {

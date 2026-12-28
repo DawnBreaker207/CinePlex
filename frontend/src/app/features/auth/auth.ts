@@ -7,18 +7,15 @@ import { NzIconDirective } from 'ng-zorro-antd/icon';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { NzInputDirective, NzInputGroupComponent } from 'ng-zorro-antd/input';
 import { NzFormControlComponent, NzFormDirective, NzFormItemComponent, NzFormLabelComponent } from 'ng-zorro-antd/form';
-import { Store } from '@ngrx/store';
 import { Router, RouterLink } from '@angular/router';
-import { Actions, ofType } from '@ngrx/effects';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter, take } from 'rxjs';
 import { NzCheckboxComponent } from 'ng-zorro-antd/checkbox';
 import { NzStringTemplateOutletDirective } from 'ng-zorro-antd/core/outlet';
-import { AuthActions } from '@core/auth/auth.actions';
+import { AuthStore } from '@core/auth/auth.store';
 import { ToastService } from '@core/services/toast/toast.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { errorMessage } from '@shared/utils/error.helper';
-import { selectAuthError } from '@core/auth/auth.selectors';
+import { watchSaveState } from '@shared/utils/form-utils';
 
 @Component({
   selector: 'app-auth',
@@ -43,9 +40,8 @@ export class AuthComponent implements OnInit {
   isRegisterLoading = signal(false);
 
   private fb = inject(NonNullableFormBuilder);
-  private store = inject(Store);
+  private authStore = inject(AuthStore);
   private router = inject(Router);
-  private actions$ = inject(Actions);
   private translate = inject(TranslateService);
   private toast = inject(ToastService);
   private destroyRef = inject(DestroyRef);
@@ -81,14 +77,31 @@ export class AuthComponent implements OnInit {
       this.formRegister.get('confirmPassword')?.updateValueAndValidity();
     });
 
-    this.store.select(selectAuthError).pipe(
-      filter(Boolean),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((err: unknown) => {
-      const msg = errorMessage(err) || this.translate.instant('auth.genericError');
-      if (this.activeTab() === 'login') this.loginError.set(msg);
-      else this.registerError.set(msg);
-    });
+    watchSaveState(
+      this.injector,
+      this.authStore.loading,
+      this.authStore.error,
+      () => {
+        if (this.isLoginLoading()) {
+          this.isLoginLoading.set(false);
+        }
+        if (this.isRegisterLoading()) {
+          const email = this.formRegister.getRawValue().email;
+          this.isRegisterLoading.set(false);
+          this.activeTab.set('login');
+          this.formLogin.patchValue({ identifier: email });
+          this.loginError.set(null);
+          this.registeredEmail.set(email);
+        }
+      },
+      (err) => {
+        this.isLoginLoading.set(false);
+        this.isRegisterLoading.set(false);
+        const msg = errorMessage(err) || this.translate.instant('auth.genericError');
+        if (this.activeTab() === 'login') this.loginError.set(msg);
+        else this.registerError.set(msg);
+      },
+    );
   }
 
   toggleMode() {
@@ -128,10 +141,7 @@ export class AuthComponent implements OnInit {
       this.isLoginLoading.set(true);
       this.loginError.set(null);
       const { identifier, password } = this.formLogin.getRawValue();
-      this.store.dispatch(AuthActions.loadLogin({ user: { identifier, password } }));
-      this.actions$.pipe(ofType(AuthActions.loadLoginSuccess, AuthActions.loadLoginFailure), take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-        this.isLoginLoading.set(false);
-      });
+      this.authStore.login({ identifier, password });
     } else {
       this.markInvalid(this.formLogin);
     }
@@ -142,20 +152,7 @@ export class AuthComponent implements OnInit {
       this.isRegisterLoading.set(true);
       this.registerError.set(null);
       const { username, email, password } = this.formRegister.getRawValue();
-      this.store.dispatch(AuthActions.loadRegister({ user: { username, email, password } }));
-
-      this.actions$.pipe(
-        ofType(AuthActions.loadRegisterSuccess, AuthActions.loadRegisterFailure),
-        take(1), takeUntilDestroyed(this.destroyRef),
-      ).subscribe((action) => {
-        this.isRegisterLoading.set(false);
-        if (action.type === AuthActions.loadRegisterSuccess.type) {
-          this.activeTab.set('login');
-          this.formLogin.patchValue({ identifier: email });
-          this.loginError.set(null);
-          this.registeredEmail.set(email);
-        }
-      });
+      this.authStore.register({ username, email, password });
     } else {
       this.markInvalid(this.formRegister);
     }

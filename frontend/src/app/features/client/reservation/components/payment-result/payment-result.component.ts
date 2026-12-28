@@ -9,15 +9,12 @@ import {
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NzIconModule } from 'ng-zorro-antd/icon';
-import { Store } from '@ngrx/store';
 import { StorageService } from '@core/services/storage/storage.service';
 import { ReservationRequest } from '@domain/reservation/models/reservation.model';
-import { ShowtimeActions } from '@domain/showtime/data-access/showtime.actions';
+import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ReservationStore } from '@features/client/reservation/reservation.store';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { TicketStubComponent } from '@shared/components/ticket-stub/ticket-stub.component';
-import { selectSelectedShowtime } from '@domain/showtime/data-access/showtime.selectors';
 import { formatDate } from '@angular/common';
 import { PaymentService } from '@domain/payment/data-access/payment.service';
 import { ToastService } from '@core/services/toast/toast.service';
@@ -36,7 +33,7 @@ import { timeFormat } from '@shared/utils/date.helper';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PaymentResultComponent implements OnInit {
-  private store = inject(Store);
+  private showtimeStore = inject(ShowtimeStore);
   private storageService = inject(StorageService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -46,7 +43,7 @@ private translate = inject(TranslateService);
   readonly reservationStore = inject(ReservationStore);
   private paymentService = inject(PaymentService);
   private toast = inject(ToastService);
-  readonly showtime = toSignal(this.store.select(selectSelectedShowtime));
+  readonly showtime = this.showtimeStore.selectedShowtime;
 
   status = signal<'success' | 'error' | 'info'>('info');
   errorMessage = signal<string>('');
@@ -78,7 +75,7 @@ private translate = inject(TranslateService);
       this.startCountDown();
       return;
     }
-    this.store.dispatch(ShowtimeActions.loadShowtime({ id: state.showtimeId }));
+    this.showtimeStore.loadShowtime(state.showtimeId);
 
     if (reservationCode && status === 'success') {
       this.status.set('success');

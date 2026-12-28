@@ -11,13 +11,11 @@ import { NzImageModule } from 'ng-zorro-antd/image';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { NzWaveDirective } from 'ng-zorro-antd/core/wave';
-import { Store } from '@ngrx/store';
 import { CommonModule } from '@angular/common';
 import { CountdownComponent } from '@features/client/reservation/components/countdown/countdown.component';
-import { selectSelectedMovie } from '@domain/movie/data-access/movie.selectors';
-import { selectSelectedTheater } from '@domain/theater/data-access/theater.selectors';
-import { selectSelectedShowtime } from '@domain/showtime/data-access/showtime.selectors';
-import { MovieActions } from '@domain/movie/data-access/movie.actions';
+import { MovieStore } from '@domain/movie/data-access/movie.store';
+import { TheaterStore } from '@domain/theater/data-access/theater.store';
+import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
 import { timeFormat } from '@shared/utils/date.helper';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SeatStore } from '@features/client/reservation/components/seat/seat.store';
@@ -38,7 +36,9 @@ import { SeatStore } from '@features/client/reservation/components/seat/seat.sto
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DetailFilmComponent {
-  private store = inject(Store);
+  private movieStore = inject(MovieStore);
+  private theaterStore = inject(TheaterStore);
+  private showtimeStore = inject(ShowtimeStore);
   readonly seatStore = inject(SeatStore);
 
   index = input<number>(0);
@@ -49,9 +49,9 @@ export class DetailFilmComponent {
   confirm = output<void>();
   pay = output<void>();
 
-  readonly movie = this.store.selectSignal(selectSelectedMovie);
-  readonly theater = this.store.selectSignal(selectSelectedTheater);
-  readonly showtime = this.store.selectSignal(selectSelectedShowtime);
+  readonly movie = this.movieStore.selectedMovie;
+  readonly theater = this.theaterStore.selectedTheater;
+  readonly showtime = this.showtimeStore.selectedShowtime;
 
   readonly selectedSeatNumbers = computed(() =>
     this.seatStore.selectedSeats().map((s) => s.seatNumber.replace(/\s+/g, '')),
@@ -65,7 +65,7 @@ export class DetailFilmComponent {
       // Skip redundant reloads if this effect re-runs for the same movie.
       if (movieId && movieId !== this.lastLoadedMovieId) {
         this.lastLoadedMovieId = movieId as number;
-        this.store.dispatch(MovieActions.loadMovie({ id: movieId as number }));
+        this.movieStore.loadMovie(movieId as number);
       }
     });
   }

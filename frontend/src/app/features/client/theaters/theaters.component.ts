@@ -5,11 +5,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Store } from '@ngrx/store';
-import {
-  selectSelectedTheater,
-  selectSelectedTheaterId,
-} from '@domain/theater/data-access/theater.selectors';
+import { TheaterStore } from '@domain/theater/data-access/theater.store';
 import { RoomService } from '@domain/theater/data-access/room.service';
 import { Room } from '@domain/theater/models/room.model';
 import { ShowtimesComponent } from '@features/client/showtimes/showtimes.component';
@@ -28,11 +24,11 @@ import { ShowtimesComponent } from '@features/client/showtimes/showtimes.compone
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TheatersComponent {
-  private store = inject(Store);
+  private theaterStore = inject(TheaterStore);
   private roomService = inject(RoomService);
 
-  readonly theater = this.store.selectSignal(selectSelectedTheater);
-  readonly theaterId = this.store.selectSignal(selectSelectedTheaterId);
+  readonly theater = this.theaterStore.selectedTheater;
+  readonly theaterId = this.theaterStore.selectedTheaterId;
 
   // Keyed by theaterId — cancels the previous theater's in-flight request.
   private readonly roomsResource = rxResource({

@@ -10,29 +10,19 @@ import {
   viewChild,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { Store } from '@ngrx/store';
 import { Router } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { selectJwt } from '@core/auth/auth.selectors';
+import { AuthStore } from '@core/auth/auth.store';
 import { ReservationStore } from '@features/client/reservation/reservation.store';
 import { NzTabsModule } from 'ng-zorro-antd/tabs';
 import { NzAvatarModule } from 'ng-zorro-antd/avatar';
 import { NzRateModule } from 'ng-zorro-antd/rate';
 import { FormsModule } from '@angular/forms';
-import { selectMovieById } from '@domain/movie/data-access/movie.selectors';
-import { MovieActions } from '@domain/movie/data-access/movie.actions';
+import { MovieStore } from '@domain/movie/data-access/movie.store';
 import { LoadingComponent } from '@shared/components/loading/loading.component';
 import { NzSkeletonModule } from 'ng-zorro-antd/skeleton';
-import {
-  selectAllShowtimes,
-  selectShowtimeLoading,
-} from '@domain/showtime/data-access/showtime.selectors';
-import {
-  selectAllTheaters,
-  selectSelectedTheaterId,
-} from '@domain/theater/data-access/theater.selectors';
-import { ShowtimeActions } from '@domain/showtime/data-access/showtime.actions';
-import { TheaterActions } from '@domain/theater/data-access/theater.actions';
+import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
+import { TheaterStore } from '@domain/theater/data-access/theater.store';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
@@ -73,7 +63,10 @@ interface Review {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DetailComponent implements OnInit {
-  private store = inject(Store);
+  private authStore = inject(AuthStore);
+  private movieStore = inject(MovieStore);
+  private showtimeStore = inject(ShowtimeStore);
+  private theaterStore = inject(TheaterStore);
   private router = inject(Router);
   private reservationStore = inject(ReservationStore);
 
@@ -83,16 +76,16 @@ export class DetailComponent implements OnInit {
     computation: () => dayjs().startOf('day').toDate(),
   });
   // Real store flag — can't get stuck true when a movie has zero showtimes.
-  showtimesLoading = this.store.selectSignal(selectShowtimeLoading);
+  showtimesLoading = this.showtimeStore.loading;
 
   movie = computed(() => {
     const id = this.id();
-    return id ? this.store.selectSignal(selectMovieById(id))() : null;
+    return id ? this.movieStore.getMovieById(id) : null;
   });
 
-  allShowtimes = this.store.selectSignal(selectAllShowtimes);
-  allTheaters = this.store.selectSignal(selectAllTheaters);
-  selectedTheaterId = this.store.selectSignal(selectSelectedTheaterId);
+  allShowtimes = this.showtimeStore.showtimes;
+  allTheaters = this.theaterStore.theaters;
+  selectedTheaterId = this.theaterStore.selectedTheaterId;
 
   dates = computed(() => {
     return Array.from({ length: 7 }).map((_, i) =>
@@ -150,7 +143,7 @@ export class DetailComponent implements OnInit {
   }
 
   bookShowtime(sel: { showtimeId: number; theaterId: number }): void {
-    const user = this.store.selectSignal(selectJwt)();
+    const user = this.authStore.jwt();
     if (!user) {
       this.router.navigate(['/login'], {
         queryParams: { returnUrl: `/movie/detail/${this.id()}` },
@@ -168,18 +161,14 @@ export class DetailComponent implements OnInit {
   ngOnInit() {
     const id = this.id();
     if (id) {
-      this.store.dispatch(MovieActions.loadMovie({ id: id }));
-      this.store.dispatch(
-        ShowtimeActions.loadShowtimesByMovieId({
-          movieId: id,
-          page: 0,
-          size: 50,
-        }),
-      );
+      this.movieStore.loadMovie(id);
+      this.showtimeStore.loadShowtimesByMovieId({
+        movieId: id,
+        page: 0,
+        size: 50,
+      });
       if (this.allTheaters().length === 0) {
-        this.store.dispatch(
-          TheaterActions.loadTheaters({ page: 0, size: 100 }),
-        );
+        this.theaterStore.loadTheaters({ page: 0, size: 100 });
       }
     }
   }

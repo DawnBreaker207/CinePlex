@@ -1,17 +1,16 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
-import { inject } from '@angular/core';
+import { inject, Injector } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
+import { AuthStore } from '../auth/auth.store';
 import { BehaviorSubject, catchError, filter, switchMap, take, throwError } from 'rxjs';
-import { Store } from '@ngrx/store';
 import { SKIP_AUTH, USE_HEADER } from '@core/constants/http-context.tokens';
-import { AuthActions } from '@core/auth/auth.actions';
 
 let isRefreshing = false;
 const refreshTokenSubject = new BehaviorSubject<string | null>(null);
 
 export const AuthInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
-  const store = inject(Store);
+  const injector = inject(Injector);
 
   const token = authService.accessToken();
   const skipAuth = req.context.get(SKIP_AUTH);
@@ -58,7 +57,7 @@ export const AuthInterceptor: HttpInterceptorFn = (req, next) => {
       if (tokenInvalid) {
         isRefreshing = false;
         authService.setAccessToken(null);
-        store.dispatch(AuthActions.loadLogout());
+        injector.get(AuthStore).logout();
         return throwError(() => error);
       }
 
@@ -86,7 +85,7 @@ export const AuthInterceptor: HttpInterceptorFn = (req, next) => {
           isRefreshing = false;
           if (!newToken) {
             authService.setAccessToken(null);
-            store.dispatch(AuthActions.loadLogout());
+            injector.get(AuthStore).logout();
             refreshTokenSubject.next(null);
             return throwError(() => error);
           }
@@ -101,7 +100,7 @@ export const AuthInterceptor: HttpInterceptorFn = (req, next) => {
         catchError((refreshErr) => {
           isRefreshing = false;
           authService.setAccessToken(null);
-          store.dispatch(AuthActions.loadLogout());
+          injector.get(AuthStore).logout();
           refreshTokenSubject.next(null);
           return throwError(() => refreshErr);
         }),

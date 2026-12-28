@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, Injector, OnInit, signal } from '@angular/core';
 import { ChangeDetectionStrategy } from '@angular/core';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import {
@@ -13,9 +13,6 @@ import { DatePipe, SlicePipe } from '@angular/common';
 import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzModalRef } from 'ng-zorro-antd/modal';
-import { Store } from '@ngrx/store';
-import { Actions } from '@ngrx/effects';
-import { filter, take } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTimePickerModule } from 'ng-zorro-antd/time-picker';
@@ -23,11 +20,9 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { selectAllTheaters } from '@domain/theater/data-access/theater.selectors';
-import { selectAllMovies } from '@domain/movie/data-access/movie.selectors';
-import { TheaterActions } from '@domain/theater/data-access/theater.actions';
-import { ShowtimeActions } from '@domain/showtime/data-access/showtime.actions';
-import { selectSelectedShowtime } from '@domain/showtime/data-access/showtime.selectors';
+import { TheaterStore } from '@domain/theater/data-access/theater.store';
+import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
+import { MovieStore } from '@domain/movie/data-access/movie.store';
 import { Movie } from '@domain/movie/models/movie.model';
 import {
   Showtime,
@@ -38,7 +33,6 @@ import {
   formatTime,
   timeFormatDay,
 } from '@shared/utils/date.helper';
-import { MovieActions } from '@domain/movie/data-access/movie.actions';
 import { RoomService } from '@domain/theater/data-access/room.service';
 import { Room } from '@domain/theater/models/room.model';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -46,7 +40,7 @@ import {
   debouncedSearch,
   disableForm,
   markFormTouched,
-  watchSaveResult,
+  watchSaveState,
 } from '@shared/utils/form-utils';
 
 @Component({
@@ -75,8 +69,10 @@ export class FormShowtimeComponent implements OnInit {
   private fb = inject(NonNullableFormBuilder);
   private modelRef = inject(NzModalRef);
   private roomService = inject(RoomService);
-  private store = inject(Store);
-  private actions$ = inject(Actions);
+  private theaterStore = inject(TheaterStore);
+  private showtimeStore = inject(ShowtimeStore);
+  private movieStore = inject(MovieStore);
+  private injector = inject(Injector);
   private destroyRef = inject(DestroyRef);
 
   mode: 'add' | 'edit' | 'view' = 'add';
@@ -95,9 +91,10 @@ export class FormShowtimeComponent implements OnInit {
   searchCtrl = this.fb.control('');
   readonly rooms = signal<Room[]>([]);
 
-  theaters = this.store.selectSignal(selectAllTheaters);
-  searchMovie = this.store.selectSignal(selectAllMovies);
+  theaters = this.theaterStore.theaters;
+  searchMovie = this.movieStore.movies;
   isSearching = signal(false);
+  private patched = false;
   selectedMovie = signal<Movie | null>(null);
   searchResults = computed(() => {
     return this.isSearching() && this.searchCtrl.value
@@ -107,31 +104,42 @@ export class FormShowtimeComponent implements OnInit {
 
   ngOnInit() {
     this.initForm();
-    this.store.dispatch(TheaterActions.loadTheaters({ page: 0, size: 10 }));
+    this.theaterStore.loadTheaters({ page: 0, size: 10 });
     const { mode, id } = this.modelRef.getConfig().nzData;
     this.mode = mode;
     this.showtimeId = id;
+
+    watchSaveState(
+      this.injector,
+      this.showtimeStore.saving,
+      this.showtimeStore.error,
+      () => {
+        if (!this.submitting()) return;
+        this.submitting.set(false);
+        this.modelRef.close();
+      },
+      (error) => {
+        if (!this.submitting()) return;
+        this.submitting.set(false);
+        console.error('Save showtime failed', error);
+      },
+    );
+
     if (this.mode !== 'add' && this.showtimeId) {
-      this.store.dispatch(
-        ShowtimeActions.loadShowtime({ id: this.showtimeId as number }),
-      );
-      this.store
-        .select(selectSelectedShowtime)
-        .pipe(
-          filter(
-            (showtime) => showtime !== null && showtime.id === this.showtimeId,
-          ),
-          take(1),
-          takeUntilDestroyed(this.destroyRef),
-        )
-        .subscribe((theater) => {
-          if (theater) {
-            this.patchFormValue(theater);
+      this.showtimeStore.loadShowtime(this.showtimeId as number);
+      effect(
+        () => {
+          const showtime = this.showtimeStore.selectedShowtime();
+          if (showtime && showtime.id === this.showtimeId && !this.patched) {
+            this.patched = true;
+            this.patchFormValue(showtime);
             if (this.mode === 'view') {
               disableForm(this.form);
             }
           }
-        });
+        },
+        { injector: this.injector },
+      );
     }
     this.search();
   }
@@ -142,7 +150,7 @@ export class FormShowtimeComponent implements OnInit {
       .subscribe((search) => {
         if (search) {
           this.isSearching.set(true);
-          this.store.dispatch(MovieActions.searchMovies({ search: search }));
+          this.movieStore.searchMovies(search);
         } else {
           this.isSearching.set(false);
         }
@@ -235,37 +243,12 @@ export class FormShowtimeComponent implements OnInit {
     } as unknown as ShowtimeRequest;
 
     if (this.mode === 'edit') {
-      this.store.dispatch(
-        ShowtimeActions.updateShowtime({
-          id: this.showtimeId as number,
-          showtime: showtimeData,
-        }),
-      );
+      this.showtimeStore.updateShowtime({
+        id: this.showtimeId as number,
+        showtime: showtimeData,
+      });
     } else {
-      this.store.dispatch(
-        ShowtimeActions.createShowtime({ showtime: showtimeData }),
-      );
+      this.showtimeStore.createShowtime(showtimeData);
     }
-
-    watchSaveResult(
-      this.actions$,
-      this.destroyRef,
-      [
-        ShowtimeActions.createShowtimeSuccess,
-        ShowtimeActions.updateShowtimeSuccess,
-      ],
-      [
-        ShowtimeActions.createShowtimeFailed,
-        ShowtimeActions.updateShowtimeFailed,
-      ],
-      () => {
-        this.submitting.set(false);
-        this.modelRef.close();
-      },
-      (error) => {
-        this.submitting.set(false);
-        console.error('Save showtime failed', error);
-      },
-    );
   }
 }

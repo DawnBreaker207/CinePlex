@@ -15,15 +15,11 @@ import { NzEmptyModule } from 'ng-zorro-antd/empty';
 import { NzSkeletonModule } from 'ng-zorro-antd/skeleton';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Store } from '@ngrx/store';
 import { ShowtimeService } from '@domain/showtime/data-access/showtime.service';
 import { TheaterService } from '@domain/theater/data-access/theater.service';
-import {
-  selectSelectedTheater,
-  selectSelectedTheaterId,
-} from '@domain/theater/data-access/theater.selectors';
+import { TheaterStore } from '@domain/theater/data-access/theater.store';
 import { ReservationStore } from '@features/client/reservation/reservation.store';
-import { selectJwt } from '@core/auth/auth.selectors';
+import { AuthStore } from '@core/auth/auth.store';
 import { Showtime } from '@domain/showtime/models/showtime.model';
 import { Theater } from '@domain/theater/models/theater.model';
 import { timeFormat } from '@shared/utils/date.helper';
@@ -50,14 +46,15 @@ export class ShowtimesComponent implements OnInit {
   private showtimeService = inject(ShowtimeService);
   private theaterService = inject(TheaterService);
   private reservationStore = inject(ReservationStore);
-  private store = inject(Store);
+  private theaterStore = inject(TheaterStore);
+  private authStore = inject(AuthStore);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
   readonly theaters = signal<Theater[]>([]);
   readonly theaterId = signal<number | null>(null);
-  readonly storedTheaterId = this.store.selectSignal(selectSelectedTheaterId);
-  readonly currentTheater = this.store.selectSignal(selectSelectedTheater);
+  readonly storedTheaterId = this.theaterStore.selectedTheaterId;
+  readonly currentTheater = this.theaterStore.selectedTheater;
   readonly embedded = input(false);
   readonly presetTheaterId = input<number | null>(null);  readonly dates = signal<Date[]>(
     Array.from({ length: 7 }).map((_, i) =>
@@ -155,7 +152,7 @@ export class ShowtimesComponent implements OnInit {
 
   book(showtime: Showtime) {
     if (showtime.availableSeats === 0) return;
-    const user = this.store.selectSignal(selectJwt)();
+    const user = this.authStore.jwt();
     if (!user) {
       this.router.navigate(['/login'], {
         queryParams: { returnUrl: '/showtimes' },

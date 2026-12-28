@@ -45,10 +45,10 @@
         
         <!-- STEP 1: CHỌN PHIM (3 cols) -->
         <div class="lg:col-span-3">
-          <label class="block text-[10px] font-black uppercase tracking-wider text-primary mb-1 flex items-center gap-1">
+          <span class="block text-[10px] font-black uppercase tracking-wider text-primary mb-1 flex items-center gap-1">
             <span class="w-4 h-4 rounded-full bg-primary/20 text-primary text-[10px] flex items-center justify-center font-bold">1</span>
             Phim
-          </label>
+          </span>
           <nz-select
             class="w-full text-xs"
             nzShowSearch
@@ -64,10 +64,10 @@
 
         <!-- STEP 2: CHỌN RẠP (3 cols) -->
         <div class="lg:col-span-3">
-          <label class="block text-[10px] font-black uppercase tracking-wider text-gray-400 mb-1 flex items-center gap-1">
+          <span class="block text-[10px] font-black uppercase tracking-wider text-gray-400 mb-1 flex items-center gap-1">
             <span class="w-4 h-4 rounded-full bg-white/10 text-gray-300 text-[10px] flex items-center justify-center font-bold">2</span>
             Rạp chiếu
-          </label>
+          </span>
           <nz-select
             class="w-full text-xs"
             [nzDisabled]="!quickMovieId()"
@@ -83,10 +83,10 @@
 
         <!-- STEP 3: CHỌN NGÀY (2 cols) -->
         <div class="lg:col-span-2">
-          <label class="block text-[10px] font-black uppercase tracking-wider text-gray-400 mb-1 flex items-center gap-1">
+          <span class="block text-[10px] font-black uppercase tracking-wider text-gray-400 mb-1 flex items-center gap-1">
             <span class="w-4 h-4 rounded-full bg-white/10 text-gray-300 text-[10px] flex items-center justify-center font-bold">3</span>
             Ngày chiếu
-          </label>
+          </span>
           <nz-select
             class="w-full text-xs"
             [nzDisabled]="!quickTheaterId() || quickAvailableDates().length === 0"
@@ -102,10 +102,10 @@
 
         <!-- STEP 4: CHỌN SUẤT CHIẾU (2 cols) -->
         <div class="lg:col-span-2">
-          <label class="block text-[10px] font-black uppercase tracking-wider text-gray-400 mb-1 flex items-center gap-1">
+          <span class="block text-[10px] font-black uppercase tracking-wider text-gray-400 mb-1 flex items-center gap-1">
             <span class="w-4 h-4 rounded-full bg-white/10 text-gray-300 text-[10px] flex items-center justify-center font-bold">4</span>
             Suất chiếu
-          </label>
+          </span>
           <nz-select
             class="w-full text-xs"
             [nzDisabled]="!quickDate() || quickAvailableShowtimes().length === 0"
@@ -121,9 +121,9 @@
 
         <!-- BUTTON CTA: ĐẶT VÉ NGAY (2 cols) -->
         <div class="lg:col-span-2 pt-4 sm:pt-0">
-          <label class="hidden lg:block text-[10px] font-black uppercase tracking-wider text-transparent mb-1 select-none">
+          <span class="hidden lg:block text-[10px] font-black uppercase tracking-wider text-transparent mb-1 select-none">
             Thao tác
-          </label>
+          </span>
           <button
             type="button"
             (click)="submitQuickBooking()"

@@ -10,12 +10,12 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
-import { provideMockStore } from '@ngrx/store/testing';
-import { Store } from '@ngrx/store';
+import { provideRouter } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
 
 import { AuthInterceptor } from './auth.interceptor';
 import { AuthService } from '../auth/auth.service';
-import { AuthActions } from '../auth/auth.actions';
+import { AuthStore } from '../auth/auth.store';
 import { environment } from '@env/environment';
 
 const b64url = (input: string) =>
@@ -47,19 +47,20 @@ describe('AuthInterceptor', () => {
 
   let authService: AuthService;
   let ctrl: HttpTestingController;
-  let store: Store;
+  let authStore: InstanceType<typeof AuthStore>;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([AuthInterceptor])),
         provideHttpClientTesting(),
-        provideMockStore(),
+        provideRouter([]),
+        { provide: TranslateService, useValue: { instant: (k: string) => k } },
       ],
     });
     authService = TestBed.inject(AuthService);
     ctrl = TestBed.inject(HttpTestingController);
-    store = TestBed.inject(Store);
+    authStore = TestBed.inject(AuthStore);
   });
 
   afterEach(() => ctrl.verify());
@@ -116,7 +117,7 @@ describe('AuthInterceptor', () => {
   it('on 401 with invalid/not-found message → logout immediately, no refresh, no retry', () => {
     authService.setAccessToken(makeToken(600));
     const http = TestBed.inject(HttpClient);
-    const dispatchSpy = spyOn(store, 'dispatch');
+    const logoutSpy = spyOn(authStore, 'logout');
 
     let errored = false;
     http.get('/api/v1/movie').subscribe({ error: () => (errored = true) });
@@ -125,14 +126,14 @@ describe('AuthInterceptor', () => {
 
     expect(errored).toBeTrue();
     ctrl.expectNone(`${environment.apiUrl}/auth/refresh-token`);
-    expect(dispatchSpy).toHaveBeenCalledWith(AuthActions.loadLogout());
+    expect(logoutSpy).toHaveBeenCalled();
     expect(authService.accessToken()).toBeNull();
   });
 
   it('on refresh failure → logout and propagate the original error', () => {
     authService.setAccessToken(makeToken(-10));
     const http = TestBed.inject(HttpClient);
-    const dispatchSpy = spyOn(store, 'dispatch');
+    const logoutSpy = spyOn(authStore, 'logout');
 
     let status = 0;
     http
@@ -145,7 +146,7 @@ describe('AuthInterceptor', () => {
       .flush(error401('Refresh token expired').body, { status: 401, statusText: 'Unauthorized' });
 
     expect(status).toBe(401);
-    expect(dispatchSpy).toHaveBeenCalledWith(AuthActions.loadLogout());
+    expect(logoutSpy).toHaveBeenCalled();
     expect(authService.accessToken()).toBeNull();
   });
 

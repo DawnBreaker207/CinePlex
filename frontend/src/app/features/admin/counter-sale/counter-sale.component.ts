@@ -1,11 +1,13 @@
 import {
   Component,
   ChangeDetectionStrategy,
+  DestroyRef,
   inject,
   signal,
   computed,
   OnInit,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -16,7 +18,7 @@ import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzRadioModule } from 'ng-zorro-antd/radio';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslateService } from '@ngx-translate/core';
 import { ToastService } from '@core/services/toast/toast.service';
 import { TheaterService } from '@domain/theater/data-access/theater.service';
 import { ShowtimeService } from '@domain/showtime/data-access/showtime.service';
@@ -57,6 +59,7 @@ export class CounterSaleComponent implements OnInit {
   private reservationService = inject(ReservationService);
   private toast = inject(ToastService);
   private translate = inject(TranslateService);
+  private destroyRef = inject(DestroyRef);
 
   // States
   theaters = signal<Theater[]>([]);
@@ -112,7 +115,10 @@ export class CounterSaleComponent implements OnInit {
   }
 
   loadTheaters(): void {
-    this.theaterService.getTheaters().subscribe({
+    this.theaterService
+      .getTheaters()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (res) => {
         const list = res.content || [];
         this.theaters.set(list);
@@ -151,7 +157,10 @@ export class CounterSaleComponent implements OnInit {
     if (!theaterId) return;
 
     this.loadingShowtimes.set(true);
-    this.showtimeService.getShowtimeByTheater(theaterId).subscribe({
+    this.showtimeService
+      .getShowtimeByTheater(theaterId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (res) => {
         const all = res.content || [];
         const dateStr = this.selectedDate();
@@ -178,7 +187,10 @@ export class CounterSaleComponent implements OnInit {
 
   loadSeats(showtimeId: number): void {
     this.loadingSeats.set(true);
-    this.seatService.getSeatByShowtime(showtimeId).subscribe({
+    this.seatService
+      .getSeatByShowtime(showtimeId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (seats) => {
         this.seats.set(seats);
         this.loadingSeats.set(false);
@@ -321,7 +333,7 @@ export class CounterSaleComponent implements OnInit {
       if (!map.has(movieId)) {
         map.set(movieId, {
           title: st.movieTitle || 'Phim ' + movieId,
-          poster: (st as any).moviePoster || '',
+          poster: st.moviePosterUrl || '',
           showtimes: [],
         });
       }
@@ -378,7 +390,10 @@ export class CounterSaleComponent implements OnInit {
     };
 
     this.submitting.set(true);
-    this.reservationService.counterSale(payload).subscribe({
+    this.reservationService
+      .counterSale(payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (reservation) => {
         this.submitting.set(false);
         this.completedReservation.set(reservation);

@@ -3,24 +3,13 @@ import { signalStore, withMethods } from '@ngrx/signals';
 import { computed, inject, signal, effect, untracked, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { Store } from '@ngrx/store';
 import dayjs from 'dayjs';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { StorageService } from '@core/services/storage/storage.service';
-import {
-  selectAllTheaters,
-  selectSelectedTheaterId,
-  selectTheaterLoading,
-} from '@domain/theater/data-access/theater.selectors';
-import { selectAllShowtimes } from '@domain/showtime/data-access/showtime.selectors';
-import {
-  selectAllMovies,
-  selectMovieLoading,
-} from '@domain/movie/data-access/movie.selectors';
-import { selectJwt } from '@core/auth/auth.selectors';
-import { TheaterActions } from '@domain/theater/data-access/theater.actions';
-import { MovieActions } from '@domain/movie/data-access/movie.actions';
-import { ShowtimeActions } from '@domain/showtime/data-access/showtime.actions';
+import { TheaterStore } from '@domain/theater/data-access/theater.store';
+import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
+import { MovieStore } from '@domain/movie/data-access/movie.store';
+import { AuthStore } from '@core/auth/auth.store';
 import { ShowtimeModalComponent } from '@features/client/home/components/showtime-modal/modal.component';
 import { ReservationStore } from '@features/client/reservation/reservation.store';
 import { TranslateService } from '@ngx-translate/core';
@@ -29,7 +18,10 @@ export const HomeStore = signalStore(
   withMethods(
     (
       store,
-      ngrxStore = inject(Store),
+      theaterStore = inject(TheaterStore),
+      showtimeStore = inject(ShowtimeStore),
+      movieStore = inject(MovieStore),
+      authStore = inject(AuthStore),
       router = inject(Router),
       modalService = inject(NzModalService),
       storageService = inject(StorageService),
@@ -37,15 +29,15 @@ export const HomeStore = signalStore(
       translate = inject(TranslateService),
       destroyRef = inject(DestroyRef),
     ) => {
-      const theaters = ngrxStore.selectSignal(selectAllTheaters);
-      const showtimes = ngrxStore.selectSignal(selectAllShowtimes);
-      const allMovies = ngrxStore.selectSignal(selectAllMovies);
-      const selectedTheaterId = ngrxStore.selectSignal(selectSelectedTheaterId);
-      const user = ngrxStore.selectSignal(selectJwt);
+      const theaters = theaterStore.theaters;
+      const showtimes = showtimeStore.showtimes;
+      const allMovies = movieStore.movies;
+      const selectedTheaterId = theaterStore.selectedTheaterId;
+      const user = authStore.jwt;
 
       // Real store flags — can't get stuck true when there's just no data.
-      const theaterLoading = ngrxStore.selectSignal(selectTheaterLoading);
-      const movieLoading = ngrxStore.selectSignal(selectMovieLoading);
+      const theaterLoading = theaterStore.loading;
+      const movieLoading = movieStore.loading;
       const timedOut = signal(false);
       const loading = computed(
         () => (theaterLoading() || movieLoading()) && !timedOut(),
@@ -108,12 +100,10 @@ export const HomeStore = signalStore(
           const currentMovies = allMovies();
 
           if (currentTheaters.length === 0) {
-            ngrxStore.dispatch(
-              TheaterActions.loadTheaters({ page: 0, size: 10 }),
-            );
+            theaterStore.loadTheaters({ page: 0, size: 10 });
           }
           if (currentMovies.length === 0) {
-            ngrxStore.dispatch(MovieActions.loadMovies({ page: 0, size: 100 }));
+            movieStore.loadMovies({ page: 0, size: 100 });
           }
 
           if (currentTheaters.length > 0 && !selectedTheaterId()) {
@@ -123,33 +113,27 @@ export const HomeStore = signalStore(
             );
 
             const id = savedTheater && foundTheater ? savedTheater : currentTheaters[0].id;
-            ngrxStore.dispatch(TheaterActions.setSelectedTheaterId({ theaterId: id }));
-            ngrxStore.dispatch(ShowtimeActions.loadShowtimesByTheaterId({ theaterId: id, page: 0, size: 100 }));
+            theaterStore.setSelectedTheaterId(id);
+            showtimeStore.loadShowtimesByTheaterId({ theaterId: id, page: 0, size: 100 });
           }
         },
 
         selectTheater(theaterId: number) {
-          ngrxStore.dispatch(
-            TheaterActions.setSelectedTheaterId({ theaterId }),
-          );
+          theaterStore.setSelectedTheaterId(theaterId);
           storageService.setSelectedTheaterId(theaterId);
-          ngrxStore.dispatch(
-            ShowtimeActions.loadShowtimesByTheaterId({
-              theaterId,
-              page: 0,
-              size: 100,
-            }),
-          );
+          showtimeStore.loadShowtimesByTheaterId({
+            theaterId,
+            page: 0,
+            size: 100,
+          });
         },
 
         loadShowtimes(theaterId: number) {
-          ngrxStore.dispatch(
-            ShowtimeActions.loadShowtimesByTheaterId({
-              theaterId: theaterId,
-              page: 0,
-              size: 100,
-            }),
-          );
+          showtimeStore.loadShowtimesByTheaterId({
+            theaterId: theaterId,
+            page: 0,
+            size: 100,
+          });
         },
 
         handleMovieSelection(movieId: number) {

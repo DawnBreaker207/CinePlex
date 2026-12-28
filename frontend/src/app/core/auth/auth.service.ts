@@ -10,6 +10,7 @@ import {
   Observable,
   of,
   shareReplay,
+  Subject,
   switchMap,
   tap,
   throwError,
@@ -17,8 +18,6 @@ import {
 import { jwtDecode } from 'jwt-decode';
 import { environment } from '@env/environment';
 import { LoginRequest, RegisterRequest } from '@domain/user/models/user.model';
-import { Store } from '@ngrx/store';
-import { AuthActions } from './auth.actions';
 import { UserService } from '@domain/user/data-access/user.service';
 import { CrossTabSyncService } from '@core/services/sync/cross-tab-sync.service';
 
@@ -33,7 +32,6 @@ export class AuthService {
   private readonly REFRESH_TTL_DAYS = 7;
 
   private http = inject(HttpClient);
-  private store = inject(Store);
   private userService = inject(UserService);
   private crossTabSync = inject(CrossTabSyncService);
   URL = `${environment.apiUrl}/auth`;
@@ -41,13 +39,16 @@ export class AuthService {
   private _accessToken = signal<string | null>(null);
   readonly accessToken = this._accessToken.asReadonly();
 
+  readonly sessionCleared$ = new Subject<void>();
+  readonly sessionRestored$ = new Subject<Jwt>();
+
   private refreshInFlight$: Observable<string | null> | null = null;
 
   constructor() {
     this.crossTabSync.messages.subscribe((msg) => {
       if (msg.type === 'AUTH_LOGOUT' && this._accessToken()) {
         this._accessToken.set(null);
-        this.store.dispatch(AuthActions.loadLogoutSuccess());
+        this.sessionCleared$.next();
       } else if (msg.type === 'AUTH_LOGIN' && !this._accessToken()) {
         this.silentRefresh().subscribe();
       }
@@ -139,16 +140,12 @@ export class AuthService {
           return this.userService.getByEmail(email).pipe(
             tap((user) => {
               if (user) {
-                this.store.dispatch(
-                  AuthActions.loadLoginSuccess({
-                    jwt: {
-                      userId: user.userId,
-                      username: user.username ?? '',
-                      email: user.email ?? '',
-                      accessToken: token.accessToken,
-                    },
-                  }),
-                );
+                this.sessionRestored$.next({
+                  userId: user.userId,
+                  username: user.username ?? '',
+                  email: user.email ?? '',
+                  accessToken: token.accessToken,
+                });
               }
             }),
             map(() => token),

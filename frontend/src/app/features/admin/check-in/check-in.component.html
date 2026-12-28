@@ -18,7 +18,7 @@
     <!-- SCANNER SEARCH CARD -->
     <div class="bento-card p-6 shadow-sm mb-6">
       <div class="flex items-center justify-between mb-3">
-        <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 m-0">
+        <label for="checkin-code" class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 m-0">
           Mã vé / Mã đơn đặt chỗ
         </label>
         <button
@@ -69,12 +69,12 @@
       <div class="flex gap-2.5">
         <nz-input-group nzPrefixIcon="barcode" class="flex-1 rounded-xl h-12">
           <input
+            id="checkin-code"
             nz-input
             [(ngModel)]="code"
             (keyup.enter)="search()"
             [placeholder]="'checkin.codePlaceholder' | translate"
             class="font-mono text-base tracking-widest uppercase font-bold"
-            autofocus
           />
         </nz-input-group>
         <button

@@ -55,7 +55,7 @@ export class CheckInComponent implements OnDestroy {
   cameraError = signal<string | null>(null);
 
   private mediaStream: MediaStream | null = null;
-  private scanIntervalId: any = null;
+  private scanIntervalId: ReturnType<typeof setInterval> | null = null;
 
   ngOnDestroy(): void {
     this.stopCamera();
@@ -87,8 +87,9 @@ export class CheckInComponent implements OnDestroy {
         await video.play();
         this.startScanning(video);
       }
-    } catch (err: any) {
-      this.cameraError.set(err?.message || 'Không thể truy cập camera.');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : '';
+      this.cameraError.set(message || 'Không thể truy cập camera.');
     }
   }
 
@@ -109,7 +110,8 @@ export class CheckInComponent implements OnDestroy {
 
   private playScanBeep(tone: 'scan' | 'success' | 'error' = 'scan') {
     try {
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      const win = window as Window & { webkitAudioContext?: typeof AudioContext };
+      const AudioContextClass = window.AudioContext || win.webkitAudioContext;
       if (!AudioContextClass) return;
       const ctx = new AudioContextClass();
 
@@ -161,12 +163,20 @@ export class CheckInComponent implements OnDestroy {
         osc.start();
         osc.stop(ctx.currentTime + 0.25);
       }
-    } catch {}
+    } catch {
+      // Ignore WebAudio autoplay/permission errors
+    }
   }
 
   private startScanning(video: HTMLVideoElement) {
     if ('BarcodeDetector' in window) {
-      const detector = new (window as any).BarcodeDetector({
+      const win = window as Window & {
+        BarcodeDetector?: new (options?: { formats: string[] }) => {
+          detect(image: ImageBitmapSource): Promise<Array<{ rawValue: string }>>;
+        };
+      };
+      if (!win.BarcodeDetector) return;
+      const detector = new win.BarcodeDetector({
         formats: ['qr_code', 'code_128', 'ean_13', 'code_39'],
       });
       this.scanIntervalId = setInterval(async () => {
@@ -182,7 +192,9 @@ export class CheckInComponent implements OnDestroy {
               this.search();
             }
           }
-        } catch {}
+        } catch {
+          // Ignore transient BarcodeDetector frame errors
+        }
       }, 500);
     }
   }

@@ -17,6 +17,7 @@ const DEFAULT_CINEMA_PLACEHOLDER =
  * Automatically displays a cinematic placeholder if image fails to load (404/network error).
  */
 @Directive({
+  // eslint-disable-next-line @angular-eslint/directive-selector
   selector: 'img[appImgFallback]',
   standalone: true,
 })

@@ -17,8 +17,7 @@ import { SeatStatus } from '@core/constants/enum';
 import { SseEvent, SseService } from '@core/services/sse/sse.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { errorMessage } from '@shared/utils/error.helper';
-import { Store } from '@ngrx/store';
-import { selectSelectedShowtime } from '@domain/showtime/data-access/showtime.selectors';
+import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
 import { TranslateService } from '@ngx-translate/core';
 
 export interface SeatState {
@@ -37,7 +36,7 @@ export const initialState: SeatState = {
 export const SeatStore = signalStore(
   { providedIn: 'root' },
   withState(initialState),
-  withComputed((store, storeNgrx = inject(Store)) => {
+  withComputed((store, showtimeStore = inject(ShowtimeStore)) => {
     const selectedSeats = computed(() =>
       store.seats().filter((s) => s.status === 'SELECTED'),
     );
@@ -46,8 +45,7 @@ export const SeatStore = signalStore(
       selectedSeats,
       selectSeatsCount: computed(() => selectedSeats().length),
       totalPrice: computed(() => {
-        const price =
-          storeNgrx.selectSignal(selectSelectedShowtime)()?.price ?? 0;
+        const price = showtimeStore.selectedShowtime()?.price ?? 0;
         return price * selectedSeats().length;
       }),
       groupedSeats: computed(() => {

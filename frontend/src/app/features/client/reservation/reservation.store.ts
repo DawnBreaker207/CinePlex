@@ -18,14 +18,13 @@ import { pipe, switchMap, tap } from 'rxjs';
 import { tapResponse } from '@ngrx/operators';
 import { StorageService } from '@core/services/storage/storage.service';
 import { Router } from '@angular/router';
-import { Store } from '@ngrx/store';
 import { DOCUMENT } from '@angular/common';
 import { PaymentService } from '@domain/payment/data-access/payment.service';
 import { PaymentMethod } from '@core/constants/enum';
 import { SeatStore } from '@features/client/reservation/components/seat/seat.store';
-import { selectJwt } from '@core/auth/auth.selectors';
-import { selectSelectedShowtime } from '@domain/showtime/data-access/showtime.selectors';
-import { selectSelectedTheater } from '@domain/theater/data-access/theater.selectors';
+import { AuthStore } from '@core/auth/auth.store';
+import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
+import { TheaterStore } from '@domain/theater/data-access/theater.store';
 import { TranslateService } from '@ngx-translate/core';
 import { errorMessage } from '@shared/utils/error.helper';
 
@@ -98,7 +97,9 @@ export const ReservationStore = signalStore(
       reservationService = inject(ReservationService),
       storageService = inject(StorageService),
       router = inject(Router),
-      storeNgrx = inject(Store),
+      authStore = inject(AuthStore),
+      showtimeStore = inject(ShowtimeStore),
+      theaterStore = inject(TheaterStore),
       document = inject(DOCUMENT),
       seatStore = inject(SeatStore),
       paymentService = inject(PaymentService),
@@ -172,9 +173,9 @@ export const ReservationStore = signalStore(
 
       const holdSeatsImpl = (silent = false) => {
         const selectedSeats = seatStore.selectedSeats();
-        const user = storeNgrx.selectSignal(selectJwt)();
-        const showtime = storeNgrx.selectSignal(selectSelectedShowtime)();
-        const theater = storeNgrx.selectSignal(selectSelectedTheater)();
+        const user = authStore.jwt();
+        const showtime = showtimeStore.selectedShowtime();
+        const theater = theaterStore.selectedTheater();
         const resId = store.reservationId();
 
         if (

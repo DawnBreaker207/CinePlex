@@ -23,22 +23,14 @@ import {
   NzListItemMetaComponent,
 } from 'ng-zorro-antd/list';
 import { debouncedSearch, saveFooter } from '@shared/utils/form-utils';
-import { Store } from '@ngrx/store';
 import { NzAlertComponent } from 'ng-zorro-antd/alert';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { IsDeletedPipe } from '@shared/pipes/is-deleted.pipe';
-import {
-  selectAllMovies,
-  selectMovieLoading,
-  selectMoviesError,
-  selectPaginationMovie,
-  selectSelectedMovie,
-} from '@domain/movie/data-access/movie.selectors';
-import { MovieActions } from '@domain/movie/data-access/movie.actions';
+import { MovieStore } from '@domain/movie/data-access/movie.store';
 import { FormMovieComponent } from '@features/admin/movie/form/movie/movie-form.component';
 import { LoadingComponent } from '@shared/components/loading/loading.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { HEADER_COLUMNS } from '@core/constants/column';
 import { ICON_COLORS } from '@shared/utils/colors';
@@ -74,16 +66,15 @@ IsDeletedPipe,
 })
 export class MovieComponent {
   private fb = inject(NonNullableFormBuilder);
-  private store = inject(Store);
+  private movieStore = inject(MovieStore);
   private modalService = inject(NzModalService);
   private translate = inject(TranslateService);
   private route = inject(ActivatedRoute);
 
-  // NgRx Selectors
-  readonly movies = this.store.selectSignal(selectAllMovies);
-  readonly pagination = this.store.selectSignal(selectPaginationMovie);
-  readonly loading = this.store.selectSignal(selectMovieLoading);
-  readonly error = this.store.selectSignal(selectMoviesError);
+  readonly movies = this.movieStore.movies;
+  readonly pagination = this.movieStore.pagination;
+  readonly loading = this.movieStore.loading;
+  readonly error = this.movieStore.error;
 
   // Local State
   readonly headerColumn = HEADER_COLUMNS.MOVIE;
@@ -92,7 +83,7 @@ export class MovieComponent {
   readonly sortCtrl = this.fb.control<'newest' | 'oldest'>('newest');
 
   isSearching = signal(false);
-  readonly selectedMovie = this.store.selectSignal(selectSelectedMovie);
+  readonly selectedMovie = this.movieStore.selectedMovie;
   searchResults = computed(() => {
     if (!this.isSearching()) return [];
     const q = (this.searchCtrl.value || '').toLowerCase().trim();
@@ -114,10 +105,10 @@ export class MovieComponent {
       .subscribe((search) => {
         if (search) {
           this.isSearching.set(true);
-          this.store.dispatch(MovieActions.searchMovies({ search: search }));
+          this.movieStore.searchMovies(search);
         } else {
           this.isSearching.set(false);
-          this.store.dispatch(MovieActions.loadMovies({ page: 0, size: 10 }));
+          this.movieStore.loadMovies({ page: 0, size: 10 });
         }
       });
 
@@ -125,14 +116,14 @@ export class MovieComponent {
     if (q) {
       this.searchCtrl.setValue(q);
       this.isSearching.set(true);
-      this.store.dispatch(MovieActions.searchMovies({ search: q }));
+      this.movieStore.searchMovies(q);
     }
   }
 
   selectMovie(id: number) {
     const movie = this.movies().find((m) => m.id === id);
     if (movie) {
-      this.store.dispatch(MovieActions.selectedMovie({ movie }));
+      this.movieStore.setSelectedMovie(movie);
       this.openMovieModal('view', id);
     }
     this.isSearching.set(false);
@@ -146,20 +137,16 @@ export class MovieComponent {
   }
 
   onSortChange(): void {
-    this.store.dispatch(
-      MovieActions.loadMovies({ page: 0, size: 10, sort: this.sortParam() }),
-    );
+    this.movieStore.loadMovies({ page: 0, size: 10, sort: this.sortParam() });
   }
 
   onQueryParamsChange(params: NzTableQueryParams) {
     const { pageIndex, pageSize } = params;
-    this.store.dispatch(
-      MovieActions.loadMovies({
-        page: pageIndex - 1,
-        size: pageSize,
-        sort: this.sortParam(),
-      }),
-    );
+    this.movieStore.loadMovies({
+      page: pageIndex - 1,
+      size: pageSize,
+      sort: this.sortParam(),
+    });
   }
 
   openMovieModal(mode: 'add' | 'edit' | 'view', id?: string | number) {
@@ -183,7 +170,7 @@ export class MovieComponent {
     });
     modal.afterClose.subscribe((result) => {
       if (result) {
-        this.store.dispatch(MovieActions.loadMovies({ page: 0, size: 10 }));
+        this.movieStore.loadMovies({ page: 0, size: 10 });
       }
     });
   }
@@ -206,7 +193,7 @@ export class MovieComponent {
 
   onDelete(id: number) {
     confirmDelete(this.modalService, this.translate, 'movie.deleteTitle', () =>
-      this.store.dispatch(MovieActions.deleteMovie({ id })),
+      this.movieStore.deleteMovie(id),
     );
   }
 }

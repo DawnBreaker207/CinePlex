@@ -1,7 +1,8 @@
 import {
   Component,
-  DestroyRef,
+  effect,
   inject,
+  Injector,
   OnInit,
   signal,
   ChangeDetectionStrategy,
@@ -15,8 +16,6 @@ import {
   Validators,
 } from '@angular/forms';
 import { NzModalRef } from 'ng-zorro-antd/modal';
-import { filter, take } from 'rxjs';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzInputDirective } from 'ng-zorro-antd/input';
 import { NzColDirective, NzRowDirective } from 'ng-zorro-antd/grid';
 import {
@@ -24,17 +23,14 @@ import {
   NzFormDirective,
   NzFormLabelComponent,
 } from 'ng-zorro-antd/form';
-import { Store } from '@ngrx/store';
-import { Actions } from '@ngrx/effects';
 import { NzOptionComponent, NzSelectComponent } from 'ng-zorro-antd/select';
-import { TheaterActions } from '@domain/theater/data-access/theater.actions';
-import { selectTheaterById } from '@domain/theater/data-access/theater.selectors';
+import { TheaterStore } from '@domain/theater/data-access/theater.store';
 import { Theater, TheaterRequest } from '@domain/theater/models/theater.model';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
   disableForm,
   markFormTouched,
-  watchSaveResult,
+  watchSaveState,
 } from '@shared/utils/form-utils';
 
 @Component({
@@ -68,11 +64,11 @@ export class FormTheaterComponent implements OnInit {
   }>;
   private fb = inject(NonNullableFormBuilder);
   private modelRef = inject(NzModalRef);
-  private store = inject(Store);
-  private actions$ = inject(Actions);
-  private destroyRef = inject(DestroyRef);
+  private theaterStore = inject(TheaterStore);
+  private injector = inject(Injector);
 
   private initialForm: unknown = null;
+  private patched = false;
 
   ngOnInit() {
     this.initForm();
@@ -81,30 +77,39 @@ export class FormTheaterComponent implements OnInit {
 
     this.mode = mode;
     this.theaterId = id;
+
+    watchSaveState(
+      this.injector,
+      this.theaterStore.saving,
+      this.theaterStore.error,
+      () => {
+        if (!this.submitting()) return;
+        this.submitting.set(false);
+        this.modelRef.close();
+      },
+      (error) => {
+        if (!this.submitting()) return;
+        this.submitting.set(false);
+        console.error('Save theater failed', error);
+      },
+    );
+
     if (this.mode !== 'add' && this.theaterId) {
-      this.store.dispatch(
-        TheaterActions.loadTheater({ id: this.theaterId as number }),
-      );
-      this.store
-        .select(selectTheaterById(this.theaterId))
-        .pipe(
-          filter(
-            (theater) => theater !== null && theater.id === this.theaterId,
-          ),
-          take(1),
-          takeUntilDestroyed(this.destroyRef),
-        )
-        .subscribe((theater) => {
-          if (theater) {
+      this.theaterStore.loadTheater(this.theaterId as number);
+      effect(
+        () => {
+          const theater = this.theaterStore.selectedTheater();
+          if (theater && theater.id === this.theaterId && !this.patched) {
+            this.patched = true;
             this.patchFormValue(theater);
             this.initialForm = this.form.value;
             if (this.mode === 'view') {
               disableForm(this.form);
             }
-          } else {
-            this.initialForm = this.form.value;
           }
-        });
+        },
+        { injector: this.injector },
+      );
     }
   }
 
@@ -143,34 +148,12 @@ export class FormTheaterComponent implements OnInit {
     this.submitting.set(true);
     const theaterData = this.form.getRawValue() as TheaterRequest;
     if (this.mode === 'edit') {
-      this.store.dispatch(
-        TheaterActions.updateTheater({
-          id: this.theaterId as number,
-          theater: theaterData as Theater,
-        }),
-      );
+      this.theaterStore.updateTheater({
+        id: this.theaterId as number,
+        theater: theaterData as Theater,
+      });
     } else if (this.mode === 'add') {
-      this.store.dispatch(
-        TheaterActions.createTheater({ theater: theaterData }),
-      );
+      this.theaterStore.createTheater(theaterData);
     }
-
-    watchSaveResult(
-      this.actions$,
-      this.destroyRef,
-      [
-        TheaterActions.createTheaterSuccess,
-        TheaterActions.updateTheaterSuccess,
-      ],
-      [TheaterActions.createTheaterFailed, TheaterActions.updateTheaterFailed],
-      () => {
-        this.submitting.set(false);
-        this.modelRef.close();
-      },
-      (error) => {
-        this.submitting.set(false);
-        console.error('Save theater failed', error);
-      },
-    );
   }
 }

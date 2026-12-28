@@ -1,13 +1,12 @@
 import { effect, inject, Injectable, signal } from '@angular/core';
-import { Store } from '@ngrx/store';
-import { selectUserId } from '@core/auth/auth.selectors';
+import { AuthStore } from '@core/auth/auth.store';
 
 const KEY = 'cineplex.favorites';
 
 @Injectable({ providedIn: 'root' })
 export class FavoritesService {
-  private store = inject(Store);
-  private readonly userIdSignal = this.store.selectSignal(selectUserId);
+  private authStore = inject(AuthStore);
+  private readonly userIdSignal = this.authStore.userId;
 
   readonly ids = signal<number[]>([]);
 

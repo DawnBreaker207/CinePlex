@@ -1,12 +1,8 @@
 import { AbstractControl, FormGroup } from '@angular/forms';
-import { DestroyRef } from '@angular/core';
-import { Actions, ofType } from '@ngrx/effects';
-import { ActionCreator } from '@ngrx/store';
+import { effect, Injector, Signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { ModalButtonOptions } from 'ng-zorro-antd/modal';
 import { debounceTime, distinctUntilChanged, map, Observable } from 'rxjs';
-import { take } from 'rxjs';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 export const markFormTouched = (form: FormGroup): void => {
   Object.keys(form.controls).forEach((key) =>
@@ -28,20 +24,32 @@ export const debouncedSearch = (
     distinctUntilChanged(),
   );
 
-export function watchSaveResult(
-  actions$: Actions,
-  destroyRef: DestroyRef,
-  successTypes: ActionCreator[],
-  failTypes: ActionCreator[],
+export function watchSaveState(
+  injector: Injector,
+  saving: Signal<boolean>,
+  error: Signal<string | null>,
   onSuccess: () => void,
-  onError: (error: unknown) => void,
+  onError: (error: string) => void,
 ): void {
-  actions$
-    .pipe(ofType(...successTypes), take(1), takeUntilDestroyed(destroyRef))
-    .subscribe(onSuccess);
-  actions$
-    .pipe(ofType(...failTypes), take(1), takeUntilDestroyed(destroyRef))
-    .subscribe((action) => onError((action as { error: unknown }).error));
+  let wasSaving = false;
+  effect(
+    () => {
+      const isSaving = saving();
+      const err = error();
+      if (isSaving) {
+        wasSaving = true;
+        return;
+      }
+      if (!wasSaving) return;
+      wasSaving = false;
+      if (err) {
+        onError(err);
+      } else {
+        onSuccess();
+      }
+    },
+    { injector },
+  );
 }
 
 interface ModalFormComponent {

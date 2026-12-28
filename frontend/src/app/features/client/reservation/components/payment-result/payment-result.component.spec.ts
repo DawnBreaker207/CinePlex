@@ -4,11 +4,7 @@ import {
   fakeAsync,
   tick,
 } from '@angular/core/testing';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { PaymentResultComponent } from './payment-result.component';
@@ -71,6 +67,11 @@ describe('PaymentResultComponent', () => {
       reservationId: 'CP-1',
     });
     fixture.detectChanges();
+    http.expectOne((r) => r.url.endsWith('/showtime/513')).flush({
+      code: 'ok',
+      message: 'ok',
+      data: { id: 513 },
+    });
 
     // First poll: still pending -> quiet, no toast, keeps polling.
     tick(4000);

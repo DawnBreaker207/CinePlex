@@ -1,6 +1,7 @@
 import {
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   input,
@@ -10,6 +11,7 @@ import {
   ViewChild,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
@@ -37,7 +39,6 @@ import {
 import {
   buildFixedRow,
   canMerge,
-  FIXED_COLUMNS,
   seatTypeClass,
 } from '@shared/utils/seat-layout';
 import { LoadingComponent } from '@shared/components/loading/loading.component';
@@ -48,6 +49,12 @@ import { ToastService } from '@core/services/toast/toast.service';
 import { CountdownConfirmComponent } from '@shared/components/countdown-confirm/countdown-confirm.component';
 import { RoomsTourService } from './rooms-tour.service';
 import { SeatHoldGestureService } from './seat-hold-gesture.service';
+import {
+  cloneRowInLayout,
+  createRowSeats,
+  remapSelectionAfterSave,
+  sortSelectedTemplates,
+} from './rooms-layout.helper';
 
 @Component({
   selector: 'app-rooms',
@@ -83,6 +90,7 @@ export class RoomsComponent implements OnInit {
   private drawerService = inject(NzDrawerService);
   private translate = inject(TranslateService);
   private toast = inject(ToastService);
+  private destroyRef = inject(DestroyRef);
   readonly tour = inject(RoomsTourService);
   readonly gesture = inject(SeatHoldGestureService);
 
@@ -182,7 +190,10 @@ export class RoomsComponent implements OnInit {
     const theaterId = this.theaterId();
     if (!theaterId) return;
     this.loading.set(true);
-    this.roomService.getByTheater(theaterId).subscribe({
+    this.roomService
+      .getByTheater(theaterId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (rooms) => {
         this.rooms.set(rooms);
         this.loading.set(false);
@@ -225,7 +236,10 @@ export class RoomsComponent implements OnInit {
     if (editing) {
       // Total seats always sync from the real layout — never typed by hand.
       const payload = { name, roomType: this.roomType(), totalSeats: editing.totalSeats };
-      this.roomService.update(editing.id, payload).subscribe({
+      this.roomService
+        .update(editing.id, payload)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
         next: () => {
           this.saving.set(false);
           this.showRoomForm.set(false);
@@ -260,6 +274,7 @@ export class RoomsComponent implements OnInit {
     this.loading.set(false);
     this.roomService
       .create(theaterId, { name, roomType: this.roomType(), totalSeats: 0 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (created) => {
           this.saving.set(false);
@@ -275,7 +290,10 @@ export class RoomsComponent implements OnInit {
           this.selectedRoom.set(created);
           if (sourceId) {
             this.loading.set(true);
-            this.layoutService.getByRoom(sourceId).subscribe({
+            this.layoutService
+              .getByRoom(sourceId)
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe({
               next: (source) => {
                 this.layout.set(
                   source.map((s, i) => ({
@@ -359,7 +377,10 @@ export class RoomsComponent implements OnInit {
       this.editing.set(false);
       this.disarm();
     }
-    this.roomService.remove(room.id).subscribe({
+    this.roomService
+      .remove(room.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       error: (err) => {
         this.rooms.update((l) => {
           const next = [...l];
@@ -443,7 +464,10 @@ export class RoomsComponent implements OnInit {
     this.editing.set(false);
     this.disarm();
     this.loading.set(true);
-    this.layoutService.getByRoom(room.id).subscribe({
+    this.layoutService
+      .getByRoom(room.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (layout) => {
         this.layout.set(layout);
         this.loading.set(false);
@@ -750,7 +774,7 @@ export class RoomsComponent implements OnInit {
         nzHeight: 'auto',
         nzClosable: true,
       });
-      drawer.afterClose.subscribe((type) => {
+      drawer.afterClose.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((type) => {
         if (type) this.applyTypeToSelected(type);
       });
       return;
@@ -763,16 +787,7 @@ export class RoomsComponent implements OnInit {
   }
 
   selectedTemplates(): SeatTemplate[] {
-    const ids = this.selectedIds();
-    const byId = new Map(this.layout().map((s) => [s.id, s]));
-    return [...ids]
-      .map((id) => byId.get(id))
-      .filter((s): s is SeatTemplate => !!s)
-      .sort((a, b) =>
-        a.rowLabel === b.rowLabel
-          ? a.seatNumber - b.seatNumber
-          : a.rowLabel.localeCompare(b.rowLabel),
-      );
+    return sortSelectedTemplates(this.layout(), this.selectedIds());
   }
 
   private mergePair(a: SeatTemplate, b: SeatTemplate) {
@@ -870,23 +885,8 @@ export class RoomsComponent implements OnInit {
     if (!this.editing() || this.rowsFull()) return;
     this.disarm();
     const rows = this.grouped().map((g) => g.row);
-    const nextChar = rows.length
-      ? String.fromCharCode(rows[rows.length - 1].charCodeAt(0) + 1)
-      : 'A';
-    // New rows always fill the fixed 15-column frame.
     const roomId = this.selectedRoom()?.id ?? 0;
-    const fresh: SeatTemplate[] = Array.from(
-      { length: FIXED_COLUMNS },
-      (_, i) => ({
-        id: -Date.now() - i,
-        roomId,
-        rowLabel: nextChar,
-        seatNumber: i + 1,
-        seatType: 'NORMAL',
-        posX: i + 1,
-        posY: rows.length,
-      }),
-    );
+    const fresh = createRowSeats(rows, roomId);
     this.layout.update((list) => [...list, ...fresh]);
     this.dirty.set(true);
   }
@@ -896,27 +896,9 @@ export class RoomsComponent implements OnInit {
   cloneRow(rowLabel: string) {
     if (!this.editing() || this.rowsFull()) return;
     const labels = this.grouped().map((g) => g.row);
-    const idx = labels.indexOf(rowLabel);
-    if (idx < 0) return;
+    if (!labels.includes(rowLabel)) return;
     this.disarm();
-    const shift = (label: string) =>
-      String.fromCharCode(label.charCodeAt(0) + 1);
-    const newLabel = shift(rowLabel);
-    this.layout.update((list) => {
-      const renamed = list.map((s) => {
-        const i = labels.indexOf(s.rowLabel);
-        return i > idx ? { ...s, rowLabel: shift(s.rowLabel), posY: i + 1 } : s;
-      });
-      const clones = renamed
-        .filter((s) => s.rowLabel === rowLabel)
-        .map((s, i) => ({
-          ...s,
-          id: -Date.now() - i,
-          rowLabel: newLabel,
-          posY: idx + 1,
-        }));
-      return [...renamed, ...clones];
-    });
+    this.layout.update((list) => cloneRowInLayout(list, labels, rowLabel));
     this.selectedIds.set(new Set());
     this.dirty.set(true);
   }
@@ -933,21 +915,16 @@ export class RoomsComponent implements OnInit {
       posX: s.posX,
       posY: s.posY,
     }));
-    this.layoutService.replaceLayout(room.id, payload).subscribe({
-      next: (layout) => {
-        this.tour.advance(2);
-        // Spec case #7: selection is temporary UI state — remap it by seat
-        // key so it survives the save instead of being cleared.
-        const keys = new Set(
-          [...this.selectedIds()]
-            .map((id) => this.layout().find((s) => s.id === id))
-            .filter((s): s is SeatTemplate => !!s)
-            .map((s) => `${s.rowLabel}-${s.seatNumber}`),
-        );
-        this.layout.set(layout);
-        const kept = layout
-          .filter((s) => keys.has(`${s.rowLabel}-${s.seatNumber}`))
-          .map((s) => s.id);
+    this.layoutService
+      .replaceLayout(room.id, payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (layout) => {
+          this.tour.advance(2);
+          // Spec case #7: selection is temporary UI state — remap it by seat
+          // key so it survives the save instead of being cleared.
+          const kept = remapSelectionAfterSave(this.layout(), this.selectedIds(), layout);
+          this.layout.set(layout);
         this.selectedIds.set(new Set(kept));
         if (kept.length > 0) {
           this.lastSelectedId.set(kept[kept.length - 1]);

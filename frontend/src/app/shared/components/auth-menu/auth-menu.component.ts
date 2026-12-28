@@ -3,11 +3,9 @@ import { Router, RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
 import { NzIconModule } from 'ng-zorro-antd/icon';
-import { Store } from '@ngrx/store';
 import { NzAvatarModule } from 'ng-zorro-antd/avatar';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
-import { selectUserId } from '@core/auth/auth.selectors';
-import { AuthActions } from '@core/auth/auth.actions';
+import { AuthStore } from '@core/auth/auth.store';
 import { AuthService } from '@core/auth/auth.service';
 import { UserStore } from '@domain/user/data-access/user.store';
 import { SettingsService } from '@core/services/settings/settings.service';
@@ -41,12 +39,12 @@ interface MenuItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuthMenuComponent {
-  private store = inject(Store);
+  private authStore = inject(AuthStore);
   private router = inject(Router);
   readonly authService = inject(AuthService);
   readonly settings = inject(SettingsService);
   readonly userStore = inject(UserStore);
-  private readonly userIdSignal = this.store.selectSignal(selectUserId);
+  private readonly userIdSignal = this.authStore.userId;
   private lastLoadedUserId: number | null = null;
 
   constructor() {
@@ -96,6 +94,6 @@ export class AuthMenuComponent {
   }
 
   logout() {
-    this.store.dispatch(AuthActions.loadLogout());
+    this.authStore.logout();
   }
 }

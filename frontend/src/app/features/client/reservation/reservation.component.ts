@@ -15,13 +15,11 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzLayoutModule } from 'ng-zorro-antd/layout';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzModalService } from 'ng-zorro-antd/modal';
-import { Store } from '@ngrx/store';
 import { Router } from '@angular/router';
 import { StorageService } from '@core/services/storage/storage.service';
-import { selectSelectedShowtime } from '@domain/showtime/data-access/showtime.selectors';
-import { selectJwt } from '@core/auth/auth.selectors';
-import { TheaterActions } from '@domain/theater/data-access/theater.actions';
-import { ShowtimeActions } from '@domain/showtime/data-access/showtime.actions';
+import { AuthStore } from '@core/auth/auth.store';
+import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
+import { TheaterStore } from '@domain/theater/data-access/theater.store';
 import { SeatComponent } from '@features/client/reservation/components/seat/seat.component';
 import { DetailFilmComponent } from '@features/client/reservation/components/detail-film/detail-film.component';
 import { CurrencyPipe } from '@angular/common';
@@ -31,7 +29,6 @@ import { ComboComponent, ComboSelection } from '@features/client/reservation/com
 import { SeatStore } from '@features/client/reservation/components/seat/seat.store';
 import { ReservationStore } from '@features/client/reservation/reservation.store';
 import { ReservationRequest } from '@domain/reservation/models/reservation.model';
-import { selectSelectedTheater } from '@domain/theater/data-access/theater.selectors';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 @Component({
@@ -58,7 +55,9 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 export class ReservationComponent implements OnInit {
   confirmComponent = viewChild.required(ConfirmComponent);
 
-  private store = inject(Store);
+  private authStore = inject(AuthStore);
+  private showtimeStore = inject(ShowtimeStore);
+  private theaterStore = inject(TheaterStore);
   private router = inject(Router);
   private modalService = inject(NzModalService);
   readonly seatStore = inject(SeatStore);
@@ -70,9 +69,9 @@ export class ReservationComponent implements OnInit {
   reservationId = input<string>('');
   showtimeId = input<string>('');
 
-  readonly showtime = this.store.selectSignal(selectSelectedShowtime);
-  readonly user = this.store.selectSignal(selectJwt);
-  readonly theater = this.store.selectSignal(selectSelectedTheater);
+  readonly showtime = this.showtimeStore.selectedShowtime;
+  readonly user = this.authStore.jwt;
+  readonly theater = this.theaterStore.selectedTheater;
   index = signal(0);
   steps = signal([0, 1, 2]);
   readonly combos = signal<ComboSelection[]>([]);
@@ -129,8 +128,8 @@ export class ReservationComponent implements OnInit {
       this.reservationStore.restore({ reservationId: reservationId });
     }
 
-    this.store.dispatch(TheaterActions.loadTheater({ id: state.theaterId }));
-    this.store.dispatch(ShowtimeActions.loadShowtime({ id: state.showtimeId }));
+    this.theaterStore.loadTheater(state.theaterId);
+    this.showtimeStore.loadShowtime(state.showtimeId);
   }
 
   onStepChange(newIndex: number) {

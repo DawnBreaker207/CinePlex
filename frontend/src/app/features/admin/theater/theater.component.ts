@@ -15,16 +15,9 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzSpaceComponent } from 'ng-zorro-antd/space';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { NzTableModule, NzTableQueryParams } from 'ng-zorro-antd/table';
-import { Store } from '@ngrx/store';
 import { Router } from '@angular/router';
 import { NzAlertComponent } from 'ng-zorro-antd/alert';
-import {
-  selectAllTheaters,
-  selectPaginationTheater,
-  selectTheaterError,
-  selectTheaterLoading,
-} from '@domain/theater/data-access/theater.selectors';
-import { TheaterActions } from '@domain/theater/data-access/theater.actions';
+import { TheaterStore } from '@domain/theater/data-access/theater.store';
 import { FormTheaterComponent } from '@features/admin/theater/form/theater-form.component';
 import { LoadingComponent } from '@shared/components/loading/loading.component';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -57,16 +50,16 @@ ReactiveFormsModule,
 export class TheaterComponent {
   private modalService = inject(NzModalService);
   private router = inject(Router);
-private store = inject(Store);
+private theaterStore = inject(TheaterStore);
 private translate = inject(TranslateService);
   private fb = inject(NonNullableFormBuilder);
 
   readonly headerColumn = HEADER_COLUMNS.THEATER;
   readonly ICON_COLORS = ICON_COLORS;
-  theaters = this.store.selectSignal(selectAllTheaters);
-  pagination = this.store.selectSignal(selectPaginationTheater);
-  loading = this.store.selectSignal(selectTheaterLoading);
-  error = this.store.selectSignal(selectTheaterError);
+  theaters = this.theaterStore.theaters;
+  pagination = this.theaterStore.pagination;
+  loading = this.theaterStore.loading;
+  error = this.theaterStore.error;
 
   searchCtrl = this.fb.control('');
   sortCtrl = this.fb.control('newest');
@@ -110,9 +103,7 @@ private translate = inject(TranslateService);
 
   onQueryParamsChange(params: NzTableQueryParams) {
     const { pageIndex, pageSize } = params;
-    this.store.dispatch(
-      TheaterActions.loadTheaters({ page: pageIndex - 1, size: pageSize }),
-    );
+    this.theaterStore.loadTheaters({ page: pageIndex - 1, size: pageSize });
   }
 
   goRooms(id: number) {
@@ -121,7 +112,7 @@ private translate = inject(TranslateService);
 
   onDelete(id: number) {
     confirmDelete(this.modalService, this.translate, 'theater.deleteTitle', () =>
-      this.store.dispatch(TheaterActions.deleteTheater({ id })),
+      this.theaterStore.deleteTheater(id),
     );
   }
 }

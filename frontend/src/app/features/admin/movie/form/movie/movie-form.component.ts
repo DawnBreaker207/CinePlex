@@ -1,12 +1,14 @@
 import {
   Component,
   DestroyRef,
+  effect,
   inject,
+  Injector,
   OnInit,
   signal,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   NonNullableFormBuilder,
   FormControl,
@@ -15,7 +17,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { NzModalModule, NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
-import { filter, map, take } from 'rxjs';
+import { map, take } from 'rxjs';
 import { NzAutosizeDirective, NzInputDirective } from 'ng-zorro-antd/input';
 import {
   NzFormControlComponent,
@@ -27,8 +29,6 @@ import { NzOptionComponent, NzSelectComponent } from 'ng-zorro-antd/select';
 import { NzDatePickerComponent } from 'ng-zorro-antd/date-picker';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { NzSpaceModule } from 'ng-zorro-antd/space';
-import { Store } from '@ngrx/store';
-import { Actions } from '@ngrx/effects';
 import { NzAlertComponent } from 'ng-zorro-antd/alert';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { MovieService, TMDBMovie, TMDBMovieDetail } from '@domain/movie/data-access/movie.service';
@@ -39,13 +39,7 @@ type TMDBFormMovie = Omit<TMDBMovieDetail, 'genres' | 'poster_path' | 'backdrop_
   genres: string[];
 };
 import { environment } from '@env/environment';
-import {
-  selectMovieById,
-  selectMovieLoadingDetails,
-  selectMoviesError,
-  selectMoviesSaving,
-} from '@domain/movie/data-access/movie.selectors';
-import { MovieActions } from '@domain/movie/data-access/movie.actions';
+import { MovieStore } from '@domain/movie/data-access/movie.store';
 import { Movie, MovieRequest } from '@domain/movie/models/movie.model';
 import { FormMovieAPIComponent } from '@features/admin/movie/form/api/api-form.component';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
@@ -54,7 +48,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import {
   disableForm,
   markFormTouched,
-  watchSaveResult,
+  watchSaveState,
 } from '@shared/utils/form-utils';
 
 @Component({
@@ -83,8 +77,8 @@ import {
 })
 export class FormMovieComponent implements OnInit {
   private fb = inject(NonNullableFormBuilder);
-  private store = inject(Store);
-  private actions$ = inject(Actions);
+  private movieStore = inject(MovieStore);
+  private injector = inject(Injector);
   private modelRef = inject(NzModalRef);
   private movieService = inject(MovieService);
   private uploadService = inject(UploadService);
@@ -111,18 +105,15 @@ export class FormMovieComponent implements OnInit {
   }>;
   imageBase = environment.tmbd.imageUrl;
 
-  // NgRx State
-  private loading$ = this.store.select(selectMovieLoadingDetails);
-  private saving$ = this.store.select(selectMoviesSaving);
-  private error$ = this.store.select(selectMoviesError);
-  readonly loading = toSignal(this.loading$, { initialValue: false });
-  readonly saving = toSignal(this.saving$, { initialValue: false });
-  readonly error = toSignal(this.error$, { initialValue: null });
+  readonly loading = this.movieStore.loadingDetails;
+  readonly saving = this.movieStore.saving;
+  readonly error = this.movieStore.error;
 
   readonly submitting = signal(false);
   readonly uploading = signal(false);
   readonly posterBroken = signal(false);
   private initialFormValue: MovieRequest | null = null;
+  private patched = false;
 
   ngOnInit() {
     this.initForm();
@@ -133,26 +124,38 @@ export class FormMovieComponent implements OnInit {
     this.mode = mode;
     this.movieId = movieId;
 
+    watchSaveState(
+      this.injector,
+      this.saving,
+      this.error,
+      () => {
+        if (!this.submitting()) return;
+        this.submitting.set(false);
+        this.modelRef.close();
+      },
+      (error) => {
+        if (!this.submitting()) return;
+        this.submitting.set(false);
+        console.error('Save movie failed: ', error);
+      },
+    );
+
     if (this.mode !== 'add' && this.movieId) {
-      this.store.dispatch(MovieActions.loadMovie({ id: this.movieId }));
-      this.store
-        .select(selectMovieById(this.movieId))
-        .pipe(
-          filter((movie) => movie !== null && movie.id === this.movieId),
-          take(1),
-          takeUntilDestroyed(this.destroyRef),
-        )
-        .subscribe((movie) => {
-          if (movie) {
+      this.movieStore.loadMovie(this.movieId);
+      effect(
+        () => {
+          const movie = this.movieStore.selectedMovie();
+          if (movie && movie.id === this.movieId && !this.patched) {
+            this.patched = true;
             this.patchFormValue(movie);
             this.initialFormValue = this.form.getRawValue() as MovieRequest;
             if (this.mode === 'view') {
               disableForm(this.form);
             }
-          } else {
-            this.initialFormValue = this.form.getRawValue() as MovieRequest;
           }
-        });
+        },
+        { injector: this.injector },
+      );
     }
   }
 
@@ -227,27 +230,10 @@ export class FormMovieComponent implements OnInit {
     const movieData = this.form.getRawValue() as MovieRequest;
 
     if (this.mode === 'edit') {
-      this.store.dispatch(
-        MovieActions.updateMovie({ id: this.movieId, movie: movieData }),
-      );
+      this.movieStore.updateMovie({ id: this.movieId, movie: movieData });
     } else if (this.mode === 'add') {
-      this.store.dispatch(MovieActions.createMovie({ movie: movieData }));
+      this.movieStore.createMovie(movieData);
     }
-
-    watchSaveResult(
-      this.actions$,
-      this.destroyRef,
-      [MovieActions.createMovieSuccess, MovieActions.updateMovieSuccess],
-      [MovieActions.createMovieFailed, MovieActions.updateMovieFailed],
-      () => {
-        this.submitting.set(false);
-        this.modelRef.close();
-      },
-      (error) => {
-        this.submitting.set(false);
-        console.error('Save movie failed: ', error);
-      },
-    );
   }
 
   openMovieModal() {

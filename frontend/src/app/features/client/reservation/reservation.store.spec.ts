@@ -9,19 +9,17 @@ import {
 } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { TranslateService } from '@ngx-translate/core';
 
 import { ReservationStore } from './reservation.store';
 import { SeatStore } from './components/seat/seat.store';
-import { selectJwt } from '@core/auth/auth.selectors';
-import { selectSelectedShowtime } from '@domain/showtime/data-access/showtime.selectors';
-import { selectSelectedTheater } from '@domain/theater/data-access/theater.selectors';
+import { AuthStore } from '@core/auth/auth.store';
+import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
+import { TheaterStore } from '@domain/theater/data-access/theater.store';
 import { environment } from '@env/environment';
 
 describe('ReservationStore (S1 heartbeat, S4 guard, C4 snapshot)', () => {
   let http: HttpTestingController;
-  let mockStore: MockStore;
   let store: InstanceType<typeof ReservationStore>;
   let routerSpy: { navigate: jasmine.Spy };
   const seatStub = {
@@ -44,7 +42,6 @@ describe('ReservationStore (S1 heartbeat, S4 guard, C4 snapshot)', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideMockStore(),
         { provide: Router, useValue: routerSpy },
         { provide: SeatStore, useValue: seatStub },
         {
@@ -54,12 +51,12 @@ describe('ReservationStore (S1 heartbeat, S4 guard, C4 snapshot)', () => {
       ],
     });
     http = TestBed.inject(HttpTestingController);
-    mockStore = TestBed.inject(MockStore);
-    mockStore.overrideSelector(selectJwt, { userId: 7 } as never);
-    mockStore.overrideSelector(selectSelectedShowtime, {
-      id: 513,
-    } as never);
-    mockStore.overrideSelector(selectSelectedTheater, { id: 1 } as never);
+    const authStore = TestBed.inject(AuthStore);
+    const showtimeStore = TestBed.inject(ShowtimeStore);
+    const theaterStore = TestBed.inject(TheaterStore);
+    authStore.setSession({ userId: 7 } as never);
+    showtimeStore.setSelectedShowtime({ id: 513 } as never);
+    theaterStore.setSelectedTheater({ id: 1 } as never);
     store = TestBed.inject(ReservationStore);
   });
   afterEach(() => {
@@ -132,8 +129,6 @@ describe('ReservationStore (S1 heartbeat, S4 guard, C4 snapshot)', () => {
 
     tick(45000);
     const open2 = http.match(`${resUrl}/seatHold`);
-    // eslint-disable-next-line no-console
-    console.log('DBG open2=' + open2.length + ' ttl=' + store.currentTTL()?.ttl);
     expect(open2.length).toBe(1);
     open2[0].flush({
       code: 'ok',

@@ -2,7 +2,6 @@ import {
   ApplicationConfig,
   importProvidersFrom,
   inject,
-  isDevMode,
   LOCALE_ID,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
@@ -21,11 +20,9 @@ import {
 import { SelectivePreloadingStrategy } from '@core/config/selective-preloading.strategy';
 import { loadRuntimeConfig } from '@core/config/runtime-config';
 import { routes } from './app.routes';
-import { Store } from '@ngrx/store';
 import { AuthService } from '@core/auth/auth.service';
-import { MovieActions } from '@domain/movie/data-access/movie.actions';
-import { TheaterActions } from '@domain/theater/data-access/theater.actions';
-import { provideStore } from '@ngrx/store';
+import { MovieStore } from '@domain/movie/data-access/movie.store';
+import { TheaterStore } from '@domain/theater/data-access/theater.store';
 import { nzIcons } from './icons-provider';
 import { provideNzIcons } from 'ng-zorro-antd/icon';
 import { vi_VN, provideNzI18n } from 'ng-zorro-antd/i18n';
@@ -37,8 +34,6 @@ import {
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideEffects } from '@ngrx/effects';
-import { provideStoreDevtools } from '@ngrx/store-devtools';
 import { NgxEchartsModule } from 'ngx-echarts';
 import { icons, LucideAngularModule } from 'lucide-angular';
 import localVi from '@angular/common/locales/vi';
@@ -60,23 +55,6 @@ const nzConfig: NzConfig = {
 import { AuthInterceptor } from '@core/interceptor/auth.interceptor';
 import { CacheInterceptor } from '@core/interceptor/cache.interceptor';
 import { ErrorInterceptor } from '@core/interceptor/error.interceptor';
-import { authFeatureKey, authReducer } from '@core/auth/auth.reducers';
-import {
-  movieFeatureKey,
-  movieReducer,
-} from '@domain/movie/data-access/movie.reducers';
-import {
-  theaterFeatureKey,
-  theaterReducer,
-} from '@domain/theater/data-access/theater.reducers';
-import {
-  showtimeFeatureKey,
-  showtimeReducer,
-} from '@domain/showtime/data-access/showtime.reducers';
-import { AuthEffects } from '@core/auth/auth.effects';
-import { MovieEffects } from '@domain/movie/data-access/movie.effects';
-import { TheaterEffects } from '@domain/theater/data-access/theater.effects';
-import { ShowtimeEffects } from '@domain/showtime/data-access/showtime.effects';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { provideTranslateService } from '@ngx-translate/core';
 import { provideAppSecurity } from '@core/config/app.security';
@@ -116,24 +94,13 @@ export const appConfig: ApplicationConfig = {
     provideNzI18n(vi_VN),
     provideNzConfig(nzConfig),
     importProvidersFrom(NzModalModule),
-    provideStore({
-      [authFeatureKey]: authReducer,
-      [movieFeatureKey]: movieReducer,
-      [theaterFeatureKey]: theaterReducer,
-      [showtimeFeatureKey]: showtimeReducer,
-    }),
-    provideEffects([
-      AuthEffects,
-      MovieEffects,
-      TheaterEffects,
-      ShowtimeEffects,
-    ]),
     provideAppInitializer(async () => {
       await loadRuntimeConfig();
-      const store = inject(Store);
+      const movieStore = inject(MovieStore);
+      const theaterStore = inject(TheaterStore);
       inject(SettingsService);
-      store.dispatch(MovieActions.loadMovies({ page: 0, size: 100 }));
-      store.dispatch(TheaterActions.loadTheaters({ page: 0, size: 10 }));
+      movieStore.loadMovies({ page: 0, size: 100 });
+      theaterStore.loadTheaters({ page: 0, size: 10 });
       // Restore session after F5: valid httpOnly cookie refetches access token.
       // Fire-and-forget, never blocks boot; guests fail silently by design.
       inject(AuthService).silentRefresh().subscribe({ error: () => {} });
@@ -161,6 +128,5 @@ export const appConfig: ApplicationConfig = {
     { provide: TitleStrategy, useClass: AppTitleStrategy },
     provideMarkdown(),
     provideAnimationsAsync(),
-    provideStoreDevtools({ maxAge: 25, logOnly: !isDevMode() }),
   ],
 };

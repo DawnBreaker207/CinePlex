@@ -1,8 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideMockStore } from '@ngrx/store/testing';
-import { ScannedActionsSubject } from '@ngrx/store';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { DatePipe, CurrencyPipe } from '@angular/common';
 import { TranslateService } from '@ngx-translate/core';
@@ -18,18 +16,9 @@ export const testProviders = [
   provideHttpClient(),
   provideHttpClientTesting(),
   provideNoopAnimations(),
-  provideMockStore({
-    initialState: {
-      movieKey: { movies: [], selectedMovie: null, pagination: null, loading: false, loadingDetails: false, saving: false, searchQuery: null, error: null },
-      theaterKey: { theaters: [], selectedTheater: null, selectedTheaterId: null, pagination: null, loading: false, loadingDetails: false, saving: false, error: null },
-      showtimeKey: { showtimes: [], selectedShowtime: null, pagination: null, movieId: null, theaterId: null, loading: false, loadingDetails: false, saving: false, error: null },
-      authKey: { jwt: null, token: null, userId: null, email: null, loading: false, error: null },
-    },
-  }),
   provideNzIcons(nzIcons),
   { provide: LUCIDE_ICONS, multi: true, useValue: new LucideIconProvider(icons) },
   { provide: NGX_ECHARTS_CONFIG, useValue: { renderer: 'svg' } },
-  { provide: ScannedActionsSubject, useValue: new ScannedActionsSubject() },
   { provide: DatePipe, useValue: { transform: (value: unknown) => value } },
   { provide: CurrencyPipe, useValue: new CurrencyPipe('en-US') },
   {

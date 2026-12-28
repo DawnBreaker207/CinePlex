@@ -73,7 +73,7 @@
             {{ amount }}
           </span>
         </div>
-        @if (rawAmount() != null) {
+        @if (rawAmount() !== null && rawAmount() !== undefined) {
           <span class="text-[11px] text-gray-400 italic text-right mt-1">
             ({{ rawAmount() | moneyWords }})
           </span>

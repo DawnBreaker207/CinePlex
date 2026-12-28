@@ -307,87 +307,33 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public void markRefundPending(String reservationId) {
-        paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(reservationId).ifPresent(payment -> {
-            if (PaymentStatus.PAID.equals(payment.getStatus())) {
-                payment.setStatus(PaymentStatus.REFUND_PENDING);
-                paymentRepository.save(payment);
-                log.info("Payment marked REFUND_PENDING for reservation {}", reservationId);
-            }
-        });
+        refundSupport().markRefundPending(reservationId);
     }
 
     @Override
     @Transactional
     public void approveRefund(String reservationId) {
-        Long approverId = SecurityUtils.getCurrentUserId();
-        if (!identityModuleApi.hasPermission(approverId, PermissionKey.FINANCE)) {
-            throw new PermissionDeniedException(ErrorCode.PERMISSION_NOT_ENOUGH);
-        }
-        Payment payment = paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(reservationId)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.PAYMENT_NOT_FOUND.format()));
-        if (payment.getStatus() != PaymentStatus.REFUND_PENDING) {
-            throw new InvalidRequestException(ErrorCode.INVALID_STATE_TRANSITION,
-                    payment.getStatus(), PaymentStatus.REFUNDED);
-        }
-        payment.setStatus(PaymentStatus.REFUNDED);
-        paymentRepository.save(payment);
-        auditLogService.record("REFUND_APPROVED", "PAYMENT", reservationId, null,
-                PaymentStatus.REFUND_PENDING.name(), PaymentStatus.REFUNDED.name(),
-                "approver=" + approverId, "SUCCESS", AuditLogService.clientIp(), null, null);
+        refundSupport().approveRefund(reservationId);
     }
 
     @Override
     public List<PaymentRefundDTO> listRefundRequests() {
-        Long currentId = SecurityUtils.getCurrentUserId();
-        if (!identityModuleApi.hasPermission(currentId, PermissionKey.FINANCE)) {
-            throw new PermissionDeniedException(ErrorCode.PERMISSION_NOT_ENOUGH);
-        }
-        return paymentRepository.findAllByStatusOrderByCreatedAtDesc(PaymentStatus.REFUND_PENDING).stream()
-                .map(this::toQueueDTO)
-                .toList();
+        return refundSupport().listRefundRequests();
     }
 
     @Override
     public List<PaymentRefundDTO> listFailedPayments() {
-        Long currentId = SecurityUtils.getCurrentUserId();
-        if (!identityModuleApi.hasPermission(currentId, PermissionKey.FINANCE)) {
-            throw new PermissionDeniedException(ErrorCode.PERMISSION_NOT_ENOUGH);
-        }
-        return paymentRepository.findAllByStatusOrderByCreatedAtDesc(PaymentStatus.FAILED).stream()
-                .map(this::toQueueDTO)
-                .toList();
-    }
-
-    private PaymentRefundDTO toQueueDTO(Payment p) {
-        return PaymentRefundDTO.builder()
-                .reservationId(p.getReservationId())
-                .amount(p.getAmount())
-                .method(p.getMethod())
-                .status(p.getStatus())
-                .statusReason(p.getStatusReason())
-                .paidAt(p.getPaidAt())
-                .createdAt(p.getCreatedAt())
-                .build();
+        return refundSupport().listFailedPayments();
     }
 
     @Override
     @Transactional
     public void rejectRefund(String reservationId) {
-        Long approverId = SecurityUtils.getCurrentUserId();
-        if (!identityModuleApi.hasPermission(approverId, PermissionKey.FINANCE)) {
-            throw new PermissionDeniedException(ErrorCode.PERMISSION_NOT_ENOUGH);
-        }
-        Payment payment = paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(reservationId)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.PAYMENT_NOT_FOUND.format()));
-        if (payment.getStatus() != PaymentStatus.REFUND_PENDING) {
-            throw new InvalidRequestException(ErrorCode.INVALID_STATE_TRANSITION,
-                    payment.getStatus(), PaymentStatus.PAID);
-        }
-        payment.setStatus(PaymentStatus.PAID);
-        paymentRepository.save(payment);
-        auditLogService.record("REFUND_REJECTED", "PAYMENT", reservationId, null,
-                PaymentStatus.REFUND_PENDING.name(), PaymentStatus.PAID.name(),
-                "approver=" + approverId, "SUCCESS", AuditLogService.clientIp(), null, null);
+        refundSupport().rejectRefund(reservationId);
+    }
+
+    private PaymentRefundSupport refundSupport() {
+        return new PaymentRefundSupport(paymentRepository, identityModuleApi, auditLogService);
     }
 
     private PaymentHandler findHandler(String provider) {

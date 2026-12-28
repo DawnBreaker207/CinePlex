@@ -6,7 +6,6 @@ import {
 import { provideHttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
 
 import { NetworkService } from './network.service';
 import { StorageService } from '@core/services/storage/storage.service';

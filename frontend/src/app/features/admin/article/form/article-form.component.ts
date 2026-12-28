@@ -78,7 +78,14 @@ export class ArticleFormComponent implements OnInit {
     if (!this.nzData.isEditMode) {
       const draft = this.formDraftService.restore<Partial<Article>>('admin_article_new');
       if (draft) {
-        this.form.patchValue(draft as any);
+        this.form.patchValue({
+          title: draft.title,
+          thumbnail: draft.thumbnail,
+          summary: draft.summary,
+          content: draft.content,
+          type: draft.type,
+          status: draft.status,
+        });
       }
       this.formDraftService.watch('admin_article_new', this.form);
     }

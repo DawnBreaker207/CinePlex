@@ -1,11 +1,12 @@
 import {
   Component,
+  effect,
   inject,
+  Injector,
   OnInit,
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { NzModalService } from 'ng-zorro-antd/modal';
-import { Store } from '@ngrx/store';
 import { DatePipe } from '@angular/common';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
@@ -20,7 +21,6 @@ import {
 import { NzWaveModule } from 'ng-zorro-antd/core/wave';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
-import { filter, take } from 'rxjs';
 import {
   FormControl,
   FormGroup,
@@ -37,15 +37,8 @@ import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
 import { ICON_COLORS, CHART_COLORS } from '@shared/utils/colors';
 import { confirmDelete } from '@shared/utils/confirm-delete';
 import { saveFooter } from '@shared/utils/form-utils';
-import {
-  selectAllShowtimes,
-  selectPaginationShowtime,
-  selectShowtimeError,
-  selectShowtimeLoading,
-} from '@domain/showtime/data-access/showtime.selectors';
-import { TheaterActions } from '@domain/theater/data-access/theater.actions';
-import { selectAllTheaters } from '@domain/theater/data-access/theater.selectors';
-import { ShowtimeActions } from '@domain/showtime/data-access/showtime.actions';
+import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
+import { TheaterStore } from '@domain/theater/data-access/theater.store';
 import { formatDate, timeFormat } from '@shared/utils/date.helper';
 import { FormShowtimeComponent } from '@features/admin/showtime/form/showtime-form.component';
 import { LoadingComponent } from '@shared/components/loading/loading.component';
@@ -85,15 +78,17 @@ import { HEADER_COLUMNS } from '@core/constants/column';
 export class ShowtimeComponent implements OnInit {
   protected readonly timeFormat = timeFormat;
 private modalService = inject(NzModalService);
-private store = inject(Store);
+private showtimeStore = inject(ShowtimeStore);
+private theaterStore = inject(TheaterStore);
+private injector = inject(Injector);
 private fb = inject(NonNullableFormBuilder);
 private translate = inject(TranslateService);
 
-  showtimes = this.store.selectSignal(selectAllShowtimes);
-  theaters = this.store.selectSignal(selectAllTheaters);
-  pagination = this.store.selectSignal(selectPaginationShowtime);
-  loading = this.store.selectSignal(selectShowtimeLoading);
-  error = this.store.selectSignal(selectShowtimeError);
+  showtimes = this.showtimeStore.showtimes;
+  theaters = this.theaterStore.theaters;
+  pagination = this.showtimeStore.pagination;
+  loading = this.showtimeStore.loading;
+  error = this.showtimeStore.error;
 
   headerColumn = HEADER_COLUMNS.SHOWTIME;
   readonly ICON_COLORS = ICON_COLORS;
@@ -114,35 +109,31 @@ private translate = inject(TranslateService);
   }
 
   ngOnInit() {
-    this.store.dispatch(TheaterActions.loadTheaters({ page: 0, size: 200 }));
-    this.store
-      .select(selectAllTheaters)
-      .pipe(
-        filter((t) => t.length > 0),
-        take(1),
-      )
-      .subscribe((theaters) => {
-        if (!this.form.get('theaterId')?.value) {
+    this.theaterStore.loadTheaters({ page: 0, size: 200 });
+    effect(
+      () => {
+        const theaters = this.theaters();
+        if (theaters.length > 0 && !this.form.get('theaterId')?.value) {
           this.form.patchValue({ theaterId: theaters[0].id });
         }
-      });
+      },
+      { injector: this.injector },
+    );
   }
 
   loadData(pageIndex: number, pageSize?: number) {
     const { theaterId, dateRange } = this.form.getRawValue();
     if (!theaterId) return;
     const size = pageSize ?? this.pagination()?.pageSize ?? 10;
-    this.store.dispatch(
-      ShowtimeActions.loadShowtimesByTheaterId({
-        theaterId: theaterId,
-        dateRange: {
-          startDate: dateRange ? formatDate(dateRange[0]) : undefined,
-          endDate: dateRange ? formatDate(dateRange[1]) : undefined,
-        },
-        page: pageIndex - 1,
-        size: size,
-      }),
-    );
+    this.showtimeStore.loadShowtimesByTheaterId({
+      theaterId: theaterId,
+      dateRange: {
+        startDate: dateRange ? formatDate(dateRange[0]) : undefined,
+        endDate: dateRange ? formatDate(dateRange[1]) : undefined,
+      },
+      page: pageIndex - 1,
+      size: size,
+    });
   }
 
   onQueryParamsChange(params: NzTableQueryParams) {
@@ -167,7 +158,7 @@ private translate = inject(TranslateService);
 
   onDelete(id: number) {
     confirmDelete(this.modalService, this.translate, 'showtime.deleteTitle', () =>
-      this.store.dispatch(ShowtimeActions.deleteShowtime({ id })),
+      this.showtimeStore.deleteShowtime(id),
     );
   }
 

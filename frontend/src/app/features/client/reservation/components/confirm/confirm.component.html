@@ -198,6 +198,7 @@
     <div class="p-6">
       <nz-radio-group id="payment-group" [(ngModel)]="radioValue" class="w-full space-y-3 block">
         @for (opt of paymentOptions; track opt.value) {
+          <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
           <label
             nz-radio
             [nzValue]="opt.value"
