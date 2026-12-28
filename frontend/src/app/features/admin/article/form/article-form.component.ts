@@ -47,7 +47,6 @@ import { FormDraftService } from '@core/services/form-draft/form-draft.service';
     TranslatePipe,
   ],
   templateUrl: './article-form.component.html',
-  styleUrl: './article-form.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ArticleFormComponent implements OnInit {

@@ -49,7 +49,6 @@ import {
     TranslatePipe,
   ],
   templateUrl: './theater-form.component.html',
-  styleUrl: './theater-form.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FormTheaterComponent implements OnInit {

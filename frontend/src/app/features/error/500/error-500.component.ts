@@ -16,7 +16,6 @@ import { TranslatePipe } from '@ngx-translate/core';
     TranslatePipe,
   ],
   templateUrl: './error-500.component.html',
-  styleUrl: './error-500.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Error500Component {

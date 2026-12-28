@@ -16,7 +16,6 @@ import { TranslatePipe } from '@ngx-translate/core';
     TranslatePipe,
   ],
   templateUrl: './error-404.component.html',
-  styleUrl: './error-404.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Error404Component {

@@ -47,7 +47,6 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
     CurrencyPipe,
     ],
   templateUrl: './reservation.component.html',
-  styleUrl: './reservation.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [NzModalService, CurrencyFormatPipe],
   host: { '(window:beforeunload)': 'onBeforeUnload($event)' },

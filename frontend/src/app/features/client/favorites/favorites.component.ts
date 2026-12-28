@@ -20,7 +20,6 @@ import { RouterLink } from '@angular/router';
   selector: 'app-favorites',
   imports: [NzButtonModule, NzGridModule, NzIconModule, NzEmptyModule, NzToolTipModule, TranslatePipe, RouterLink],
   templateUrl: './favorites.component.html',
-  styleUrls: ['./favorites.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FavoritesComponent {

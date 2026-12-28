@@ -1,7 +1,7 @@
 <nz-layout class="min-h-screen bg-transparent">
   <!-- HEADER STEPS (GLASS NAV) -->
   <div
-    class="glass-header px-0 h-auto sticky top-0 z-40 shadow-2xl"
+    class="glass-header px-0 h-auto sticky top-0 z-30 shadow-md"
   >
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
       <nz-steps nzType="navigation" nzSize="small" [nzCurrent]="index()" class="cinema-steps">
@@ -20,7 +20,7 @@
         <!-- LEFT WORKSPACE -->
         <div class="flex-1 min-w-0 w-full">
           <div
-            class="glass-panel rounded-2xl p-6 sm:p-8 border border-white/10 shadow-2xl min-h-full"
+            class="glass-panel rounded-2xl p-6 sm:p-8 border border-gray-200 dark:border-white/10 shadow-2xl min-h-full"
           >
             @switch (index()) {
               @case (0) {
@@ -59,13 +59,18 @@
 
   <!-- MOBILE BOTTOM BAR -->
   <div
-    class="lg:hidden sticky bottom-0 z-50 glass-header border-t border-white/10 px-4 py-3 shadow-2xl"
+    class="lg:hidden sticky bottom-0 z-30 glass-header border-t border-gray-200 dark:border-white/10 px-4 py-3 shadow-2xl"
   >
     <div class="flex items-center justify-between gap-3">
-      <div>
-        <p class="text-xs text-gray-400 m-0">{{ "reservation.total" | translate }}</p>
+      <div class="min-w-0">
+        <p class="text-xs text-slate-600 dark:text-slate-300 m-0 truncate">
+          {{ "reservation.total" | translate }}
+          @if (seatStore.selectSeatsCount() > 0) {
+            · <span class="font-mono font-bold text-gray-900 dark:text-white">{{ seatStore.selectSeatsCount() }} ghế</span>
+          }
+        </p>
         <p class="text-xl font-black font-mono tabular-nums text-primary m-0">
-          {{ seatStore.totalPrice() | currency: "VND" }}
+          {{ seatStore.totalPrice() + comboTotal() | currency: "VND" }}
         </p>
       </div>
       @if (index() === 0) {

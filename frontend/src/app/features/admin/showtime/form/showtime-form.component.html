@@ -93,7 +93,7 @@
           @let results = searchResults();
           @if (results.length > 0) {
             <div
-              class="absolute z-[1000] top-12 left-0 w-full bg-white dark:bg-[#161a20] border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl max-h-80 overflow-y-auto animate-fade-in"
+              class="absolute z-[1000] top-12 left-0 w-full bg-white dark:bg-surface-card border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl max-h-80 overflow-y-auto animate-fade-in"
             >
               <ul class="py-2 m-0 list-none">
                 @for (movie of searchResults(); track movie.id) {

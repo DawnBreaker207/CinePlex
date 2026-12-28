@@ -32,7 +32,6 @@ import { SeatStore } from '@features/client/reservation/components/seat/seat.sto
     TranslatePipe,
   ],
   templateUrl: './detail-film.component.html',
-  styleUrl: './detail-film.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DetailFilmComponent {

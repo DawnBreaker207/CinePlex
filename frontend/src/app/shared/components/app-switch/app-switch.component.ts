@@ -9,7 +9,6 @@ import {
   selector: 'app-switch',
   standalone: true,
   templateUrl: './app-switch.component.html',
-  styleUrls: ['./app-switch.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppSwitchComponent {

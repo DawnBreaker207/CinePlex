@@ -150,8 +150,22 @@ export class ShowtimesComponent implements OnInit {
       });
   }
 
+  isPastShowtime(st: Showtime): boolean {
+    if (!st.showDate || !st.showTime) return false;
+    const dateStr = dayjs(st.showDate).format('YYYY-MM-DD');
+    const timeStr = st.showTime.toString().slice(0, 8);
+    const dt = dayjs(`${dateStr}T${timeStr}`);
+    return dt.isValid() && dt.isBefore(dayjs());
+  }
+
+  isLowSeats(st: Showtime): boolean {
+    if (st.availableSeats <= 0) return false;
+    if (st.totalSeats > 0) return st.availableSeats / st.totalSeats < 0.2;
+    return st.availableSeats < 5;
+  }
+
   book(showtime: Showtime) {
-    if (showtime.availableSeats === 0) return;
+    if (showtime.availableSeats === 0 || this.isPastShowtime(showtime)) return;
     const user = this.authStore.jwt();
     if (!user) {
       this.router.navigate(['/login'], {

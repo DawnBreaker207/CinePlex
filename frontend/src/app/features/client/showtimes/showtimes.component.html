@@ -1,22 +1,22 @@
 <div [class]="embedded() ? '' : 'mx-auto w-full max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8'">
   @if (!embedded()) {
-    <div class="glass-panel rounded-2xl p-6 sm:p-8 border border-white/10 shadow-2xl mb-8">
+    <div class="glass-panel rounded-2xl p-6 sm:p-8 border border-gray-200 dark:border-white/10 shadow-2xl mb-8">
       <div class="flex items-center gap-3 mb-2">
         <div class="w-2.5 h-6 rounded-full bg-primary"></div>
-        <h1 class="text-2xl sm:text-3xl font-black text-white uppercase tracking-wider m-0">
+        <h1 class="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white uppercase tracking-wider m-0">
           {{ "nav.showtimes" | translate }}
         </h1>
       </div>
-      <p class="text-xs sm:text-sm text-gray-400 m-0">
+      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 m-0">
         Tra cứu lịch chiếu phim mới nhất theo từng cụm rạp và khung giờ chiếu
       </p>
 
       <!-- THEATER & DATE CONTROLS -->
-      <div class="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center justify-between border-t border-white/10 pt-6">
+      <div class="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center justify-between border-t border-gray-200 dark:border-white/10 pt-6">
         @if (currentTheater(); as ct) {
-          <div class="flex shrink-0 items-center gap-2.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5">
+          <div class="flex shrink-0 items-center gap-2.5 rounded-xl border border-gray-200 dark:border-white/15 bg-gray-50 dark:bg-white/5 px-4 py-2.5">
             <nz-icon nzType="environment" nzTheme="fill" class="text-primary text-base" aria-hidden="true" />
-            <span class="text-sm font-bold text-white">{{ ct.name }}</span>
+            <span class="text-sm font-bold text-gray-900 dark:text-white">{{ ct.name }}</span>
           </div>
         }
         <div class="flex gap-2.5 overflow-x-auto pb-1 scrollbar-thin touch-manipulation">
@@ -28,7 +28,7 @@
               [class]="
                 (d | date: 'ddMMyy') === (selectedDate() | date: 'ddMMyy')
                   ? 'bg-primary text-white border-none shadow-md marquee-glow-subtle'
-                  : 'bg-white/5 border-white/10 text-gray-300 hover:text-white'
+                  : 'bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:text-primary dark:hover:text-white'
               "
               [attr.aria-pressed]="(d | date: 'ddMMyy') === (selectedDate() | date: 'ddMMyy')"
               [attr.aria-label]="d | date: 'dd/MM/yyyy'"
@@ -44,7 +44,7 @@
 
   <!-- SHOWTIME LIST -->
   @if (loading()) {
-    <div class="glass-panel rounded-2xl p-8 border border-white/10">
+    <div class="glass-panel rounded-2xl p-8 border border-gray-200 dark:border-white/10">
       <nz-skeleton [nzActive]="true" [nzParagraph]="{ rows: 4 }" class="block" />
     </div>
   } @else if (loadError()) {
@@ -56,53 +56,60 @@
       />
     </div>
   } @else if (grouped().length === 0) {
-    <div class="glass-panel rounded-2xl border border-white/10 p-16 text-center">
+    <div class="glass-panel rounded-2xl border border-gray-200 dark:border-white/10 p-16 text-center">
       <nz-empty [nzNotFoundContent]="'detail.noShowtimeToday' | translate" />
     </div>
   } @else {
     <div class="space-y-6">
       @for (g of grouped(); track g.movieId) {
-        <section class="glass-panel rounded-2xl border border-white/10 p-5 sm:p-6 shadow-xl hover:border-white/20 transition-colors">
+        <section class="glass-panel rounded-2xl border border-gray-200 dark:border-white/10 p-5 sm:p-6 shadow-xl hover:border-primary/30 transition-colors">
           <div class="mb-5 flex items-center gap-4">
             @if (g.poster) {
               <img
                 [src]="g.poster"
                 [alt]="g.title"
                 loading="lazy"
-                class="h-20 w-14 rounded-xl object-cover shadow-md border border-white/10 shrink-0"
+                class="h-20 w-14 rounded-xl object-cover shadow-md border border-gray-200 dark:border-white/10 shrink-0"
               />
             }
             <div>
               <a
-                class="text-lg sm:text-xl font-black text-white hover:text-primary transition-colors block"
+                class="text-lg sm:text-xl font-black text-gray-900 dark:text-white hover:text-primary transition-colors block"
                 [routerLink]="['/movie/detail', g.movieId]"
               >
                 {{ g.title }}
               </a>
-              <span class="text-xs text-gray-400 mt-1 inline-block">2D Digital · Tiếng Việt / Phụ đề</span>
+              <span class="text-xs text-slate-600 dark:text-slate-300 mt-1 inline-block">2D Digital · Tiếng Việt / Phụ đề</span>
             </div>
           </div>
 
-          <div class="flex flex-wrap gap-3 touch-manipulation pt-2 border-t border-white/10">
+          <div class="flex flex-wrap gap-3 touch-manipulation pt-2 border-t border-gray-200 dark:border-white/10">
             @for (st of g.items; track st.id) {
+              @let past = isPastShowtime(st);
+              @let low = isLowSeats(st);
               <button
                 class="w-32 min-h-12 rounded-xl border p-3 text-center transition-all duration-200"
                 [class]="
-                  st.availableSeats === 0
-                    ? 'cursor-not-allowed border-white/5 bg-white/5 text-gray-600 opacity-40'
-                    : st.availableSeats > 0 && st.availableSeats < 5
+                  st.availableSeats === 0 || past
+                    ? 'cursor-not-allowed border-gray-200 dark:border-white/5 bg-gray-100 dark:bg-white/5 text-slate-400 dark:text-gray-600 opacity-50'
+                    : low
                       ? 'cursor-pointer border-warning/60 bg-warning/10 hover:border-warning hover:bg-warning/20'
-                      : 'cursor-pointer border-white/15 bg-white/5 hover:border-primary hover:bg-primary/10'
+                      : 'cursor-pointer border-gray-200 dark:border-white/15 bg-white dark:bg-white/5 hover:border-primary hover:bg-primary/10'
                 "
-                [disabled]="st.availableSeats === 0"
+                [disabled]="st.availableSeats === 0 || past"
                 [attr.aria-label]="timeFormat(st.showTime)"
                 (click)="book(st)"
               >
-                <div class="text-lg font-black font-mono tabular-nums text-white">
+                <div class="text-lg font-black font-mono tabular-nums text-gray-900 dark:text-white">
                   {{ timeFormat(st.showTime) }}
                 </div>
                 @if (st.availableSeats !== null && st.availableSeats !== undefined && st.availableSeats >= 0) {
-                  <div class="mt-1 text-[11px] font-mono font-medium text-gray-400">
+                  <div
+                    class="mt-1 text-[11px] font-mono font-medium"
+                    [class.text-warning]="low && !past"
+                    [class.text-slate-600]="!low || past"
+                    [class.dark:text-slate-300]="!low || past"
+                  >
                     {{
                       st.availableSeats > 0
                         ? st.availableSeats + ("detail.seatsAvailable" | translate)

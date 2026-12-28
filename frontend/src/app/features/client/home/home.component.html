@@ -19,77 +19,146 @@
       <!-- Glow ambient background -->
       <div class="absolute -top-12 -left-12 w-48 h-48 bg-primary/10 rounded-full blur-3xl pointer-events-none"></div>
 
-      <!-- Header ribbon title -->
-      <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-200/60 dark:border-white/10">
+      <!-- Header ribbon title + 2-way mode switcher -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-gray-200 dark:border-white/10">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-primary/20 border border-primary/30 flex items-center justify-center shrink-0">
+          <div class="w-8 h-8 rounded-lg bg-primary/15 border border-primary/30 flex items-center justify-center shrink-0">
             <nz-icon nzType="thunderbolt" nzTheme="fill" class="text-base text-primary" />
           </div>
           <span class="text-xs font-black uppercase tracking-wider text-gray-900 dark:text-white">
             {{ "common.bookTicket" | translate }} Nhanh 4 Bước
           </span>
-          <span class="text-[10px] text-gray-500 dark:text-gray-400 hidden sm:inline">• Tiện lợi - Giữ chỗ tức thì</span>
+          <span class="text-xs text-slate-600 dark:text-slate-300 hidden sm:inline">• Giữ chỗ tức thì</span>
         </div>
 
-        <a
-          routerLink="/showtimes"
-          class="text-xs text-gray-500 hover:text-primary dark:text-gray-400 dark:hover:text-primary transition-colors flex items-center gap-1 font-semibold"
-        >
-          <nz-icon nzType="calendar" />
-          <span>{{ "nav.showtimes" | translate }} đầy đủ</span>
-        </a>
+        <div class="flex items-center gap-2">
+          <div class="inline-flex rounded-xl p-0.5 bg-slate-200/80 dark:bg-white/10 border border-slate-300/60 dark:border-white/10">
+            <button
+              type="button"
+              (click)="setQuickMode('movie')"
+              class="px-3 py-1 rounded-lg text-xs font-bold border-0 cursor-pointer transition-colors"
+              [class.bg-primary]="quickMode() === 'movie'"
+              [class.text-white]="quickMode() === 'movie'"
+              [class.bg-transparent]="quickMode() !== 'movie'"
+              [class.text-slate-700]="quickMode() !== 'movie'"
+              [class.dark:text-slate-200]="quickMode() !== 'movie'"
+            >
+              Theo Phim
+            </button>
+            <button
+              type="button"
+              (click)="setQuickMode('theater')"
+              class="px-3 py-1 rounded-lg text-xs font-bold border-0 cursor-pointer transition-colors"
+              [class.bg-primary]="quickMode() === 'theater'"
+              [class.text-white]="quickMode() === 'theater'"
+              [class.bg-transparent]="quickMode() !== 'theater'"
+              [class.text-slate-700]="quickMode() !== 'theater'"
+              [class.dark:text-slate-200]="quickMode() !== 'theater'"
+            >
+              Theo Rạp
+            </button>
+          </div>
+
+          <a
+            routerLink="/showtimes"
+            class="text-xs text-slate-600 hover:text-primary dark:text-slate-300 dark:hover:text-primary transition-colors flex items-center gap-1 font-semibold ml-2"
+          >
+            <nz-icon nzType="calendar" />
+            <span class="hidden sm:inline">{{ "nav.showtimes" | translate }} đầy đủ</span>
+          </a>
+        </div>
       </div>
 
       <!-- 4 Connected Steps Form Grid -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
-        
-        <!-- STEP 1: CHỌN PHIM (3 cols) -->
-        <div class="lg:col-span-3">
-          <span class="block text-[10px] font-black uppercase tracking-wider text-primary mb-1 flex items-center gap-1">
-            <span class="w-4 h-4 rounded-full bg-primary/20 text-primary text-[10px] flex items-center justify-center font-bold">1</span>
-            Phim
-          </span>
-          <nz-select
-            class="w-full text-xs"
-            nzShowSearch
-            [nzPlaceHolder]="'1. Chọn phim'"
-            [ngModel]="quickMovieId()"
-            (ngModelChange)="onQuickMovieChange($event)"
-          >
-            @for (m of homeStore.nowShowing(); track m.id) {
-              <nz-option [nzValue]="m.id" [nzLabel]="m.title"></nz-option>
-            }
-          </nz-select>
-        </div>
+        @if (quickMode() === 'movie') {
+          <!-- STEP 1: CHỌN PHIM (3 cols) -->
+          <div class="lg:col-span-3">
+            <span class="block text-[11px] font-black uppercase tracking-wider text-primary mb-1 flex items-center gap-1">
+              <span class="w-4 h-4 rounded-full bg-primary/15 text-primary text-[10px] flex items-center justify-center font-bold">1</span>
+              Phim
+            </span>
+            <nz-select
+              class="w-full text-xs"
+              nzShowSearch
+              [nzPlaceHolder]="'1. Chọn phim'"
+              [ngModel]="quickMovieId()"
+              (ngModelChange)="onQuickMovieChange($event)"
+            >
+              @for (m of homeStore.nowShowing(); track m.id) {
+                <nz-option [nzValue]="m.id" [nzLabel]="m.title"></nz-option>
+              }
+            </nz-select>
+          </div>
 
-        <!-- STEP 2: CHỌN RẠP (3 cols) -->
-        <div class="lg:col-span-3">
-          <span class="block text-[10px] font-black uppercase tracking-wider text-gray-400 mb-1 flex items-center gap-1">
-            <span class="w-4 h-4 rounded-full bg-white/10 text-gray-300 text-[10px] flex items-center justify-center font-bold">2</span>
-            Rạp chiếu
-          </span>
-          <nz-select
-            class="w-full text-xs"
-            [nzDisabled]="!quickMovieId()"
-            [nzPlaceHolder]="'2. Chọn rạp'"
-            [ngModel]="quickTheaterId()"
-            (ngModelChange)="onQuickTheaterChange($event)"
-          >
-            @for (t of quickAvailableTheaters(); track t.id) {
-              <nz-option [nzValue]="t.id" [nzLabel]="t.name"></nz-option>
-            }
-          </nz-select>
-        </div>
+          <!-- STEP 2: CHỌN RẠP (3 cols) -->
+          <div class="lg:col-span-3">
+            <span class="block text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
+              <span class="w-4 h-4 rounded-full bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-200 text-[10px] flex items-center justify-center font-bold">2</span>
+              Rạp chiếu
+            </span>
+            <nz-select
+              class="w-full text-xs"
+              [nzDisabled]="!quickMovieId()"
+              [nzPlaceHolder]="'2. Chọn rạp'"
+              [ngModel]="quickTheaterId()"
+              (ngModelChange)="onQuickTheaterChange($event)"
+            >
+              @for (t of quickAvailableTheaters(); track t.id) {
+                <nz-option [nzValue]="t.id" [nzLabel]="t.name"></nz-option>
+              }
+            </nz-select>
+          </div>
+        } @else {
+          <!-- STEP 1 (THEATER MODE): CHỌN RẠP (3 cols) -->
+          <div class="lg:col-span-3">
+            <span class="block text-[11px] font-black uppercase tracking-wider text-primary mb-1 flex items-center gap-1">
+              <span class="w-4 h-4 rounded-full bg-primary/15 text-primary text-[10px] flex items-center justify-center font-bold">1</span>
+              Rạp chiếu
+            </span>
+            <nz-select
+              class="w-full text-xs"
+              nzShowSearch
+              [nzPlaceHolder]="'1. Chọn rạp'"
+              [ngModel]="quickTheaterId()"
+              (ngModelChange)="onQuickTheaterChange($event)"
+            >
+              @for (t of homeStore.theaters(); track t.id) {
+                <nz-option [nzValue]="t.id" [nzLabel]="t.name"></nz-option>
+              }
+            </nz-select>
+          </div>
+
+          <!-- STEP 2 (THEATER MODE): CHỌN PHIM (3 cols) -->
+          <div class="lg:col-span-3">
+            <span class="block text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
+              <span class="w-4 h-4 rounded-full bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-200 text-[10px] flex items-center justify-center font-bold">2</span>
+              Phim
+            </span>
+            <nz-select
+              class="w-full text-xs"
+              nzShowSearch
+              [nzDisabled]="!quickTheaterId()"
+              [nzPlaceHolder]="'2. Chọn phim'"
+              [ngModel]="quickMovieId()"
+              (ngModelChange)="onQuickMovieChange($event)"
+            >
+              @for (m of quickAvailableMovies(); track m.id) {
+                <nz-option [nzValue]="m.id" [nzLabel]="m.title"></nz-option>
+              }
+            </nz-select>
+          </div>
+        }
 
         <!-- STEP 3: CHỌN NGÀY (2 cols) -->
         <div class="lg:col-span-2">
-          <span class="block text-[10px] font-black uppercase tracking-wider text-gray-400 mb-1 flex items-center gap-1">
-            <span class="w-4 h-4 rounded-full bg-white/10 text-gray-300 text-[10px] flex items-center justify-center font-bold">3</span>
+          <span class="block text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
+            <span class="w-4 h-4 rounded-full bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-200 text-[10px] flex items-center justify-center font-bold">3</span>
             Ngày chiếu
           </span>
           <nz-select
             class="w-full text-xs"
-            [nzDisabled]="!quickTheaterId() || quickAvailableDates().length === 0"
+            [nzDisabled]="!quickTheaterId() || !quickMovieId() || quickAvailableDates().length === 0"
             [nzPlaceHolder]="'3. Ngày'"
             [ngModel]="quickDate()"
             (ngModelChange)="onQuickDateChange($event)"
@@ -102,8 +171,8 @@
 
         <!-- STEP 4: CHỌN SUẤT CHIẾU (2 cols) -->
         <div class="lg:col-span-2">
-          <span class="block text-[10px] font-black uppercase tracking-wider text-gray-400 mb-1 flex items-center gap-1">
-            <span class="w-4 h-4 rounded-full bg-white/10 text-gray-300 text-[10px] flex items-center justify-center font-bold">4</span>
+          <span class="block text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
+            <span class="w-4 h-4 rounded-full bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-200 text-[10px] flex items-center justify-center font-bold">4</span>
             Suất chiếu
           </span>
           <nz-select
@@ -140,7 +209,7 @@
 
     <!-- LOADING & ERROR STATES -->
     @if (homeStore.loading()) {
-      <div class="glass-panel rounded-2xl p-8 border border-white/10">
+      <div class="glass-panel rounded-2xl p-8 border border-gray-200 dark:border-white/10">
         <nz-skeleton [nzActive]="true" [nzParagraph]="{ rows: 6 }" class="block" />
       </div>
     } @else if (homeStore.error()) {
@@ -150,7 +219,7 @@
     } @else {
 
       <!-- TABBED MOVIE SHOWCASE (Now Showing & Coming Soon) -->
-      <section class="glass-panel rounded-2xl p-6 sm:p-8 border border-white/10 shadow-2xl">
+      <section class="glass-panel rounded-2xl p-6 sm:p-8 border border-gray-200 dark:border-white/10 shadow-2xl">
         <nz-tabs nzSize="large" nzCentered class="cinema-tabs">
           <!-- TAB 1: ĐANG CHIẾU -->
           <nz-tab [nzTitle]="nowShowingTitle">

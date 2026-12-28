@@ -62,7 +62,6 @@ import {
     TranslatePipe,
   ],
   templateUrl: './showtime-form.component.html',
-  styleUrl: './showtime-form.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FormShowtimeComponent implements OnInit {

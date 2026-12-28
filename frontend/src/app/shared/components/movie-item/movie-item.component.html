@@ -69,7 +69,7 @@
   </div>
 
   <!-- MOVIE INFO -->
-  <div class="flex-1 flex flex-col justify-between p-3.5 space-y-2.5 bg-white dark:bg-[#161a20]">
+  <div class="flex-1 flex flex-col justify-between p-3.5 space-y-2.5 bg-white dark:bg-surface-card">
     <div>
       <a
         [routerLink]="['/movie/detail', movie().id]"
@@ -80,7 +80,7 @@
       </a>
 
       <!-- Genres and Rating -->
-      <div class="flex items-center gap-1.5 mt-1 text-xs text-gray-500 dark:text-gray-400">
+      <div class="flex items-center gap-1.5 mt-1 text-xs text-slate-600 dark:text-slate-300">
         @if (movie().rating !== undefined && movie().rating !== null) {
           <span class="inline-flex items-center font-mono font-bold text-warning tabular-nums">
             ★ {{ movie().rating }}

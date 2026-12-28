@@ -27,7 +27,6 @@ import { Movie } from '@domain/movie/models/movie.model';
     TranslatePipe,
   ],
   templateUrl: './detail-header.component.html',
-  styleUrls: ['./detail-header.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DetailHeaderComponent {

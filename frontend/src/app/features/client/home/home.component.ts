@@ -72,12 +72,30 @@ export class HomeComponent implements OnInit {
   });
 
   // 4-STEP QUICK BOOKING RIBBON SIGNALS
+  quickMode = signal<'movie' | 'theater'>('movie');
   quickMovieId = signal<number | null>(null);
   quickTheaterId = signal<number | null>(null);
   quickDate = signal<string | null>(null);
   quickShowtimeId = signal<number | null>(null);
   quickMovieShowtimes = signal<Showtime[]>([]);
+  quickTheaterShowtimes = signal<Showtime[]>([]);
   quickLoadingShowtimes = signal(false);
+
+  // Active showtimes list depending on quickMode
+  private readonly activeQuickShowtimes = computed(() =>
+    this.quickMode() === 'movie'
+      ? this.quickMovieShowtimes()
+      : this.quickTheaterShowtimes(),
+  );
+
+  // Available movies for selected theater (in 'theater' mode)
+  quickAvailableMovies = computed(() => {
+    const sts = this.quickTheaterShowtimes();
+    const allMovies = this.homeStore.nowShowing();
+    if (!this.quickTheaterId() || sts.length === 0) return allMovies;
+    const movieIds = new Set(sts.map((s) => s.movieId));
+    return allMovies.filter((m) => movieIds.has(m.id));
+  });
 
   // Available theaters for selected movie
   quickAvailableTheaters = computed(() => {
@@ -90,12 +108,13 @@ export class HomeComponent implements OnInit {
 
   // Available dates for selected movie + theater
   quickAvailableDates = computed(() => {
-    const sts = this.quickMovieShowtimes();
+    const sts = this.activeQuickShowtimes();
     const theaterId = this.quickTheaterId();
-    if (!theaterId) return [];
+    const movieId = this.quickMovieId();
+    if (!theaterId || !movieId) return [];
     const dateMap = new Map<string, string>();
     for (const st of sts) {
-      if (st.theaterId === theaterId && st.showDate) {
+      if (st.theaterId === theaterId && st.movieId === movieId && st.showDate) {
         const d = new Date(st.showDate);
         const iso = d.toISOString().split('T')[0];
         if (!dateMap.has(iso)) {
@@ -110,12 +129,13 @@ export class HomeComponent implements OnInit {
 
   // Available showtimes for selected movie + theater + date
   quickAvailableShowtimes = computed(() => {
-    const sts = this.quickMovieShowtimes();
+    const sts = this.activeQuickShowtimes();
     const theaterId = this.quickTheaterId();
+    const movieId = this.quickMovieId();
     const dateStr = this.quickDate();
-    if (!theaterId || !dateStr) return [];
+    if (!theaterId || !movieId || !dateStr) return [];
     return sts.filter((st) => {
-      if (st.theaterId !== theaterId || !st.showDate) return false;
+      if (st.theaterId !== theaterId || st.movieId !== movieId || !st.showDate) return false;
       const iso = new Date(st.showDate).toISOString().split('T')[0];
       return iso === dateStr;
     });
@@ -143,11 +163,41 @@ export class HomeComponent implements OnInit {
   }
 
   // Quick ribbon handlers
-  onQuickMovieChange(movieId: number | null) {
-    this.quickMovieId.set(movieId);
+  setQuickMode(mode: 'movie' | 'theater') {
+    if (this.quickMode() === mode) return;
+    this.quickMode.set(mode);
+    this.quickMovieId.set(null);
     this.quickTheaterId.set(null);
     this.quickDate.set(null);
     this.quickShowtimeId.set(null);
+    this.quickMovieShowtimes.set([]);
+    this.quickTheaterShowtimes.set([]);
+
+    if (mode === 'theater') {
+      const activeTheaterId =
+        this.homeStore.selectedTheaterId() ??
+        this.homeStore.theaters()[0]?.id ??
+        null;
+      if (activeTheaterId) {
+        this.onQuickTheaterChange(activeTheaterId);
+      }
+    }
+  }
+
+  onQuickMovieChange(movieId: number | null) {
+    this.quickMovieId.set(movieId);
+    this.quickDate.set(null);
+    this.quickShowtimeId.set(null);
+
+    if (this.quickMode() === 'theater') {
+      const dates = this.quickAvailableDates();
+      if (dates.length > 0) {
+        this.onQuickDateChange(dates[0].iso);
+      }
+      return;
+    }
+
+    this.quickTheaterId.set(null);
     this.quickMovieShowtimes.set([]);
 
     if (movieId) {
@@ -176,6 +226,30 @@ export class HomeComponent implements OnInit {
     this.quickTheaterId.set(theaterId);
     this.quickDate.set(null);
     this.quickShowtimeId.set(null);
+
+    if (this.quickMode() === 'theater') {
+      this.quickMovieId.set(null);
+      this.quickTheaterShowtimes.set([]);
+      if (theaterId) {
+        this.quickLoadingShowtimes.set(true);
+        this.showtimeService
+          .getShowtimeByTheater(theaterId, { page: 0, size: 100 })
+          .subscribe({
+            next: (res) => {
+              this.quickTheaterShowtimes.set(res.content || []);
+              this.quickLoadingShowtimes.set(false);
+              const availMovies = this.quickAvailableMovies();
+              if (availMovies.length > 0) {
+                this.onQuickMovieChange(availMovies[0].id);
+              }
+            },
+            error: () => {
+              this.quickLoadingShowtimes.set(false);
+            },
+          });
+      }
+      return;
+    }
 
     const dates = this.quickAvailableDates();
     if (dates.length > 0) {

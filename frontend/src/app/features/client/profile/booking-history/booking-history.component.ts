@@ -41,7 +41,6 @@ export interface MovieTicket {
     TranslatePipe,
   ],
   templateUrl: './booking-history.component.html',
-  styleUrl: './booking-history.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookingHistoryComponent {

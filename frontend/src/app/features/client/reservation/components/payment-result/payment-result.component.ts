@@ -29,7 +29,6 @@ import { timeFormat } from '@shared/utils/date.helper';
     TicketStubComponent,
   ],
   templateUrl: './payment-result.component.html',
-  styleUrl: './payment-result.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PaymentResultComponent implements OnInit {

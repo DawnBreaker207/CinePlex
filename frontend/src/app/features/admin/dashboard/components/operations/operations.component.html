@@ -1,7 +1,7 @@
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
   <button
     type="button"
-    class="text-left bg-white dark:bg-[#161a20] p-5 rounded-xl border transition-colors"
+    class="text-left bg-white dark:bg-surface-card p-5 rounded-xl border transition-colors"
     [class]="
       filter() === 'FAILED_PAYMENT'
         ? 'border-danger/40 ring-2 ring-danger/20 dark:border-danger/40'
@@ -29,7 +29,7 @@
 
   <button
     type="button"
-    class="text-left bg-white dark:bg-[#161a20] p-5 rounded-xl border transition-colors"
+    class="text-left bg-white dark:bg-surface-card p-5 rounded-xl border transition-colors"
     [class]="
       filter() === 'REFUND_REQUEST'
         ? 'border-warning/40 ring-2 ring-warning/20 dark:border-warning/40'
@@ -57,7 +57,7 @@
 </div>
 
 <div
-  class="bg-white dark:bg-[#161a20] mt-4 p-6 rounded-xl border border-gray-100 dark:border-gray-700"
+  class="bg-white dark:bg-surface-card mt-4 p-6 rounded-xl border border-gray-100 dark:border-gray-700"
 >
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
     <div>

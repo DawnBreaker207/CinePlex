@@ -35,7 +35,6 @@ interface MenuItem {
     TranslatePipe,
   ],
   templateUrl: './auth-menu.component.html',
-  styleUrls: ['./auth-menu.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuthMenuComponent {

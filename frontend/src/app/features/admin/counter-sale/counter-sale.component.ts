@@ -51,6 +51,9 @@ import { buildFixedRow, trimOuterEmptyCells } from '@shared/utils/seat-layout';
   templateUrl: './counter-sale.component.html',
   styleUrls: ['./counter-sale.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown.escape)': 'clearSelectedSeats()',
+  },
 })
 export class CounterSaleComponent implements OnInit {
   private theaterService = inject(TheaterService);
@@ -63,6 +66,10 @@ export class CounterSaleComponent implements OnInit {
 
   // States
   theaters = signal<Theater[]>([]);
+
+  clearSelectedSeats(): void {
+    this.selectedSeats.set([]);
+  }
   selectedTheaterId = signal<number | null>(null);
   showtimes = signal<Showtime[]>([]);
   selectedShowtime = signal<Showtime | null>(null);

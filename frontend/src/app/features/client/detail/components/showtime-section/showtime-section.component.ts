@@ -26,7 +26,6 @@ export interface CinemaGroup {
   selector: 'app-showtime-section',
   imports: [DatePipe, NgClass, NzButtonModule, NzIconModule, TranslatePipe],
   templateUrl: './showtime-section.component.html',
-  styleUrls: ['./showtime-section.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShowtimeSectionComponent {

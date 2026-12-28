@@ -46,7 +46,6 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
     TranslatePipe,
   ],
   templateUrl: './info.component.html',
-  styleUrl: './info.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InfoComponent implements OnInit {

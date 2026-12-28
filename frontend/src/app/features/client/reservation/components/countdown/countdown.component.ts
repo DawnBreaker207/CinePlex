@@ -19,7 +19,6 @@ import { NgClass } from '@angular/common';
   selector: 'app-countdown',
   imports: [NzToolTipModule, TranslatePipe, NgClass],
   templateUrl: './countdown.component.html',
-  styleUrl: './countdown.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CountdownComponent implements OnInit, OnDestroy {

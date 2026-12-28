@@ -5,7 +5,6 @@ import { CommonModule } from '@angular/common';
   selector: 'app-seat-icon-vip',
   imports: [CommonModule],
   templateUrl: './seat-vip.component.html',
-  styleUrl: './seat-vip.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SeatIconVipComponent {

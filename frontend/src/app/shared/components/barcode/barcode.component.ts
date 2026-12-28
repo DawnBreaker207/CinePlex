@@ -12,7 +12,6 @@ import JsBarcode from 'jsbarcode';
   selector: 'app-barcode',
   imports: [],
   templateUrl: './barcode.component.html',
-  styleUrl: './barcode.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BarcodeComponent implements OnInit {

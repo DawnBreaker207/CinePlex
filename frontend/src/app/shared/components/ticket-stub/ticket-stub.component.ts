@@ -14,7 +14,6 @@ export interface TicketMeta {
   selector: 'app-ticket-stub',
   imports: [NzIconModule, TranslatePipe, BarcodeComponent, MoneyWordsPipe],
   templateUrl: './ticket-stub.component.html',
-  styleUrls: ['./ticket-stub.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TicketStubComponent {

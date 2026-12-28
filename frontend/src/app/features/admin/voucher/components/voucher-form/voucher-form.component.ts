@@ -51,7 +51,6 @@ import { VoucherStatusPipe } from '@shared/pipes/voucher-status.pipe';
     VoucherStatusPipe,
   ],
   templateUrl: './voucher-form.component.html',
-  styleUrl: './voucher-form.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FormVoucherComponent implements OnInit {

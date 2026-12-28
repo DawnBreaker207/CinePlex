@@ -9,7 +9,6 @@ import { ToastService } from '@core/services/toast/toast.service';
   selector: 'app-footer',
   imports: [FormsModule, RouterLink, NzIconModule, TranslatePipe],
   templateUrl: './footer.component.html',
-  styleUrl: './footer.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FooterComponent {

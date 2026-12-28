@@ -36,7 +36,6 @@ import { TicketStubComponent } from '@shared/components/ticket-stub/ticket-stub.
     TicketStubComponent,
   ],
   templateUrl: './check-in.component.html',
-  styleUrls: ['./check-in.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CheckInComponent implements OnDestroy {
