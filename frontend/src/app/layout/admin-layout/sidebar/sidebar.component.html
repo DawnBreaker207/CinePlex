@@ -15,7 +15,7 @@
   >
     <a routerLink="/admin/dashboard" class="flex items-center gap-3 text-decoration-none group">
       <div
-        class="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary-dark via-primary to-primary-dark flex items-center justify-center shadow-md marquee-glow-subtle shrink-0 group-hover:scale-105 transition-transform"
+        class="w-9 h-9 rounded-lg bg-primary flex items-center justify-center shrink-0"
       >
         <nz-icon
           nzType="video-camera"
@@ -121,8 +121,8 @@
         [routerLink]="['/admin/pos']"
         class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
       >
-        <nz-icon nzType="shop" nzTheme="outline" class="text-lg text-emerald-500" />
-        <span class="font-bold text-emerald-500">{{ "sidebar.pos" | translate }}</span>
+        <nz-icon nzType="shop" nzTheme="outline" class="text-lg" />
+        <span>{{ "sidebar.pos" | translate }}</span>
       </li>
       <li
         nz-menu-item
@@ -130,8 +130,8 @@
         [routerLink]="['/admin/checkin']"
         class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
       >
-        <nz-icon nzType="scan" nzTheme="outline" class="text-lg text-primary" />
-        <span class="font-bold text-primary">{{ "sidebar.checkin" | translate }}</span>
+        <nz-icon nzType="scan" nzTheme="outline" class="text-lg" />
+        <span>{{ "sidebar.checkin" | translate }}</span>
       </li>
       <li
         nz-menu-item

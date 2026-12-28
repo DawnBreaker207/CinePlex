@@ -60,6 +60,16 @@ export class CheckInComponent implements OnDestroy {
     this.stopCamera();
   }
 
+  formatTime(raw: string | Date | undefined | null): string {
+    if (!raw) return '--:--';
+    const str = String(raw);
+    if (/^\d{2}:\d{2}/.test(str)) return str.slice(0, 5);
+    const d = new Date(str);
+    return Number.isNaN(d.getTime())
+      ? '--:--'
+      : d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  }
+
   toggleCamera() {
     const willOpen = !this.cameraOpen();
     this.cameraOpen.set(willOpen);

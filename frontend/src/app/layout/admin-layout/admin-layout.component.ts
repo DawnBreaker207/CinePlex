@@ -58,6 +58,7 @@ export class AdminLayoutComponent implements OnInit {
 
   ngOnInit() {
     this.breadcrumbs.set(this.createBreadcrumbs(this.activatedRoute.root));
+    this.updateChatVisibility(this.router.url);
 
     // Rebuild breadcrumbs on route change
     this.router.events
@@ -65,13 +66,22 @@ export class AdminLayoutComponent implements OnInit {
         filter((event) => event instanceof NavigationEnd),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(() => {
+      .subscribe((event) => {
         this.breadcrumbs.set(this.createBreadcrumbs(this.activatedRoute.root));
+        this.updateChatVisibility(event.urlAfterRedirects);
       });
   }
 
   breadcrumbs = signal<Breadcrumb[]>([]);
+  showFloatingChat = signal(true);
   isCollapsed = false;
+
+  private updateChatVisibility(url: string) {
+    const clean = url.split('?')[0];
+    this.showFloatingChat.set(
+      !clean.startsWith('/admin/pos') && !clean.startsWith('/admin/checkin'),
+    );
+  }
   protected readonly date = new Date();
 
   // Mobile fallback: the sider is hidden below md, so the same destinations

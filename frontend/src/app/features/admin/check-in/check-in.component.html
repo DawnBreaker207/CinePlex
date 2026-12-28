@@ -6,7 +6,7 @@
         <div class="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-xl">
           <nz-icon nzType="scan" nzTheme="outline" />
         </div>
-        <h1 class="text-2xl sm:text-3xl font-black text-gray-900 dark:text-gray-100 m-0">
+        <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 m-0">
           {{ 'checkin.title' | translate }}
         </h1>
       </div>
@@ -112,7 +112,7 @@
             <div>
               <p class="font-bold text-sm m-0 leading-tight">{{ win.text }}</p>
               <p class="text-xs text-gray-500 dark:text-gray-400 m-0 mt-0.5">
-                Suất chiếu: <span class="font-mono font-bold">{{ res.showtime.showTime | date: 'HH:mm' }}</span> • Ngày: <span class="font-mono">{{ res.showtime.showDate | date: 'dd/MM/yyyy' }}</span>
+                Suất chiếu: <span class="font-mono font-bold">{{ formatTime(res.showtime.showTime) }}</span> · Ngày: <span class="font-mono">{{ res.showtime.showDate | date: 'dd/MM/yyyy' }}</span>
               </p>
             </div>
           </div>
@@ -146,7 +146,7 @@
             nzType="primary"
             nzBlock
             nzSize="large"
-            class="h-14 rounded-2xl font-black text-base uppercase tracking-wider bg-success hover:bg-success/90 border-none shadow-xl cursor-pointer flex items-center justify-center gap-2"
+            class="h-12 rounded-xl font-bold text-sm bg-success hover:bg-success/90 border-none cursor-pointer flex items-center justify-center gap-2"
             [nzLoading]="loading()"
             [disabled]="loading()"
             (click)="confirm()"

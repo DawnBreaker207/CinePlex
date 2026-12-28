@@ -55,11 +55,10 @@
     <div class="lg:col-span-8 space-y-6">
       
       <!-- STEP 1: CHỌN SUẤT CHIẾU -->
-      <div class="p-5 rounded-2xl bg-white dark:bg-surface-card border border-slate-200 dark:border-white/10 shadow-sm">
+      <div class="p-5 rounded-xl bg-white dark:bg-surface-card border border-slate-200 dark:border-white/10">
         <div class="flex items-center justify-between mb-4">
-          <h3 class="text-sm font-black uppercase tracking-wider text-slate-800 dark:text-gray-200 m-0 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-lg bg-primary text-white text-xs flex items-center justify-center font-bold">1</span>
-            Chọn phim & Suất chiếu trong ngày
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white m-0">
+            Chọn phim & suất chiếu trong ngày
           </h3>
           @if (loadingShowtimes()) {
             <nz-spin nzSimple [nzSize]="'small'"></nz-spin>
@@ -104,10 +103,9 @@
       </div>
 
       <!-- STEP 2: SƠ ĐỒ CHỌN GHẾ -->
-      <div class="p-5 rounded-2xl bg-white dark:bg-surface-card border border-slate-200 dark:border-white/10 shadow-sm relative min-h-[420px]">
+      <div class="p-5 rounded-xl bg-white dark:bg-surface-card border border-slate-200 dark:border-white/10 relative min-h-[420px]">
         <div class="flex items-center justify-between mb-4">
-          <h3 class="text-sm font-black uppercase tracking-wider text-slate-800 dark:text-gray-200 m-0 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-lg bg-primary text-white text-xs flex items-center justify-center font-bold">2</span>
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white m-0">
             Sơ đồ chọn ghế trực tiếp
           </h3>
 
@@ -218,7 +216,7 @@
         <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-white/10">
           <div class="flex items-center gap-2">
             <nz-icon nzType="shopping-cart" class="text-lg text-primary" />
-            <h3 class="text-base font-black text-slate-900 dark:text-white m-0 uppercase tracking-wider">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">
               Chi tiết vé POS
             </h3>
           </div>
@@ -313,9 +311,9 @@
             </span>
             <nz-radio-group [(ngModel)]="paymentMethod" class="w-full grid grid-cols-3 gap-2">
               <!-- eslint-disable @angular-eslint/template/label-has-associated-control -->
-              <label nz-radio-button nzValue="CASH" class="text-center text-xs font-bold">Tiền mặt</label>
-              <label nz-radio-button nzValue="CARD_POS" class="text-center text-xs font-bold">Thẻ POS</label>
-              <label nz-radio-button nzValue="TRANSFER" class="text-center text-xs font-bold">Chuyển khoản</label>
+              <label nz-radio-button nzValue="CASH" class="flex! items-center justify-center h-9 px-1.5 text-center text-xs font-semibold whitespace-nowrap">Tiền mặt</label>
+              <label nz-radio-button nzValue="CARD_POS" class="flex! items-center justify-center h-9 px-1.5 text-center text-xs font-semibold whitespace-nowrap">Thẻ POS</label>
+              <label nz-radio-button nzValue="TRANSFER" class="flex! items-center justify-center h-9 px-1.5 text-center text-xs font-semibold whitespace-nowrap">Chuyển khoản</label>
               <!-- eslint-enable @angular-eslint/template/label-has-associated-control -->
             </nz-radio-group>
           </div>

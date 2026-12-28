@@ -182,6 +182,10 @@
   border-color: #2d3748 !important;
   color: #edf2f7 !important;
 }
+.ant-menu-light .ant-menu-item-selected {
+  background-color: var(--color-primary-light) !important;
+  color: var(--color-primary) !important;
+}
 .dark .ant-menu-light .ant-menu-item-selected {
   background-color: rgba(229, 62, 62, 0.15) !important;
   color: var(--color-primary, #e53e3e) !important;

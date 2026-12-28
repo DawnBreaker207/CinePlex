@@ -248,7 +248,7 @@
   "checkin.customer": "Khách hàng",
   "checkin.done": "Đã check-in thành công",
   "checkin.doneSub": "Khách hàng có thể vào rạp. Chúc buổi xem vui vẻ!",
-  "checkin.hint": "Gợi ý: res-001, res-002, res-003, res-004",
+  "checkin.hint": "Nhập mã đơn đặt chỗ hoặc quét mã QR trên vé điện tử.",
   "checkin.movieTitle": "Tên phim",
   "checkin.notFound": "Không tìm thấy vé. Vui lòng kiểm tra lại mã.",
   "checkin.seats": "Ghế",
