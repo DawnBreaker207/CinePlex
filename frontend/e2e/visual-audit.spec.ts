@@ -458,6 +458,15 @@ test.describe('CinePlex 7-Screen Data-Rich Visual Audit', () => {
     await page.goto('/profile');
     await expect(page.locator('h1').first()).toBeVisible();
     await captureThemeShots(page, '02h-profile-1440');
+
+    // Clear session and capture /login in Light and Dark mode
+    await page.route('**/api/v1/auth/refresh-token', (route) =>
+      route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }),
+    );
+    await page.evaluate(() => localStorage.clear());
+    await page.goto('/login');
+    await expect(page.locator('form input').first()).toBeVisible();
+    await captureThemeShots(page, '02i-login-1440');
   });
 
   test('3-4. Reservation Seat Map (Best Seats + Orphan Warning) & Confirm', async ({ page }) => {

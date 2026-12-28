@@ -1,43 +1,34 @@
-<div class="min-h-screen flex bg-[#0b0d10] text-gray-100 font-sans">
-  <!-- LEFT SIDE: IMMERSIVE CINEMA BACKDROP -->
+<div class="min-h-screen flex bg-[var(--color-bg)] text-neutral-900 dark:text-neutral-100 font-sans">
+  <!-- LEFT SIDE: EDITORIAL CINEMA PANEL -->
   <div class="hidden lg:flex lg:w-1/2 relative bg-[#0b0d10] overflow-hidden">
-    <!-- Background Image -->
     <div
-      class="absolute inset-0 bg-[url('https://image.tmdb.org/t/p/w1280/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg')] bg-cover bg-center opacity-40 scale-105"
+      class="absolute inset-0 bg-[url('https://image.tmdb.org/t/p/w1280/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg')] bg-cover bg-center opacity-45"
     ></div>
     <div
-      class="absolute inset-0 bg-gradient-to-t from-[#0b0d10] via-[#0b0d10]/60 to-black/50"
+      class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/30"
     ></div>
-    <div
-      class="absolute inset-0 bg-gradient-to-r from-transparent to-[#0b0d10]"
-    ></div>
-    <!-- Content Overlay -->
-    <div
-      class="relative z-10 w-full flex flex-col justify-between p-12 text-white"
-    >
+
+    <div class="relative z-10 w-full flex flex-col justify-between p-12 text-white">
       <div>
         <a
           routerLink="/"
-          class="flex items-center gap-3 text-decoration-none w-fit group"
+          class="flex items-center gap-2.5 w-fit group"
         >
-          <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-primary-dark via-primary to-primary-dark flex items-center justify-center shadow-xl marquee-glow-subtle group-hover:scale-105 transition-transform duration-300">
-            <nz-icon nzType="video-camera" nzTheme="fill" class="text-2xl text-white" />
+          <div class="w-9 h-9 rounded-lg bg-primary flex items-center justify-center shrink-0">
+            <nz-icon nzType="video-camera" nzTheme="fill" class="text-lg text-white" />
           </div>
-          <span class="text-3xl font-black tracking-tighter text-white"
-            >CINE<span class="text-primary">PLEX</span></span
-          >
+          <span class="text-xl font-bold tracking-tight text-white">
+            CINE<span class="text-primary">PLEX</span>
+          </span>
         </a>
       </div>
 
-      <div class="mb-10 max-w-lg space-y-3">
-        <span class="px-3 py-1 rounded-lg text-xs font-black uppercase tracking-wider bg-gold/20 text-gold border border-gold/30">
-          CineClub Privilege
-        </span>
-        <h1 class="text-3xl sm:text-4xl font-black leading-tight text-white m-0">
+      <div class="mb-8 max-w-lg space-y-3">
+        <h1 class="text-3xl sm:text-4xl font-bold leading-tight text-white m-0">
           {{ "auth.brandSlogan" | translate }}<br />
           <span class="text-primary">{{ "auth.tagline" | translate }}</span>
         </h1>
-        <p class="text-sm text-gray-300 leading-relaxed m-0">
+        <p class="text-sm text-white/75 leading-relaxed m-0">
           {{ "auth.taglineLong" | translate }}
         </p>
       </div>
@@ -46,22 +37,28 @@
 
   <!-- RIGHT SIDE: AUTH FORMS CARD -->
   <div
-    class="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-10 lg:p-12 overflow-y-auto"
+    class="w-full lg:w-1/2 flex flex-col items-center justify-center p-6 sm:p-10 lg:p-12 overflow-y-auto bg-[var(--color-bg)]"
   >
-    <div class="max-w-[440px] w-full glass-panel rounded-3xl border border-white/15 p-6 sm:p-10 shadow-2xl bg-[#161a20]/90 backdrop-blur-2xl fade-in">
+    <div class="max-w-[440px] w-full bg-surface-card rounded-2xl border border-[var(--color-border)] p-6 sm:p-8">
       <!-- LOGO ON MOBILE ONLY -->
-      <div class="lg:hidden text-center mb-8">
-        <a routerLink="/" class="inline-flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary-dark via-primary to-primary-dark flex items-center justify-center shadow-lg marquee-glow-subtle">
-            <nz-icon nzType="video-camera" nzTheme="fill" class="text-xl text-white" />
+      <div class="lg:hidden flex items-center justify-between mb-6">
+        <a routerLink="/" class="inline-flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shrink-0">
+            <nz-icon nzType="video-camera" nzTheme="fill" class="text-base text-white" />
           </div>
-          <span class="text-2xl font-black text-white"
-            >CINE<span class="text-primary">PLEX</span></span
-          >
+          <span class="text-lg font-bold tracking-tight text-neutral-950 dark:text-white">
+            CINE<span class="text-primary">PLEX</span>
+          </span>
+        </a>
+        <a
+          routerLink="/"
+          class="text-xs font-medium text-[var(--color-text-secondary)] hover:text-primary transition-colors"
+        >
+          ← Trang chủ
         </a>
       </div>
 
-      <!-- LOGIN FORM -->
+      <!-- LOGIN / REGISTER FORM -->
       @if (activeTab() === "login") {
         @if (registeredEmail(); as email) {
           <nz-alert
@@ -79,11 +76,11 @@
 
       <!-- REGISTER FORM -->
       <ng-template #registerTpl>
-        <div class="mb-8">
-          <h2 class="text-3xl font-black text-white mb-2 tracking-tight">
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-neutral-950 dark:text-white mb-1.5 tracking-tight m-0">
             {{ "auth.createAccountButton" | translate }}
           </h2>
-          <p class="text-sm text-gray-400 leading-relaxed">
+          <p class="text-sm text-[var(--color-text-secondary)] leading-relaxed m-0">
             {{ "auth.registerSubtitle" | translate }}
           </p>
         </div>
@@ -104,9 +101,9 @@
           (ngSubmit)="submitRegister()"
           nzLayout="vertical"
         >
-          <nz-form-item class="mb-5">
-            <nz-form-label nzRequired
-              >{{ "profile.fullName" | translate }}
+          <nz-form-item class="mb-4">
+            <nz-form-label nzRequired>
+              {{ "profile.fullName" | translate }}
             </nz-form-label>
             <nz-form-control [nzErrorTip]="'auth.whatName' | translate">
               <nz-input-group
@@ -118,6 +115,7 @@
                   #firstInput
                   nz-input
                   type="text"
+                  autocomplete="name"
                   formControlName="username"
                   [placeholder]="'auth.nameExample' | translate"
                 />
@@ -125,9 +123,9 @@
             </nz-form-control>
           </nz-form-item>
 
-          <nz-form-item class="mb-5">
-            <nz-form-label nzRequired
-              >{{ "auth.email" | translate }}
+          <nz-form-item class="mb-4">
+            <nz-form-label nzRequired>
+              {{ "auth.email" | translate }}
             </nz-form-label>
             <nz-form-control [nzErrorTip]="'auth.validEmail' | translate">
               <nz-input-group
@@ -138,6 +136,7 @@
                 <input
                   nz-input
                   type="email"
+                  autocomplete="email"
                   formControlName="email"
                   [placeholder]="'auth.emailPlaceholder' | translate"
                 />
@@ -145,10 +144,10 @@
             </nz-form-control>
           </nz-form-item>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <nz-form-item class="mb-5">
-              <nz-form-label nzRequired
-                >{{ "common.password" | translate }}
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <nz-form-item class="mb-4">
+              <nz-form-label nzRequired>
+                {{ "common.password" | translate }}
               </nz-form-label>
               <nz-form-control
                 [nzErrorTip]="'auth.passwordMin' | translate: { min: 6 }"
@@ -161,6 +160,7 @@
                   <input
                     nz-input
                     type="password"
+                    autocomplete="new-password"
                     formControlName="password"
                     [placeholder]="'auth.passwordPlaceholder' | translate"
                   />
@@ -168,9 +168,9 @@
               </nz-form-control>
             </nz-form-item>
 
-            <nz-form-item class="mb-5">
-              <nz-form-label nzRequired
-                >{{ "common.confirm" | translate }}
+            <nz-form-item class="mb-4">
+              <nz-form-label nzRequired>
+                {{ "common.confirm" | translate }}
               </nz-form-label>
               <nz-form-control [nzErrorTip]="confirmErrorTpl">
                 <nz-input-group
@@ -181,6 +181,7 @@
                   <input
                     nz-input
                     type="password"
+                    autocomplete="new-password"
                     formControlName="confirmPassword"
                     [placeholder]="'auth.confirmPassword' | translate"
                   />
@@ -207,29 +208,30 @@
             nzBlock
             nzSize="large"
             [nzLoading]="isRegisterLoading()"
-            class="font-bold h-12 text-base rounded-lg mb-6"
+            class="font-semibold h-11 text-sm rounded-lg mb-5"
           >
             {{ "auth.registerTitle" | translate }}
           </button>
         </form>
 
-        <div class="text-center text-gray-600 dark:text-gray-400">
+        <div class="text-center text-sm text-[var(--color-text-secondary)]">
           {{ "auth.hasAccount" | translate }}
           <button
             type="button"
             (click)="toggleMode()"
-            class="font-bold text-primary hover:underline cursor-pointer ml-1 bg-transparent border-none p-0"
-            >{{ "auth.loginHere" | translate }}</button
+            class="font-semibold text-primary hover:underline cursor-pointer ml-1 bg-transparent border-none p-0"
           >
+            {{ "auth.loginHere" | translate }}
+          </button>
         </div>
       </ng-template>
 
       <ng-template #loginTpl>
-        <div class="mb-8">
-          <h2 class="text-3xl font-black text-white mb-2 tracking-tight">
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-neutral-950 dark:text-white mb-1.5 tracking-tight m-0">
             {{ "auth.welcomeBack" | translate }}
           </h2>
-          <p class="text-sm text-gray-400 leading-relaxed">
+          <p class="text-sm text-[var(--color-text-secondary)] leading-relaxed m-0">
             {{ "auth.loginSubtitle" | translate }}
           </p>
         </div>
@@ -250,9 +252,9 @@
           (ngSubmit)="submitLogin()"
           nzLayout="vertical"
         >
-          <nz-form-item class="mb-5">
-            <nz-form-label nzRequired
-              >{{ "auth.emailOrUsername" | translate }}
+          <nz-form-item class="mb-4">
+            <nz-form-label nzRequired>
+              {{ "auth.emailOrUsername" | translate }}
             </nz-form-label>
             <nz-form-control [nzErrorTip]="'auth.validUsername' | translate">
               <nz-input-group
@@ -264,6 +266,7 @@
                   #firstInput
                   nz-input
                   type="text"
+                  autocomplete="username"
                   formControlName="identifier"
                   [placeholder]="'auth.emailPlaceholder' | translate"
                 />
@@ -272,8 +275,8 @@
           </nz-form-item>
 
           <nz-form-item class="mb-2">
-            <nz-form-label nzRequired
-              >{{ "common.password" | translate }}
+            <nz-form-label nzRequired>
+              {{ "common.password" | translate }}
             </nz-form-label>
             <nz-form-control [nzErrorTip]="'auth.passwordMin' | translate: { min: 8 }">
               <nz-input-group
@@ -285,6 +288,7 @@
                 <input
                   nz-input
                   [type]="loginPasswordVisible ? 'text' : 'password'"
+                  autocomplete="current-password"
                   formControlName="password"
                   [placeholder]="'auth.passwordPlaceholder' | translate"
                 />
@@ -297,7 +301,7 @@
                   [attr.aria-pressed]="loginPasswordVisible"
                   nz-tooltip
                   [nzTooltipTitle]="'auth.togglePassword' | translate"
-                  class="cursor-pointer text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 bg-transparent border-none p-1 min-w-11 min-h-11 flex items-center justify-center"
+                  class="cursor-pointer text-[var(--color-text-secondary)] hover:text-neutral-900 dark:hover:text-white bg-transparent border-none p-1 min-w-10 min-h-10 flex items-center justify-center"
                 >
                   <nz-icon
                     [nzType]="loginPasswordVisible ? 'eye-invisible' : 'eye'"
@@ -309,15 +313,16 @@
           </nz-form-item>
 
           <div class="flex items-center justify-between mb-6">
-            <span nz-checkbox formControlName="remember">{{
-              "auth.rememberMe" | translate
-            }}</span>
+            <span nz-checkbox formControlName="remember" class="text-neutral-700 dark:text-neutral-300">
+              {{ "auth.rememberMe" | translate }}
+            </span>
             <button
               type="button"
               (click)="soon()"
-              class="text-sm font-semibold text-primary hover:text-primary/80 hover:underline cursor-pointer bg-transparent border-none p-0"
-              >{{ "auth.forgotPassword" | translate }}</button
+              class="text-xs sm:text-sm font-semibold text-primary hover:underline cursor-pointer bg-transparent border-none p-0"
             >
+              {{ "auth.forgotPassword" | translate }}
+            </button>
           </div>
 
           <button
@@ -326,55 +331,56 @@
             nzBlock
             nzSize="large"
             [nzLoading]="isLoginLoading()"
-            class="font-bold h-12 text-base rounded-lg mb-6"
+            class="font-semibold h-11 text-sm rounded-lg mb-5"
           >
             {{ "auth.loginTitle" | translate }}
           </button>
         </form>
 
-        <div class="text-center text-gray-600 dark:text-gray-400">
+        <div class="text-center text-sm text-[var(--color-text-secondary)]">
           {{ "auth.notMember" | translate }}
           <button
             type="button"
             (click)="toggleMode()"
-            class="font-bold text-primary hover:underline cursor-pointer ml-1 bg-transparent border-none p-0"
-            >{{ "auth.createAccount" | translate }}</button
+            class="font-semibold text-primary hover:underline cursor-pointer ml-1 bg-transparent border-none p-0"
           >
+            {{ "auth.createAccount" | translate }}
+          </button>
         </div>
       </ng-template>
 
       <!-- SOCIAL LOGIN -->
-      <div class="mt-8">
-        <div class="relative mb-6">
+      <div class="mt-6">
+        <div class="relative mb-5">
           <div class="absolute inset-0 flex items-center">
-            <div class="w-full border-t border-white/10"></div>
+            <div class="w-full border-t border-[var(--color-border)]"></div>
           </div>
           <div class="relative flex justify-center text-xs">
-            <span class="px-3 bg-[#161a20] text-gray-400 font-bold uppercase tracking-wider">{{
-              "auth.orContinue" | translate
-            }}</span>
+            <span class="px-3 bg-surface-card text-[var(--color-text-secondary)] font-medium">
+              {{ "auth.orContinue" | translate }}
+            </span>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-2 gap-3">
           <button
             type="button"
             (click)="soon()"
-            class="flex items-center justify-center w-full px-4 py-3 border border-white/15 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold uppercase tracking-wider text-white transition-all cursor-pointer shadow-md"
+            class="flex items-center justify-center w-full h-10 px-4 border border-[var(--color-border)] rounded-lg bg-[var(--color-surface-elevated)] hover:border-primary/50 text-xs font-semibold text-neutral-800 dark:text-neutral-200 transition-colors cursor-pointer"
           >
-            <nz-icon nzType="google" class="mr-2 text-lg text-red-500" aria-hidden="true" />
+            <nz-icon nzType="google" class="mr-2 text-base text-red-500" aria-hidden="true" />
             Google
           </button>
 
           <button
             type="button"
             (click)="soon()"
-            class="flex items-center justify-center w-full px-4 py-3 border border-white/15 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold uppercase tracking-wider text-white transition-all cursor-pointer shadow-md"
+            class="flex items-center justify-center w-full h-10 px-4 border border-[var(--color-border)] rounded-lg bg-[var(--color-surface-elevated)] hover:border-primary/50 text-xs font-semibold text-neutral-800 dark:text-neutral-200 transition-colors cursor-pointer"
           >
             <nz-icon
               nzType="facebook"
               nzTheme="fill"
-              class="mr-2 text-lg text-blue-500"
+              class="mr-2 text-base text-blue-500"
               aria-hidden="true"
             />
             Facebook
