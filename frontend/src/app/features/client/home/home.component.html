@@ -1,87 +1,52 @@
 <div class="min-h-screen bg-transparent pb-16">
   <!-- HERO SLIDER SECTION -->
-  <div class="relative w-full overflow-hidden">
-    <app-slider
-      [movies]="homeStore.movies()"
-      (selectMovie)="onSelectedMovie($event)"
-    />
-    <!-- Bottom gradient blend into content -->
-    <div
-      class="absolute bottom-0 left-0 right-0 h-28 bg-gradient-to-t from-[var(--color-bg)] to-transparent pointer-events-none"
-    ></div>
-  </div>
+  <app-slider
+    [movies]="homeStore.movies()"
+    (selectMovie)="onSelectedMovie($event)"
+  />
 
   <!-- MAIN BODY CONTAINER (7xl wide) -->
-  <main class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 -mt-10 relative z-20 space-y-12">
+  <main class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 mt-5 space-y-12">
 
-    <!-- 4-STEP QUICK BOOKING RIBBON (Thanh Đặt Vé Nhanh Liên Hoàn 4 Bước) -->
-    <section class="glass-panel rounded-2xl p-4 sm:p-5 shadow-xl border border-gray-200/80 dark:border-white/10 marquee-glow-subtle relative overflow-hidden">
-      <!-- Glow ambient background -->
-      <div class="absolute -top-12 -left-12 w-48 h-48 bg-primary/10 rounded-full blur-3xl pointer-events-none"></div>
-
-      <!-- Header ribbon title + 2-way mode switcher -->
-      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-gray-200 dark:border-white/10">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-primary/15 border border-primary/30 flex items-center justify-center shrink-0">
-            <nz-icon nzType="thunderbolt" nzTheme="fill" class="text-base text-primary" />
-          </div>
-          <span class="text-xs font-black uppercase tracking-wider text-gray-900 dark:text-white">
-            {{ "common.bookTicket" | translate }} Nhanh 4 Bước
-          </span>
-          <span class="text-xs text-slate-600 dark:text-slate-300 hidden sm:inline">• Giữ chỗ tức thì</span>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <div class="inline-flex rounded-xl p-0.5 bg-slate-200/80 dark:bg-white/10 border border-slate-300/60 dark:border-white/10">
-            <button
-              type="button"
-              (click)="setQuickMode('movie')"
-              class="px-3 py-1 rounded-lg text-xs font-bold border-0 cursor-pointer transition-colors"
-              [class.bg-primary]="quickMode() === 'movie'"
-              [class.text-white]="quickMode() === 'movie'"
-              [class.bg-transparent]="quickMode() !== 'movie'"
-              [class.text-slate-700]="quickMode() !== 'movie'"
-              [class.dark:text-slate-200]="quickMode() !== 'movie'"
-            >
-              Theo Phim
-            </button>
-            <button
-              type="button"
-              (click)="setQuickMode('theater')"
-              class="px-3 py-1 rounded-lg text-xs font-bold border-0 cursor-pointer transition-colors"
-              [class.bg-primary]="quickMode() === 'theater'"
-              [class.text-white]="quickMode() === 'theater'"
-              [class.bg-transparent]="quickMode() !== 'theater'"
-              [class.text-slate-700]="quickMode() !== 'theater'"
-              [class.dark:text-slate-200]="quickMode() !== 'theater'"
-            >
-              Theo Rạp
-            </button>
-          </div>
-
-          <a
-            routerLink="/showtimes"
-            class="text-xs text-slate-600 hover:text-primary dark:text-slate-300 dark:hover:text-primary transition-colors flex items-center gap-1 font-semibold ml-2"
+    <!-- SINGLE-ROW QUICK BOOKING BAR -->
+    <section class="bg-surface-card border border-[var(--color-border)] rounded-xl p-3 sm:p-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center gap-2.5">
+        <!-- Mode switcher -->
+        <div class="inline-flex rounded-lg p-0.5 bg-[var(--color-surface-elevated)] border border-[var(--color-border)] shrink-0 self-start lg:self-auto">
+          <button
+            type="button"
+            (click)="setQuickMode('movie')"
+            class="px-3 py-1.5 rounded-md text-xs font-semibold border-0 cursor-pointer transition-colors"
+            [class.bg-primary]="quickMode() === 'movie'"
+            [class.text-white]="quickMode() === 'movie'"
+            [class.bg-transparent]="quickMode() !== 'movie'"
+            [class.text-neutral-700]="quickMode() !== 'movie'"
+            [class.dark:text-neutral-300]="quickMode() !== 'movie'"
           >
-            <nz-icon nzType="calendar" />
-            <span class="hidden sm:inline">{{ "nav.showtimes" | translate }} đầy đủ</span>
-          </a>
+            Theo Phim
+          </button>
+          <button
+            type="button"
+            (click)="setQuickMode('theater')"
+            class="px-3 py-1.5 rounded-md text-xs font-semibold border-0 cursor-pointer transition-colors"
+            [class.bg-primary]="quickMode() === 'theater'"
+            [class.text-white]="quickMode() === 'theater'"
+            [class.bg-transparent]="quickMode() !== 'theater'"
+            [class.text-neutral-700]="quickMode() !== 'theater'"
+            [class.dark:text-neutral-300]="quickMode() !== 'theater'"
+          >
+            Theo Rạp
+          </button>
         </div>
-      </div>
 
-      <!-- 4 Connected Steps Form Grid -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
-        @if (quickMode() === 'movie') {
-          <!-- STEP 1: CHỌN PHIM (3 cols) -->
-          <div class="lg:col-span-3">
-            <span class="block text-[11px] font-black uppercase tracking-wider text-primary mb-1 flex items-center gap-1">
-              <span class="w-4 h-4 rounded-full bg-primary/15 text-primary text-[10px] flex items-center justify-center font-bold">1</span>
-              Phim
-            </span>
+        <!-- 4 Connected Selects -->
+        <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+          @if (quickMode() === 'movie') {
             <nz-select
-              class="w-full text-xs"
+              class="w-full text-sm"
               nzShowSearch
-              [nzPlaceHolder]="'1. Chọn phim'"
+              aria-label="Chọn phim"
+              nzPlaceHolder="Chọn phim"
               [ngModel]="quickMovieId()"
               (ngModelChange)="onQuickMovieChange($event)"
             >
@@ -89,18 +54,12 @@
                 <nz-option [nzValue]="m.id" [nzLabel]="m.title"></nz-option>
               }
             </nz-select>
-          </div>
 
-          <!-- STEP 2: CHỌN RẠP (3 cols) -->
-          <div class="lg:col-span-3">
-            <span class="block text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-              <span class="w-4 h-4 rounded-full bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-200 text-[10px] flex items-center justify-center font-bold">2</span>
-              Rạp chiếu
-            </span>
             <nz-select
-              class="w-full text-xs"
+              class="w-full text-sm"
+              aria-label="Chọn rạp"
               [nzDisabled]="!quickMovieId()"
-              [nzPlaceHolder]="'2. Chọn rạp'"
+              nzPlaceHolder="Chọn rạp"
               [ngModel]="quickTheaterId()"
               (ngModelChange)="onQuickTheaterChange($event)"
             >
@@ -108,18 +67,12 @@
                 <nz-option [nzValue]="t.id" [nzLabel]="t.name"></nz-option>
               }
             </nz-select>
-          </div>
-        } @else {
-          <!-- STEP 1 (THEATER MODE): CHỌN RẠP (3 cols) -->
-          <div class="lg:col-span-3">
-            <span class="block text-[11px] font-black uppercase tracking-wider text-primary mb-1 flex items-center gap-1">
-              <span class="w-4 h-4 rounded-full bg-primary/15 text-primary text-[10px] flex items-center justify-center font-bold">1</span>
-              Rạp chiếu
-            </span>
+          } @else {
             <nz-select
-              class="w-full text-xs"
+              class="w-full text-sm"
               nzShowSearch
-              [nzPlaceHolder]="'1. Chọn rạp'"
+              aria-label="Chọn rạp"
+              nzPlaceHolder="Chọn rạp"
               [ngModel]="quickTheaterId()"
               (ngModelChange)="onQuickTheaterChange($event)"
             >
@@ -127,19 +80,13 @@
                 <nz-option [nzValue]="t.id" [nzLabel]="t.name"></nz-option>
               }
             </nz-select>
-          </div>
 
-          <!-- STEP 2 (THEATER MODE): CHỌN PHIM (3 cols) -->
-          <div class="lg:col-span-3">
-            <span class="block text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-              <span class="w-4 h-4 rounded-full bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-200 text-[10px] flex items-center justify-center font-bold">2</span>
-              Phim
-            </span>
             <nz-select
-              class="w-full text-xs"
+              class="w-full text-sm"
               nzShowSearch
+              aria-label="Chọn phim"
               [nzDisabled]="!quickTheaterId()"
-              [nzPlaceHolder]="'2. Chọn phim'"
+              nzPlaceHolder="Chọn phim"
               [ngModel]="quickMovieId()"
               (ngModelChange)="onQuickMovieChange($event)"
             >
@@ -147,19 +94,13 @@
                 <nz-option [nzValue]="m.id" [nzLabel]="m.title"></nz-option>
               }
             </nz-select>
-          </div>
-        }
+          }
 
-        <!-- STEP 3: CHỌN NGÀY (2 cols) -->
-        <div class="lg:col-span-2">
-          <span class="block text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-            <span class="w-4 h-4 rounded-full bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-200 text-[10px] flex items-center justify-center font-bold">3</span>
-            Ngày chiếu
-          </span>
           <nz-select
-            class="w-full text-xs"
+            class="w-full text-sm"
+            aria-label="Chọn ngày"
             [nzDisabled]="!quickTheaterId() || !quickMovieId() || quickAvailableDates().length === 0"
-            [nzPlaceHolder]="'3. Ngày'"
+            nzPlaceHolder="Chọn ngày"
             [ngModel]="quickDate()"
             (ngModelChange)="onQuickDateChange($event)"
           >
@@ -167,18 +108,12 @@
               <nz-option [nzValue]="d.iso" [nzLabel]="d.label"></nz-option>
             }
           </nz-select>
-        </div>
 
-        <!-- STEP 4: CHỌN SUẤT CHIẾU (2 cols) -->
-        <div class="lg:col-span-2">
-          <span class="block text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-            <span class="w-4 h-4 rounded-full bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-200 text-[10px] flex items-center justify-center font-bold">4</span>
-            Suất chiếu
-          </span>
           <nz-select
-            class="w-full text-xs"
+            class="w-full text-sm"
+            aria-label="Chọn suất chiếu"
             [nzDisabled]="!quickDate() || quickAvailableShowtimes().length === 0"
-            [nzPlaceHolder]="'4. Giờ chiếu'"
+            nzPlaceHolder="Chọn suất chiếu"
             [ngModel]="quickShowtimeId()"
             (ngModelChange)="onQuickShowtimeChange($event)"
           >
@@ -188,118 +123,134 @@
           </nz-select>
         </div>
 
-        <!-- BUTTON CTA: ĐẶT VÉ NGAY (2 cols) -->
-        <div class="lg:col-span-2 pt-4 sm:pt-0">
-          <span class="hidden lg:block text-[10px] font-black uppercase tracking-wider text-transparent mb-1 select-none">
-            Thao tác
-          </span>
-          <button
-            type="button"
-            (click)="submitQuickBooking()"
-            [disabled]="!quickShowtimeId()"
-            class="w-full h-[38px] rounded-xl font-black text-xs uppercase tracking-wider bg-primary hover:bg-primary-hover active:scale-[0.98] text-white transition-all shadow-md shadow-primary/20 flex items-center justify-center gap-1.5 border-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <nz-icon nzType="shopping-cart" />
-            <span>ĐẶT VÉ</span>
-          </button>
-        </div>
-
+        <!-- Submit CTA -->
+        <button
+          type="button"
+          (click)="submitQuickBooking()"
+          [disabled]="!quickShowtimeId()"
+          class="h-9 px-5 rounded-lg bg-primary hover:bg-primary-dark text-white text-sm font-semibold border-0 cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        >
+          Đặt vé
+        </button>
       </div>
     </section>
 
     <!-- LOADING & ERROR STATES -->
     @if (homeStore.loading()) {
-      <div class="glass-panel rounded-2xl p-8 border border-gray-200 dark:border-white/10">
+      <div class="bg-surface-card rounded-xl p-8 border border-[var(--color-border)]">
         <nz-skeleton [nzActive]="true" [nzParagraph]="{ rows: 6 }" class="block" />
       </div>
     } @else if (homeStore.error()) {
-      <div class="glass-panel rounded-2xl p-6 border border-danger/30">
+      <div class="bg-surface-card rounded-xl p-6 border border-danger/30">
         <app-error-state [message]="homeStore.error() ?? ''" (retry)="reload()" class="block" />
       </div>
     } @else {
 
-      <!-- TABBED MOVIE SHOWCASE (Now Showing & Coming Soon) -->
-      <section class="glass-panel rounded-2xl p-6 sm:p-8 border border-gray-200 dark:border-white/10 shadow-2xl">
-        <nz-tabs nzSize="large" nzCentered class="cinema-tabs">
-          <!-- TAB 1: ĐANG CHIẾU -->
-          <nz-tab [nzTitle]="nowShowingTitle">
-            <ng-template #nowShowingTitle>
-              <span class="flex items-center gap-2 font-black uppercase tracking-wider text-base sm:text-lg py-1">
-                <span class="w-2.5 h-2.5 rounded-full bg-primary animate-pulse"></span>
-                {{ "home.nowShowing" | translate }}
-              </span>
-            </ng-template>
+      <!-- EDITORIAL MOVIE SHOWCASE (Direct on canvas, no outer card wrapper) -->
+      <section>
+        <div class="flex items-end justify-between gap-4 border-b border-[var(--color-border)] pb-3 mb-6">
+          <div class="flex items-center gap-6" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="activeTab() === 'now'"
+              (click)="setActiveTab('now')"
+              class="text-lg sm:text-xl font-bold pb-3 -mb-[13px] border-b-2 transition-colors cursor-pointer bg-transparent border-x-0 border-t-0"
+              [class.border-primary]="activeTab() === 'now'"
+              [class.text-neutral-950]="activeTab() === 'now'"
+              [class.dark:text-white]="activeTab() === 'now'"
+              [class.border-transparent]="activeTab() !== 'now'"
+              [class.text-[var(--color-text-secondary)]]="activeTab() !== 'now'"
+              [class.hover:text-neutral-900]="activeTab() !== 'now'"
+              [class.dark:hover:text-white]="activeTab() !== 'now'"
+            >
+              {{ "home.nowShowing" | translate }}
+            </button>
 
-            @if (homeStore.nowShowing().length > 0) {
-              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6 mt-6">
-                @for (movie of homeStore.nowShowing(); track movie.id) {
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="activeTab() === 'soon'"
+              (click)="setActiveTab('soon')"
+              class="text-lg sm:text-xl font-bold pb-3 -mb-[13px] border-b-2 transition-colors cursor-pointer bg-transparent border-x-0 border-t-0"
+              [class.border-primary]="activeTab() === 'soon'"
+              [class.text-neutral-950]="activeTab() === 'soon'"
+              [class.dark:text-white]="activeTab() === 'soon'"
+              [class.border-transparent]="activeTab() !== 'soon'"
+              [class.text-[var(--color-text-secondary)]]="activeTab() !== 'soon'"
+              [class.hover:text-neutral-900]="activeTab() !== 'soon'"
+              [class.dark:hover:text-white]="activeTab() !== 'soon'"
+            >
+              {{ "home.comingSoon" | translate }}
+            </button>
+          </div>
+
+          <a
+            routerLink="/showtimes"
+            class="text-sm font-medium text-[var(--color-text-secondary)] hover:text-primary transition-colors flex items-center gap-1 shrink-0"
+          >
+            <span class="hidden sm:inline">{{ "nav.showtimes" | translate }} đầy đủ</span>
+            <span class="sm:hidden">Lịch chiếu</span>
+            <nz-icon nzType="right" class="text-xs" />
+          </a>
+        </div>
+
+        @if (activeTab() === 'now') {
+          @if (homeStore.nowShowing().length > 0) {
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-5 gap-y-8">
+              @for (movie of homeStore.nowShowing(); track movie.id) {
+                <app-movie-item
+                  [movie]="movie"
+                  (selectMovie)="onSelectedMovie(movie.id)"
+                />
+              }
+            </div>
+          } @else {
+            <div class="text-center text-[var(--color-text-secondary)] py-16">
+              <nz-icon nzType="video-camera" class="text-4xl mb-3 opacity-50" />
+              <p class="m-0">{{ "home.noMovies" | translate }}</p>
+            </div>
+          }
+        } @else {
+          @if (homeStore.comingSoon(); as comingSoon) {
+            @if (comingSoon.length > 0) {
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-5 gap-y-8">
+                @for (movie of comingSoon; track movie.id) {
                   <app-movie-item
                     [movie]="movie"
+                    [canBook]="false"
                     (selectMovie)="onSelectedMovie(movie.id)"
                   />
                 }
               </div>
             } @else {
-              <div class="text-center text-gray-400 py-16">
-                <nz-icon nzType="video-camera" class="text-4xl text-gray-600 mb-3" />
-                <p>{{ "home.noMovies" | translate }}</p>
+              <div class="text-center text-[var(--color-text-secondary)] py-16">
+                <nz-icon nzType="inbox" class="text-4xl mb-3 opacity-50" />
+                <p class="m-0">{{ "home.noMovies" | translate }}</p>
               </div>
             }
-          </nz-tab>
-
-          <!-- TAB 2: SẮP CHIẾU -->
-          <nz-tab [nzTitle]="comingSoonTitle">
-            <ng-template #comingSoonTitle>
-              <span class="flex items-center gap-2 font-black uppercase tracking-wider text-base sm:text-lg py-1">
-                <nz-icon nzType="clock-circle" />
-                {{ "home.comingSoon" | translate }}
-              </span>
-            </ng-template>
-
-            @if (homeStore.comingSoon(); as comingSoon) {
-              @if (comingSoon.length > 0) {
-                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6 mt-6">
-                  @for (movie of comingSoon; track movie.id) {
-                    <app-movie-item
-                      [movie]="movie"
-                      [canBook]="false"
-                      (selectMovie)="onSelectedMovie(movie.id)"
-                    />
-                  }
-                </div>
-              } @else {
-                <div class="text-center text-gray-400 py-16">
-                  <nz-icon nzType="inbox" class="text-4xl text-gray-600 mb-3" />
-                  <p>{{ "home.noMovies" | translate }}</p>
-                </div>
-              }
-            }
-          </nz-tab>
-        </nz-tabs>
+          }
+        }
       </section>
 
-      <!-- RECOMMENDED MOVIES (Carousels) -->
+      <!-- RECOMMENDED MOVIES (Direct on canvas, horizontal snap rail) -->
       @if (suggestedOrFallback(); as movies) {
         @if (movies.length > 0) {
-          <section class="glass-panel rounded-2xl p-6 sm:p-8 border border-gray-200/80 dark:border-white/10 shadow-xl">
-            <div class="flex items-center justify-between mb-6">
-              <div class="flex items-center gap-3">
-                <div class="w-2.5 h-6 rounded-full bg-gold"></div>
-                <h2 class="text-xl sm:text-2xl font-black text-gray-900 dark:text-white uppercase tracking-wider m-0">
-                  {{ "home.recommended" | translate }}
-                </h2>
-              </div>
+          <section class="pt-2">
+            <div class="flex items-center justify-between border-b border-[var(--color-border)] pb-3 mb-6">
+              <h2 class="text-lg sm:text-xl font-bold text-neutral-950 dark:text-white m-0">
+                {{ "home.recommended" | translate }}
+              </h2>
               <a
                 routerLink="/movies"
-                class="text-xs uppercase font-bold text-gray-500 hover:text-primary dark:text-gray-400 dark:hover:text-primary transition-colors flex items-center gap-1"
+                class="text-sm font-medium text-[var(--color-text-secondary)] hover:text-primary transition-colors flex items-center gap-1"
               >
                 {{ "movies.showMore" | translate }}
-                <nz-icon nzType="right" />
+                <nz-icon nzType="right" class="text-xs" />
               </a>
             </div>
 
-            <!-- Horizontal Scroll with Snap -->
-            <div class="flex gap-5 overflow-x-auto pb-4 pt-1 snap-x scrollbar-thin">
+            <div class="flex gap-5 overflow-x-auto pb-2 snap-x scrollbar-thin">
               @for (movie of movies; track movie.id) {
                 <div class="w-44 sm:w-52 shrink-0 snap-start">
                   <app-movie-item

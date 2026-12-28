@@ -1,27 +1,27 @@
 <nz-header
   style="height: auto; line-height: normal; padding: 0"
-  class="sticky top-0 z-50 glass-header shadow-2xl transition-all duration-300"
+  class="sticky top-0 z-50 bg-white/95 dark:bg-[#0b0d10]/95 backdrop-blur-md border-b border-[var(--color-border)] transition-colors duration-200"
 >
-  <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
     <!-- LEFT SIDE: Logo & Quick Theater -->
-    <div class="flex items-center gap-2 sm:gap-6 min-w-0">
+    <div class="flex items-center gap-2.5 sm:gap-5 min-w-0">
       <a
         routerLink="/"
-        class="flex items-center gap-2 sm:gap-3 group cursor-pointer shrink-0 rounded-xl"
+        class="flex items-center gap-2.5 group cursor-pointer shrink-0 rounded-lg"
       >
-        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-primary-dark via-primary to-primary-dark flex items-center justify-center shadow-lg marquee-glow-subtle group-hover:scale-105 transition-transform duration-300">
+        <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shrink-0">
           <nz-icon
             nzType="video-camera"
             nzTheme="fill"
-            class="text-base sm:text-xl text-white"
+            class="text-base text-white"
           />
         </div>
-        <span class="text-lg sm:text-2xl font-extrabold tracking-tighter text-gray-900 dark:text-white">
-          CINE<span class="text-primary tracking-normal">PLEX</span>
+        <span class="text-lg sm:text-xl font-bold tracking-tight text-neutral-900 dark:text-white">
+          CINE<span class="text-primary">PLEX</span>
         </span>
       </a>
 
-      <div class="hidden md:block h-6 w-px bg-gray-300 dark:bg-white/10"></div>
+      <div class="hidden md:block h-5 w-px bg-[var(--color-border)]"></div>
 
       <div class="hidden md:block">
         <app-theater-select />
@@ -29,14 +29,14 @@
     </div>
 
     <!-- MIDDLE: Navigation links -->
-    <nav class="hidden lg:flex items-center gap-1 xl:gap-2">
+    <nav class="hidden lg:flex items-center gap-1">
       @for (header of headers; track header.path) {
         <a
           [routerLink]="header.path"
-          routerLinkActive="text-primary font-bold bg-primary/10 dark:text-white dark:bg-white/10"
+          routerLinkActive="text-primary! font-semibold!"
           [routerLinkActiveOptions]="{ exact: header.path === '/home' }"
           ariaCurrentWhenActive="page"
-          class="px-3.5 py-2 rounded-lg text-sm uppercase tracking-wider font-semibold text-gray-700 hover:text-primary hover:bg-gray-100 dark:text-gray-300 dark:hover:text-white dark:hover:bg-white/5 transition-all duration-200"
+          class="px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:text-neutral-950 hover:bg-neutral-100/70 dark:text-neutral-300 dark:hover:text-white dark:hover:bg-white/5 transition-colors duration-150"
         >
           {{ header.name | translate }}
         </a>
@@ -56,12 +56,12 @@
         type="button"
         nz-button
         nzType="text"
-        class="lg:hidden text-gray-700 dark:text-gray-300 hover:text-primary dark:hover:text-white flex items-center justify-center p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10"
+        class="lg:hidden text-neutral-700 dark:text-neutral-300 hover:text-primary dark:hover:text-white flex items-center justify-center p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-white/10"
         [attr.aria-label]="'layout.quickSearch' | translate"
         [attr.aria-expanded]="mobileOpen()"
         (click)="mobileOpen.set(!mobileOpen())"
       >
-        <nz-icon [nzType]="mobileOpen() ? 'close' : 'menu'" class="text-2xl" />
+        <nz-icon [nzType]="mobileOpen() ? 'close' : 'menu'" class="text-xl" />
       </button>
     </div>
   </div>
@@ -69,16 +69,16 @@
   <!-- MOBILE NAV DRAWER -->
   @if (mobileOpen()) {
     <nav
-      class="lg:hidden border-t border-gray-200 dark:border-white/10 bg-white/95 dark:bg-bg/95 backdrop-blur-xl px-4 py-3 animate-fade-in-up"
+      class="lg:hidden border-t border-[var(--color-border)] bg-white/95 dark:bg-[#0b0d10]/95 backdrop-blur-md px-4 py-3 animate-fade-in-up"
       [attr.aria-label]="'layout.quickSearch' | translate"
     >
       <ul class="flex flex-col gap-1">
         @for (header of headers; track header.path) {
           <li>
             <a
-              class="flex items-center px-4 py-3 rounded-xl text-sm font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 hover:text-primary hover:bg-gray-100 dark:hover:text-white dark:hover:bg-white/10 transition-colors"
+              class="flex items-center px-3.5 py-2.5 rounded-lg text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:text-primary hover:bg-neutral-100 dark:hover:text-white dark:hover:bg-white/5 transition-colors"
               [routerLink]="header.path"
-              routerLinkActive="text-primary bg-primary/10"
+              routerLinkActive="text-primary! font-semibold! bg-primary/5"
               [routerLinkActiveOptions]="{ exact: header.path === '/home' }"
               (click)="mobileOpen.set(false)"
             >

@@ -3,11 +3,11 @@
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
       <!-- Col 1: Brand & Slogan -->
       <div class="lg:col-span-2 space-y-4">
-        <a routerLink="/" class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary-dark via-primary to-primary-dark flex items-center justify-center marquee-glow-subtle">
-            <nz-icon nzType="video-camera" nzTheme="fill" class="text-xl text-white" />
+        <a routerLink="/" class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-primary flex items-center justify-center shrink-0">
+            <nz-icon nzType="video-camera" nzTheme="fill" class="text-lg text-white" />
           </div>
-          <span class="text-2xl font-black tracking-tighter text-slate-900 dark:text-white">
+          <span class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
             CINE<span class="text-primary">PLEX</span>
           </span>
         </a>
@@ -35,16 +35,81 @@
           </button>
         </div>
 
-        <!-- Payment Partners Badges -->
+        <!-- Payment Partners SVG Icons -->
         <div class="pt-4">
-          <p class="text-xs uppercase tracking-wider font-bold text-slate-500 dark:text-gray-400 mb-2">
+          <p class="text-xs uppercase tracking-wider font-bold text-slate-500 dark:text-gray-400 mb-2.5">
             Đối tác thanh toán
           </p>
           <div class="flex flex-wrap items-center gap-2">
-            <span class="px-2.5 py-1 rounded bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-mono text-slate-700 dark:text-gray-300 shadow-xs">VNPAY</span>
-            <span class="px-2.5 py-1 rounded bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-mono text-slate-700 dark:text-gray-300 shadow-xs">MoMo</span>
-            <span class="px-2.5 py-1 rounded bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-mono text-slate-700 dark:text-gray-300 shadow-xs">ZaloPay</span>
-            <span class="px-2.5 py-1 rounded bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-mono text-slate-700 dark:text-gray-300 shadow-xs">Visa/Mastercard</span>
+            <!-- Mastercard -->
+            <span
+              class="h-9 w-12 rounded-lg bg-white border border-[var(--color-border)] flex items-center justify-center p-1.5"
+              title="Mastercard"
+              role="img"
+              aria-label="Mastercard"
+            >
+              <svg viewBox="0 0 36 24" class="h-5 w-8" aria-hidden="true">
+                <circle cx="13" cy="12" r="8" fill="#EB001B" />
+                <circle cx="23" cy="12" r="8" fill="#F79E1B" />
+                <path d="M18 5.7a8 8 0 0 0 0 12.6 8 8 0 0 0 0-12.6Z" fill="#FF5F00" />
+              </svg>
+            </span>
+
+            <!-- Visa -->
+            <span
+              class="h-9 w-12 rounded-lg bg-white border border-[var(--color-border)] flex items-center justify-center p-1.5"
+              title="Visa"
+              role="img"
+              aria-label="Visa"
+            >
+              <svg viewBox="0 0 40 24" class="h-5 w-9" aria-hidden="true">
+                <path
+                  d="M15.8 17.5H13l1.75-11h2.8l-1.75 11Zm11.7-10.7c-.55-.22-1.42-.46-2.5-.46-2.75 0-4.68 1.47-4.7 3.57-.02 1.55 1.38 2.42 2.44 2.94 1.08.53 1.45.87 1.45 1.34-.01.72-.87 1.05-1.67 1.05-1.12 0-1.71-.17-2.63-.57l-.36-.17-.39 2.43c.65.3 1.86.57 3.12.58 2.93 0 4.84-1.45 4.86-3.7.01-1.23-.73-2.17-2.34-2.94-.97-.5-1.57-.83-1.57-1.33 0-.45.5-.92 1.59-.92.9-.02 1.56.19 2.07.41l.25.12.38-2.35Zm7.25-.3h-2.17c-.67 0-1.17.2-1.47.9l-4.16 9.95h2.94l.59-1.63h3.59l.34 1.63h2.6l-2.26-10.85Zm-3.44 7.02 1.12-3.04.33-.9.18.88.64 3.06h-2.27ZM10.88 6.5 8.14 14l-.3-1.5C7.34 10.8 5.78 8.95 4.03 8.03l2.51 9.46h2.96L13.9 6.5h-3.02Z"
+                  fill="#1A1F71"
+                />
+                <path d="M5.65 6.5H1.14l-.05.23c3.52.9 5.85 3.07 6.81 5.68l-.98-4.99c-.17-.69-.66-.9-1.27-.92Z" fill="#F7B600" />
+              </svg>
+            </span>
+
+            <!-- VNPAY -->
+            <span
+              class="h-9 w-12 rounded-lg bg-white border border-[var(--color-border)] flex items-center justify-center p-1.5"
+              title="VNPAY"
+            >
+              <img src="assets/payment/vnpay.svg" alt="VNPAY" class="h-full w-full object-contain" />
+            </span>
+
+            <!-- MoMo -->
+            <span
+              class="h-9 w-12 rounded-lg bg-white border border-[var(--color-border)] flex items-center justify-center p-1.5"
+              title="MoMo"
+              role="img"
+              aria-label="MoMo"
+            >
+              <svg viewBox="0 0 28 28" class="h-6 w-6" aria-hidden="true">
+                <rect width="28" height="28" rx="7" fill="#A50064" />
+                <circle cx="9.5" cy="10" r="2.3" fill="#FFFFFF" />
+                <circle cx="18.5" cy="10" r="2.3" fill="#FFFFFF" />
+                <path
+                  d="M7.2 14.5h2.4v5.3H7.2v-5.3Zm4.4 0h4.8v5.3h-2.1v-3.2h-.6v3.2h-2.1v-5.3Zm6.8 0h2.4v5.3h-2.4v-5.3Z"
+                  fill="#FFFFFF"
+                />
+              </svg>
+            </span>
+
+            <!-- ZaloPay -->
+            <span
+              class="h-9 w-12 rounded-lg bg-white border border-[var(--color-border)] flex items-center justify-center p-1.5"
+              title="ZaloPay"
+              role="img"
+              aria-label="ZaloPay"
+            >
+              <svg viewBox="0 0 28 28" class="h-6 w-6" aria-hidden="true">
+                <rect width="28" height="28" rx="7" fill="#0068FF" />
+                <path d="M7.5 8.5h13l-8.5 8.8h8.5v2.7h-13l8.5-8.8H7.5V8.5Z" fill="#FFFFFF" />
+                <circle cx="21" cy="7.5" r="2.2" fill="#00C853" />
+              </svg>
+            </span>
           </div>
         </div>
       </div>

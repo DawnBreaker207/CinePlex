@@ -50,7 +50,7 @@ const MOCK_MOVIES = [
     id: 2,
     title: 'Lật Mặt 7: Một Điều Ước',
     originalTitle: 'Lat Mat 7',
-    poster: 'https://image.tmdb.org/t/p/w500/3K1X3q9b3w9Q9g8h8k8x8x8x8x8.jpg',
+    poster: 'https://image.tmdb.org/t/p/w500/kYgQzzjNis5jJalYtIHgrom0gOx.jpg',
     backdrop: '',
     overview: 'Câu chuyện gia đình đầy cảm xúc về tình mẫu tử.',
     duration: 138,
@@ -364,6 +364,20 @@ test.describe('CinePlex 7-Screen Data-Rich Visual Audit', () => {
     await expect(page.getByText('Dune: Part Two').first()).toBeVisible();
     await expect(page.getByText('Mất kết nối máy chủ')).toHaveCount(0);
     await captureThemeShots(page, '01-home-1440');
+
+    // Full-page audit for Editorial Cinema homepage
+    await page.evaluate(() => document.documentElement.classList.remove('dark'));
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(OUT_DIR, '01-home-full-1440-light.png'), fullPage: true });
+    await page.evaluate(() => document.documentElement.classList.add('dark'));
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(OUT_DIR, '01-home-full-1440-dark.png'), fullPage: true });
+
+    // Verify Header theater selector dropdown opens and displays theaters
+    await page.locator('app-theater-select button').first().click();
+    await expect(page.getByRole('menuitem', { name: 'CinePlex Cầu Giấy' })).toBeVisible();
+    await page.screenshot({ path: path.join(OUT_DIR, '01-home-header-dropdown.png'), fullPage: false });
+    await page.keyboard.press('Escape');
 
     // Test 2-way Quick Booking toggle with real data
     await page.getByRole('button', { name: 'Theo Rạp' }).click();

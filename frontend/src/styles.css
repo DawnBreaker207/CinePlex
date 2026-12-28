@@ -775,9 +775,9 @@ h6 {
   border-color: rgba(228, 0, 43, 0.3);
 }
 
-/* Carousel dots: luxury pill indicators */
+/* Carousel dots: restrained editorial indicators */
 .cinema-hero-carousel .slick-dots {
-  bottom: 24px !important;
+  bottom: 16px !important;
 }
 .cinema-hero-carousel .slick-dots li {
   margin: 0 4px !important;
@@ -785,17 +785,16 @@ h6 {
   height: auto !important;
 }
 .cinema-hero-carousel .slick-dots li button {
-  width: 24px !important;
+  width: 20px !important;
   height: 4px !important;
   border-radius: 9999px !important;
-  background: rgba(255, 255, 255, 0.3) !important;
+  background: rgba(255, 255, 255, 0.35) !important;
   opacity: 1 !important;
   transition: all 0.3s ease !important;
 }
 .cinema-hero-carousel .slick-dots li.slick-active button {
-  width: 44px !important;
+  width: 32px !important;
   background: var(--color-primary, #e4002b) !important;
-  box-shadow: 0 0 12px rgba(228, 0, 43, 0.6) !important;
 }
 
 /* Cinema steps nav */

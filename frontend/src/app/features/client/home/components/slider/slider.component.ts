@@ -32,8 +32,9 @@ export class SliderComponent {
     {
       id: -1,
       movieId: null as number | null,
-      title: 'Dune: Part Two',
-      desc: 'The saga continues as Paul Atreides unites with Chani and the Fremen while on a warpath of revenge.',
+      title: 'Dune: Hành Tinh Cát - Phần Hai',
+      desc: 'Hành trình tiếp nối khi Paul Atreides sát cánh cùng Chani và tộc Fremen trong cuộc chiến định mệnh trên sa mạc Arrakis.',
+      meta: 'Khoa học viễn tưởng · 166 phút',
       image: 'https://image.tmdb.org/t/p/w1280/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg',
       isComingSoon: false,
     },
@@ -41,7 +42,8 @@ export class SliderComponent {
       id: -2,
       movieId: null as number | null,
       title: 'Kung Fu Panda 4',
-      desc: 'Po is gearing up to become the spiritual leader of his Valley of Peace.',
+      desc: 'Po bước vào hành trình tìm kiếm người kế thừa danh hiệu Thần Long Đại Hiệp và đối mặt với phù thủy Tắc Kè Bông.',
+      meta: 'Hoạt hình · 94 phút',
       image: 'https://image.tmdb.org/t/p/w1280/kYgQzzjNis5jJalYtIHgrom0gOx.jpg',
       isComingSoon: false,
     },
@@ -51,17 +53,24 @@ export class SliderComponent {
     const list = this.movies();
     if (!list.length) return this.fallbackBanners;
 
-    return list.slice(0, 5).map((movie) => ({
-      id: movie.id,
-      movieId: movie.id as number | null,
-      title: movie.title,
-      desc: movie.overview || this.translate.instant('movie.genreUpdating'),
-      image:
-        movie.backdrop ||
-        movie.poster ||
-        'https://placehold.co/1200x500/1A202C/F8FAFC?text=CinePlex',
-      isComingSoon: dayjs(movie.releaseDate).isAfter(dayjs(), 'day'),
-    }));
+    return list.slice(0, 5).map((movie) => {
+      const genres = movie.genres?.slice(0, 2).join(' · ') || '';
+      const duration = movie.duration ? `${movie.duration} phút` : '';
+      const meta = [genres, duration].filter(Boolean).join(' · ');
+
+      return {
+        id: movie.id,
+        movieId: movie.id as number | null,
+        title: movie.title,
+        desc: movie.overview || this.translate.instant('movie.genreUpdating'),
+        meta,
+        image:
+          movie.backdrop ||
+          movie.poster ||
+          'https://placehold.co/1200x500/1A202C/F8FAFC?text=CinePlex',
+        isComingSoon: dayjs(movie.releaseDate).isAfter(dayjs(), 'day'),
+      };
+    });
   }
 
   book(banner: { movieId: number | null }): void {

@@ -5,7 +5,6 @@ import {
   output,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { RouterLink } from '@angular/router';
 import { NzTypographyModule } from 'ng-zorro-antd/typography';
 import { NzIconModule } from 'ng-zorro-antd/icon';
@@ -20,7 +19,6 @@ import { ImgFallbackDirective } from '@shared/directives/img-fallback.directive'
   imports: [
     RouterLink,
     NzIconModule,
-    NzButtonComponent,
     NzTypographyModule,
     NzToolTipModule,
     TranslatePipe,

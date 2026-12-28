@@ -1,8 +1,6 @@
-<article
-  class="group relative flex flex-col h-full rounded-2xl overflow-hidden glass-panel border border-gray-200/80 dark:border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg hover:shadow-2xl hover:-translate-y-1"
->
-  <!-- POSTER CONTAINER (Aspect ratio 2:3 chuẩn rạp phim) -->
-  <div class="relative aspect-[2/3] w-full overflow-hidden bg-gray-900">
+<article class="group flex flex-col h-full">
+  <!-- POSTER CONTAINER (2:3 aspect ratio, poster-first) -->
+  <div class="relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-neutral-900 ring-1 ring-black/8 dark:ring-white/10">
     <a
       [routerLink]="['/movie/detail', movie().id]"
       class="block w-full h-full"
@@ -13,30 +11,21 @@
         [alt]="movie().title"
         appImgFallback
         loading="lazy"
-        class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
+        class="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300 ease-out"
       />
-      <!-- Gradient overlay on bottom of image for text readability -->
-      <div
-        class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30 pointer-events-none"
-      ></div>
     </a>
 
-    <!-- Top Left: Cinema format badge -->
-    <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5 z-10 pointer-events-none">
-      <span class="px-2 py-0.5 rounded-md text-[11px] font-black tracking-wider uppercase bg-primary text-white shadow-md">
-        2D
+    <!-- Bottom Left: Optional Rating Badge -->
+    @if (movie().rating !== undefined && movie().rating !== null) {
+      <span class="absolute bottom-2.5 left-2.5 z-10 pointer-events-none bg-black/70 backdrop-blur-sm text-white text-[11px] font-semibold tabular-nums px-2 py-0.5 rounded-md">
+        ★ {{ movie().rating }}
       </span>
-      @if (movie().duration) {
-        <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-black/60 backdrop-blur-md text-gray-200 border border-white/10">
-          {{ movie().duration }}'
-        </span>
-      }
-    </div>
+    }
 
-    <!-- Top Right: Floating Glass Favorite Button -->
+    <!-- Top Right: Subtle Favorite Button -->
     <button
       type="button"
-      class="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full bg-black/50 backdrop-blur-md border border-white/15 flex items-center justify-center text-gray-300 hover:text-primary hover:bg-black/75 hover:scale-110 transition-all cursor-pointer"
+      class="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full bg-black/45 backdrop-blur-sm border-0 flex items-center justify-center text-white/90 hover:bg-black/70 hover:text-white transition-colors cursor-pointer"
       [attr.aria-label]="'favorites.toggle' | translate"
       [attr.aria-pressed]="favorites.isFavorite(movie().id)"
       nz-tooltip
@@ -55,51 +44,32 @@
         aria-hidden="true"
       />
     </button>
-
-    <!-- Center Hover Overlay: Quick Play Icon -->
-    <a
-      [routerLink]="['/movie/detail', movie().id]"
-      class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 bg-black/40 backdrop-blur-[2px] transition-opacity duration-300 z-10"
-      [attr.aria-label]="'common.viewDetail' | translate"
-    >
-      <div class="w-12 h-12 rounded-full bg-primary/90 text-white flex items-center justify-center shadow-lg marquee-glow transform scale-75 group-hover:scale-100 transition-transform duration-300">
-        <nz-icon nzType="play-circle" nzTheme="fill" class="text-2xl" />
-      </div>
-    </a>
   </div>
 
   <!-- MOVIE INFO -->
-  <div class="flex-1 flex flex-col justify-between p-3.5 space-y-2.5 bg-white dark:bg-surface-card">
+  <div class="pt-3 flex-1 flex flex-col justify-between gap-2.5">
     <div>
       <a
         [routerLink]="['/movie/detail', movie().id]"
-        class="block font-bold text-sm sm:text-base text-gray-900 dark:text-gray-100 hover:text-primary line-clamp-1 leading-snug transition-colors"
+        class="block text-[15px] font-semibold text-neutral-900 dark:text-neutral-100 group-hover:text-primary line-clamp-2 leading-snug transition-colors"
         [title]="movie().title"
       >
         {{ movie().title }}
       </a>
 
-      <!-- Genres and Rating -->
-      <div class="flex items-center gap-1.5 mt-1 text-xs text-slate-600 dark:text-slate-300">
-        @if (movie().rating !== undefined && movie().rating !== null) {
-          <span class="inline-flex items-center font-mono font-bold text-warning tabular-nums">
-            ★ {{ movie().rating }}
-          </span>
-          <span class="text-gray-300 dark:text-gray-600">·</span>
+      <p class="mt-1 mb-0 text-xs text-[var(--color-text-secondary)] truncate" [title]="movie().genres.join(', ')">
+        {{ movie().genres.join(", ") || ("movie.genreUpdating" | translate) }}
+        @if (movie().duration) {
+          <span> · {{ movie().duration }} phút</span>
         }
-        <span class="truncate" [title]="movie().genres.join(', ')">
-          {{ movie().genres.join(", ") || ("movie.genreUpdating" | translate) }}
-        </span>
-      </div>
+      </p>
     </div>
 
-    <!-- BOOK BUTTON -->
+    <!-- RESTRAINED ACTION BUTTON -->
     @if (canBook()) {
       <button
-        nz-button
-        nzBlock
-        nzType="primary"
-        class="h-10 rounded-xl font-bold uppercase tracking-wider text-xs bg-primary hover:bg-primary-dark border-none shadow-md marquee-glow-subtle transition-all duration-300 cursor-pointer"
+        type="button"
+        class="w-full h-9 rounded-lg text-xs font-semibold border border-[var(--color-border)] bg-surface-card text-neutral-900 dark:text-neutral-100 hover:bg-primary hover:text-white hover:border-primary transition-colors cursor-pointer"
         (click)="onSelectMovie(movie().id)"
       >
         {{ "common.bookTicket" | translate }}
@@ -107,7 +77,7 @@
     } @else {
       <a
         [routerLink]="['/movie/detail', movie().id]"
-        class="block w-full text-center py-2 rounded-xl text-xs font-bold uppercase tracking-wider border border-gray-200 dark:border-white/15 bg-gray-50 dark:bg-white/5 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/10 transition-colors"
+        class="w-full h-9 rounded-lg text-xs font-medium border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:text-neutral-900 dark:hover:text-white hover:border-neutral-400 dark:hover:border-white/30 flex items-center justify-center transition-colors"
       >
         {{ "common.viewDetail" | translate }}
       </a>

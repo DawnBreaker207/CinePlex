@@ -23,7 +23,6 @@ import { Movie } from '@domain/movie/models/movie.model';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
 import { FormsModule } from '@angular/forms';
-import { NzTabsModule } from 'ng-zorro-antd/tabs';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { MovieItemComponent } from '@shared/components/movie-item/movie-item.component';
 
@@ -39,7 +38,6 @@ import { signal } from '@angular/core';
     FormsModule,
     NzLayoutModule,
     NzGridModule,
-    NzTabsModule,
     NzButtonModule,
     NzAlertModule,
     NzSkeletonModule,
@@ -71,7 +69,8 @@ export class HomeComponent implements OnInit {
     return (this.homeStore.nowShowing() ?? []).slice(0, 6);
   });
 
-  // 4-STEP QUICK BOOKING RIBBON SIGNALS
+  // TAB & 4-STEP QUICK BOOKING RIBBON SIGNALS
+  activeTab = signal<'now' | 'soon'>('now');
   quickMode = signal<'movie' | 'theater'>('movie');
   quickMovieId = signal<number | null>(null);
   quickTheaterId = signal<number | null>(null);
@@ -160,6 +159,10 @@ export class HomeComponent implements OnInit {
 
   onSelectedMovie(movieId: number) {
     this.homeStore.handleMovieSelection(movieId);
+  }
+
+  setActiveTab(tab: 'now' | 'soon') {
+    this.activeTab.set(tab);
   }
 
   // Quick ribbon handlers
