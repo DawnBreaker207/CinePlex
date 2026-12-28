@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { DatePipe, CurrencyPipe } from '@angular/common';
 import { NzEmptyModule } from 'ng-zorro-antd/empty';
+import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzSkeletonModule } from 'ng-zorro-antd/skeleton';
 import { ArticleService } from '@domain/article/data-access/article.service';
 import { Article, ArticleStatus } from '@domain/article/models/article.model';
@@ -26,6 +27,7 @@ import { finalize } from 'rxjs';
     DatePipe,
     CurrencyPipe,
     NzEmptyModule,
+    NzModalModule,
     NzSkeletonModule,
     TranslatePipe,
     ErrorStateComponent,
@@ -48,6 +50,9 @@ export class NewsComponent implements OnInit {
 
   readonly published = computed(() =>
     this.articles().filter((a) => a.status === ArticleStatus.PUBLISHED),
+  );
+  readonly selectedArticle = computed(
+    () => this.published().find((a) => a.id === this.expandedId()) ?? null,
   );
 
   ngOnInit() {
@@ -76,6 +81,10 @@ export class NewsComponent implements OnInit {
 
   toggle(id: number) {
     this.expandedId.update((cur) => (cur === id ? null : id));
+  }
+
+  closeArticle() {
+    this.expandedId.set(null);
   }
 
   claim(code: string) {

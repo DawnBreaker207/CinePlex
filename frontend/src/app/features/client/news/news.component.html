@@ -113,16 +113,42 @@
               <span>{{ a.author }} · {{ a.createdAt | date: "dd/MM/yyyy" }}</span>
               <span>{{ a.views }} {{ "article.views" | translate }}</span>
             </div>
-
-            @if (expandedId() === a.id) {
-              <div
-                class="p-5 border-t border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-sm text-neutral-800 dark:text-neutral-200 leading-relaxed"
-                [innerHTML]="a.content"
-              ></div>
-            }
           </article>
         }
       </div>
     }
   </div>
+
+  <!-- ARTICLE READER MODAL -->
+  <nz-modal
+    [nzVisible]="selectedArticle() !== null"
+    [nzTitle]="selectedArticle()?.title || ''"
+    [nzFooter]="null"
+    (nzOnCancel)="closeArticle()"
+    [nzWidth]="720"
+    [nzStyle]="{ maxWidth: 'calc(100vw - 2rem)' }"
+    [nzCentered]="true"
+  >
+    <ng-container *nzModalContent>
+      @if (selectedArticle(); as article) {
+        <div class="space-y-4">
+          @if (article.thumbnail) {
+            <div class="aspect-video w-full overflow-hidden rounded-xl bg-neutral-900">
+              <img [src]="article.thumbnail" [alt]="article.title" class="h-full w-full object-cover" />
+            </div>
+          }
+          <div class="flex items-center gap-2 text-xs text-[var(--color-text-secondary)]">
+            <span class="px-2 py-0.5 rounded bg-[var(--color-surface-elevated)] border border-[var(--color-border)] font-medium">
+              {{ article.type }}
+            </span>
+            <span>{{ article.author }} · {{ article.createdAt | date: "dd/MM/yyyy" }}</span>
+          </div>
+          <div
+            class="text-sm text-neutral-800 dark:text-neutral-200 leading-relaxed"
+            [innerHTML]="article.content"
+          ></div>
+        </div>
+      }
+    </ng-container>
+  </nz-modal>
 </div>

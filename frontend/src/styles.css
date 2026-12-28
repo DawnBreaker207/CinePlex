@@ -76,6 +76,37 @@
 .dark .ant-form-item-label > label {
   color: #e2e8f0 !important;
 }
+
+/* Global Brand Overrides for Ant Design (replace default #1677ff blue) */
+.ant-tabs-tab:hover .ant-tabs-tab-btn,
+.ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--color-primary) !important;
+}
+.ant-tabs-ink-bar {
+  background: var(--color-primary) !important;
+}
+.ant-steps-navigation .ant-steps-item::before,
+.ant-steps-item-active::before {
+  background-color: var(--color-primary) !important;
+}
+.ant-steps-item-process .ant-steps-item-icon,
+.ant-steps-item-finish .ant-steps-item-icon {
+  border-color: var(--color-primary) !important;
+}
+.ant-steps-item-process .ant-steps-item-icon {
+  background-color: var(--color-primary) !important;
+}
+.ant-steps-item-finish .ant-steps-item-icon > .ant-steps-icon {
+  color: var(--color-primary) !important;
+}
+.ant-checkbox-checked .ant-checkbox-inner,
+.ant-radio-checked .ant-radio-inner {
+  background-color: var(--color-primary) !important;
+  border-color: var(--color-primary) !important;
+}
+.ant-radio-inner::after {
+  background-color: #ffffff !important;
+}
 .dark .ant-input,
 .dark .ant-input-affix-wrapper,
 .dark .ant-select-selector,
@@ -813,14 +844,18 @@ h6 {
   border-color: var(--color-primary) !important;
 }
 .cinema-steps .ant-steps-item-title {
-  color: #edf2f7 !important;
-  font-weight: 700 !important;
+  color: #18181b !important;
+  font-weight: 600 !important;
   font-size: 0.85rem !important;
-  letter-spacing: 0.05em !important;
-  text-transform: uppercase !important;
+}
+.dark .cinema-steps .ant-steps-item-title {
+  color: #edf2f7 !important;
 }
 .cinema-steps .ant-steps-item-wait .ant-steps-item-title {
-  color: #718096 !important;
+  color: #64748b !important;
+}
+.dark .cinema-steps .ant-steps-item-wait .ant-steps-item-title {
+  color: #94a3b8 !important;
 }
 
 /* ========================================================

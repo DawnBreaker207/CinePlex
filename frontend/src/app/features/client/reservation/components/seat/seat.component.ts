@@ -28,7 +28,7 @@ export class SeatComponent {
     const base = 'transition-colors duration-200 ease-in-out';
     switch (seat.status) {
       case 'BOOKED':
-        return `${base} text-danger cursor-not-allowed`;
+        return `${base} text-neutral-300 dark:text-neutral-700 opacity-60 cursor-not-allowed`;
       case 'HOLD':
         return `${base} text-warning cursor-not-allowed`;
       case 'SELECTED':

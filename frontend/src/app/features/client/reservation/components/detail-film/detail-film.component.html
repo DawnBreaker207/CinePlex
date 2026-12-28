@@ -1,5 +1,5 @@
 <div
-  class="glass-panel rounded-2xl overflow-hidden border border-gray-200 dark:border-white/10 shadow-2xl space-y-0"
+  class="bg-surface-card rounded-xl overflow-hidden border border-[var(--color-border)] space-y-0"
 >
   <!-- TICKET HEADER: MOVIE BANNER -->
   <div class="relative h-36 bg-gray-900 overflow-hidden">
@@ -117,7 +117,7 @@
       <button
         nz-button
         nzType="text"
-        class="w-full h-10 rounded-xl font-bold uppercase tracking-wider text-xs text-gray-400 hover:text-white transition-colors cursor-pointer"
+        class="w-full h-9 rounded-lg font-semibold text-xs text-[var(--color-text-secondary)] hover:text-neutral-950 dark:hover:text-white transition-colors cursor-pointer"
         (click)="prevStep()"
       >
         <nz-icon nzType="arrow-left" />
@@ -126,7 +126,7 @@
     }
     <button
       nz-button
-      class="w-full h-12 rounded-xl font-bold uppercase tracking-wider text-xs shadow-xl transition-all duration-300 !bg-primary !border-primary !text-white hover:!bg-primary-dark marquee-glow cursor-pointer"
+      class="w-full h-11 rounded-lg font-semibold text-sm transition-colors !bg-primary !border-primary !text-white hover:!bg-primary-dark cursor-pointer"
       nzType="primary"
       (click)="index() === steps().length - 1 ? emitPay() : emitConfirm()"
       [disabled]="

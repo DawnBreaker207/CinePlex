@@ -7,6 +7,7 @@ import {
   untracked,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import { DatePipe, CurrencyPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { NzLayoutModule } from 'ng-zorro-antd/layout';
@@ -29,6 +30,9 @@ import { MovieItemComponent } from '@shared/components/movie-item/movie-item.com
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { ShowtimeService } from '@domain/showtime/data-access/showtime.service';
 import { Showtime } from '@domain/showtime/models/showtime.model';
+import { VoucherService } from '@domain/voucher/data-access/voucher.service';
+import { Voucher } from '@domain/voucher/model/voucher.model';
+import { catchError, map, of } from 'rxjs';
 import { signal } from '@angular/core';
 
 @Component({
@@ -36,6 +40,8 @@ import { signal } from '@angular/core';
   imports: [
     RouterLink,
     FormsModule,
+    DatePipe,
+    CurrencyPipe,
     NzLayoutModule,
     NzGridModule,
     NzButtonModule,
@@ -58,9 +64,18 @@ export class HomeComponent implements OnInit {
   readonly homeStore = inject(HomeStore);
   private recommendations = inject(RecommendationService);
   private showtimeService = inject(ShowtimeService);
+  private voucherService = inject(VoucherService);
 
   readonly suggested = rxResource<Movie[], []>({
     stream: () => this.recommendations.recommend(6),
+  });
+
+  readonly featuredVouchers = rxResource<Voucher[], []>({
+    stream: () =>
+      this.voucherService.getAll({ page: 0, size: 3 }).pipe(
+        map((page) => (page?.content ?? []).filter((v) => v.isActive).slice(0, 3)),
+        catchError(() => of([])),
+      ),
   });
 
   readonly suggestedOrFallback = computed(() => {

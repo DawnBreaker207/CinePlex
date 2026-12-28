@@ -1,43 +1,40 @@
 <div class="space-y-6">
   <div>
-    <div class="flex items-center gap-3 mb-2">
-      <div class="w-2.5 h-6 rounded-full bg-primary"></div>
-      <h2 class="text-xl sm:text-2xl font-black text-white uppercase tracking-wider m-0">
-        {{ "reservation.stepCombo" | translate }}
-      </h2>
-    </div>
-    <p class="text-xs sm:text-sm text-gray-400 m-0">
+    <h2 class="text-xl sm:text-2xl font-bold text-neutral-950 dark:text-white m-0">
+      {{ "reservation.stepCombo" | translate }}
+    </h2>
+    <p class="text-sm text-[var(--color-text-secondary)] mt-1 mb-0">
       {{ "reservation.comboHint" | translate }}
     </p>
   </div>
 
   <!-- COMBOS GRID -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
     @for (combo of combos(); track combo.name) {
       <div
-        class="rounded-2xl border p-5 transition-all duration-300 flex flex-col justify-between"
+        class="rounded-xl border p-5 transition-colors flex flex-col justify-between"
         [ngClass]="
           qtyOf(combo.name) > 0
-            ? 'border-primary bg-primary/10 shadow-lg marquee-glow-subtle'
-            : 'border-white/10 bg-white/5 hover:border-white/20'
+            ? 'border-primary bg-primary/5'
+            : 'border-[var(--color-border)] bg-[var(--color-surface-elevated)] hover:border-primary/40'
         "
       >
         <div class="text-center space-y-2 pb-4">
-          <div class="w-14 h-14 mx-auto rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-primary text-2xl shadow-inner">
+          <div class="w-12 h-12 mx-auto rounded-xl bg-surface-card border border-[var(--color-border)] flex items-center justify-center text-primary text-xl">
             <nz-icon nzType="shopping" nzTheme="fill" aria-hidden="true" />
           </div>
-          <h3 class="text-base font-bold text-white m-0">{{ combo.name }}</h3>
-          <p class="text-xs text-gray-400 leading-relaxed min-h-[32px] m-0">{{ combo.desc }}</p>
-          <p class="text-lg font-black font-mono tabular-nums text-primary m-0">
+          <h3 class="text-base font-bold text-neutral-950 dark:text-white m-0">{{ combo.name }}</h3>
+          <p class="text-xs text-[var(--color-text-secondary)] leading-relaxed min-h-[32px] m-0">{{ combo.desc }}</p>
+          <p class="text-base font-bold font-mono tabular-nums text-primary m-0">
             {{ combo.price | currency: "VND" }}
           </p>
         </div>
 
         <!-- STEPPER (+ / -) -->
-        <div class="flex items-center justify-center gap-4 pt-3 border-t border-white/10 touch-manipulation">
+        <div class="flex items-center justify-center gap-4 pt-3 border-t border-[var(--color-border)] touch-manipulation">
           <button
             type="button"
-            class="w-9 h-9 rounded-xl border border-white/15 bg-white/5 flex items-center justify-center text-gray-300 hover:text-white hover:bg-white/15 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+            class="w-9 h-9 rounded-lg border border-[var(--color-border)] bg-surface-card flex items-center justify-center text-neutral-700 dark:text-neutral-200 hover:border-primary hover:text-primary disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
             [attr.aria-label]="'common.decrease' | translate"
             [disabled]="qtyOf(combo.name) === 0"
             (click)="changeQty(combo.name, -1)"
@@ -45,14 +42,14 @@
             <nz-icon nzType="minus" aria-hidden="true" />
           </button>
           <span
-            class="min-w-8 text-center text-base font-black font-mono tabular-nums text-white"
+            class="min-w-8 text-center text-base font-bold font-mono tabular-nums text-neutral-950 dark:text-white"
             aria-live="polite"
           >
             {{ qtyOf(combo.name) }}
           </span>
           <button
             type="button"
-            class="w-9 h-9 rounded-xl border border-primary/40 bg-primary/20 flex items-center justify-center text-white hover:bg-primary transition-all cursor-pointer"
+            class="w-9 h-9 rounded-lg border border-primary bg-primary text-white hover:bg-primary-dark flex items-center justify-center transition-colors cursor-pointer"
             [attr.aria-label]="'common.increase' | translate"
             (click)="changeQty(combo.name, 1)"
           >
@@ -64,10 +61,10 @@
   </div>
 
   <!-- TOTAL & ACTION BUTTONS -->
-  <div class="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+  <div class="pt-5 border-t border-[var(--color-border)] flex flex-col sm:flex-row items-center justify-between gap-4">
     <div>
       @if (comboTotal() > 0) {
-        <p class="text-sm text-gray-300 m-0">
+        <p class="text-sm text-[var(--color-text-secondary)] m-0">
           {{ "reservation.comboTotal" | translate }}:
           <strong class="text-primary font-mono text-lg ml-2">{{ comboTotal() | currency: "VND" }}</strong>
         </p>
@@ -76,20 +73,18 @@
 
     <div class="flex items-center gap-3 w-full sm:w-auto">
       <button
-        nz-button
-        nzType="default"
-        class="h-11 px-6 rounded-xl font-bold uppercase tracking-wider text-xs border border-white/15 bg-white/5 text-gray-300 hover:text-white hover:bg-white/10 cursor-pointer"
+        type="button"
+        class="h-10 px-5 rounded-lg font-semibold text-sm border border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-neutral-800 dark:text-neutral-200 hover:border-primary hover:text-primary cursor-pointer transition-colors"
         (click)="goNext()"
       >
         {{ "reservation.comboSkip" | translate }}
       </button>
       <button
-        nz-button
-        nzType="primary"
-        class="h-11 px-8 rounded-xl font-bold uppercase tracking-wider text-xs bg-primary hover:bg-primary-dark border-none shadow-lg marquee-glow-subtle cursor-pointer flex items-center gap-2"
+        type="button"
+        class="h-10 px-6 rounded-lg font-semibold text-sm bg-primary hover:bg-primary-dark text-white border-0 cursor-pointer flex items-center gap-2 transition-colors"
         (click)="goNext()"
       >
-        {{ "reservation.comboContinue" | translate }}
+        <span>{{ "reservation.comboContinue" | translate }}</span>
         <nz-icon nzType="arrow-right" />
       </button>
     </div>
