@@ -2,21 +2,21 @@
   style="height: auto; line-height: normal; padding: 0"
   class="sticky top-0 z-50 glass-header shadow-2xl transition-all duration-300"
 >
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 sm:h-20 flex items-center justify-between gap-4">
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
     <!-- LEFT SIDE: Logo & Quick Theater -->
-    <div class="flex items-center gap-6">
+    <div class="flex items-center gap-2 sm:gap-6 min-w-0">
       <a
         routerLink="/"
-        class="flex items-center gap-3 group cursor-pointer shrink-0 rounded-xl"
+        class="flex items-center gap-2 sm:gap-3 group cursor-pointer shrink-0 rounded-xl"
       >
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary-dark via-primary to-primary-dark flex items-center justify-center shadow-lg marquee-glow-subtle group-hover:scale-105 transition-transform duration-300">
+        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-primary-dark via-primary to-primary-dark flex items-center justify-center shadow-lg marquee-glow-subtle group-hover:scale-105 transition-transform duration-300">
           <nz-icon
             nzType="video-camera"
             nzTheme="fill"
-            class="text-xl text-white"
+            class="text-base sm:text-xl text-white"
           />
         </div>
-        <span class="text-2xl font-extrabold tracking-tighter text-gray-900 dark:text-white">
+        <span class="text-lg sm:text-2xl font-extrabold tracking-tighter text-gray-900 dark:text-white">
           CINE<span class="text-primary tracking-normal">PLEX</span>
         </span>
       </a>
@@ -44,8 +44,8 @@
     </nav>
 
     <!-- RIGHT SIDE: Actions & Auth -->
-    <div class="flex items-center gap-3 shrink-0">
-      <div class="md:hidden">
+    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+      <div class="hidden sm:block md:hidden">
         <app-theater-select />
       </div>
 

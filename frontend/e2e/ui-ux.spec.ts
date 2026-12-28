@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import * as fs from 'fs';
+import * as path from 'path';
 
 const VIEWPORTS = [
   { name: 'mobile', width: 375, height: 812 },
@@ -46,6 +48,7 @@ test.describe('CinePlex UX/UI Responsive, Quick Booking & Keyboard A11y', () => 
   test('Keyboard Tab navigation moves focus visibly without trapping', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/home');
+    await expect(page.locator('nz-header a').first()).toBeVisible();
 
     await page.keyboard.press('Tab');
     const firstTag = await page.evaluate(() => document.activeElement?.tagName ?? '');
@@ -55,5 +58,35 @@ test.describe('CinePlex UX/UI Responsive, Quick Booking & Keyboard A11y', () => 
     await page.keyboard.press('Tab');
     const secondTag = await page.evaluate(() => document.activeElement?.tagName ?? '');
     expect(secondTag).not.toBe('');
+  });
+
+  test('captures Light & Dark screenshots when SCREENSHOT_DIR is set', async ({ page }) => {
+    const outDir = process.env['SCREENSHOT_DIR'];
+    if (!outDir) return;
+    fs.mkdirSync(outDir, { recursive: true });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/home');
+    await page.waitForTimeout(800);
+    await page.evaluate(() => document.documentElement.classList.remove('dark'));
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(outDir, 'home-desktop-light.png') });
+    await page.evaluate(() => document.documentElement.classList.add('dark'));
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(outDir, 'home-desktop-dark.png') });
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(outDir, 'home-mobile-375.png') });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/showtimes');
+    await page.waitForTimeout(800);
+    await page.evaluate(() => document.documentElement.classList.remove('dark'));
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(outDir, 'showtimes-desktop-light.png') });
+    await page.evaluate(() => document.documentElement.classList.add('dark'));
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(outDir, 'showtimes-desktop-dark.png') });
   });
 });

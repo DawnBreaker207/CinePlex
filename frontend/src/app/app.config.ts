@@ -95,15 +95,16 @@ export const appConfig: ApplicationConfig = {
     provideNzConfig(nzConfig),
     importProvidersFrom(NzModalModule),
     provideAppInitializer(async () => {
-      await loadRuntimeConfig();
       const movieStore = inject(MovieStore);
       const theaterStore = inject(TheaterStore);
+      const authService = inject(AuthService);
       inject(SettingsService);
+      await loadRuntimeConfig();
       movieStore.loadMovies({ page: 0, size: 100 });
       theaterStore.loadTheaters({ page: 0, size: 10 });
       // Restore session after F5: valid httpOnly cookie refetches access token.
       // Fire-and-forget, never blocks boot; guests fail silently by design.
-      inject(AuthService).silentRefresh().subscribe({ error: () => {} });
+      authService.silentRefresh().subscribe({ error: () => {} });
     }),
     provideTranslateService({
       fallbackLang: 'vi',
