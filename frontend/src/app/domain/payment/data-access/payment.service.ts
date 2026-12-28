@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { catchError, map, Observable, throwError } from 'rxjs';
 import { environment } from '@env/environment';
 import { ApiRes } from '@core/models/common.model';
@@ -13,15 +13,8 @@ export class PaymentService {
   private http = inject(HttpClient);
 
   createPayment(query: PaymentRequest) {
-    let params = new HttpParams();
-    params = params.set('reservationId', query.reservationId);
-    params = params.set('amount', query.amount);
-    params = params.set('paymentType', query.paymentType);
-    for (const seatId of query.seatIds ?? []) {
-      params = params.append('seatIds', seatId);
-    }
     return this.http
-      .get<ApiRes<Payment>>(`${this.URL}/create`, { params })
+      .post<ApiRes<Payment>>(`${this.URL}/create`, query)
       .pipe(
         map((res) => res.data.paymentUrl),
         catchError(this.handleError<string>('Payment')),

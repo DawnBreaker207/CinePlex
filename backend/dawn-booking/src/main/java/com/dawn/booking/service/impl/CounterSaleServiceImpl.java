@@ -14,6 +14,7 @@ import com.dawn.cinema.api.CinemaModuleApi;
 import com.dawn.cinema.dto.response.SeatResponse;
 import com.dawn.cinema.dto.response.ShowtimeResponse;
 import com.dawn.common.core.annotation.AuditLog;
+import com.dawn.common.core.annotation.DistributedIdempotent;
 import com.dawn.common.core.aspect.AuditLogContext;
 import com.dawn.common.core.constant.Constants;
 import com.dawn.common.core.constant.ErrorCode;
@@ -49,6 +50,7 @@ public class CounterSaleServiceImpl implements CounterSaleService {
 
     @Override
     @Transactional
+    @DistributedIdempotent(prefix = "idemp:counter:", key = "#request.showtimeId + ':' + T(java.lang.String).join(',', #request.seatIds.stream().map(T(java.lang.String)::valueOf).toList())", ttlSeconds = 15, failClosed = false)
     @AuditLog(action = LogConstant.Action.COUNTER_SALE, entity = LogConstant.Entity.RESERVATION,
             metadata = "'BOX_OFFICE showtimeId=' + #audit['showtimeId'] + ', seats=' + #audit['seats'] + ', total=' + #audit['total']")
     public ReservationResponse sell(CounterSaleRequest request, AuthenticatedUser staff) {

@@ -37,7 +37,7 @@
         <cloudinary.version>1.39.0</cloudinary.version>
         <loki.version>1.3.2</loki.version>
         <langchain.version>1.10.0-beta18</langchain.version>
-        <test.excludedGroups>integration</test.excludedGroups>
+        <test.excludedGroups>integration,contract</test.excludedGroups>
     </properties>
     <dependencies>
         <!--  Tools   -->

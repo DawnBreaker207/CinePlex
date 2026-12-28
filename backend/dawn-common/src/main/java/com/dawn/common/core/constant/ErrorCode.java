@@ -120,7 +120,9 @@ public enum ErrorCode {
     RESERVATION_CHECKIN_EXPIRED("Cannot check in: Entry window closed (more than 20 minutes past showtime)"),
 
     // Anti-abuse & Rate Limit
-    VOUCHER_RATE_LIMITED("Too many voucher application attempts, please try again later");
+    VOUCHER_RATE_LIMITED("Too many voucher application attempts, please try again later"),
+    CONFLICT_DUPLICATE_REQUEST("Request is already being processed or was already completed"),
+    SERVICE_UNAVAILABLE_IDEMPOTENCY("Idempotency service temporarily unavailable, please retry");
 
     private final String template;
 

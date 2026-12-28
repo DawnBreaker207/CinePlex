@@ -11,6 +11,7 @@ import com.dawn.catalog.dto.response.VoucherCalculation;
 import com.dawn.cinema.api.CinemaModuleApi;
 import com.dawn.cinema.dto.response.ShowtimeResponse;
 import com.dawn.cinema.dto.response.SeatResponse;
+import com.dawn.common.core.annotation.DistributedIdempotent;
 import com.dawn.common.core.constant.Constants;
 import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.exception.ApiException;
@@ -46,6 +47,7 @@ public class VoucherApplicationServiceImpl implements VoucherApplicationService 
     static Duration HOLD_TIMEOUT = Duration.ofMinutes(Constants.RESERVATION_HOLD_MINUTES);
 
     @Override
+    @DistributedIdempotent(prefix = "idemp:voucher:", key = "#reservationId + ':' + #code", ttlSeconds = 10, failClosed = false)
     public VoucherDiscountDTO applyVoucher(String reservationId, String code) {
         // Rate-limit brute force attempts (learned from production Auction/Go specs)
         if (!velocityGuard.tryAcquire("rate:voucher:" + reservationId, 5, Duration.ofSeconds(60))) {

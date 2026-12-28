@@ -19,6 +19,7 @@ import {
   withViewTransitions,
 } from '@angular/router';
 import { SelectivePreloadingStrategy } from '@core/config/selective-preloading.strategy';
+import { loadRuntimeConfig } from '@core/config/runtime-config';
 import { routes } from './app.routes';
 import { Store } from '@ngrx/store';
 import { AuthService } from '@core/auth/auth.service';
@@ -127,7 +128,8 @@ export const appConfig: ApplicationConfig = {
       TheaterEffects,
       ShowtimeEffects,
     ]),
-    provideAppInitializer(() => {
+    provideAppInitializer(async () => {
+      await loadRuntimeConfig();
       const store = inject(Store);
       inject(SettingsService);
       store.dispatch(MovieActions.loadMovies({ page: 0, size: 100 }));

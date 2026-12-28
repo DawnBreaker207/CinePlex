@@ -1,5 +1,6 @@
 package com.dawn.payment.controller;
 
+import com.dawn.common.core.annotation.DistributedIdempotent;
 import com.dawn.common.core.dto.response.ResponseObject;
 import com.dawn.payment.dto.request.PaymentRequest;
 import com.dawn.payment.dto.response.PaymentHandlerResponse;
@@ -9,6 +10,7 @@ import com.dawn.payment.service.PaymentService;
 import com.dawn.payment.utils.VNPayUtils;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -31,8 +33,9 @@ public class PaymentController {
     @Value("${service.url.frontend}")
     private String frontendUrl;
 
-    @GetMapping("/create")
-    public ResponseObject<PaymentResponse> createPayment(@ModelAttribute PaymentRequest req, HttpServletRequest request) {
+    @PostMapping("/create")
+    @DistributedIdempotent(prefix = "idemp:pay:", key = "#req.reservationId", ttlSeconds = 30, failClosed = true)
+    public ResponseObject<PaymentResponse> createPayment(@RequestBody @Valid PaymentRequest req, HttpServletRequest request) {
         return ResponseObject.success(paymentService.createPayment(req, VNPayUtils.getIpAddress(request)));
     }
 
