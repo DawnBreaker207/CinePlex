@@ -1876,11 +1876,8 @@
       "item": [
         {
           "name": "VNPay Request",
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          },
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
@@ -1892,26 +1889,12 @@
               }
             },
             "url": {
-              "raw": "{{BASE_URL_PAYMENT}}/create?reservationId=ORD-312414141&amount=1000000&paymentType=vnpay",
+              "raw": "{{BASE_URL_PAYMENT}}/create",
               "host": [
                 "{{BASE_URL_PAYMENT}}"
               ],
               "path": [
                 "create"
-              ],
-              "query": [
-                {
-                  "key": "reservationId",
-                  "value": "ORD-312414141"
-                },
-                {
-                  "key": "amount",
-                  "value": "1000000"
-                },
-                {
-                  "key": "paymentType",
-                  "value": "vnpay"
-                }
               ]
             }
           },
@@ -1919,15 +1902,12 @@
         },
         {
           "name": "Momo Request",
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          },
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "",
+              "raw": "{\n    \"reservationId\": \"ORD-312414141\",\n    \"amount\": 1000000,\n    \"paymentType\": \"momo\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1935,26 +1915,12 @@
               }
             },
             "url": {
-              "raw": "{{BASE_URL_PAYMENT}}/create?reservationId=ORD-312414141&amount=1000000&paymentType=momo",
+              "raw": "{{BASE_URL_PAYMENT}}/create",
               "host": [
                 "{{BASE_URL_PAYMENT}}"
               ],
               "path": [
                 "create"
-              ],
-              "query": [
-                {
-                  "key": "reservationId",
-                  "value": "ORD-312414141"
-                },
-                {
-                  "key": "amount",
-                  "value": "1000000"
-                },
-                {
-                  "key": "paymentType",
-                  "value": "momo"
-                }
               ]
             }
           },

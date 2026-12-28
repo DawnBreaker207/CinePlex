@@ -1,43 +1,44 @@
-## 📖 API Specification
+## 📖 Đặc tả API (`/api/v1/*`)
 
-This document provides a detailed reference for all available endpoints in the CinePlex system.
+Tài liệu tham chiếu toàn bộ REST endpoints của hệ thống CinePlex (giới hạn phân trang tối đa `size <= 100` theo bất biến `I3`).
 
-## 🚀 Quick Navigation
+## 🚀 Điều hướng nhanh
 
-- [🧪 Testing with Postman](#postman)
-- [🔑 Authentication](#authentication)
-- [🎬 Movies](#movies)
-- [🏛️ Theaters](#theaters)
-- [📅 Showtimes](#showtimes)
-- [💺 Seats](#seats)
-- [🎟️ Reservations](#reservation)
-- [💳 Payments](#payment)
-- [📊 Dashboard](#dashboard)
-- [📈 Reports](#report)
-- [🧑 Users](#users)
-- [📤 Upload](#upload)
-- [📝 Articles](#articles)
-
----
-
-## <span id="postman"></span> 🧪 Testing with Postman
-
-We provide a pre-configured collection to help you test the APIs instantly.
-
-### 📥 Setup Instructions
-
-1. **Download:** the [Collection](./../postman/Collection.json) and [Environment](./../postman/Environment.json) files.
-2. **Import:** Open Postman -> Import -> Select both files.
-3. **Environment:** Select `CinePlex_Local` from the environment dropdown.
-4. **Token Handling:** Simply run the `Auth > Login` request. Our collection includes a script to automatically update the `{{access_token}}` variable for all subsequent requests.
+- [🧪 Kiểm thử với Postman](#postman)
+- [🔑 Xác thực (Auth)](#authentication)
+- [🎬 Phim (Movies)](#movies)
+- [🏛️ Cụm rạp (Theaters)](#theaters)
+- [📅 Suất chiếu (Showtimes)](#showtimes)
+- [💺 Ghế (Seats)](#seats)
+- [🎟️ Đặt vé (Reservations)](#reservation)
+- [💳 Thanh toán (Payments)](#payment)
+- [📊 Thống kê (Dashboard)](#dashboard)
+- [📈 Báo cáo (Reports)](#report)
+- [🧑 Người dùng (Users)](#users)
+- [📤 Tải tệp (Upload)](#upload)
+- [📝 Bài viết (Articles)](#articles)
 
 ---
 
-## 📌 Base Infrastructure
+## <span id="postman"></span> 🧪 Kiểm thử với Postman
+
+Bộ sưu tập cấu hình sẵn giúp kiểm thử API nhanh chóng:
+
+### 📥 Hướng dẫn thiết lập
+
+1. **Tải về:** [Collection](./../postman/Collection.json) và [Environment](./../postman/Environment.json).
+2. **Import:** Mở Postman → Import → Chọn cả 2 file.
+3. **Environment:** Chọn `CinePlex_Local`.
+4. **Token:** Chạy request `Auth > Login`; script đi kèm sẽ tự động cập nhật biến `{{access_token}}` cho các request tiếp theo.
+
+---
+
+## 📌 Hạ tầng cơ sở & Idempotency
 
 - **Local Development**: `http://localhost:8888`
 - **API Version**: `v1`
-- **Swagger Documentation**: `/api/v1/swagger-ui.html`
+- **Swagger / OpenAPI**: `/api/v1/swagger-ui.html`
+- **Idempotency (`I2`)**: Các endpoint nhạy cảm (`POST /api/v1/payment/create`, áp voucher, bán vé tại quầy) sử dụng header `Idempotency-Key` (hoặc khóa nghiệp vụ) — trả `409 CONFLICT` nếu gửi trùng, và `503 SERVICE_UNAVAILABLE` đối với thanh toán (`failClosed = true`) khi Redis gián đoạn.
 
 ## 📦 Response Formats
 
@@ -140,10 +141,10 @@ We provide a pre-configured collection to help you test the APIs instantly.
 
 ### <span id="payment"></span> 💳 Payment
 
-| Method                                                              | Endpoint                 | Description                | Access                                                                  |
-| :------------------------------------------------------------------ | :----------------------- | :------------------------- | :---------------------------------------------------------------------- |
-| ![GET](https://img.shields.io/badge/GET-6DB33F?style=flat-square)   | `/api/v1/payment/create` | Create payment 3rd API URL | ![Public](https://img.shields.io/badge/Public-6c757d?style=flat-square) |
-| ![POST](https://img.shields.io/badge/POST-4ea1d3?style=flat-square) | `/api/v1/payment/update` | Update payment             | ![Public](https://img.shields.io/badge/Public-6c757d?style=flat-square) |
+| Method                                                              | Endpoint                 | Description                                                        | Access                                                                                |
+| :------------------------------------------------------------------ | :----------------------- | :----------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| ![POST](https://img.shields.io/badge/POST-4ea1d3?style=flat-square) | `/api/v1/payment/create` | Create payment URL (`@DistributedIdempotent(failClosed = true)`)   | ![Authenticated](https://img.shields.io/badge/Authenticated-4a4e69?style=flat-square) |
+| ![POST](https://img.shields.io/badge/POST-4ea1d3?style=flat-square) | `/api/v1/payment/update` | Update payment / Gateway callback                                  | ![Public](https://img.shields.io/badge/Public-6c757d?style=flat-square)               |
 
 ### <span id="reservation"></span> 🎟️ Reservations
 

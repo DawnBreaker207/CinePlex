@@ -9,7 +9,7 @@
 | Backend | Spring Boot 3.5.3 · Java 21 · 10 Maven Modules (`dawn-*`) · MySQL + Flyway |
 | Cache & Async | Redis (soft-hold ghế, lockout, velocity) · RabbitMQ + Outbox (`ProcessedEvent`) |
 | AI | LangChain4j (`dawn-ai`) |
-| Frontend | Angular 20 · NgRx Signals (ưu tiên cho tính năng mới) · `ng-zorro-antd` · Tailwind v4 · `@ngx-translate` |
+| Frontend | Angular 20 (Zoneless) · NgRx Signals (`signalStore` + `withCallState`, đã gỡ hoàn toàn NgRx Classic Store) · `ng-zorro-antd` · Tailwind v4 · `@ngx-translate` |
 | Observability | Prometheus + Grafana + Tempo (Tracing) + Loki + Promtail |
 
 ## Luật theo loại việc — đọc trước khi làm
@@ -17,6 +17,7 @@
 | Loại việc | Đọc |
 | --- | --- |
 | Mọi task có sửa code hoặc docs | `docs/rules/workflow.md` |
+| Viết, sửa hoặc xóa tài liệu trong `docs/` | `docs/rules/docs.md` & `docs/INDEX.md` |
 | Code trong `backend/` | `docs/rules/backend.md` |
 | Code trong `frontend/` | `docs/rules/frontend.md` |
 | Viết, sửa hoặc chạy test (unit, ArchUnit, E2E) | `docs/rules/testing.md` |

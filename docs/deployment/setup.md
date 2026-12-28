@@ -1,167 +1,98 @@
-# <span id="setup-guide"></span> ⚙️ Operations & Setup Guide
+# Hướng dẫn Cài đặt & Vận hành (`setup.md`)
 
-This guide provides step-by-step instructions to set up the CinePlex development environment and deploy the system using Docker.
+Tài liệu hướng dẫn thiết lập môi trường phát triển cục bộ và triển khai hệ thống CinePlex bằng Docker.
 
-### 🛠 Prerequisites
+## 1. Yêu cầu hệ thống
 
-- **Docker:** Version 24.0.0+
-- **Docker Compose:** Version 2.20.0+
-- **Memory:** Minimum 4GB RAM allocated to Docker.
+- **Java**: JDK 21 (cho backend Maven).
+- **Node.js**: v20+ (cho frontend Angular 20).
+- **Docker**: Version 24.0.0+ và **Docker Compose** 2.20.0+ (tối thiểu 4GB RAM).
 
-### ⚡ Quick start guide
+## 2. Chạy nhanh với Docker
 
-1. **Clone the repository**
+### Bước 1: Clone repository
 
 ```bash
 git clone https://github.com/DawnBreaker207/CinePlex
 cd CinePlex
 ```
 
-2. **Configure Environment Variables**
+### Bước 2: Cấu hình biến môi trường (`.env`)
 
-The system uses an .env file to manage secrets and infrastructure settings. Create this file from the provided template:
-Create an `.env` file based on the `.example.env` with the following:
+Tạo file `.env` từ mẫu:
 
 ```bash
-# Copy the example file
 cp .example.env .env
 ```
 
-Open the .env file and update the values as categorized below:
-
 > [!IMPORTANT]
-> When running inside Docker, the SPRING_DATASOURCE_URL must use the service name mysql instead of localhost.
+> Khi chạy bên trong Docker network, `SPRING_DATASOURCE_URL` phải dùng tên service `mysql` thay vì `localhost` (ví dụ: `jdbc:mysql://mysql:3306/cineplex_db`).
 
-    Correct Format: jdbc:mysql://mysql:3306/cineplex_db
+| Nhóm | Biến môi trường | Giá trị mẫu / Mô tả |
+| --- | --- | --- |
+| Infrastructure | `MYSQL_PORT` / `REDIS_PORT` / `SPRING_PORT` | `3307` / `6379` / `8888` |
+| Database | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | `jdbc:mysql://mysql:3306/cineplex_db` |
+| Frontend Runtime | `APP_API_URL` | URL API inject vào `/assets/config.js` qua `frontend/docker/entrypoint.sh` |
+| VNPay | `VNPAY_TMN_CODE`, `VNPAY_SECRET_KEY`, `VNPAY_RETURN_URL` | Sandbox VNPay (`http://localhost:4200/paymentResult`) |
+| Mailtrap | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | `sandbox.smtp.mailtrap.io` |
+| Auth (JWT) | `JWT_SECRET`, `JWT_EXPIRATION`, `JWT_REFRESH_EXPIRATION` | Secret key & TTL (access ≤ 15m, refresh ≤ 7d) |
+| Cloudinary | `CLOUD_NAME`, `API_KEY`, `API_SECRET`, `FOLDER_NAME` | Thư mục lưu media trên Cloudinary |
 
-🔑 Environment Variable Reference
+### Bước 3: Khởi chạy Stack chính & Monitoring
 
-| Category       | Key                          | Default / Description                 |
-| -------------- | ---------------------------- | ------------------------------------- |
-| Infrastructure | `MYSQL_PORT`                 | `3307` (External Port)                |
-|                | `REDIS_PORT`                 | `6379`                                |
-|                | `SPRING_PORT`                | `8888`                                |
-| Database       | `SPRING_DATASOURCE_URL`      | `jdbc:mysql://mysql:3306/cineplex_db` |
-|                | `SPRING_DATASOURCE_USERNAME` | root                                  |
-| VNPay          | `VNPAY_TMN_CODE`             | Merchant Code from Sandbox            |
-|                | `VNPAY_SECRET_KEY`           | Hash Secret from Sandbox              |
-|                | `VNPAY_RETURN_URL`           | `http://localhost:4200/paymentResult` |
-| Mailtrap       | `MAIL_HOST`                  | `sandbox.smtp.mailtrap.io`            |
-| Auth (JWT)     | `JWT_SECRET`                 | Your secure random secret key         |
-|                | `JWT_EXPIRATION`             | e.g., 86400000 (1 day)                |
-| Cloudinary     | `CLOUD_NAME`                 | Your Cloudinary Cloud Name            |
-|                | `API_KEY` / `API_SECRET`     | Your API Credentials                  |
+```bash
+# Stack chính (App, MySQL, Redis, RabbitMQ, Nginx)
+docker compose -f infra/docker-compose.yml up --build -d
+
+# Stack giám sát (Prometheus + alerts.yml, Grafana, Tempo, Loki, Promtail)
+docker compose -f infra/docker-compose.monitor.yml up -d
+```
+
+Dừng và xóa toàn bộ volume:
+
+```bash
+docker compose -f infra/docker-compose.yml down -v
+```
+
+## 3. Chạy Local Development (không dùng Docker cho App)
+
+1. **Flyway Seed**: Dữ liệu demo (`V7`–`V9`) nằm trong `backend/dawn-web/src/main/resources/db/seed/` và **chỉ** được nạp khi chạy với profile `local` (`-Dspring.profiles.active=local`). Production/staging không bao giờ nạp seed demo (bất biến `I1`).
+2. **Backend**:
+   ```powershell
+   cd D:\Code\CinePlex\backend
+   .\mvnw.cmd test
+   ```
+3. **Frontend**:
+   ```powershell
+   cd D:\Code\CinePlex\frontend
+   npm.cmd run lint
+   npm.cmd run build
+   npm.cmd test -- --watch=false --browsers=ChromeHeadless
+   ```
+
+## 4. Scripts Kiểm tra & Vận hành
+
+| Script | Mục đích |
+| --- | --- |
+| `backend/scripts/check-openapi-contract.ps1` | Kiểm tra snapshot OpenAPI contract (`OpenApiContractSnapshotTest`) tránh breaking change |
+| `infra/scripts/smoke-test.ps1` | Smoke test health check, auth & API cơ bản sau deploy |
+| `infra/scripts/run_chaos_redis_test.ps1` | Kiểm thử fail-closed (`503`) khi Redis gián đoạn |
+| `infra/scripts/load-test-seathold.js` | k6 load test flash-sale 20 VU tranh chấp giữ cùng 1 ghế (`seatHold`) |
+
+## 5. Endpoints truy cập mặc định
+
+| Thành phần | URL |
+| --- | --- |
+| Frontend App | `http://localhost:4200` |
+| Backend API | `http://localhost:8888` |
+| Swagger UI | `http://localhost:8888/api/v1/swagger-ui.html` |
 
 <details>
-  <summary><b>📄 Click to view Full .env Template</b></summary>
+<summary>🔑 <b>Tài khoản mặc định (profile local)</b></summary>
 
-```bash
-#   Edit the .env file with you actual value
-###   MySQL config
-MYSQL_PORT=3307
-MYSQL_DATABASE=cineplex_db
-MYSQL_ROOT_PASSWORD=mysql
-
-###   Redis Config
-REDIS_PORT=6379
-
-###   Spring Port Config
-SPRING_PORT=8888
-
-###   Spring DB Config
-SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/cineplex_db
-SPRING_DATASOURCE_USERNAME=root
-SPRING_DATASOURCE_PASSWORD=mysql
-
-###   VNPay Config
-VNPAY_URL=vnpay-url
-VNPAY_TMN_CODE=vnpay-tmn-code
-VNPAY_SECRET_KEY=vnpay-secret-key
-VNPAY_RETURN_URL=vnpay-return-url
-VNPAY_VERSION=vnpay-version
-VNPAY_COMMAND=vnpay-command
-VNPAY_ORDER_TYPE=vnpay-order-type
-
-###   Default admin account - You can change default account
-ADMIN_USERNAME=admin
-ADMIN_EMAIL=admin@gmail.com
-ADMIN_PASSWORD=admin
-
-###   Default user account - You can change default account
-USER_USERNAME=user
-USER_EMAIL=user@gmail.com
-USER_PASSWORD=user
-
-###   Mailtrap Config
-MAIL_HOST=
-MAIL_PORT=
-MAIL_USERNAME=
-MAIL_PASSWORD=
-
-###   Refresh Token Config
-JWT_COOKIE_NAME=
-JWT_COOKIE_REFRESH_NAME=
-JWT_SECRET=
-JWT_EXPIRATION=
-JWT_REFRESH_EXPIRATION=
-
-### Config Cloudinary
-FOLDER_NAME=
-CLOUD_NAME=
-API_KEY=
-API_SECRET=
-```
-
-</details>
-
-3. **Deploy with Docker 🐳**
-
-```bash
-# Build and start all services
-docker compose up --build
-```
-
-To stop the system and remove all associated volumes:
-
-```bash
-docker compose down -v
-```
-
-## 🌐 External Services Configuration
-
-1. VNPay Sandbox (Payment Gateway)
-
-- Documentation: [Here](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html)
-- Registration: [Here](https://sandbox.vnpayment.vn/devreg)
-
-2. MailTrap (Email Testing)
-
-- Sign up at [Mailtrap.io](https://mailtrap.io/)
-- Use the provided SMTP credentials to fill in the `MAIL` variables in your .env. This allows the system to send asynchronous booking confirmations and reports without a real mail server.
-
-3. Cloudinary (Media CDN)
-
-- Images for movie posters and articles are stored here.
-- Make sure to create the folder specified in FOLDER_NAME in your Cloudinary Media Library.
-
-## 👥 Default Credentials
-
-Once the system is running, you can access the applications at the following endpoints:
-
-| Application  | URL                                            |
-| ------------ | ---------------------------------------------- |
-| Frontend App | `http://localhost:4200`                        |
-| Backend API  | `http://localhost:8888`                        |
-| Swagger UI   | `http://localhost:8888/api/v1/swagger-ui.html` |
-
-<details>
-<summary>
-🔑 <b>Default Credentials (Click to expand)</b>
-</summary>
-
-| Role  | Username | Email             | Password |
-| ----- | -------- | ----------------- | -------- |
-| Admin | `admin`  | `admin@gmail.com` | `admin`  |
-| User  | `user`   | `user@gmail.com`  | `user`   |
+| Vai trò | Username | Email | Password |
+| --- | --- | --- | --- |
+| Admin | `admin` | `admin@gmail.com` | `admin` |
+| User | `user` | `user@gmail.com` | `user` |
 
 </details>
