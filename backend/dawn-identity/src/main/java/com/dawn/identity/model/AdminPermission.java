@@ -9,12 +9,20 @@ import lombok.experimental.SuperBuilder;
 @Entity
 @Table(name = "admin_permissions",
         uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "permission_key"}))
-@Data
+@Getter
+@Setter
+@ToString(onlyExplicitlyIncluded = true)
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-@EqualsAndHashCode(callSuper = true)
 public class AdminPermission extends AbstractMappedEntity {
+
+    @EqualsAndHashCode.Include
+
+
+    @ToString.Include
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

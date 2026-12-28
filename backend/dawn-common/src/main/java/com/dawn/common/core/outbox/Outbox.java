@@ -4,7 +4,10 @@ import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
@@ -12,11 +15,20 @@ import java.time.Instant;
 @Hidden
 @Entity
 @Table(name = "outbox")
-@Data
+@Getter
+@Setter
+@ToString(onlyExplicitlyIncluded = true)
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class Outbox {
+
+    @EqualsAndHashCode.Include
+
+
+    @ToString.Include
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

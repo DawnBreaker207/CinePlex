@@ -16,12 +16,20 @@ import java.util.Set;
 @Entity
 @Table(name = "movie")
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@Data
+@Getter
+@Setter
+@ToString(onlyExplicitlyIncluded = true)
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-@EqualsAndHashCode(callSuper = true)
 public class Movie extends AbstractMappedEntity {
+
+    @EqualsAndHashCode.Include
+
+
+    @ToString.Include
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

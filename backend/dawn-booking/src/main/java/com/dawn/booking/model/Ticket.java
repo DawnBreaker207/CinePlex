@@ -9,12 +9,18 @@ import java.math.BigDecimal;
 
 @Entity
 @Table(name = "ticket")
-@Data
+@Getter
+@Setter
+@ToString(onlyExplicitlyIncluded = true)
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-@EqualsAndHashCode(callSuper = true)
 public class Ticket extends AbstractMappedEntity {
+    @EqualsAndHashCode.Include
+
+    @ToString.Include
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false, updatable = false)

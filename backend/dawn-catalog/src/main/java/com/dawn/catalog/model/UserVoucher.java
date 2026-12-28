@@ -10,12 +10,20 @@ import java.time.Instant;
 
 @Entity
 @Table(name = "user_voucher")
-@Data
+@Getter
+@Setter
+@ToString(onlyExplicitlyIncluded = true)
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-@EqualsAndHashCode(callSuper = true)
 public class UserVoucher extends AbstractMappedEntity {
+
+    @EqualsAndHashCode.Include
+
+
+    @ToString.Include
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -11,12 +11,18 @@ import lombok.experimental.SuperBuilder;
 @Entity
 @Hidden
 @Table(name = "article")
-@Data
+@Getter
+@Setter
+@ToString(onlyExplicitlyIncluded = true)
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-@EqualsAndHashCode(callSuper = false)
 public class Article extends AbstractMappedEntity {
+    @EqualsAndHashCode.Include
+
+    @ToString.Include
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false, updatable = false)

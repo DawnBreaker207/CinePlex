@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
 
@@ -45,7 +46,7 @@ class RefreshTokenServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        refreshTokenService = new RefreshTokenServiceImpl(refreshTokenRepository, userRepository);
+        refreshTokenService = new RefreshTokenServiceImpl(refreshTokenRepository, userRepository, Clock.systemUTC());
         ReflectionTestUtils.setField(refreshTokenService, "refreshTokenDurations", 604_800_000L);
         user = User.builder().id(1L).build();
     }

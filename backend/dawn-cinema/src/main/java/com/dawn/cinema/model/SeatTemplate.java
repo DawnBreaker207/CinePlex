@@ -10,11 +10,17 @@ import lombok.experimental.SuperBuilder;
 @Entity
 @Table(name = "seat_template")
 @SuperBuilder
-@Data
+@Getter
+@Setter
+@ToString(onlyExplicitlyIncluded = true)
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @NoArgsConstructor
 @AllArgsConstructor
-@EqualsAndHashCode(callSuper = true)
 public class SeatTemplate extends AbstractMappedEntity {
+    @EqualsAndHashCode.Include
+
+    @ToString.Include
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")

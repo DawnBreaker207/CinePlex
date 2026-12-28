@@ -34,6 +34,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +65,8 @@ public class PaymentServiceImpl implements PaymentService {
     private final AuditLogService auditLogService;
 
     private final BookingModuleApi bookingApi;
+
+    private final Clock clock;
 
     // S4 guard + C0 dedup + C4 snapshot in one place: the money entry point.
     public PaymentResponse createPayment(PaymentRequest req, String ip) {
@@ -116,7 +119,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .paymentIntentId(req.getReservationId())
                 .gatewayTxnRef(txnRef)
                 .seatSnapshot(serializeSeatIds(req.getSeatIds()))
-                .createdAt(Instant.now())
+                .createdAt(Instant.now(clock))
                 .build();
         paymentRepository.save(payment);
         return PaymentResponse
@@ -203,7 +206,7 @@ public class PaymentServiceImpl implements PaymentService {
             existing.setStatus(PaymentStatus.FAILED);
             existing.setStatusReason("AMOUNT_MISMATCH");
             existing.setLastError("gateway=" + gatewayAmount + ", expected=" + existing.getAmount());
-            existing.setCheckedAt(Instant.now());
+            existing.setCheckedAt(Instant.now(clock));
             paymentRepository.save(existing);
             return PaymentHandlerResponse.builder()
                     .reservationId(reservationId)
@@ -215,7 +218,7 @@ public class PaymentServiceImpl implements PaymentService {
             existing.setStatus(PaymentStatus.PAID);
             existing.setMethod(checkPaymentMethod(provider));
             existing.setGatewayTxnRef(handler.getGatewayTransactionNo(params));
-            existing.setPaidAt(Instant.now());
+            existing.setPaidAt(Instant.now(clock));
             paymentRepository.saveAndFlush(existing);
 
             // Write outbox row in the same transaction; OutboxPublisher sends it
@@ -255,14 +258,14 @@ public class PaymentServiceImpl implements PaymentService {
             existing.setStatus(PaymentStatus.FAILED);
             existing.setStatusReason("CALLBACK_FAILURE");
             existing.setLastError(ex.getMessage());
-            existing.setCheckedAt(Instant.now());
+            existing.setCheckedAt(Instant.now(clock));
             paymentRepository.save(existing);
             PaymentFailedEvent failedEvent = PaymentFailedEvent
                     .builder()
                     .eventId(UUID.randomUUID().toString())
                     .reservationCode(reservationId)
                     .reason(ex.getMessage())
-                    .failedAt(Instant.now())
+                    .failedAt(Instant.now(clock))
                     .build();
 
             String failedPayload;
@@ -449,7 +452,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .seatIds(parseSeatIds(payment.getSeatSnapshot()))
                 .amount(payment.getAmount())
                 .method(checkPaymentMethod(provider))
-                .paidAt(Instant.now())
+                .paidAt(Instant.now(clock))
                 .build();
     }
 }

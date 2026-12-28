@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 
 
@@ -29,6 +30,8 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     private final RefreshTokenRepository refreshTokenRepository;
 
     private final UserRepository userRepository;
+
+    private final Clock clock;
 
     @Override
     @Transactional
@@ -57,7 +60,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
             throw new RefreshTokenExpiredException(ErrorCode.REFRESH_TOKEN_EXPIRED.format());
         }
 
-        presented.setRevokedAt(Instant.now());
+        presented.setRevokedAt(Instant.now(clock));
         refreshTokenRepository.save(presented);
 
         return issueToken(presented.getUser());
@@ -66,7 +69,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     @Override
     @Transactional
     public void revokeAllForUser(Long userId) {
-        refreshTokenRepository.revokeAllForUser(userId, Instant.now());
+        refreshTokenRepository.revokeAllForUser(userId, Instant.now(clock));
     }
 
     private RefreshToken issueToken(User user) {
@@ -74,7 +77,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         RefreshToken refreshToken = RefreshToken
                 .builder()
                 .user(user)
-                .expiryDate(Instant.now().plusMillis(refreshTokenDurations))
+                .expiryDate(Instant.now(clock).plusMillis(refreshTokenDurations))
                 .tokenHash(TokenUtils.hashToken(rawToken))
                 .build();
         RefreshToken saved = refreshTokenRepository.save(refreshToken);

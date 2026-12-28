@@ -42,4 +42,16 @@ public class SseConnectionRegistry {
     public Map<String, SseEmitter> getAll(String channel) {
         return emitters.get(channel);
     }
+
+    public void broadcastHeartbeat() {
+        emitters.forEach((channel, channelEmitters) ->
+                channelEmitters.forEach((clientId, emitter) -> {
+                    try {
+                        emitter.send(SseEmitter.event().name("HEARTBEAT").data("ping"));
+                    } catch (Exception e) {
+                        log.debug("SSE heartbeat failed for client [{}] on [{}], removing", clientId, channel);
+                        remove(channel, clientId, emitter);
+                    }
+                }));
+    }
 }

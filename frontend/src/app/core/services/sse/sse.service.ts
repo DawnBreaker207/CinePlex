@@ -1,6 +1,7 @@
 import { inject, Injectable, NgZone } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '@env/environment';
+import { ZombieSocketWatchdog } from './realtime-resilience';
 
 export interface SseEvent {
   event: string;
@@ -13,17 +14,27 @@ export interface SseEvent {
 export class SseService {
   URL = `${environment.apiUrl}/notification/subscribe/showtime`;
   private zone = inject(NgZone);
+  private readonly WATCHDOG_TIMEOUT_MS = 45_000;
 
   connect(id: string | number, userId: number): Observable<SseEvent> {
     return new Observable((observer) => {
-      // Seat channel
       const clientId = `${userId}_${Math.random().toString(36).substring(3, 9)}`;
-
       const url = `${this.URL}/${id}?clientId=${clientId}`;
 
-      const source = new EventSource(url);
+      let source: EventSource | null = null;
+      let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+      let closed = false;
+      let attempt = 0;
+
+      const watchdog = new ZombieSocketWatchdog(this.WATCHDOG_TIMEOUT_MS, () => {
+        if (closed) return;
+        source?.close();
+        scheduleReconnect();
+      });
 
       const handleEvent = (eventName: string, data: string) => {
+        watchdog.touch();
+        attempt = 0;
         this.zone.run(() => {
           try {
             const parsedData = JSON.parse(data);
@@ -34,40 +45,63 @@ export class SseService {
         });
       };
 
-      source.addEventListener('SEAT_STATE_INIT', (e: MessageEvent) =>
-        handleEvent('SEAT_STATE_INIT', e.data),
-      );
-      source.addEventListener('SEAT_HOLD', (e: MessageEvent) =>
-        handleEvent('SEAT_HOLD', e.data),
-      );
-      source.addEventListener('SEAT_RELEASE', (e: MessageEvent) =>
-        handleEvent('SEAT_RELEASE', e.data),
-      );
+      const scheduleReconnect = () => {
+        if (closed || reconnectTimer !== null) return;
+        const delayMs = Math.min(15_000, 1000 * Math.pow(2, attempt));
+        attempt++;
+        reconnectTimer = setTimeout(() => {
+          reconnectTimer = null;
+          if (!closed) openStream();
+        }, delayMs);
+      };
 
-      source.addEventListener('CONNECTED', () => {});
+      const openStream = () => {
+        source = new EventSource(url);
+        watchdog.start();
 
-      // Fallback handler for any other events
-      source.onmessage = (event) => {
-        this.zone.run(() => {
-          observer.next({
-            event: 'message',
-            data: JSON.parse(event.data),
-          });
+        source.addEventListener('SEAT_STATE_INIT', (e: MessageEvent) =>
+          handleEvent('SEAT_STATE_INIT', e.data),
+        );
+        source.addEventListener('SEAT_HOLD', (e: MessageEvent) =>
+          handleEvent('SEAT_HOLD', e.data),
+        );
+        source.addEventListener('SEAT_RELEASE', (e: MessageEvent) =>
+          handleEvent('SEAT_RELEASE', e.data),
+        );
+        source.addEventListener('CONNECTED', () => {
+          watchdog.touch();
+          attempt = 0;
         });
+        source.addEventListener('HEARTBEAT', () => {
+          watchdog.touch();
+        });
+
+        source.onmessage = (event) => {
+          watchdog.touch();
+          this.zone.run(() => {
+            observer.next({
+              event: 'message',
+              data: JSON.parse(event.data),
+            });
+          });
+        };
+
+        source.onerror = () => {
+          if (source?.readyState === EventSource.CLOSED && !closed) {
+            watchdog.stop();
+            scheduleReconnect();
+          }
+        };
       };
 
-      source.onerror = (_error) => {
-        if (source.readyState === EventSource.CLOSED) {
-          console.error(
-            'SSE Connection was closed. Browser will attempt to reconnect...',
-          );
-        } else if (source.readyState === EventSource.CONNECTING) {
-          console.warn('SSE Connection lost. Reconnecting...');
-        }
-      };
+      openStream();
 
-      // Clean up
       return () => {
+        closed = true;
+        watchdog.stop();
+        if (reconnectTimer !== null) {
+          clearTimeout(reconnectTimer);
+        }
         source?.close();
       };
     });

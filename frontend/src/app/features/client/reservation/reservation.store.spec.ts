@@ -88,9 +88,9 @@ describe('ReservationStore (S1 heartbeat, S4 guard, C4 snapshot)', () => {
 
     store.pay('MOCK');
     const req = http.expectOne(
-      (r) => r.url === `${payUrl}/create` && r.method === 'GET',
+      (r) => r.url === `${payUrl}/create` && r.method === 'POST',
     );
-    expect(req.request.params.getAll('seatIds')).toEqual(['11', '12']);
+    expect(req.request.body.seatIds).toEqual([11, 12]);
     req.flush({
       code: 'ok',
       message: 'ok',

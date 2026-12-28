@@ -22,6 +22,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
@@ -43,6 +46,14 @@ class VoucherApplicationServiceImplTest {
     ReservationRepository reservationRepository;
     @Mock
     VelocityGuard velocityGuard;
+    @Mock
+    Clock clock;
+
+    @org.junit.jupiter.api.BeforeEach
+    void stubClock() {
+        lenient().when(clock.instant()).thenReturn(Instant.parse("2026-12-28T08:00:00Z"));
+        lenient().when(clock.getZone()).thenReturn(ZoneOffset.UTC);
+    }
 
     @InjectMocks
     VoucherApplicationServiceImpl service;

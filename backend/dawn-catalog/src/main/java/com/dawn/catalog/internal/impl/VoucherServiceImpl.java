@@ -32,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -43,6 +44,7 @@ public class VoucherServiceImpl implements VoucherService {
 
     private final VoucherRepository voucherRepository;
     private final UserVoucherRepository userVoucherRepository;
+    private final Clock clock;
 
     private final PermissionService permissionService;
 
@@ -178,7 +180,7 @@ public class VoucherServiceImpl implements VoucherService {
     @Override
     @Transactional
     public boolean tryRedeem(String code, Long userId, String reservationCode) {
-        Instant now = Instant.now();
+        Instant now = Instant.now(clock);
         Optional<UserVoucher> claimed = userVoucherRepository
                 .findFirstByUserIdAndCodeAndStatusOrderByClaimedAtAsc(userId, code, UserVoucherStatus.AVAILABLE)
                 .filter(uv -> uv.getExpiredAt() == null || uv.getExpiredAt().isAfter(now));
@@ -248,7 +250,7 @@ public class VoucherServiceImpl implements VoucherService {
         Voucher voucher = voucherRepository.findByCode(code)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.VOUCHER_NOT_FOUND.format()));
 
-        Instant now = Instant.now();
+        Instant now = Instant.now(clock);
         validateVoucherBasic(voucher, now);
 
         if (voucher.getQuantityUsed() >= voucher.getQuantityTotal()) {
@@ -308,7 +310,7 @@ public class VoucherServiceImpl implements VoucherService {
     }
 
     private void validateVoucher(Voucher voucher, BigDecimal value) {
-        Instant now = Instant.now();
+        Instant now = Instant.now(clock);
         if (voucher.getStatus() != VoucherStatus.ACTIVE) {
             throw new InvalidRequestException(ErrorCode.VOUCHER_INACTIVE.format());
         }

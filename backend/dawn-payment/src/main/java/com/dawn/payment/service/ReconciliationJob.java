@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -24,10 +25,11 @@ public class ReconciliationJob {
 
     private final OutboxRepository outboxRepository;
     private final AuditLogService auditLogService;
+    private final Clock clock;
 
     @Scheduled(fixedDelayString = "${app.reconciliation.scan-interval-ms:300000}")
     public void alertStaleOutbox() {
-        Instant cutoff = Instant.now().minus(STALE_MINUTES, ChronoUnit.MINUTES);
+        Instant cutoff = Instant.now(clock).minus(STALE_MINUTES, ChronoUnit.MINUTES);
         List<Outbox> stale = outboxRepository.findByStatusInAndUpdatedAtBefore(List.of("PENDING", "FAILED"), cutoff);
         if (stale.isEmpty()) {
             return;

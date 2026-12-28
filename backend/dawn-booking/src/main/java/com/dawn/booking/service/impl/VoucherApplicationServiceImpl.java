@@ -24,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
@@ -43,6 +44,8 @@ public class VoucherApplicationServiceImpl implements VoucherApplicationService 
     ReservationRepository reservationRepository;
 
     VelocityGuard velocityGuard;
+
+    Clock clock;
 
     static Duration HOLD_TIMEOUT = Duration.ofMinutes(Constants.RESERVATION_HOLD_MINUTES);
 
@@ -89,7 +92,7 @@ public class VoucherApplicationServiceImpl implements VoucherApplicationService 
         //  Reset the DB-side hold window together with the Redis TTL refresh
         reservationRepository.findByReservationCode(reservationId)
                 .ifPresent(r -> {
-                    r.setExpiredAt(Instant.now().plus(HOLD_TIMEOUT));
+                    r.setExpiredAt(Instant.now(clock).plus(HOLD_TIMEOUT));
                     reservationRepository.save(r);
                 });
 
