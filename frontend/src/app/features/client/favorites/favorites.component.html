@@ -1,58 +1,60 @@
+<div class="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+  <div class="border-b border-[var(--color-border)] pb-5 mb-8">
+    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-950 dark:text-white m-0">
+      {{ 'favorites.title' | translate }}
+    </h1>
+  </div>
 
-    <div class="mx-auto w-full max-w-5xl px-4 py-8 md:px-6">
-      <h1 class="mb-6 text-3xl font-bold tracking-wide text-slate-900 dark:text-gray-100">
-        {{ 'favorites.title' | translate }}
-      </h1>
+  @if (favorites.value(); as movies) {
+    @if (movies.length) {
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-5 gap-y-8">
+        @for (movie of movies; track movie.id) {
+          <article class="group flex flex-col h-full">
+            <div class="relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-neutral-900 ring-1 ring-black/8 dark:ring-white/10">
+              <a
+                [routerLink]="['/movie/detail', movie.id]"
+                class="block w-full h-full"
+                [attr.aria-label]="movie.title"
+              >
+                <img
+                  [src]="movie.poster || movie.backdrop"
+                  [alt]="movie.title"
+                  loading="lazy"
+                  class="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+              </a>
 
-      @if (favorites.value(); as movies) {
-        @if (movies.length) {
-          <div nz-row [nzGutter]="[16, 16]">
-            @for (movie of movies; track movie.id) {
-              <div nz-col [nzXs]="24" [nzSm]="12" [nzMd]="8" [nzLg]="6">
-                <div class="group overflow-hidden rounded-xl border border-border bg-white dark:bg-surface-card">
-                  <a [routerLink]="['/movie/detail', movie.id]" class="block h-44 bg-gray-100 dark:bg-gray-800" [attr.aria-label]="movie.title">
-                    <img
-                      [src]="movie.backdrop || movie.poster"
-                      [alt]="movie.title"
-                      loading="lazy"
-                      class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  </a>
-                  <div class="flex items-center justify-between gap-2 p-3">
-                    <a
-                      [routerLink]="['/movie/detail', movie.id]"
-                      class="line-clamp-1 min-w-0 flex-1 font-semibold text-slate-900 hover:text-primary dark:text-gray-100"
-                      [title]="movie.title"
-                    >
-                      {{ movie.title }}
-                    </a>
-                    <button
-                      nz-button
-                      nzType="text"
-                      nzShape="circle"
-                      class="shrink-0 min-w-11 min-h-11 flex items-center justify-center"
-                      [attr.aria-label]="('favorites.remove' | translate) + ': ' + movie.title"
-                      nz-tooltip
-                      [nzTooltipTitle]="'favorites.remove' | translate"
-                      nzTooltipTrigger="click"
-                      nzTooltipPlacement="top"
-                      (click)="remove(movie.id)"
-                    >
-                      <nz-icon nzType="heart" nzTheme="fill" class="text-primary" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            }
-          </div>
-        } @else {
-          <div class="flex flex-col items-center justify-center rounded-2xl border border-border bg-white py-16 dark:bg-surface-card">
-            <nz-empty [nzNotFoundContent]="'favorites.empty' | translate" />
-            <a nz-button nzType="primary" routerLink="/movies" class="mt-2">
-              {{ 'favorites.browse' | translate }}
-            </a>
-          </div>
+              <button
+                type="button"
+                class="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full bg-black/45 backdrop-blur-sm border-0 flex items-center justify-center text-white hover:bg-black/70 transition-colors cursor-pointer"
+                [attr.aria-label]="('favorites.remove' | translate) + ': ' + movie.title"
+                nz-tooltip
+                [nzTooltipTitle]="'favorites.remove' | translate"
+                (click)="remove(movie.id)"
+              >
+                <nz-icon nzType="heart" nzTheme="fill" class="text-primary text-sm" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div class="pt-3">
+              <a
+                [routerLink]="['/movie/detail', movie.id]"
+                class="block text-[15px] font-semibold text-neutral-900 dark:text-neutral-100 group-hover:text-primary line-clamp-2 leading-snug transition-colors"
+                [title]="movie.title"
+              >
+                {{ movie.title }}
+              </a>
+            </div>
+          </article>
         }
-      }
-    </div>
-  
+      </div>
+    } @else {
+      <div class="flex flex-col items-center justify-center rounded-xl border border-[var(--color-border)] bg-surface-card py-16 text-center">
+        <nz-empty [nzNotFoundContent]="'favorites.empty' | translate" />
+        <a nz-button nzType="primary" routerLink="/movies" class="mt-3 rounded-lg">
+          {{ 'favorites.browse' | translate }}
+        </a>
+      </div>
+    }
+  }
+</div>

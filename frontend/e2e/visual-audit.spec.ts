@@ -227,6 +227,45 @@ async function setupApiMocks(page: Page) {
         pagination: { pageNumber: 0, pageSize: 10, totalElements: 2, totalPages: 1 },
       });
     }
+    if (url.includes('/room/theater/')) {
+      return json([
+        { id: 1, name: 'Phòng 01', roomType: 'IMAX' },
+        { id: 2, name: 'Phòng 02', roomType: '2D' },
+      ]);
+    }
+    if (url.includes('/article')) {
+      return json({
+        content: [
+          {
+            id: 1,
+            title: 'Tuần lễ phim khoa học viễn tưởng tại CinePlex',
+            summary: 'Trải nghiệm các siêu phẩm điện ảnh với âm thanh vòm và màn hình lớn chuẩn rạp.',
+            type: 'TIN TỨC',
+            author: 'Ban Biên Tập',
+            createdAt: TODAY,
+            views: 1240,
+            status: 'PUBLISHED',
+            content: '<p>Nội dung chi tiết sự kiện.</p>',
+          },
+        ],
+        pagination: { pageNumber: 0, pageSize: 10, totalElements: 1, totalPages: 1 },
+      });
+    }
+    if (url.includes('/voucher/public') || url.includes('/voucher')) {
+      return json({
+        content: [
+          {
+            id: 1,
+            code: 'CINEWEEKEND',
+            name: 'Ưu đãi cuối tuần giảm 30.000đ',
+            discountValue: 30000,
+            endAt: TODAY,
+            isActive: true,
+          },
+        ],
+        pagination: { pageNumber: 0, pageSize: 20, totalElements: 1, totalPages: 1 },
+      });
+    }
 
     if (url.includes('/reservation/init')) {
       return json({
@@ -399,6 +438,26 @@ test.describe('CinePlex 7-Screen Data-Rich Visual Audit', () => {
     await page.goto('/movie/detail/1');
     await expect(page.getByRole('heading', { name: 'Dune: Part Two' })).toBeVisible();
     await captureThemeShots(page, '02c-detail-1440');
+
+    await page.goto('/theaters');
+    await expect(page.getByRole('heading', { name: 'CinePlex Quận 1' })).toBeVisible();
+    await captureThemeShots(page, '02d-theaters-1440');
+
+    await page.goto('/pricing');
+    await expect(page.locator('table')).toBeVisible();
+    await captureThemeShots(page, '02e-pricing-1440');
+
+    await page.goto('/news');
+    await expect(page.getByText('CINEWEEKEND').first()).toBeVisible();
+    await captureThemeShots(page, '02f-news-1440');
+
+    await page.goto('/favorites');
+    await expect(page.locator('h1').first()).toBeVisible();
+    await captureThemeShots(page, '02g-favorites-1440');
+
+    await page.goto('/profile');
+    await expect(page.locator('h1').first()).toBeVisible();
+    await captureThemeShots(page, '02h-profile-1440');
   });
 
   test('3-4. Reservation Seat Map (Best Seats + Orphan Warning) & Confirm', async ({ page }) => {

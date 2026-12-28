@@ -1,7 +1,7 @@
-<div class="p-6 md:p-8 h-full overflow-y-auto max-h-[800px] text-gray-100">
+<div class="p-6 md:p-8 h-full overflow-y-auto max-h-[800px] text-neutral-900 dark:text-neutral-100">
   <!-- Avatar Manager -->
-  <div class="mb-8 pb-8 border-b border-white/10">
-    <h3 class="text-xs font-black uppercase tracking-wider text-gray-400 mb-6">
+  <div class="mb-8 pb-8 border-b border-[var(--color-border)]">
+    <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-5">
       {{ "profile.avatar" | translate }}
     </h3>
     <input
@@ -11,7 +11,7 @@
       accept="image/png, image/jpeg"
       (change)="onFileSelected($event)"
     />
-    <div class="flex flex-col sm:flex-row items-center gap-8">
+    <div class="flex flex-col sm:flex-row items-center gap-7">
       <!-- Show avatar -->
       <div
         class="relative shrink-0 group cursor-pointer"
@@ -23,76 +23,71 @@
         [attr.aria-label]="'profile.changePhoto' | translate"
       >
         <div
-          class="w-32 h-32 rounded-full overflow-hidden border-[3px] border-primary/50 shadow-2xl bg-black/40 ring-2 ring-white/10 relative"
+          class="w-28 h-28 rounded-full overflow-hidden border-2 border-[var(--color-border)] bg-[var(--color-surface-elevated)] relative"
         >
           @if (avatarPreview) {
             <img
               [src]="avatarPreview || 'https://i.pravatar.cc/300?img=12'"
-              class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               alt="Avatar"
             />
           } @else {
             <div
-              class="w-full h-full flex items-center justify-center text-gray-400 bg-white/5"
+              class="w-full h-full flex items-center justify-center text-[var(--color-text-secondary)]"
             >
-              <nz-icon nzType="user" class="text-5xl" />
+              <nz-icon nzType="user" class="text-4xl" />
             </div>
           }
 
           <!-- Overlay icon Camera -->
           <div
-            class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center"
+            class="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center"
           >
-            <nz-icon nzType="camera" class="text-white! text-2xl mb-1" />
-            <span
-              class="text-white text-[10px] font-bold uppercase tracking-wider"
-            >
+            <nz-icon nzType="camera" class="text-white! text-xl mb-1" />
+            <span class="text-white text-[10px] font-semibold">
               {{ "profile.changePhoto" | translate }}
             </span>
           </div>
         </div>
 
-        <!-- Badge -->
-        <div class="absolute -bottom-2 right-5 z-10 pointer-events-none">
-          <nz-tag
-            [nzColor]="'gold'"
-            class="m-0 rounded-full px-3 py-0.5 font-bold text-xs border border-gold/40 shadow-md font-mono"
-          >
-            <nz-icon nzType="star" nzTheme="fill" class="mr-1 text-gold" />
-            {{ user().role }}
-          </nz-tag>
-        </div>
+        <!-- Role Badge -->
+        @if (user().role) {
+          <div class="absolute -bottom-2 right-4 z-10 pointer-events-none">
+            <nz-tag
+              [nzColor]="'gold'"
+              class="m-0 rounded-full px-2.5 py-0.5 font-semibold text-[11px] font-mono"
+            >
+              {{ user().role }}
+            </nz-tag>
+          </div>
+        }
       </div>
 
       <div class="flex-1 text-center sm:text-left">
-        <div class="flex flex-col sm:flex-row items-center gap-3 mb-3">
-          <!-- Cancel button -->
-          @if (selectedFile) {
+        @if (selectedFile) {
+          <div class="flex flex-col sm:flex-row items-center gap-3 mb-2">
             <button
               nz-button
               type="button"
               nzType="text"
               nzDanger
               (click)="resetAvatar(fileInput)"
-              class="h-10 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-2"
+              class="h-9 rounded-lg font-semibold text-xs flex items-center gap-1.5"
             >
               <nz-icon nzType="undo" />
               {{ "common.cancel" | translate }}
             </button>
-          }
-        </div>
+          </div>
+        }
 
-        <!-- Notify status -->
         <div class="min-h-[24px]">
           @if (selectedFile) {
-            <p
-              class="text-xs text-info font-bold animate-pulse flex items-center justify-center sm:justify-start gap-2 bg-info/15 border border-info/30 py-1.5 px-3 rounded-xl w-fit"
-            >
+            <p class="text-xs text-info font-semibold flex items-center justify-center sm:justify-start gap-2 bg-info/10 border border-info/30 py-1.5 px-3 rounded-lg w-fit">
               <nz-icon nzType="info-circle" nzTheme="fill" />
               {{ "profile.unsavedChanges" | translate }}
             </p>
           } @else {
-            <div class="text-xs text-gray-400 space-y-1">
+            <div class="text-xs text-[var(--color-text-secondary)] space-y-1">
               <p class="m-0">{{ "profile.supportedFormats" | translate }}</p>
               <p class="m-0">{{ "profile.maxSize" | translate }}</p>
             </div>
@@ -110,54 +105,54 @@
     nzLayout="vertical"
   >
     <div class="mb-6">
-      <h3 class="text-xs font-black uppercase tracking-wider text-gray-400 mb-4">
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-4">
         {{ "profile.basicInfo" | translate }}
       </h3>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
         <nz-form-item>
-          <nz-form-label nzRequired class="text-xs font-bold uppercase tracking-wider text-gray-300"
-            >{{ "profile.fullName" | translate }}
+          <nz-form-label nzRequired class="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+            {{ "profile.fullName" | translate }}
           </nz-form-label>
           <nz-form-control [nzErrorTip]="'profile.requiredName' | translate">
             <input
               nz-input
               formControlName="username"
-              class="h-11 rounded-xl px-4 border border-white/15 bg-white/5 text-white placeholder-gray-500 focus:border-primary"
+              class="h-10 rounded-lg px-3.5 border border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-neutral-950 dark:text-white focus:border-primary"
               [placeholder]="'profile.nameExample' | translate"
             />
           </nz-form-control>
         </nz-form-item>
 
         <nz-form-item>
-          <nz-form-label nzRequired class="text-xs font-bold uppercase tracking-wider text-gray-300"
-            >{{ "confirm.phone" | translate }}
+          <nz-form-label nzRequired class="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+            {{ "confirm.phone" | translate }}
           </nz-form-label>
           <nz-form-control [nzErrorTip]="'profile.requiredPhone' | translate">
             <input
               nz-input
               formControlName="phone"
-              class="h-11 rounded-xl px-4 border border-white/15 bg-white/5 text-white placeholder-gray-500 focus:border-primary font-mono"
+              class="h-10 rounded-lg px-3.5 border border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-neutral-950 dark:text-white focus:border-primary font-mono"
               placeholder="09xxxxxxxx"
             />
           </nz-form-control>
         </nz-form-item>
 
         <nz-form-item class="md:col-span-2">
-          <nz-form-label class="text-xs font-bold uppercase tracking-wider text-gray-300"
-            >{{ "common.email" | translate }}
+          <nz-form-label class="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+            {{ "common.email" | translate }}
           </nz-form-label>
           <nz-form-control>
-            <div class="relative group">
+            <div class="relative">
               <input
                 nz-input
                 formControlName="email"
-                class="h-11 rounded-xl px-4 border border-white/10 bg-white/5 text-gray-400 cursor-not-allowed font-mono"
+                class="h-10 rounded-lg px-3.5 border border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-[var(--color-text-secondary)] cursor-not-allowed font-mono"
               />
               <div class="absolute right-3.5 top-1/2 -translate-y-1/2">
                 <nz-icon
                   nzType="lock"
-                  class="text-gray-500"
+                  class="text-[var(--color-text-faint)]"
                   nz-tooltip
                   [nzTooltipTitle]="'profile.notChangeable' | translate"
                 />
@@ -167,15 +162,15 @@
         </nz-form-item>
 
         <nz-form-item class="md:col-span-2">
-          <nz-form-label class="text-xs font-bold uppercase tracking-wider text-gray-300"
-            >{{ "common.address" | translate }}
+          <nz-form-label class="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+            {{ "common.address" | translate }}
           </nz-form-label>
           <nz-form-control>
             <textarea
               nz-input
               formControlName="address"
               rows="3"
-              class="rounded-xl p-3 border border-white/15 bg-white/5 text-white placeholder-gray-500 focus:border-primary text-sm"
+              class="rounded-lg p-3 border border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-neutral-950 dark:text-white focus:border-primary text-sm"
               [placeholder]="'profile.addressPlaceholder' | translate"
             ></textarea>
           </nz-form-control>
@@ -184,13 +179,11 @@
     </div>
 
     <!-- Action bar -->
-    <div
-      class="flex items-center justify-end gap-4 pt-6 border-t border-white/10"
-    >
+    <div class="flex items-center justify-end gap-4 pt-5 border-t border-[var(--color-border)]">
       <button
         nz-button
         nzType="primary"
-        class="h-11 px-8 rounded-xl font-bold uppercase tracking-wider text-xs bg-primary hover:bg-primary-dark border-none shadow-xl marquee-glow cursor-pointer"
+        class="h-10 px-6 rounded-lg font-semibold text-sm bg-primary hover:bg-primary-dark border-none cursor-pointer"
         [nzLoading]="isSaving"
       >
         {{ "profile.saveChanges" | translate }}

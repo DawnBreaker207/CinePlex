@@ -1,41 +1,31 @@
 <div class="mx-auto w-full max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
   <!-- PAGE HEADER -->
-  <div class="glass-panel rounded-2xl p-6 sm:p-8 border border-white/10 shadow-2xl mb-8">
-    <div class="flex items-center gap-3 mb-2">
-      <div class="w-2.5 h-6 rounded-full bg-primary"></div>
-      <h1 class="text-2xl sm:text-3xl font-black text-white uppercase tracking-wider m-0">
-        {{ "nav.news" | translate }} & Ưu đãi
-      </h1>
-    </div>
-    <p class="text-xs sm:text-sm text-gray-400 m-0">
-      Cập nhật các chương trình khuyến mãi độc quyền và tin tức điện ảnh mới nhất từ CinePlex
+  <div class="border-b border-[var(--color-border)] pb-6 mb-8">
+    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-950 dark:text-white m-0">
+      {{ "nav.news" | translate }}
+    </h1>
+    <p class="text-sm text-[var(--color-text-secondary)] mt-1.5 mb-0">
+      Cập nhật các chương trình khuyến mãi và tin tức điện ảnh mới nhất tại CinePlex
     </p>
   </div>
 
-  <!-- VOUCHERS SECTION (TACTILE TICKET LOOK) -->
+  <!-- VOUCHERS SECTION -->
   @if (vouchers().length > 0) {
     <div class="mb-12">
-      <div class="flex items-center gap-3 mb-6">
-        <div class="w-2.5 h-6 rounded-full bg-gold"></div>
-        <h2 class="text-xl sm:text-2xl font-black text-white uppercase tracking-wider m-0">
-          {{ "news.offers" | translate }}
-        </h2>
-      </div>
+      <h2 class="text-lg sm:text-xl font-bold text-neutral-950 dark:text-white mb-5 m-0">
+        {{ "news.offers" | translate }}
+      </h2>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         @for (v of vouchers(); track v.id) {
-          <div class="relative overflow-hidden rounded-2xl border border-primary/40 bg-gradient-to-br from-primary/15 via-[#161a20] to-[#161a20] p-5 shadow-xl hover:border-primary transition-all duration-300">
-            <!-- Voucher Code Badge -->
+          <div class="bg-surface-card rounded-xl border border-[var(--color-border)] hover:border-primary/50 p-5 transition-colors">
             <div class="flex items-center justify-between gap-3 mb-3">
-              <span class="px-3 py-1 rounded-lg font-mono text-base font-black tabular-nums bg-primary text-white shadow-md">
+              <span class="px-2.5 py-1 rounded-md font-mono text-sm font-bold tabular-nums bg-primary/10 text-primary">
                 {{ v.code }}
               </span>
               <button
-                nz-button
-                nzType="primary"
-                nzSize="small"
-                class="rounded-xl font-bold px-4 h-9 bg-primary hover:bg-primary-dark border-none cursor-pointer"
-                [nzLoading]="voucherStore.saving()"
+                type="button"
+                class="h-8 px-3.5 rounded-lg text-xs font-semibold bg-primary hover:bg-primary-dark text-white border-0 cursor-pointer transition-colors disabled:opacity-50"
                 [disabled]="voucherStore.saving()"
                 (click)="claim(v.code)"
               >
@@ -43,11 +33,11 @@
               </button>
             </div>
 
-            <h3 class="text-base font-bold text-white mb-1">
+            <h3 class="text-base font-semibold text-neutral-950 dark:text-white mb-1 mt-0">
               {{ v.name }}
             </h3>
-            <p class="text-xs font-mono tabular-nums text-gray-400 m-0">
-              Giảm <span class="text-warning font-bold">−{{ v.discountValue | currency: "VND" }}</span>
+            <p class="text-xs font-mono tabular-nums text-[var(--color-text-secondary)] m-0">
+              Giảm <span class="text-primary font-semibold">−{{ v.discountValue | currency: "VND" }}</span>
               · HSD: {{ v.endAt | date: "dd/MM/yyyy" }}
             </p>
           </div>
@@ -58,23 +48,20 @@
 
   <!-- ARTICLES SECTION -->
   <div>
-    <div class="flex items-center gap-3 mb-6">
-      <div class="w-2.5 h-6 rounded-full bg-primary"></div>
-      <h2 class="text-xl sm:text-2xl font-black text-white uppercase tracking-wider m-0">
-        {{ "news.articles" | translate }}
-      </h2>
-    </div>
+    <h2 class="text-lg sm:text-xl font-bold text-neutral-950 dark:text-white mb-5 m-0">
+      {{ "news.articles" | translate }}
+    </h2>
 
     @if (loading()) {
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         @for (_ of [1, 2, 3]; track _) {
-          <div class="glass-panel rounded-2xl p-4 border border-white/10 space-y-3">
+          <div class="bg-surface-card rounded-xl p-4 border border-[var(--color-border)] space-y-3">
             <nz-skeleton [nzActive]="true" [nzParagraph]="{ rows: 4 }" class="block" />
           </div>
         }
       </div>
     } @else if (articlesError()) {
-      <div class="glass-panel rounded-2xl p-6 border border-danger/30">
+      <div class="bg-surface-card rounded-xl p-6 border border-danger/30">
         <app-error-state
           [message]="'home.loadFailed' | translate"
           (retry)="loadArticles()"
@@ -82,14 +69,14 @@
         />
       </div>
     } @else if (published().length === 0) {
-      <div class="glass-panel rounded-2xl border border-white/10 p-16 text-center">
+      <div class="bg-surface-card rounded-xl border border-[var(--color-border)] p-16 text-center">
         <nz-empty [nzNotFoundContent]="'admin.article.empty' | translate" />
       </div>
     } @else {
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         @for (a of published(); track a.id) {
           <article
-            class="group cursor-pointer overflow-hidden rounded-2xl glass-panel border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-xl flex flex-col justify-between"
+            class="group cursor-pointer overflow-hidden rounded-xl bg-surface-card border border-[var(--color-border)] hover:border-primary/40 transition-colors flex flex-col justify-between"
             (click)="toggle(a.id)"
             (keyup.enter)="toggle(a.id)"
             (keyup.space)="toggle(a.id)"
@@ -100,36 +87,36 @@
           >
             <div>
               @if (a.thumbnail) {
-                <div class="h-48 w-full overflow-hidden bg-gray-900">
+                <div class="h-48 w-full overflow-hidden bg-neutral-900">
                   <img
                     [src]="a.thumbnail"
                     [alt]="a.title"
                     loading="lazy"
-                    class="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    class="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                   />
                 </div>
               }
               <div class="p-5">
-                <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-white/10 text-gray-300 border border-white/10 inline-block mb-3">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--color-surface-elevated)] text-[var(--color-text-secondary)] border border-[var(--color-border)] inline-block mb-2.5">
                   {{ a.type }}
                 </span>
-                <h3 class="text-lg font-bold text-white group-hover:text-primary transition-colors line-clamp-2 mb-2 leading-snug">
+                <h3 class="text-base font-bold text-neutral-950 dark:text-white group-hover:text-primary transition-colors line-clamp-2 mb-2 mt-0 leading-snug">
                   {{ a.title }}
                 </h3>
-                <p class="text-xs sm:text-sm text-gray-400 line-clamp-3 leading-relaxed m-0">
+                <p class="text-xs sm:text-sm text-[var(--color-text-secondary)] line-clamp-3 leading-relaxed m-0">
                   {{ a.summary }}
                 </p>
               </div>
             </div>
 
-            <div class="p-5 pt-0 border-t border-white/5 mt-3 text-xs text-gray-500 font-mono flex items-center justify-between">
+            <div class="px-5 py-3.5 border-t border-[var(--color-border)] text-xs text-[var(--color-text-faint)] font-mono flex items-center justify-between">
               <span>{{ a.author }} · {{ a.createdAt | date: "dd/MM/yyyy" }}</span>
               <span>{{ a.views }} {{ "article.views" | translate }}</span>
             </div>
 
             @if (expandedId() === a.id) {
               <div
-                class="p-5 border-t border-white/10 bg-black/40 text-sm text-gray-200 leading-relaxed"
+                class="p-5 border-t border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-sm text-neutral-800 dark:text-neutral-200 leading-relaxed"
                 [innerHTML]="a.content"
               ></div>
             }

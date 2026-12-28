@@ -15,7 +15,6 @@ import { NzAvatarModule } from 'ng-zorro-antd/avatar';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
 import { NzUploadModule } from 'ng-zorro-antd/upload';
-import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzBadgeModule } from 'ng-zorro-antd/badge';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzQRCodeModule } from 'ng-zorro-antd/qr-code';
@@ -44,10 +43,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     NzIconModule,
     NzDropDownModule,
     NzUploadModule,
-    NzTagModule,
     NzBadgeModule,
-    NzTabsModule,
-    NzUploadModule,
     NzModalModule,
     NzQRCodeModule,
     NzEmptyModule,

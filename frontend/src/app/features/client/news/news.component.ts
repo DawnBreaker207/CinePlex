@@ -8,9 +8,7 @@ import {
 } from '@angular/core';
 import { DatePipe, CurrencyPipe } from '@angular/common';
 import { NzEmptyModule } from 'ng-zorro-antd/empty';
-import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzSkeletonModule } from 'ng-zorro-antd/skeleton';
-import { NzTagModule } from 'ng-zorro-antd/tag';
 import { ArticleService } from '@domain/article/data-access/article.service';
 import { Article, ArticleStatus } from '@domain/article/models/article.model';
 import { VoucherService } from '@domain/voucher/data-access/voucher.service';
@@ -28,9 +26,7 @@ import { finalize } from 'rxjs';
     DatePipe,
     CurrencyPipe,
     NzEmptyModule,
-    NzButtonModule,
     NzSkeletonModule,
-    NzTagModule,
     TranslatePipe,
     ErrorStateComponent,
   ],

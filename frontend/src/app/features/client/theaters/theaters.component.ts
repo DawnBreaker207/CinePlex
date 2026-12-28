@@ -1,4 +1,11 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  untracked,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { NzEmptyModule } from 'ng-zorro-antd/empty';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -27,8 +34,13 @@ export class TheatersComponent {
   private theaterStore = inject(TheaterStore);
   private roomService = inject(RoomService);
 
-  readonly theater = this.theaterStore.selectedTheater;
   readonly theaterId = this.theaterStore.selectedTheaterId;
+  readonly theater = computed(() => {
+    const id = this.theaterId();
+    const sel = this.theaterStore.selectedTheater();
+    if (sel && (id == null || sel.id === id)) return sel;
+    return id != null ? this.theaterStore.getTheaterById(id) : sel;
+  });
 
   // Keyed by theaterId — cancels the previous theater's in-flight request.
   private readonly roomsResource = rxResource({
@@ -39,6 +51,16 @@ export class TheatersComponent {
 
   readonly rooms = this.roomsResource.value;
   readonly roomsError = this.roomsResource.error;
+
+  constructor() {
+    effect(() => {
+      const id = this.theaterId();
+      const loadedId = this.theaterStore.selectedTheater()?.id;
+      if (id != null && loadedId !== id) {
+        untracked(() => this.theaterStore.loadTheater(id));
+      }
+    });
+  }
 
   reloadRooms(): void {
     this.roomsResource.reload();
