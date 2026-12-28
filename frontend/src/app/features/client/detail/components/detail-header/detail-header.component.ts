@@ -9,8 +9,6 @@ import {
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { NzTagModule } from 'ng-zorro-antd/tag';
-import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -20,8 +18,6 @@ import { Movie } from '@domain/movie/models/movie.model';
   selector: 'app-detail-header',
   imports: [
     DatePipe,
-    NzTagModule,
-    NzButtonModule,
     NzIconModule,
     NzModalModule,
     TranslatePipe,

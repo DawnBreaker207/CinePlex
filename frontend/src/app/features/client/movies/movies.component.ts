@@ -14,7 +14,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
-import { NzTabsModule } from 'ng-zorro-antd/tabs';
 import { NzGridModule } from 'ng-zorro-antd/grid';
 import { NzEmptyModule } from 'ng-zorro-antd/empty';
 import { NzSkeletonModule } from 'ng-zorro-antd/skeleton';
@@ -35,7 +34,6 @@ import { Movie } from '@domain/movie/models/movie.model';
     NzInputModule,
     NzButtonModule,
     NzIconModule,
-    NzTabsModule,
     NzGridModule,
     NzEmptyModule,
     NzSkeletonModule,

@@ -391,6 +391,14 @@ test.describe('CinePlex 7-Screen Data-Rich Visual Audit', () => {
     await page.goto('/showtimes');
     await expect(page.getByText('23:15').first()).toBeVisible();
     await captureThemeShots(page, '02-showtimes-1440');
+
+    await page.goto('/movies');
+    await expect(page.getByText('Dune: Part Two').first()).toBeVisible();
+    await captureThemeShots(page, '02b-movies-1440');
+
+    await page.goto('/movie/detail/1');
+    await expect(page.getByRole('heading', { name: 'Dune: Part Two' })).toBeVisible();
+    await captureThemeShots(page, '02c-detail-1440');
   });
 
   test('3-4. Reservation Seat Map (Best Seats + Orphan Warning) & Confirm', async ({ page }) => {
