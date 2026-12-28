@@ -73,6 +73,9 @@
   background-color: #0b0d10;
   color: #edf2f7;
 }
+.dark .ant-form-item-label > label {
+  color: #e2e8f0 !important;
+}
 .dark .ant-input,
 .dark .ant-input-affix-wrapper,
 .dark .ant-select-selector,
