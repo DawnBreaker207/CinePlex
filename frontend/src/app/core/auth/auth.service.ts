@@ -20,6 +20,7 @@ import { LoginRequest, RegisterRequest } from '@domain/user/models/user.model';
 import { Store } from '@ngrx/store';
 import { AuthActions } from './auth.actions';
 import { UserService } from '@domain/user/data-access/user.service';
+import { CrossTabSyncService } from '@core/services/sync/cross-tab-sync.service';
 
 @Injectable({
   providedIn: 'root',
@@ -34,12 +35,24 @@ export class AuthService {
   private http = inject(HttpClient);
   private store = inject(Store);
   private userService = inject(UserService);
+  private crossTabSync = inject(CrossTabSyncService);
   URL = `${environment.apiUrl}/auth`;
 
   private _accessToken = signal<string | null>(null);
   readonly accessToken = this._accessToken.asReadonly();
 
   private refreshInFlight$: Observable<string | null> | null = null;
+
+  constructor() {
+    this.crossTabSync.messages.subscribe((msg) => {
+      if (msg.type === 'AUTH_LOGOUT' && this._accessToken()) {
+        this._accessToken.set(null);
+        this.store.dispatch(AuthActions.loadLogoutSuccess());
+      } else if (msg.type === 'AUTH_LOGIN' && !this._accessToken()) {
+        this.silentRefresh().subscribe();
+      }
+    });
+  }
 
   register(request: RegisterRequest) {
     return this.http.post<ApiRes<string>>(`${this.URL}/register`, request).pipe(
@@ -79,7 +92,10 @@ export class AuthService {
       .pipe(
         map((res) => res?.data),
         tap((jwt) => {
-          if (jwt?.accessToken) this._accessToken.set(jwt.accessToken);
+          if (jwt?.accessToken) {
+            this._accessToken.set(jwt.accessToken);
+            this.crossTabSync.broadcast({ type: 'AUTH_LOGIN' });
+          }
         }),
         catchError(this.handleError<Jwt>('login')),
       );
@@ -89,7 +105,10 @@ export class AuthService {
     return this.http
       .post<void>(`${this.URL}/logout`, {}, { withCredentials: true })
       .pipe(
-        finalize(() => this._accessToken.set(null)),
+        finalize(() => {
+          this._accessToken.set(null);
+          this.crossTabSync.broadcast({ type: 'AUTH_LOGOUT' });
+        }),
         catchError(this.handleError<void>('logout')),
       );
   }

@@ -1,158 +1,184 @@
 package com.dawn.booking.helper;
 
-import com.dawn.booking.dto.response.*;
+import com.dawn.booking.dto.response.SseDTO;
 import com.dawn.booking.model.Reservation;
-import com.dawn.common.core.constant.Constants;
 import com.dawn.booking.service.ReservationRedisService;
 import com.dawn.catalog.api.CatalogModuleApi;
 import com.dawn.catalog.dto.response.MovieResponse;
+import com.dawn.cinema.api.CinemaModuleApi;
 import com.dawn.cinema.dto.response.SeatResponse;
 import com.dawn.cinema.dto.response.ShowtimeResponse;
-import com.dawn.identity.api.IdentityModuleApi;
-import com.dawn.identity.dto.response.UserResponse;
+import com.dawn.common.core.constant.Constants;
 import com.dawn.common.core.constant.RabbitMQConstants;
 import com.dawn.common.core.dto.event.BookingCompleteEvent;
+import com.dawn.common.core.dto.event.RefundRequestedEvent;
 import com.dawn.common.core.dto.event.ShowtimeCanceledMailEvent;
 import com.dawn.common.core.outbox.Outbox;
 import com.dawn.common.core.outbox.OutboxRepository;
+import com.dawn.common.core.utils.AfterCommit;
+import com.dawn.identity.api.IdentityModuleApi;
+import com.dawn.identity.dto.response.UserResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-@RequiredArgsConstructor
+/**
+ * Everything a reservation tells the outside world: outbox events (mail, dashboard, refund
+ * requests) and realtime seat broadcasts.
+ * <p>
+ * Two kinds of output, two rules:
+ * <ul>
+ *   <li>{@link #requestRefund} is part of the business change and must commit with it, so it
+ *       writes to the outbox in the caller's transaction and lets failures propagate.</li>
+ *   <li>Customer mails and seat broadcasts are best effort and must only describe committed
+ *       state, so the {@code *AfterCommit} methods run them once the transaction has committed.</li>
+ * </ul>
+ */
 @Slf4j
 @Component
-@FieldDefaults(makeFinal = true, level = AccessLevel.PRIVATE)
 public class ReservationNotificationHelper {
 
-    private static final String OUTBOX_EVENT_BOOKING_COMPLETED = "BOOKING_COMPLETED";
-
-    private static final String OUTBOX_EVENT_DASHBOARD_REFRESH = "DASHBOARD_REFRESH";
-
     private static final String AGGREGATE_BOOKING = "booking";
+    private static final DateTimeFormatter DISPLAY_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
-    OutboxRepository outboxRepository;
+    private final OutboxRepository outboxRepository;
+    private final ObjectMapper objectMapper;
+    private final CatalogModuleApi catalogApi;
+    private final CinemaModuleApi cinemaApi;
+    private final IdentityModuleApi identityApi;
+    private final ReservationRedisService reservationRedisService;
+    private final Clock clock;
+    private final TransactionTemplate newTransaction;
 
-    ObjectMapper objectMapper;
-
-    CatalogModuleApi catalogApi;
-
-    IdentityModuleApi userService;
-
-    ReservationRedisService reservationRedisService;
-
-    public void handleNotification(Reservation reservation, ShowtimeResponse showtime, List<SeatResponse> seats) {
-        try {
-
-            UserResponse user = userService.findUserById(reservation.getUserId());
-            MovieResponse movie = catalogApi.findMovieById(showtime.getMovieId());
-            String seatNumbers = seats.stream().map(SeatResponse::getSeatNumber).collect(Collectors.joining(","));
-
-            String paymentTimeStr = LocalDateTime
-                    .ofInstant(reservation.getCreatedAt(), ZoneId.of("Asia/Ho_Chi_Minh"))
-                    .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"));
-
-            String showtimeStr = LocalDateTime
-                    .of(showtime.getShowDate(), showtime.getShowTime())
-                    .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"));
-
-            BookingCompleteEvent event = BookingCompleteEvent
-                    .builder()
-                    .to(user.getEmail())
-                    .name(user.getUsername())
-                    .reservationCode(reservation.getReservationCode())
-                    .movieName(movie.getTitle())
-                    .theaterName(showtime.getTheaterName())
-                    .showtimeSession(showtimeStr)
-                    .seats(seatNumbers)
-                    .paymentTime(paymentTimeStr)
-                    .total(reservation.getTotalAmount().toString())
-                    .build();
-
-            enqueue(RabbitMQConstants.RK_NOTIFICATION_RESERVATION_COMPLETED, OUTBOX_EVENT_BOOKING_COMPLETED,
-                    reservation.getReservationCode(), event);
-            enqueue(RabbitMQConstants.RK_DASHBOARD_REFRESH, OUTBOX_EVENT_DASHBOARD_REFRESH,
-                    reservation.getReservationCode(),
-                    Collections.singletonMap(Constants.SSE_FIELD_ACTION, "REFRESH"));
-        } catch (Exception e) {
-            log.error("Failed to send notification for reservation {} ", reservation.getId(), e);
-        }
+    public ReservationNotificationHelper(OutboxRepository outboxRepository, ObjectMapper objectMapper,
+                                         CatalogModuleApi catalogApi, CinemaModuleApi cinemaApi,
+                                         IdentityModuleApi identityApi, ReservationRedisService reservationRedisService,
+                                         Clock clock, PlatformTransactionManager transactionManager) {
+        this.outboxRepository = outboxRepository;
+        this.objectMapper = objectMapper;
+        this.catalogApi = catalogApi;
+        this.cinemaApi = cinemaApi;
+        this.identityApi = identityApi;
+        this.reservationRedisService = reservationRedisService;
+        this.clock = clock;
+        this.newTransaction = new TransactionTemplate(transactionManager);
+        this.newTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
-    public void handleShowtimeCanceled(Reservation reservation, String movieTitle, String showtimeInfo) {
-        try {
-            UserResponse user = userService.findUserById(reservation.getUserId());
-            ShowtimeCanceledMailEvent event = ShowtimeCanceledMailEvent.builder()
-                    .to(user.getEmail())
-                    .movieTitle(movieTitle)
-                    .showtimeInfo(showtimeInfo)
-                    .reservationCode(reservation.getReservationCode())
-                    .wasPaid(Boolean.TRUE.equals(reservation.getIsPaid()))
-                    .build();
-            enqueue(RabbitMQConstants.RK_NOTIFICATION_SHOWTIME_CANCELED,
-                    "SHOWTIME_CANCELED", reservation.getReservationCode(), event);
-        } catch (Exception e) {
-            log.error("Failed to enqueue showtime-canceled mail for reservation {}", reservation.getId(), e);
-        }
+    // ---------------------------------------------------------------- transactional (commit with caller)
+
+    /** Asks the payment module to move the captured payment into the refund queue. */
+    public void requestRefund(String reservationCode) {
+        enqueue(RabbitMQConstants.EXCHANGE_PAYMENT, RabbitMQConstants.RK_PAYMENT_REFUND_REQUESTED,
+                "REFUND_REQUESTED", reservationCode,
+                RefundRequestedEvent.builder().reservationCode(reservationCode).build());
     }
 
-    private void enqueue(String routingKey, String eventType, String aggregateId, Object payload) {
+    // ---------------------------------------------------------------- best effort, after commit
+
+    public void bookingCompletedAfterCommit(Reservation reservation, ShowtimeResponse showtime, List<SeatResponse> seats) {
+        AfterCommit.run("booking mail " + reservation.getReservationCode(),
+                () -> newTransaction.executeWithoutResult(s -> enqueueBookingCompleted(reservation, showtime, seats)));
+    }
+
+    /** Live-refreshes the admin dashboard (no customer mail, e.g. for counter sales). */
+    public void dashboardRefreshAfterCommit(String reservationCode) {
+        AfterCommit.run("dashboard refresh " + reservationCode,
+                () -> newTransaction.executeWithoutResult(s -> enqueueDashboardRefresh(reservationCode)));
+    }
+
+    public void showtimeCanceledAfterCommit(Reservation reservation, String movieTitle, String showtimeInfo) {
+        AfterCommit.run("showtime-canceled mail " + reservation.getReservationCode(),
+                () -> newTransaction.executeWithoutResult(s -> enqueueShowtimeCanceled(reservation, movieTitle, showtimeInfo)));
+    }
+
+    public void seatsChangedAfterCommit(Long showtimeId, Long userId, String event) {
+        AfterCommit.run("seat broadcast " + event + " showtime " + showtimeId,
+                () -> broadcastSeats(showtimeId, userId, event));
+    }
+
+    /** Publishes the current lock map of a showtime; {@code event} is {@link Constants#SSE_SEAT_HOLD} or {@link Constants#SSE_SEAT_RELEASE}. */
+    public void broadcastSeats(Long showtimeId, Long userId, String event) {
+        List<Long> showtimeSeatIds = cinemaApi.findSeatsByShowtime(showtimeId).stream().map(SeatResponse::getId).toList();
+        List<SseDTO> seatInfo = reservationRedisService.getLockedSeatsByShowtime(showtimeId, showtimeSeatIds);
+        Map<String, Object> payload = userId == null
+                ? Map.of(Constants.SSE_FIELD_EVENT, event,
+                        Constants.SSE_FIELD_SHOWTIME_ID, showtimeId,
+                        Constants.SSE_FIELD_SEAT_IDS, seatInfo)
+                : Map.of(Constants.SSE_FIELD_EVENT, event,
+                        Constants.SSE_FIELD_SHOWTIME_ID, showtimeId,
+                        Constants.SSE_FIELD_USER_ID, userId,
+                        Constants.SSE_FIELD_SEAT_IDS, seatInfo);
+        reservationRedisService.publishSeatEvent(showtimeId, payload);
+    }
+
+    // ---------------------------------------------------------------- internals
+
+    private void enqueueBookingCompleted(Reservation reservation, ShowtimeResponse showtime, List<SeatResponse> seats) {
+        UserResponse user = identityApi.findUserById(reservation.getUserId());
+        MovieResponse movie = catalogApi.findMovieById(showtime.getMovieId());
+        BookingCompleteEvent event = BookingCompleteEvent.builder()
+                .to(user.getEmail())
+                .name(user.getUsername())
+                .reservationCode(reservation.getReservationCode())
+                .movieName(movie.getTitle())
+                .theaterName(showtime.getTheaterName())
+                .showtimeSession(LocalDateTime.of(showtime.getShowDate(), showtime.getShowTime()).format(DISPLAY_FORMAT))
+                .seats(seats.stream().map(SeatResponse::getSeatNumber).collect(Collectors.joining(",")))
+                .paymentTime(LocalDateTime.ofInstant(clock.instant(), clock.getZone()).format(DISPLAY_FORMAT))
+                .total(reservation.getTotalAmount().toString())
+                .build();
+        enqueue(RabbitMQConstants.EXCHANGE_NOTIFICATION, RabbitMQConstants.RK_NOTIFICATION_RESERVATION_COMPLETED,
+                "BOOKING_COMPLETED", reservation.getReservationCode(), event);
+        enqueueDashboardRefresh(reservation.getReservationCode());
+    }
+
+    private void enqueueDashboardRefresh(String reservationCode) {
+        enqueue(RabbitMQConstants.EXCHANGE_NOTIFICATION, RabbitMQConstants.RK_DASHBOARD_REFRESH,
+                "DASHBOARD_REFRESH", reservationCode,
+                Collections.singletonMap(Constants.SSE_FIELD_ACTION, "REFRESH"));
+    }
+
+    private void enqueueShowtimeCanceled(Reservation reservation, String movieTitle, String showtimeInfo) {
+        UserResponse user = identityApi.findUserById(reservation.getUserId());
+        ShowtimeCanceledMailEvent event = ShowtimeCanceledMailEvent.builder()
+                .to(user.getEmail())
+                .movieTitle(movieTitle)
+                .showtimeInfo(showtimeInfo)
+                .reservationCode(reservation.getReservationCode())
+                .wasPaid(Boolean.TRUE.equals(reservation.getIsPaid()))
+                .build();
+        enqueue(RabbitMQConstants.EXCHANGE_NOTIFICATION, RabbitMQConstants.RK_NOTIFICATION_SHOWTIME_CANCELED,
+                "SHOWTIME_CANCELED", reservation.getReservationCode(), event);
+    }
+
+    private void enqueue(String exchange, String routingKey, String eventType, String aggregateId, Object payload) {
+        String json;
         try {
-            outboxRepository.save(Outbox.builder()
-                    .aggregateType(AGGREGATE_BOOKING)
-                    .aggregateId(aggregateId)
-                    .eventType(eventType)
-                    .exchange(RabbitMQConstants.EXCHANGE_NOTIFICATION)
-                    .routingKey(routingKey)
-                    .payload(objectMapper.writeValueAsString(payload))
-                    .build());
-            log.info("Enqueued outbox event {} for {}", eventType, aggregateId);
+            json = objectMapper.writeValueAsString(payload);
         } catch (JsonProcessingException e) {
-            log.error("Failed to serialize {} event for reservation {}", eventType, aggregateId, e);
+            throw new IllegalStateException("Cannot serialize " + eventType + " for " + aggregateId, e);
         }
-    }
-
-    public void sendSeatHold(Long showtimeId, Long userId, List<Long> allShowtimeSeatIds) {
-        List<SseDTO> seatInfo = reservationRedisService.getLockedSeatsByShowtime(showtimeId, allShowtimeSeatIds);
-        Map<String, Object> event = Map.of(
-                Constants.SSE_FIELD_EVENT, Constants.SSE_SEAT_HOLD,
-                Constants.SSE_FIELD_SHOWTIME_ID, showtimeId,
-                Constants.SSE_FIELD_USER_ID, userId,
-                Constants.SSE_FIELD_SEAT_IDS, seatInfo
-        );
-        reservationRedisService.publishSeatEvent(showtimeId, event);
-    }
-
-    public void getSeatRelease(Long showtimeId, Long userId, List<Long> allShowtimeSeatIds) {
-        List<SseDTO> seatInfo = reservationRedisService.getLockedSeatsByShowtime(showtimeId, allShowtimeSeatIds);
-        Map<String, Object> event = Map.of(
-                Constants.SSE_FIELD_EVENT, Constants.SSE_SEAT_RELEASE,
-                Constants.SSE_FIELD_SHOWTIME_ID, showtimeId,
-                Constants.SSE_FIELD_USER_ID, userId,
-                Constants.SSE_FIELD_SEAT_IDS, seatInfo
-        );
-        reservationRedisService.publishSeatEvent(showtimeId, event);
-    }
-
-    public void sendSeatRelease(Long showtimeId, List<Long> seatIds, List<Long> allShowtimeSeatIds) {
-        List<SseDTO> seatInfo = reservationRedisService.getLockedSeatsByShowtime(showtimeId, allShowtimeSeatIds);
-        Map<String, Object> event = Map.of(
-                Constants.SSE_FIELD_EVENT, Constants.SSE_SEAT_RELEASE,
-                Constants.SSE_FIELD_SHOWTIME_ID, showtimeId,
-                Constants.SSE_FIELD_SEAT_IDS, seatInfo
-        );
-        reservationRedisService.publishSeatEvent(showtimeId, event);
+        outboxRepository.save(Outbox.builder()
+                .aggregateType(AGGREGATE_BOOKING)
+                .aggregateId(aggregateId)
+                .eventType(eventType)
+                .exchange(exchange)
+                .routingKey(routingKey)
+                .payload(json)
+                .build());
+        log.info("Enqueued outbox event {} for {}", eventType, aggregateId);
     }
 }

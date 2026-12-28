@@ -1,130 +1,141 @@
 package com.dawn.booking.controller;
 
+import com.dawn.booking.api.BookingModuleApi;
 import com.dawn.booking.dto.request.CounterSaleRequest;
 import com.dawn.booking.dto.request.ReservationFilterRequest;
 import com.dawn.booking.dto.request.ReservationHoldSeatRequest;
 import com.dawn.booking.dto.request.ReservationInitRequest;
 import com.dawn.booking.dto.request.ReservationUserRequest;
-import com.dawn.booking.api.BookingModuleApi;
-import com.dawn.booking.dto.response.*;
-import com.dawn.booking.service.ReservationService;
+import com.dawn.booking.dto.response.ReservationInitResponse;
+import com.dawn.booking.dto.response.ReservationResponse;
+import com.dawn.booking.dto.response.SseDTO;
+import com.dawn.booking.dto.response.UserReservationResponse;
+import com.dawn.booking.dto.response.VoucherDiscountDTO;
+import com.dawn.booking.service.CheckInService;
+import com.dawn.booking.service.CounterSaleService;
+import com.dawn.booking.service.ReservationLifecycleService;
+import com.dawn.booking.service.ReservationQueryService;
 import com.dawn.booking.service.SeatHoldService;
 import com.dawn.booking.service.VoucherApplicationService;
 import com.dawn.common.core.dto.response.ResponseObject;
 import com.dawn.common.core.dto.response.ResponsePage;
+import com.dawn.common.core.model.AuthenticatedUser;
+import com.dawn.common.infra.security.SecurityPolicy;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.prepost.PreAuthorize;
-import com.dawn.common.core.model.AuthenticatedUser;
-import lombok.experimental.FieldDefaults;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * Reservation endpoints.
+ * <p>
+ * The acting user always comes from the authenticated principal, never from the request body,
+ * and every endpoint addressed by reservation code checks ownership (staff may read any).
+ * There is deliberately no "confirm" endpoint: a reservation is confirmed only by the
+ * payment-completed event, never by a client claiming it paid.
+ */
 @RestController
 @RequestMapping("/reservation")
 @Tag(name = "Reservation", description = "Operations related to reservation")
 @RequiredArgsConstructor
-@FieldDefaults(makeFinal = true, level = AccessLevel.PRIVATE)
 @Validated
 public class ReservationController {
 
-    ReservationService reservationService;
+    private static final String[] STAFF_ROLES = {"STAFF", "MANAGER", "ADMIN", "OWNER", "MODERATOR"};
 
-    SeatHoldService seatHoldService;
+    private final ReservationQueryService queryService;
+    private final ReservationLifecycleService lifecycleService;
+    private final CheckInService checkInService;
+    private final CounterSaleService counterSaleService;
+    private final SeatHoldService seatHoldService;
+    private final VoucherApplicationService voucherApplicationService;
+    private final BookingModuleApi bookingApi;
+    private final SecurityPolicy securityPolicy;
 
-    VoucherApplicationService voucherApplicationService;
-
-
-    BookingModuleApi bookingApi;
     @GetMapping("")
     @PreAuthorize("hasRole('ADMIN') or hasRole('MODERATOR')")
-    @Operation(summary = "Get all reservation with conditions", description = "Returns reservation with condition filters (Admin Only)")
+    @Operation(summary = "List reservations with filters (admin)")
     public ResponseObject<ResponsePage<ReservationResponse>> getAll(@ModelAttribute ReservationFilterRequest o, Pageable pageable) {
-        return ResponseObject.success(reservationService.findAll(o, pageable));
+        return ResponseObject.success(queryService.findAll(o, pageable));
     }
 
-    @GetMapping("/{id}")
-    @Operation(summary = "Get reservation by id", description = "Returns reservation by its Id (Admin Only)")
-    public ResponseObject<ReservationResponse> getOne(@PathVariable String id) {
-        return ResponseObject.success(reservationService.findByCode(id));
+    @GetMapping("/{reservationCode}")
+    @Operation(summary = "Get one reservation (owner or staff)")
+    public ResponseObject<ReservationResponse> getOne(@PathVariable String reservationCode) {
+        if (!securityPolicy.hasAnyRole(STAFF_ROLES)) {
+            queryService.assertOwnedBy(reservationCode, securityPolicy.requireAuthenticated());
+        }
+        return ResponseObject.success(queryService.findByCode(reservationCode));
     }
 
     @GetMapping("/me")
     @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Get reservation by user id", description = "Returns reservation by they own Id (User Only)")
-    public ResponseObject<ResponsePage<UserReservationResponse>> getAllByUser(@ModelAttribute ReservationUserRequest request, Pageable pageable, Authentication authentication) {
-        Object principal = authentication.getPrincipal();
-        if (principal instanceof AuthenticatedUser user) {
-            request.setUserId(user.getId());
-        }
-        return ResponseObject.success(reservationService.findByUser(request, pageable));
+    @Operation(summary = "Bookings of the current user")
+    public ResponseObject<ResponsePage<UserReservationResponse>> getAllByUser(@ModelAttribute ReservationUserRequest request,
+                                                                              Pageable pageable) {
+        request.setUserId(securityPolicy.requireAuthenticated());
+        return ResponseObject.success(queryService.findByUser(request, pageable));
     }
 
-    @PostMapping("/{reservationId}/voucher")
-    @Operation(summary = "Apply voucher", description = "Apply a voucher code to the current reservation session")
-    public ResponseObject<VoucherDiscountDTO> applyVoucher(@PathVariable String reservationId, @RequestParam String code) {
-        return ResponseObject.success(voucherApplicationService.applyVoucher(reservationId, code));
+    @PostMapping("/{reservationCode}/voucher")
+    @Operation(summary = "Apply a voucher to the current hold")
+    public ResponseObject<VoucherDiscountDTO> applyVoucher(@PathVariable String reservationCode, @RequestParam String code) {
+        queryService.assertOwnedBy(reservationCode, securityPolicy.requireAuthenticated());
+        return ResponseObject.success(voucherApplicationService.applyVoucher(reservationCode, code));
     }
 
-
-    @GetMapping("/{reservationId}/restore")
-    @Operation(summary = "Restore a reservation", description = "Restore a reservation and return data")
-    public ResponseObject<ReservationInitResponse> restoreReservation(@PathVariable String reservationId) {
-        return ResponseObject.success(seatHoldService.resumeReservation(reservationId));
+    @GetMapping("/{reservationCode}/restore")
+    @Operation(summary = "Resume a live hold (e.g. after a page reload)")
+    public ResponseObject<ReservationInitResponse> restoreReservation(@PathVariable String reservationCode) {
+        queryService.assertOwnedBy(reservationCode, securityPolicy.requireAuthenticated());
+        return ResponseObject.success(seatHoldService.resumeReservation(reservationCode));
     }
 
     @PostMapping("/init")
     @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Init a reservation", description = "Create a reservation and return Id")
-    public ResponseObject<ReservationInitResponse> reservationInit(@Valid @RequestBody ReservationInitRequest reservation) {
-        return ResponseObject.success(seatHoldService.initReservation(reservation));
+    @Operation(summary = "Open a hold for a showtime and return its code")
+    public ResponseObject<ReservationInitResponse> reservationInit(@Valid @RequestBody ReservationInitRequest request) {
+        request.setUserId(securityPolicy.requireAuthenticated());
+        return ResponseObject.success(seatHoldService.initReservation(request));
     }
 
     @PostMapping("/seatHold")
     @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Choose and booking seat", description = "Selected seat place and booking it")
-    public ResponseObject<Void> reservationHoldSeat(@Valid @RequestBody ReservationHoldSeatRequest o) {
-        seatHoldService.holdSeats(o);
+    @Operation(summary = "Replace the seats held by a reservation")
+    public ResponseObject<Void> reservationHoldSeat(@Valid @RequestBody ReservationHoldSeatRequest request) {
+        request.setUserId(securityPolicy.requireAuthenticated());
+        seatHoldService.holdSeats(request);
         return ResponseObject.success(null);
-    }
-
-    @PostMapping("/confirm/{reservationId}")
-    @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Save reservation after payment ", description = "Returns reservation after booking seats and payment success")
-    public ResponseObject<ReservationResponse> reservationConfirm(@PathVariable String reservationId) {
-        return ResponseObject.created(reservationService.confirm(reservationId));
     }
 
     @PostMapping("/{reservationCode}/checkin")
     @PreAuthorize("hasAnyRole('STAFF','MANAGER','ADMIN','OWNER')")
-    @Operation(summary = "Check in ticket", description = "Single-use entry verification at the box office")
+    @Operation(summary = "Single-use entry check at the gate")
     public ResponseObject<ReservationResponse> reservationCheckIn(@PathVariable String reservationCode) {
-        return ResponseObject.success(reservationService.checkIn(reservationCode));
+        return ResponseObject.success(checkInService.checkIn(reservationCode));
     }
 
     @PostMapping("/staff/counter-sale")
     @PreAuthorize("hasAnyRole('STAFF','MANAGER','ADMIN','OWNER')")
-    @Operation(summary = "Counter Box Office Ticket Sale", description = "Direct in-person ticket purchase at the cinema counter with immediate confirmation and receipt")
-    public ResponseObject<ReservationResponse> counterSale(
-            @Valid @RequestBody CounterSaleRequest request,
-            Authentication authentication
-    ) {
+    @Operation(summary = "Box-office sale, confirmed immediately")
+    public ResponseObject<ReservationResponse> counterSale(@Valid @RequestBody CounterSaleRequest request,
+                                                           Authentication authentication) {
         AuthenticatedUser staff = (AuthenticatedUser) authentication.getPrincipal();
-        return ResponseObject.created(reservationService.counterSale(request, staff));
+        return ResponseObject.created(counterSaleService.sell(request, staff));
     }
 
-    @PostMapping("/{reservationId}/cancel")
+    @PostMapping("/{reservationCode}/cancel")
     @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Cancel reservation after payment ", description = "Cancel reservation after booking seats and payment failed")
-    public ResponseObject<Void> reservationCancel(@PathVariable String reservationId) {
-        reservationService.cancel(reservationId);
+    @Operation(summary = "Abandon your own unpaid hold")
+    public ResponseObject<Void> reservationCancel(@PathVariable String reservationCode) {
+        lifecycleService.cancelByCustomer(reservationCode, securityPolicy.requireAuthenticated());
         return ResponseObject.success(null);
     }
 

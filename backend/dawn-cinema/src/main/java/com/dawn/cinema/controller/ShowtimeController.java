@@ -1,5 +1,7 @@
 package com.dawn.cinema.controller;
 
+import java.time.Clock;
+
 import com.dawn.cinema.dto.request.ShowtimeFilterRequest;
 import com.dawn.cinema.dto.request.ShowtimeRequest;
 import com.dawn.cinema.dto.response.ShowtimeResponse;
@@ -28,6 +30,7 @@ import java.util.List;
 public class ShowtimeController {
 
     private final ShowtimeService showtimeService;
+    private final Clock clock;
 
     @GetMapping()
     @Operation(summary = "Get showtime by date", description = "Returns showtime for a specific date")
@@ -58,7 +61,7 @@ public class ShowtimeController {
     @GetMapping("/available")
     @Operation(summary = "Get available showtime", description = "Returns available showtime from a specific date")
     public ResponseObject<List<ShowtimeResponse>> getAvailableShowtime(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        LocalDate searchDate = date != null ? date : LocalDate.now();
+        LocalDate searchDate = date != null ? date : LocalDate.now(clock);
         log.info("Fetching available showtime from date: {}", searchDate);
         return ResponseObject.success(showtimeService.getAvailableShowtime(searchDate));
     }
@@ -66,7 +69,7 @@ public class ShowtimeController {
     @GetMapping("/available/movies/{movieId}")
     @Operation(summary = "Get available showtime for a movie", description = "Returns available showtime for a specific movie from a date")
     public ResponseObject<List<ShowtimeResponse>> getAvailableShowtimeForMovie(@PathVariable Long movieId, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        LocalDate searchDate = date != null ? date : LocalDate.now();
+        LocalDate searchDate = date != null ? date : LocalDate.now(clock);
         log.info("Fetching available showtime from movie id: {} from date {}", movieId, searchDate);
         return ResponseObject.success(showtimeService.getAvailableShowtimeForMovie(movieId, searchDate));
     }

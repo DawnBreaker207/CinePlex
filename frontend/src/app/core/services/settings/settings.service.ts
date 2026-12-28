@@ -48,8 +48,7 @@ export class SettingsService {
   private readTheme(): boolean {
     const saved = localStorage.getItem(THEME_KEY);
     if (saved === 'dark') return true;
-    // DESIGN.md Class-Dark Rule: theme follows the stored user choice only,
-    // never the OS media query. Default to light.
+    // DESIGN.md Class-Dark Rule: theme follows stored user choice only.
     return false;
   }
 }

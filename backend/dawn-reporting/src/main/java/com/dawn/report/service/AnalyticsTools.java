@@ -1,5 +1,7 @@
 package com.dawn.report.service;
 
+import java.time.Clock;
+
 import com.dawn.common.core.dto.request.DatetimeFilterRequest;
 import com.dawn.report.dto.request.DashboardFilterRequest;
 import com.dawn.report.dto.response.MetricsResponse;
@@ -17,6 +19,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class AnalyticsTools {
     private final DashboardService dashboardService;
+    private final Clock clock;
 
     @Tool("Lấy các chỉ số tổng quan (Doanh thu, vé bán, rạp hoạt động) trong khoảng thời gian. Date format: YYYY-MM-DD")
     public String getMetrics(String startDate, String endDate, Long movieId, Long theaterId) {
@@ -85,8 +88,8 @@ public class AnalyticsTools {
     }
 
     private DashboardFilterRequest createRequest(String startDate, String endDate, Long movieId, Long theaterId) {
-        LocalDate start = LocalDate.now().minusDays(30);
-        LocalDate end = LocalDate.now();
+        LocalDate start = LocalDate.now(clock).minusDays(30);
+        LocalDate end = LocalDate.now(clock);
         try {
             if (startDate != null && !startDate.isBlank() && !"null".equalsIgnoreCase(startDate)) {
                 start = LocalDate.parse(startDate);

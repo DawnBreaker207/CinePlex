@@ -13,6 +13,7 @@ import com.dawn.cinema.dto.response.ShowtimeResponse;
 import com.dawn.identity.api.IdentityModuleApi;
 import com.dawn.identity.dto.response.UserResponse;
 import com.dawn.common.core.exception.ApiException;
+import com.dawn.common.infra.redis.service.VelocityGuard;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,9 +41,16 @@ class VoucherApplicationServiceImplTest {
     CatalogModuleApi catalogApi;
     @Mock
     ReservationRepository reservationRepository;
+    @Mock
+    VelocityGuard velocityGuard;
 
     @InjectMocks
     VoucherApplicationServiceImpl service;
+
+    @org.junit.jupiter.api.BeforeEach
+    void allowRateLimit() {
+        lenient().when(velocityGuard.tryAcquire(anyString(), anyInt(), any())).thenReturn(true);
+    }
 
     @Test
     @DisplayName("applyVoucher → total = sum of seat prices, voucher saved to Redis, discount returned")

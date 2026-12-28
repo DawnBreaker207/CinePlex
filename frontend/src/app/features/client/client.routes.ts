@@ -32,16 +32,19 @@ export const CLIENT_ROUTES: Routes = [
         path: 'movies',
         title: 'client.movies',
         component: MoviesComponent,
+        data: { preload: true },
       },
       {
         path: 'showtimes',
         title: 'nav.showtimes',
         component: ShowtimesComponent,
+        data: { preload: true },
       },
       {
         path: 'theaters',
         title: 'nav.theaters',
         component: TheatersComponent,
+        data: { preload: true },
       },
       {
         path: 'pricing',

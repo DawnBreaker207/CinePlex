@@ -34,6 +34,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -163,36 +164,59 @@ public class VoucherServiceImpl implements VoucherService {
         voucherRepository.save(voucher);
     }
 
+    /*
+     * Stock model: quantity_used counts units taken from the voucher's stock.
+     *  - claim (wallet)       takes one unit up front, user_voucher = AVAILABLE
+     *  - redeem, claimed      flips that user_voucher to USED; no extra unit (it was taken at claim)
+     *  - redeem, not claimed  takes one unit conditionally (public code typed at checkout)
+     *  - release              undoes exactly what redeem did, keyed by reservation code
+     *
+     * Both methods return/ignore instead of throwing on business outcomes: they run inside the
+     * caller's booking transaction, and a thrown exception would mark that whole transaction
+     * rollback-only even if the caller catches it.
+     */
     @Override
     @Transactional
-    public void useVoucher(String code, Long userId, String reservationId) {
-        log.info("Using voucher: {} for user: {}", code, userId);
-
-        Voucher voucher = voucherRepository.findByCode(code)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.VOUCHER_NOT_FOUND.format()));
-
+    public boolean tryRedeem(String code, Long userId, String reservationCode) {
         Instant now = Instant.now();
-        validateVoucherBasic(voucher, now);
-
-        int updated = voucherRepository.useVoucher(code, Instant.now());
-        if (updated == 0) {
-            throw new InvalidRequestException(ErrorCode.VOUCHER_CONFLICT.format());
+        Optional<UserVoucher> claimed = userVoucherRepository
+                .findFirstByUserIdAndCodeAndStatusOrderByClaimedAtAsc(userId, code, UserVoucherStatus.AVAILABLE)
+                .filter(uv -> uv.getExpiredAt() == null || uv.getExpiredAt().isAfter(now));
+        if (claimed.isPresent()) {
+            UserVoucher uv = claimed.get();
+            uv.setStatus(UserVoucherStatus.USED);
+            uv.setUsedAt(now);
+            uv.setReservationId(reservationCode);
+            userVoucherRepository.save(uv);
+            log.info("Voucher {} redeemed from user {} wallet for reservation {}", code, userId, reservationCode);
+            return true;
         }
-
-        userVoucherRepository.findByUserIdAndCodeAndStatus(userId, code, UserVoucherStatus.AVAILABLE)
-                .ifPresent(uv -> {
-                    uv.setStatus(UserVoucherStatus.USED);
-                    uv.setUsedAt(Instant.now());
-                    uv.setReservationId(reservationId);
-                    userVoucherRepository.save(uv);
-                });
+        boolean taken = voucherRepository.useVoucher(code, now) > 0;
+        if (taken) {
+            log.info("Voucher {} redeemed from stock for reservation {}", code, reservationCode);
+        } else {
+            log.warn("Voucher {} could not be redeemed for reservation {} (inactive, expired or out of stock)",
+                    code, reservationCode);
+        }
+        return taken;
     }
 
     @Override
     @Transactional
-    public void releaseVoucher(String code, Long userId) {
-        voucherRepository.releaseVoucher(code);
-        userVoucherRepository.updateStatusByUserIdAndCode(userId, code, UserVoucherStatus.AVAILABLE);
+    public void releaseRedemption(String code, Long userId, String reservationCode) {
+        Optional<UserVoucher> used = userVoucherRepository
+                .findFirstByUserIdAndCodeAndReservationIdAndStatus(userId, code, reservationCode, UserVoucherStatus.USED);
+        if (used.isPresent()) {
+            // Back to the wallet: the unit stays taken because the claim still holds it.
+            UserVoucher uv = used.get();
+            uv.setStatus(UserVoucherStatus.AVAILABLE);
+            uv.setUsedAt(null);
+            uv.setReservationId(null);
+            userVoucherRepository.save(uv);
+        } else {
+            voucherRepository.releaseVoucher(code);
+        }
+        log.info("Voucher {} redemption released for reservation {}", code, reservationCode);
     }
 
     @Override

@@ -6,7 +6,9 @@ import com.dawn.booking.dto.response.ReservationDetailResponse;
 import com.dawn.booking.dto.response.SseDTO;
 import com.dawn.booking.dto.response.UserReservationResponse;
 import com.dawn.booking.service.ReservationRedisService;
-import com.dawn.booking.service.ReservationService;
+import com.dawn.booking.service.ReservationLifecycleService;
+import com.dawn.booking.service.ReservationQueryService;
+import com.dawn.booking.dto.response.PaymentQuote;
 import com.dawn.cinema.api.CinemaModuleApi;
 import com.dawn.cinema.dto.response.SeatResponse;
 import com.dawn.common.core.dto.response.ResponsePage;
@@ -25,7 +27,9 @@ public class BookingModuleApiImpl implements BookingModuleApi {
 
     private final ReservationRedisService redisService;
 
-    private final ReservationService reservationService;
+    private final ReservationQueryService queryService;
+
+    private final ReservationLifecycleService lifecycleService;
 
     @Override
     public List<SseDTO> findLockedSeatsByShowtime(Long showtimeId) {
@@ -43,22 +47,27 @@ public class BookingModuleApiImpl implements BookingModuleApi {
     }
 
     @Override
+    public PaymentQuote quoteForPayment(String reservationCode, Long userId) {
+        return lifecycleService.quoteForPayment(reservationCode, userId);
+    }
+
+    @Override
     public Optional<ReservationDetailResponse> findReservationDetailByCode(String reservationCode) {
-        return reservationService.findDetailByCode(reservationCode);
+        return queryService.findDetailByCode(reservationCode);
     }
 
     @Override
     public void cancelReservation(String reservationCode) {
-        reservationService.cancel(reservationCode);
+        lifecycleService.cancel(reservationCode);
     }
 
     @Override
     public void forceCancelReservation(String reservationCode) {
-        reservationService.forceCancel(reservationCode);
+        lifecycleService.forceCancel(reservationCode);
     }
 
     @Override
     public ResponsePage<UserReservationResponse> findReservationHistory(ReservationUserRequest request, Pageable pageable) {
-        return reservationService.findByUser(request, pageable);
+        return queryService.findByUser(request, pageable);
     }
 }

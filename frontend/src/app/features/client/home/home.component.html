@@ -7,7 +7,7 @@
     />
     <!-- Bottom gradient blend into content -->
     <div
-      class="absolute bottom-0 left-0 right-0 h-28 bg-gradient-to-t from-[#0b0d10] to-transparent pointer-events-none"
+      class="absolute bottom-0 left-0 right-0 h-28 bg-gradient-to-t from-[var(--color-bg)] to-transparent pointer-events-none"
     ></div>
   </div>
 
@@ -15,25 +15,25 @@
   <main class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 -mt-10 relative z-20 space-y-12">
 
     <!-- 4-STEP QUICK BOOKING RIBBON (Thanh Đặt Vé Nhanh Liên Hoàn 4 Bước) -->
-    <section class="glass-panel rounded-2xl p-4 sm:p-5 shadow-2xl border border-white/10 marquee-glow-subtle relative overflow-hidden">
+    <section class="glass-panel rounded-2xl p-4 sm:p-5 shadow-xl border border-gray-200/80 dark:border-white/10 marquee-glow-subtle relative overflow-hidden">
       <!-- Glow ambient background -->
       <div class="absolute -top-12 -left-12 w-48 h-48 bg-primary/10 rounded-full blur-3xl pointer-events-none"></div>
 
       <!-- Header ribbon title -->
-      <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-200/60 dark:border-white/10">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-lg bg-primary/20 border border-primary/30 flex items-center justify-center shrink-0">
             <nz-icon nzType="thunderbolt" nzTheme="fill" class="text-base text-primary" />
           </div>
-          <span class="text-xs font-black uppercase tracking-wider text-white">
+          <span class="text-xs font-black uppercase tracking-wider text-gray-900 dark:text-white">
             {{ "common.bookTicket" | translate }} Nhanh 4 Bước
           </span>
-          <span class="text-[10px] text-gray-400 hidden sm:inline">• Tiện lợi - Giữ chỗ tức thì</span>
+          <span class="text-[10px] text-gray-500 dark:text-gray-400 hidden sm:inline">• Tiện lợi - Giữ chỗ tức thì</span>
         </div>
 
         <a
           routerLink="/showtimes"
-          class="text-xs text-gray-400 hover:text-primary transition-colors flex items-center gap-1 font-semibold"
+          class="text-xs text-gray-500 hover:text-primary dark:text-gray-400 dark:hover:text-primary transition-colors flex items-center gap-1 font-semibold"
         >
           <nz-icon nzType="calendar" />
           <span>{{ "nav.showtimes" | translate }} đầy đủ</span>
@@ -212,17 +212,17 @@
       <!-- RECOMMENDED MOVIES (Carousels) -->
       @if (suggestedOrFallback(); as movies) {
         @if (movies.length > 0) {
-          <section class="glass-panel rounded-2xl p-6 sm:p-8 border border-white/10 shadow-2xl">
+          <section class="glass-panel rounded-2xl p-6 sm:p-8 border border-gray-200/80 dark:border-white/10 shadow-xl">
             <div class="flex items-center justify-between mb-6">
               <div class="flex items-center gap-3">
                 <div class="w-2.5 h-6 rounded-full bg-gold"></div>
-                <h2 class="text-xl sm:text-2xl font-black text-white uppercase tracking-wider m-0">
+                <h2 class="text-xl sm:text-2xl font-black text-gray-900 dark:text-white uppercase tracking-wider m-0">
                   {{ "home.recommended" | translate }}
                 </h2>
               </div>
               <a
                 routerLink="/movies"
-                class="text-xs uppercase font-bold text-gray-400 hover:text-primary transition-colors flex items-center gap-1"
+                class="text-xs uppercase font-bold text-gray-500 hover:text-primary dark:text-gray-400 dark:hover:text-primary transition-colors flex items-center gap-1"
               >
                 {{ "movies.showMore" | translate }}
                 <nz-icon nzType="right" />

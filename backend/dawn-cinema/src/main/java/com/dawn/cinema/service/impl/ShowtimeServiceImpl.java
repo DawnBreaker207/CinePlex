@@ -1,5 +1,7 @@
 package com.dawn.cinema.service.impl;
 
+import java.time.Clock;
+
 import com.dawn.catalog.api.CatalogModuleApi;
 import com.dawn.catalog.dto.response.MovieResponse;
 import com.dawn.cinema.dto.request.ShowtimeFilterRequest;
@@ -56,6 +58,7 @@ public class ShowtimeServiceImpl implements ShowtimeService {
     private final SeatInstanceRepository seatInstanceRepository;
 
     private final RabbitTemplate rabbitTemplate;
+    private final Clock clock;
 
     private static final String STATUS_CANCELED = "CANCELED";
 
@@ -108,7 +111,7 @@ public class ShowtimeServiceImpl implements ShowtimeService {
 
     @Override
     public ResponsePage<ShowtimeResponse> getByTheater(ShowtimeFilterRequest req, Pageable pageable) {
-        LocalDate start = req.getStartDate() != null ? req.getStartDate() : LocalDate.now();
+        LocalDate start = req.getStartDate() != null ? req.getStartDate() : LocalDate.now(clock);
         LocalDate end = req.getEndDate() != null ? req.getEndDate() : start.plusDays(30);
         log.info("Fetching showtime for theater id: {}", req.getTheaterId());
         Theater theater = theaterRepository

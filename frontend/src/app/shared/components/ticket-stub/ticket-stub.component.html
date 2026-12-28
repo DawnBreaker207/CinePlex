@@ -64,13 +64,20 @@
     </div>
 
     @if (amount(); as amount) {
-      <div class="flex items-center justify-between border-t border-white/10 pt-3">
-        <span class="text-xs uppercase font-extrabold tracking-wider text-gray-400">
-          {{ 'common.total' | translate }}
-        </span>
-        <span class="font-mono text-lg font-black text-primary tabular-nums">
-          {{ amount }}
-        </span>
+      <div class="flex flex-col border-t border-white/10 pt-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs uppercase font-extrabold tracking-wider text-gray-400">
+            {{ 'common.total' | translate }}
+          </span>
+          <span class="font-mono text-lg font-black text-primary tabular-nums">
+            {{ amount }}
+          </span>
+        </div>
+        @if (rawAmount() != null) {
+          <span class="text-[11px] text-gray-400 italic text-right mt-1">
+            ({{ rawAmount() | moneyWords }})
+          </span>
+        }
       </div>
     }
   </div>

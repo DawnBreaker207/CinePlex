@@ -1,5 +1,7 @@
 package com.dawn.ai.service;
 
+import java.time.Clock;
+
 import com.dawn.booking.api.BookingModuleApi;
 import com.dawn.booking.dto.request.ReservationUserRequest;
 import com.dawn.catalog.api.CatalogModuleApi;
@@ -39,6 +41,7 @@ public class RecommendationService {
     private final CatalogModuleApi catalogApi;
     private final ReportingModuleApi reportingApi;
     private final BookingModuleApi bookingApi;
+    private final Clock clock;
 
     public List<MovieResponse> recommend(Long userId, Integer limit) {
         int take = (limit == null || limit < 1) ? DEFAULT_LIMIT : Math.min(limit, MAX_LIMIT);
@@ -70,7 +73,7 @@ public class RecommendationService {
                 score += genres.getOrDefault(g, 0L) * GENRE_WEIGHT;
             }
         }
-        if (m.getReleaseDate() != null && !m.getReleaseDate().isBefore(LocalDate.now().minusDays(FRESH_DAYS))) {
+        if (m.getReleaseDate() != null && !m.getReleaseDate().isBefore(LocalDate.now(clock).minusDays(FRESH_DAYS))) {
             score += FRESH_BONUS;
         }
         return score;
@@ -79,8 +82,8 @@ public class RecommendationService {
     private Map<String, Integer> hotRank() {
         try {
             List<String> names = reportingApi.getTopMovies(DashboardFilterRequest.builder()
-                            .startDate(LocalDate.now().minusDays(HOT_LIST_DAYS))
-                            .endDate(LocalDate.now())
+                            .startDate(LocalDate.now(clock).minusDays(HOT_LIST_DAYS))
+                            .endDate(LocalDate.now(clock))
                             .build()).stream()
                     .map(t -> norm(t.getMovieName()))
                     .toList();

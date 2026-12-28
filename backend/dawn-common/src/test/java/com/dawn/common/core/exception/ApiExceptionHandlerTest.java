@@ -95,7 +95,7 @@ class ApiExceptionHandlerTest {
         ResponseEntity<ExceptionMessage> response = handler.handlerValidationException(ex);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().getMessage()).isEqualTo("Invalid request");
+        assertThat(response.getBody().getMessage()).isEqualTo("Validation failed");
     }
 
 

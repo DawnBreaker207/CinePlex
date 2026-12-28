@@ -1,6 +1,7 @@
 package com.dawn.booking.api;
 
 import com.dawn.booking.dto.request.ReservationUserRequest;
+import com.dawn.booking.dto.response.PaymentQuote;
 import com.dawn.booking.dto.response.ReservationDetailResponse;
 import com.dawn.booking.dto.response.SseDTO;
 import com.dawn.booking.dto.response.UserReservationResponse;
@@ -14,10 +15,15 @@ public interface BookingModuleApi {
 
     List<SseDTO> findLockedSeatsByShowtime(Long showtimeId);
 
-    // Cross-module read seam: payment guards (createPayment) on the hold state
-    // without a cyclic module dependency (dawn-booking never depends on dawn-payment).
     // Remaining hold seconds for a reservation code, null/<=0 means dead hold.
     Long getHoldTtlSeconds(String reservationCode);
+
+    /**
+     * Server-side price of a live hold owned by {@code userId}, frozen on the reservation.
+     * The payment module charges exactly {@code finalAmount}; it never takes an amount from the client.
+     * (dawn-booking never depends on dawn-payment: payment calls in, events come back.)
+     */
+    PaymentQuote quoteForPayment(String reservationCode, Long userId);
 
     Optional<ReservationDetailResponse> findReservationDetailByCode(String reservationCode);
 

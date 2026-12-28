@@ -1,5 +1,7 @@
 package com.dawn.notification.service;
 
+import java.time.Clock;
+
 import com.dawn.report.dto.response.ReportResponse;
 import com.dawn.report.service.ReportService;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +20,7 @@ public class ReportMailJob {
 
     private final ReportService reportService;
     private final EmailService emailService;
+    private final Clock clock;
 
     @Value("${app.report-mail.recipients:}")
     private String recipients;
@@ -30,7 +33,7 @@ public class ReportMailJob {
         if (recipients == null || recipients.isBlank()) {
             return;
         }
-        LocalDate day = LocalDate.now().minusDays(Math.max(lookbackDays, 1));
+        LocalDate day = LocalDate.now(clock).minusDays(Math.max(lookbackDays, 1));
         ReportResponse report;
         try {
             report = reportService.exportReport("pdf", day, day);

@@ -24,9 +24,11 @@ public interface VoucherService {
 
     void delete(Long id);
 
-    void useVoucher(String code, Long userId, String reservationId);
+    /** Redeems the voucher for a booking; false when it can no longer be used. Never throws for business reasons. */
+    boolean tryRedeem(String code, Long userId, String reservationCode);
 
-    void releaseVoucher(String code, Long userId);
+    /** Undoes {@link #tryRedeem} for that booking (e.g. a confirmed booking that is canceled). */
+    void releaseRedemption(String code, Long userId, String reservationCode);
 
     VoucherCalculation calculate(String code, BigDecimal total);
 

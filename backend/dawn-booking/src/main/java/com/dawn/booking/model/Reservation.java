@@ -40,6 +40,17 @@ public class Reservation extends AbstractMappedEntity {
     @Column(name = "showtime_id", nullable = false)
     private Long showtimeId;
 
+    @Column(name = "channel", nullable = false)
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private ReservationChannel channel = ReservationChannel.ONLINE;
+
+    @Column(name = "customer_name", length = 100)
+    private String customerName;
+
+    @Column(name = "customer_phone", length = 20)
+    private String customerPhone;
+
     @Column(name = "status", nullable = false)
     @Enumerated(EnumType.STRING)
     private ReservationStatus reservationStatus;

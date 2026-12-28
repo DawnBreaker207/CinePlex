@@ -12,11 +12,11 @@ public final class ReservationUtils {
     private ReservationUtils() {
     }
 
-    public static String generateReservationCode() {
+    public static String generateReservationCode(LocalDate today) {
         StringBuilder suffix = new StringBuilder(6);
         for (int i = 0; i < 6; i++) {
             suffix.append(ALPHABET[RANDOM.nextInt(ALPHABET.length)]);
         }
-        return "CP-" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyMMdd")) + "-" + suffix;
+        return "CP-" + today.format(DateTimeFormatter.ofPattern("yyMMdd")) + "-" + suffix;
     }
 }

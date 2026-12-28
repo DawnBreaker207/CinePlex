@@ -1,5 +1,7 @@
 package com.dawn.ai.service;
 
+import java.time.Clock;
+
 import com.dawn.report.api.ReportingModuleApi;
 import com.dawn.report.dto.request.DashboardFilterRequest;
 import com.dawn.ai.dto.DailyForecast;
@@ -25,14 +27,15 @@ public class ForecastService {
     private static final int MAX_DAYS = 30;
 
     private final ReportingModuleApi reportingApi;
+    private final Clock clock;
 
     public List<DailyForecast> forecastRevenue(Integer days) {
         int horizon = (days == null || days < 1) ? DEFAULT_DAYS : Math.min(days, MAX_DAYS);
         Map<DayOfWeek, double[]> totals = new EnumMap<>(DayOfWeek.class);
         try {
             reportingApi.getRevenueOverTime(DashboardFilterRequest.builder()
-                            .startDate(LocalDate.now().minusDays(HISTORY_DAYS))
-                            .endDate(LocalDate.now())
+                            .startDate(LocalDate.now(clock).minusDays(HISTORY_DAYS))
+                            .endDate(LocalDate.now(clock))
                             .build())
                     .forEach(p -> {
                         if (p.getDate() == null || p.getRevenue() == null) {
@@ -48,7 +51,7 @@ public class ForecastService {
         }
         List<DailyForecast> out = new ArrayList<>();
         for (int i = 1; i <= horizon; i++) {
-            LocalDate date = LocalDate.now().plusDays(i);
+            LocalDate date = LocalDate.now(clock).plusDays(i);
             double[] acc = totals.getOrDefault(date.getDayOfWeek(), new double[2]);
             double projected = acc[1] == 0 ? 0.0 : acc[0] / acc[1];
             out.add(new DailyForecast(date, date.getDayOfWeek().name(), projected, (int) acc[1]));

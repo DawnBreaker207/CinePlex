@@ -30,6 +30,7 @@ import { quillConfig } from '@core/config/quill.config';
 import { UploadService } from '@core/services/upload/upload.service';
 import { NZ_DRAWER_DATA, NzDrawerRef } from 'ng-zorro-antd/drawer';
 import { ArticleStore } from '@domain/article/data-access/article.store';
+import { FormDraftService } from '@core/services/form-draft/form-draft.service';
 
 @Component({
   selector: 'app-form',
@@ -54,6 +55,7 @@ export class ArticleFormComponent implements OnInit {
   private drawerRef = inject(NzDrawerRef);
   private articleStore = inject(ArticleStore);
   private uploadService = inject(UploadService);
+  private formDraftService = inject(FormDraftService);
   readonly nzData = inject<{ article: Article | null; isEditMode: boolean }>(
     NZ_DRAWER_DATA,
   );
@@ -73,6 +75,13 @@ export class ArticleFormComponent implements OnInit {
 
   ngOnInit() {
     this.initForm(this.nzData.article);
+    if (!this.nzData.isEditMode) {
+      const draft = this.formDraftService.restore<Partial<Article>>('admin_article_new');
+      if (draft) {
+        this.form.patchValue(draft as any);
+      }
+      this.formDraftService.watch('admin_article_new', this.form);
+    }
   }
 
   initForm(data: Article | null) {
@@ -121,6 +130,7 @@ export class ArticleFormComponent implements OnInit {
       });
     } else {
       this.articleStore.createArticle(formData);
+      this.formDraftService.clear('admin_article_new');
     }
     this.close();
   }

@@ -30,10 +30,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -61,6 +64,8 @@ public class SeatHoldServiceImpl implements SeatHoldService {
 
     VelocityGuard velocityGuard;
 
+    Clock clock;
+
     @Override
     public ReservationInitResponse resumeReservation(String reservationId) {
         log.info("Restore reservation with id: {}", reservationId);
@@ -78,7 +83,7 @@ public class SeatHoldServiceImpl implements SeatHoldService {
         }
 
         String showtimeIdStr = (String) reservation.get(Constants.REDIS_SHOWTIME_ID);
-        Instant expiredAt = Instant.now().plusSeconds(ttl);
+        Instant expiredAt = clock.instant().plusSeconds(ttl);
 
         return ReservationInitResponse.builder()
                 .reservationCode(reservationId)
@@ -108,17 +113,17 @@ public class SeatHoldServiceImpl implements SeatHoldService {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, ErrorCode.HOLD_TOO_MANY_ATTEMPTS.format());
         }
 
-        String reservationId = ReservationUtils.generateReservationCode();
+        String reservationId = ReservationUtils.generateReservationCode(LocalDate.now(clock));
         for (int attempt = 1; attempt < MAX_CODE_GENERATION_ATTEMPTS; attempt++) {
             if (reservationRepository.findByReservationCode(reservationId).isPresent()) {
                 log.warn("Reservation code collision, regenerating (attempt {}/{})", attempt + 1, MAX_CODE_GENERATION_ATTEMPTS);
-                reservationId = ReservationUtils.generateReservationCode();
+                reservationId = ReservationUtils.generateReservationCode(LocalDate.now(clock));
             } else {
                 break;
             }
         }
         ShowtimeResponse showtime = cinemaApi.findShowtimeById(o.getShowtimeId());
-        Map<String, String> initialData = new java.util.HashMap<>(Map.of(
+        Map<String, String> initialData = new HashMap<>(Map.of(
                 Constants.REDIS_RESERVATION_ID, reservationId,
                 Constants.REDIS_USER_ID, o.getUserId().toString(),
                 Constants.REDIS_SHOWTIME_ID, o.getShowtimeId().toString(),
@@ -143,7 +148,7 @@ public class SeatHoldServiceImpl implements SeatHoldService {
                 .reservationCode(reservationId)
                 .showtimeId(o.getShowtimeId())
                 .ttl(HOLD_TIMEOUT.toSeconds())
-                .expiredAt(Instant.now().plusSeconds(HOLD_TIMEOUT.toSeconds()))
+                .expiredAt(clock.instant().plusSeconds(HOLD_TIMEOUT.toSeconds()))
                 .build();
     }
 
@@ -169,7 +174,7 @@ public class SeatHoldServiceImpl implements SeatHoldService {
                 .reservationCode(reservationId)
                 .showtimeId(o.getShowtimeId())
                 .ttl(ttl)
-                .expiredAt(Instant.now().plusSeconds(ttl))
+                .expiredAt(clock.instant().plusSeconds(ttl))
                 .build();
     }
 
@@ -191,10 +196,6 @@ public class SeatHoldServiceImpl implements SeatHoldService {
         validateShowtimeAndAvailability(showtimeId, seatIds.size());
 
 
-        List<Long> allShowtimeSeatIds = cinemaApi.findSeatsByShowtime(showtimeId)
-                .stream()
-                .map(SeatResponse::getId)
-                .toList();
         List<Long> oldSeatIds = reservationRedisService.parseSeatIdsFromReservationData(reservationData);
         List<Long> seatRelease = oldSeatIds
                 .stream()
@@ -210,7 +211,7 @@ public class SeatHoldServiceImpl implements SeatHoldService {
         reservationRedisService.acquireSeatLock(seatIds, seats, redisKey);
 
         try {
-            Map<Long, java.math.BigDecimal> priceSnapshot = seats.stream()
+            Map<Long, BigDecimal> priceSnapshot = seats.stream()
                     .filter(s -> s.getId() != null && s.getPrice() != null)
                     .collect(Collectors.toMap(SeatResponse::getId, SeatResponse::getPrice, (a, b) -> a));
             reservationRedisService.updateReservationSeats(reservationId, seatIds, priceSnapshot);
@@ -227,7 +228,7 @@ public class SeatHoldServiceImpl implements SeatHoldService {
                     .ifPresentOrElse(
                             r -> {
                                 //  Refresh the hold window: ExpirationJob clears PENDING rows past expiredAt
-                                r.setExpiredAt(Instant.now().plus(HOLD_TIMEOUT));
+                                r.setExpiredAt(clock.instant().plus(HOLD_TIMEOUT));
                                 reservationRepository.save(r);
                             },
                             () -> reservationRepository.save(Reservation.builder()
@@ -236,12 +237,12 @@ public class SeatHoldServiceImpl implements SeatHoldService {
                                     .showtimeId(showtimeId)
                                     .idempotencyKey((String) reservationData.get(Constants.REDIS_IDEMPOTENCY_KEY))
                                     .reservationStatus(ReservationStatus.PENDING)
-                                    .totalAmount(java.math.BigDecimal.ZERO)
-                                    .expiredAt(Instant.now().plus(HOLD_TIMEOUT))
+                                    .totalAmount(BigDecimal.ZERO)
+                                    .expiredAt(clock.instant().plus(HOLD_TIMEOUT))
                                     .isDeleted(false)
                                     .build()));
 
-            reservationNotificationHelper.sendSeatHold(showtimeId, userId, allShowtimeSeatIds);
+            reservationNotificationHelper.broadcastSeats(showtimeId, userId, Constants.SSE_SEAT_HOLD);
             log.info("Successfully hold {} seats with user id {} for reservation {}: {} ", seatIds.size(), userId, reservationId, seatIds);
 
         } catch (Exception e) {
@@ -305,9 +306,7 @@ public class SeatHoldServiceImpl implements SeatHoldService {
 
     private void validateShowtimeAndAvailability(Long showtimeId, int requestSeats) {
         ShowtimeResponse showtime = cinemaApi.findShowtimeById(showtimeId);
-        if (showtime.getShowDate().isBefore((LocalDate.now())) ||
-                (showtime.getShowDate().isEqual(LocalDate.now()) &&
-                        showtime.getShowTime().isBefore(LocalTime.now()))) {
+        if (LocalDateTime.of(showtime.getShowDate(), showtime.getShowTime()).isBefore(LocalDateTime.now(clock))) {
             throw new IllegalStateException(ErrorCode.RESERVATION_PAST_SHOWTIME.format());
         }
 

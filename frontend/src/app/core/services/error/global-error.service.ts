@@ -16,8 +16,20 @@ export class GlobalErrorService {
     baseDelayMs: 1000,
   };
 
+  private lastNetworkErrorTime = 0;
+
   handleError(err: HttpErrorResponse, skipNotification: boolean = false) {
     if (skipNotification) return;
+
+    // Throttle status 0 (network/offline errors) so they don't spam multiple toasts on page load
+    if (err.status === 0) {
+      const now = Date.now();
+      if (now - this.lastNetworkErrorTime < 6000) {
+        return;
+      }
+      this.lastNetworkErrorTime = now;
+    }
+
     const { title, message, type } = this.parseError(err);
     this.toast.createNotification({
       type: type as 'error' | 'warning',
@@ -36,14 +48,25 @@ export class GlobalErrorService {
 
   private parseError(error: HttpErrorResponse) {
     const translate = this.injector.get(TranslateService);
-    const t = (key: string) => translate.instant(key);
+    const t = (key: string, fallback: string = '') => {
+      const val = translate.instant(key);
+      return val && val !== key ? val : fallback;
+    };
     const status = error.status;
     let type = 'error';
-    let title = `${t('error.title')} ${status}`;
+    let title = `${t('error.title', 'Lỗi')} ${status}`;
     const serverMessage = error.error?.message;
-    let message = serverMessage || error.message || t('error.unknown');
+    let message = serverMessage || error.message || t('error.unknown', 'Đã xảy ra lỗi không xác định.');
 
     switch (status) {
+      case 0:
+        type = 'warning';
+        title = t('error.networkError', 'Mất kết nối máy chủ');
+        message = t(
+          'error.networkErrorMsg',
+          'Không thể kết nối tới máy chủ backend. Vui lòng kiểm tra lại dịch vụ hoặc đường truyền.',
+        );
+        break;
       case 400:
         title = `${status}: ${t('error.badRequest')}`;
         if (!serverMessage) message = t('error.badRequestMsg');

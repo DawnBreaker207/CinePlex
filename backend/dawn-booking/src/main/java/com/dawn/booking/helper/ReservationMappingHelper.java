@@ -40,14 +40,15 @@ public interface ReservationMappingHelper {
             final MovieResponse movie,
             final ShowtimeResponse showtime,
             final List<SeatResponse> seats) {
+        // Movie/showtime may have been deleted since the booking: degrade to blanks, never NPE.
         return UserReservationResponse.builder()
                 .reservationCode(reservation.getReservationCode())
-                .movieTitle(movie.getTitle())
-                .moviePoster(movie.getPoster())
-                .showtime(showtime.getId())
-                .date(showtime.getShowDate())
-                .time(showtime.getShowTime())
-                .theater(showtime.getTheaterName())
+                .movieTitle(movie != null ? movie.getTitle() : null)
+                .moviePoster(movie != null ? movie.getPoster() : null)
+                .showtime(showtime != null ? showtime.getId() : null)
+                .date(showtime != null ? showtime.getShowDate() : null)
+                .time(showtime != null ? showtime.getShowTime() : null)
+                .theater(showtime != null ? showtime.getTheaterName() : null)
                 .seats(seats
                         .stream()
                         .map(SeatResponse::getSeatNumber)

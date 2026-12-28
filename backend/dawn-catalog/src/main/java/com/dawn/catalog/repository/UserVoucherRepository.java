@@ -19,6 +19,11 @@ public interface UserVoucherRepository extends JpaRepository<UserVoucher, Long> 
 
     Optional<UserVoucher> findByUserIdAndCodeAndStatus(Long userId, String code, UserVoucherStatus status);
 
+    // A user may hold several claims of one code (maxPerUser > 1): always pick a single row.
+    Optional<UserVoucher> findFirstByUserIdAndCodeAndStatusOrderByClaimedAtAsc(Long userId, String code, UserVoucherStatus status);
+
+    Optional<UserVoucher> findFirstByUserIdAndCodeAndReservationIdAndStatus(Long userId, String code, String reservationId, UserVoucherStatus status);
+
     long countByUserIdAndVoucherIdAndStatus(Long userId, Long voucherId, UserVoucherStatus status);
 
     List<UserVoucher> findByUserIdOrderByClaimedAtDesc(Long userId);
@@ -27,7 +32,4 @@ public interface UserVoucherRepository extends JpaRepository<UserVoucher, Long> 
 
     long countByUserIdAndVoucherId(Long userId, Long voucherId);
 
-    @Modifying
-    @Query("UPDATE UserVoucher uv SET uv.status = :status WHERE uv.userId = :userId AND uv.code = :code")
-    void updateStatusByUserIdAndCode(@Param("userId") Long userId, @Param("code") String code, @Param("status") UserVoucherStatus status);
 }

@@ -1,20 +1,18 @@
 package com.dawn.booking.service;
 
+import com.dawn.booking.dto.response.ReservationDetailResponse;
 import com.dawn.booking.dto.response.ReservationRedisDTO;
+import com.dawn.booking.exception.BookingException;
 import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.RabbitMQConstants;
 import com.dawn.common.core.constant.ReservationStatus;
 import com.dawn.common.core.dto.event.PaymentCompletedEvent;
 import com.dawn.common.core.dto.event.PaymentFailedEvent;
-import com.dawn.common.core.dto.event.RefundRequestedEvent;
-import com.dawn.common.core.exception.ApiException;
 import com.dawn.common.core.exception.wrapper.ReservationExpiredException;
-import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
 import com.dawn.common.core.exception.wrapper.SeatUnavailableException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -24,38 +22,50 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+/**
+ * Turns payment outcomes into reservation transitions.
+ * <p>
+ * After a failure the listener must decide between three outcomes, and getting it wrong is
+ * costly in every direction:
+ * <ul>
+ *   <li>already CONFIRMED (duplicate / racing event) → acknowledge, touch nothing;</li>
+ *   <li>can never succeed → release the hold, queue a refund, acknowledge
+ *       (rethrowing would redeliver forever);</li>
+ *   <li>transient (DB/Redis hiccup, lock contention) → rethrow so the broker redelivers.</li>
+ * </ul>
+ */
 @Component
 @Slf4j
 @RequiredArgsConstructor
 public class PaymentCompletedListener {
-    private final ReservationService reservationService;
-    private final ReservationRedisService reservationRedisService;
-    private final RabbitTemplate rabbitTemplate;
 
-    // States from which confirm() can never succeed. Rethrowing here
-    // redelivers forever (poison-message hot loop) — settle and ACK instead.
     private static final Set<ReservationStatus> TERMINAL = EnumSet.of(
-            ReservationStatus.EXPIRED,
-            ReservationStatus.CANCELED,
-            ReservationStatus.REFUNDED,
-            ReservationStatus.FAILED);
+            ReservationStatus.EXPIRED, ReservationStatus.CANCELED, ReservationStatus.FAILED, ReservationStatus.REFUNDED);
+
+    private final ReservationLifecycleService lifecycleService;
+    private final ReservationQueryService queryService;
+    private final ReservationRedisService reservationRedisService;
 
     @RabbitListener(queues = RabbitMQConstants.QUEUE_BOOKING_PAYMENT_COMPLETED,
             containerFactory = "paymentListenerContainerFactory")
     public void onPaymentCompleted(PaymentCompletedEvent event) {
-        log.debug("[Booking] PaymentCompletedEvent received: reservationCode={}, eventId={}",
-                event.reservationCode(), event.eventId());
+        String code = event.reservationCode();
+        log.debug("PaymentCompletedEvent {} for reservation {}", event.eventId(), code);
         try {
             reconcilePaidSeats(event);
-            reservationService.confirm(event.reservationCode());
-            log.debug("[Booking] Reservation {} confirmed successfully", event.reservationCode());
-        } catch (Exception e) {
-            if (isPermanentFailure(event.reservationCode(), e)) {
-                settleUnconfirmable(event.reservationCode(), e);
+            lifecycleService.confirm(code, event.amount());
+        } catch (RuntimeException e) {
+            Optional<ReservationStatus> status = currentStatus(code);
+            if (status.filter(s -> s == ReservationStatus.CONFIRMED).isPresent()) {
+                log.info("Reservation {} is already confirmed, acknowledging duplicate payment event", code);
                 return;
             }
-            log.error("[Booking] Transient failure confirming reservation {}: {}",
-                    event.reservationCode(), e.getMessage());
+            if (isPermanent(status, e)) {
+                log.warn("Payment for reservation {} cannot be turned into a booking: {}", code, e.getMessage());
+                lifecycleService.failAndRequestRefund(code);
+                return;
+            }
+            log.error("Transient failure confirming reservation {}, will be redelivered: {}", code, e.getMessage());
             throw e;
         }
     }
@@ -63,94 +73,42 @@ public class PaymentCompletedListener {
     @RabbitListener(queues = RabbitMQConstants.QUEUE_BOOKING_PAYMENT_FAILED,
             containerFactory = "paymentListenerContainerFactory")
     public void onPaymentFailed(PaymentFailedEvent event) {
-        log.debug("[Booking] PaymentFailedEvent received: reservationCode={}, reason={}",
-                event.reservationCode(), event.reason());
-        try {
-            reservationService.fail(event.reservationCode());
-            log.debug("[Booking] Reservation {} failed successfully", event.reservationCode());
-        } catch (Exception e) {
-            if (isPermanentFailure(event.reservationCode(), e)) {
-                settleUnconfirmable(event.reservationCode(), e);
-                return;
-            }
-            log.error("[Booking] Transient failure failing reservation {}: {}",
-                    event.reservationCode(), e.getMessage());
-            throw e;
-        }
+        log.debug("PaymentFailedEvent for reservation {}: {}", event.reservationCode(), event.reason());
+        // fail() is a no-op for a reservation that already left PENDING.
+        lifecycleService.fail(event.reservationCode());
     }
 
-    // C4: the seats paid for must still be the seats held. A seat change
-    // between createPayment and the gateway callback used to be confirmed
-    // silently (wrong seats, wrong total). Mismatch is unrecoverable.
+    /** The seats paid for must still be the seats held; a change in between is unrecoverable. */
     private void reconcilePaidSeats(PaymentCompletedEvent event) {
         List<Long> paidSeats = event.seatIds();
         if (paidSeats == null || paidSeats.isEmpty()) {
-            return; // Legacy client without snapshot: confirm as before.
+            return;
         }
-        List<Long> currentSeats;
+        ReservationRedisDTO hold;
         try {
-            ReservationRedisDTO session =
-                    reservationRedisService.getReservationSession(event.reservationCode());
-            currentSeats = session.getSeatsIds() != null ? session.getSeatsIds() : List.of();
-        } catch (Exception e) {
-            throw new ApiException(ErrorCode.PAYMENT_SEAT_MISMATCH, HttpStatus.CONFLICT,
-                    "hold lost after payment");
+            hold = reservationRedisService.getReservationSession(event.reservationCode());
+        } catch (ReservationExpiredException e) {
+            throw BookingException.permanent(ErrorCode.PAYMENT_SEAT_MISMATCH, HttpStatus.CONFLICT);
         }
-        if (!new HashSet<>(paidSeats).equals(new HashSet<>(currentSeats))) {
-            log.warn("[Booking] Seat mismatch for {}: paid={}, held={}",
-                    event.reservationCode(), paidSeats, currentSeats);
-            throw new ApiException(ErrorCode.PAYMENT_SEAT_MISMATCH, HttpStatus.CONFLICT);
+        List<Long> heldSeats = hold.getSeatsIds() != null ? hold.getSeatsIds() : List.of();
+        if (!new HashSet<>(paidSeats).equals(new HashSet<>(heldSeats))) {
+            log.warn("Seat mismatch for {}: paid={}, held={}", event.reservationCode(), paidSeats, heldSeats);
+            throw BookingException.permanent(ErrorCode.PAYMENT_SEAT_MISMATCH, HttpStatus.CONFLICT);
         }
     }
 
-    // Permanent = this event can never confirm, no matter how often it retries.
-    // Settle it: release the hold promptly (no-op when already terminal),
-    // enqueue a refund request when the gateway took money, then ACK.
-    private boolean isPermanentFailure(String reservationCode, Exception e) {
-        Optional<ReservationStatus> status = reservationService.findDetailByCode(reservationCode)
-                .map(d -> d.getReservationStatus());
-        if (status.isEmpty()) {
-            return true; // Unknown reservation: nothing will ever confirm.
-        }
-        if (status.get() == ReservationStatus.CONFIRMED) {
-            return true; // Duplicate event: already confirmed, nothing to do.
-        }
-        if (TERMINAL.contains(status.get())) {
+    private Optional<ReservationStatus> currentStatus(String code) {
+        return queryService.findDetailByCode(code).map(ReservationDetailResponse::getReservationStatus);
+    }
+
+    private static boolean isPermanent(Optional<ReservationStatus> status, RuntimeException e) {
+        if (status.filter(TERMINAL::contains).isPresent()) {
             return true;
         }
-        // Still PENDING: only hold/seat/object-driven failures are unrecoverable.
-        // Infra errors (Redis/DB) and busy-processing stay transient -> retry.
-        return e instanceof SeatUnavailableException
-                || e instanceof ReservationExpiredException
-                || e instanceof ResourceNotFoundException
-                || e instanceof IllegalStateException
-                || (e instanceof ApiException api && api.getErrorCode() == ErrorCode.PAYMENT_SEAT_MISMATCH)
-                || (e instanceof ApiException api && api.getErrorCode() == ErrorCode.RESERVATION_INVALID_STATUS);
-    }
-
-    private void settleUnconfirmable(String reservationCode, Exception cause) {
-        log.warn("[Booking] Settling unconfirmable reservation {}: {}",
-                reservationCode, cause.getMessage());
-        try {
-            // Prompt release; no-op when already in a final state.
-            reservationService.fail(reservationCode);
-        } catch (Exception e) {
-            log.warn("[Booking] Release skipped for {}: {}", reservationCode, e.getMessage());
+        if (e instanceof BookingException booking) {
+            return booking.isPermanent();
         }
-        try {
-            // Paid-but-unconfirmable becomes a refund request. markRefundPending
-            // only acts when the payment row is PAID, so this is a safe no-op
-            // for unpaid/duplicate events.
-            rabbitTemplate.convertAndSend(
-                    RabbitMQConstants.EXCHANGE_PAYMENT,
-                    RabbitMQConstants.RK_PAYMENT_REFUND_REQUESTED,
-                    RefundRequestedEvent.builder()
-                            .reservationCode(reservationCode)
-                            .build());
-            log.info("[Booking] Refund requested for unconfirmable reservation {}", reservationCode);
-        } catch (Exception e) {
-            log.error("[Booking] Failed to request refund for {}", reservationCode, e);
-            throw e;
-        }
+        // Hold gone or seats taken by someone else: no retry brings them back.
+        return e instanceof ReservationExpiredException || e instanceof SeatUnavailableException;
     }
 }

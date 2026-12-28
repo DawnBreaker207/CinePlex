@@ -60,12 +60,12 @@ public class CatalogModuleApiImpl implements CatalogModuleApi {
     }
 
     @Override
-    public void useVoucher(String code, Long userId, String reservationId) {
-        voucherService.useVoucher(code, userId, reservationId);
+    public boolean tryRedeemVoucher(String code, Long userId, String reservationCode) {
+        return voucherService.tryRedeem(code, userId, reservationCode);
     }
 
     @Override
-    public void releaseVoucher(String code, Long userId) {
-        voucherService.releaseVoucher(code, userId);
+    public void releaseVoucherRedemption(String code, Long userId, String reservationCode) {
+        voucherService.releaseRedemption(code, userId, reservationCode);
     }
 }

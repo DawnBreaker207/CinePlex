@@ -1,5 +1,5 @@
 <article
-  class="group relative flex flex-col h-full rounded-2xl overflow-hidden glass-panel border border-white/10 hover:border-primary/50 transition-all duration-300 shadow-xl hover:shadow-2xl hover:-translate-y-1"
+  class="group relative flex flex-col h-full rounded-2xl overflow-hidden glass-panel border border-gray-200/80 dark:border-white/10 hover:border-primary/50 transition-all duration-300 shadow-lg hover:shadow-2xl hover:-translate-y-1"
 >
   <!-- POSTER CONTAINER (Aspect ratio 2:3 chuẩn rạp phim) -->
   <div class="relative aspect-[2/3] w-full overflow-hidden bg-gray-900">
@@ -9,18 +9,15 @@
       [attr.aria-label]="movie().title"
     >
       <img
-        [src]="
-          movie().poster ||
-          movie().backdrop ||
-          'https://placehold.co/400x600/161a20/e4002b?text=' + movie().title
-        "
+        [src]="movie().poster || movie().backdrop || ''"
         [alt]="movie().title"
+        appImgFallback
         loading="lazy"
         class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
       />
       <!-- Gradient overlay on bottom of image for text readability -->
       <div
-        class="absolute inset-0 bg-gradient-to-t from-[#161a20] via-transparent to-black/30 pointer-events-none"
+        class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30 pointer-events-none"
       ></div>
     </a>
 
@@ -72,23 +69,23 @@
   </div>
 
   <!-- MOVIE INFO -->
-  <div class="flex-1 flex flex-col justify-between p-3.5 space-y-2.5 bg-[#161a20]">
+  <div class="flex-1 flex flex-col justify-between p-3.5 space-y-2.5 bg-white dark:bg-[#161a20]">
     <div>
       <a
         [routerLink]="['/movie/detail', movie().id]"
-        class="block font-bold text-sm sm:text-base text-gray-100 hover:text-primary line-clamp-1 leading-snug transition-colors"
+        class="block font-bold text-sm sm:text-base text-gray-900 dark:text-gray-100 hover:text-primary line-clamp-1 leading-snug transition-colors"
         [title]="movie().title"
       >
         {{ movie().title }}
       </a>
 
       <!-- Genres and Rating -->
-      <div class="flex items-center gap-1.5 mt-1 text-xs text-gray-400">
+      <div class="flex items-center gap-1.5 mt-1 text-xs text-gray-500 dark:text-gray-400">
         @if (movie().rating !== undefined && movie().rating !== null) {
           <span class="inline-flex items-center font-mono font-bold text-warning tabular-nums">
             ★ {{ movie().rating }}
           </span>
-          <span class="text-gray-600">·</span>
+          <span class="text-gray-300 dark:text-gray-600">·</span>
         }
         <span class="truncate" [title]="movie().genres.join(', ')">
           {{ movie().genres.join(", ") || ("movie.genreUpdating" | translate) }}
@@ -110,7 +107,7 @@
     } @else {
       <a
         [routerLink]="['/movie/detail', movie().id]"
-        class="block w-full text-center py-2 rounded-xl text-xs font-bold uppercase tracking-wider border border-white/15 bg-white/5 text-gray-300 hover:text-white hover:bg-white/10 transition-colors"
+        class="block w-full text-center py-2 rounded-xl text-xs font-bold uppercase tracking-wider border border-gray-200 dark:border-white/15 bg-gray-50 dark:bg-white/5 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/10 transition-colors"
       >
         {{ "common.viewDetail" | translate }}
       </a>

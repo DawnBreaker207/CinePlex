@@ -13,6 +13,7 @@ import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { Movie } from '@domain/movie/models/movie.model';
 import { TranslatePipe } from '@ngx-translate/core';
 import { FavoritesService } from '@features/client/favorites/favorites.service';
+import { ImgFallbackDirective } from '@shared/directives/img-fallback.directive';
 
 @Component({
   selector: 'app-movie-item',
@@ -20,9 +21,10 @@ import { FavoritesService } from '@features/client/favorites/favorites.service';
     RouterLink,
     NzIconModule,
     NzButtonComponent,
-NzTypographyModule,
-NzToolTipModule,
+    NzTypographyModule,
+    NzToolTipModule,
     TranslatePipe,
+    ImgFallbackDirective,
   ],
   templateUrl: './movie-item.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

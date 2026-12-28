@@ -20,9 +20,14 @@ public interface CatalogModuleApi {
 
     VoucherCalculation calculateVoucher(String code, BigDecimal totalAmount);
 
-    void useVoucher(String code, Long userId, String reservationId);
+    /**
+     * Redeems a voucher for a confirmed booking. Returns false instead of throwing when the voucher
+     * can no longer be used, so it is safe to call inside the booking transaction.
+     */
+    boolean tryRedeemVoucher(String code, Long userId, String reservationCode);
 
-    void releaseVoucher(String code, Long userId);
+    /** Undoes {@link #tryRedeemVoucher} for a booking that was confirmed and is now canceled. */
+    void releaseVoucherRedemption(String code, Long userId, String reservationCode);
 
     List<ReviewResponse> findPendingReviews();
 

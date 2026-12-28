@@ -102,10 +102,10 @@ payment:
 #Config JWT
 dawn:
   app:
-    # Test-only gateway. ALWAYS false in prod (DAWN_APP_PAYMENT_MOCK_ENABLED=false)
-    # or anyone can confirm payments for free.
+    # Test-only gateway that confirms any payment without a signature.
+    # Off unless explicitly enabled (set DAWN_APP_PAYMENT_MOCK_ENABLED=true in local .env only).
     payment:
-      mock-enabled: ${DAWN_APP_PAYMENT_MOCK_ENABLED:true}
+      mock-enabled: ${DAWN_APP_PAYMENT_MOCK_ENABLED:false}
     jwtCookieName: ${JWT_COOKIE_NAME}
     jwtRefreshCookieName: ${JWT_COOKIE_REFRESH_NAME}
     jwtSecret: ${JWT_SECRET}
@@ -128,6 +128,8 @@ dawn:
     apiSecret: ${CLOUDINARY_API_SECRET}
 # Dev-only kill switch for auth — never false outside local testing.
 app:
+  # Cinema-local zone: showtimes are wall-clock times in this zone (see ClockConfig).
+  timezone: ${APP_TIMEZONE:Asia/Ho_Chi_Minh}
   security:
     enabled: ${APP_SECURITY_ENABLED:true}
   # Shared secret for internal-only HTTP endpoints (permitAll in SecurityConfig because

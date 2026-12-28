@@ -1,5 +1,7 @@
 package com.dawn.ai.service;
 
+import java.time.Clock;
+
 import com.dawn.ai.dto.DailyForecast;
 import com.dawn.ai.dto.InsightResponse;
 import com.dawn.report.dto.request.DashboardFilterRequest;
@@ -40,10 +42,11 @@ public class InsightService {
 
     private final ReportingModuleApi reportingApi;
     private final ForecastService forecastService;
+    private final Clock clock;
 
     public List<InsightResponse> insights() {
         try {
-            LocalDate end = LocalDate.now();
+            LocalDate end = LocalDate.now(clock);
             LocalDate start = end.minusDays(30);
             DashboardFilterRequest filter = DashboardFilterRequest.builder()
                     .startDate(start)

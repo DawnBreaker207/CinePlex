@@ -19,7 +19,7 @@
       type="button"
       nz-tooltip
       [nzTooltipTitle]="'settings.theme' | translate"
-      class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-gray-300 hover:text-white transition-colors cursor-pointer focus-visible:outline-none"
+      class="w-9 h-9 rounded-xl border border-gray-200 dark:border-white/10 bg-gray-100 hover:bg-gray-200 dark:bg-white/5 dark:hover:bg-white/10 flex items-center justify-center text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none"
     >
       <i-lucide name="settings-2" class="w-4 h-4" aria-hidden="true" />
     </button>
@@ -31,7 +31,7 @@
       [nzDropdownMenu]="menu"
       [nzPlacement]="'bottomRight'"
       type="button"
-      class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all cursor-pointer focus-visible:outline-none group shadow-md"
+      class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-white/10 bg-gray-100 hover:bg-gray-200 dark:bg-white/5 dark:hover:bg-white/10 transition-all cursor-pointer focus-visible:outline-none group shadow-md"
     >
       @if (userStore.selectedUser(); as user) {
         @if (user.avatar) {
@@ -48,7 +48,7 @@
           />
         }
         <div class="hidden sm:flex flex-col text-left leading-tight">
-          <span class="text-xs font-bold text-white group-hover:text-primary transition-colors truncate max-w-[110px]">
+          <span class="text-xs font-bold text-gray-900 dark:text-white group-hover:text-primary transition-colors truncate max-w-[110px]">
             {{ user.username || 'Member' }}
           </span>
           <span class="text-[10px] font-mono uppercase tracking-wider text-gold font-bold">
@@ -58,23 +58,23 @@
       } @else {
         <nz-avatar [nzSize]="32" nzIcon="user" class="bg-primary text-white" />
       }
-      <i-lucide name="chevron-down" class="w-3.5 h-3.5 text-gray-400 group-hover:text-white transition-transform group-hover:translate-y-0.5" aria-hidden="true" />
+      <i-lucide name="chevron-down" class="w-3.5 h-3.5 text-gray-500 dark:text-gray-400 group-hover:text-primary dark:group-hover:text-white transition-transform group-hover:translate-y-0.5" aria-hidden="true" />
     </button>
   }
 
   <!-- DROPDOWN MENU -->
   <nz-dropdown-menu #menu="nzDropdownMenu">
     <div
-      class="min-w-[240px] rounded-2xl glass-panel border border-white/15 py-2 shadow-2xl backdrop-blur-2xl bg-[#161a20]/95"
+      class="min-w-[240px] rounded-2xl glass-panel border border-gray-200 dark:border-white/15 py-2 shadow-2xl backdrop-blur-2xl bg-white/95 dark:bg-[#161a20]/95 text-gray-800 dark:text-gray-100"
     >
       @if (authService.isAuthenticated()) {
         @if (userStore.selectedUser(); as user) {
           <!-- User info header -->
-          <div class="px-4 py-3 border-b border-white/10 bg-white/5">
-            <p class="truncate text-sm font-black text-white m-0">
+          <div class="px-4 py-3 border-b border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5">
+            <p class="truncate text-sm font-black text-gray-900 dark:text-white m-0">
               {{ user.username || 'Member' }}
             </p>
-            <p class="truncate text-xs font-mono text-gray-400 mt-0.5 m-0">
+            <p class="truncate text-xs font-mono text-gray-500 dark:text-gray-400 mt-0.5 m-0">
               {{ user.email }}
             </p>
           </div>
@@ -86,7 +86,7 @@
         <button
           type="button"
           (click)="goAdmin()"
-          class="flex w-full items-center gap-2.5 border-b border-white/10 px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-primary hover:bg-primary/10 transition-colors cursor-pointer"
+          class="flex w-full items-center gap-2.5 border-b border-gray-200 dark:border-white/10 px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-primary hover:bg-primary/10 transition-colors cursor-pointer"
         >
           <nz-icon nzType="dashboard" nzTheme="outline" class="text-base" />
           <span>{{ 'profileMenu.admin' | translate }}</span>
@@ -95,9 +95,9 @@
       }
 
       <!-- Quick theme & lang toggles -->
-      <div class="px-4 py-2.5 border-b border-white/10 flex items-center justify-between text-xs text-gray-300">
+      <div class="px-4 py-2.5 border-b border-gray-200 dark:border-white/10 flex items-center justify-between text-xs text-gray-700 dark:text-gray-300">
         <span class="flex items-center gap-2">
-          <i-lucide name="moon" class="w-3.5 h-3.5 text-gray-400" aria-hidden="true" />
+          <i-lucide name="moon" class="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
           {{ 'settings.theme' | translate }}
         </span>
         <app-switch
@@ -113,9 +113,9 @@
         </app-switch>
       </div>
 
-      <div class="px-4 py-2.5 border-b border-white/10 flex items-center justify-between text-xs text-gray-300">
+      <div class="px-4 py-2.5 border-b border-gray-200 dark:border-white/10 flex items-center justify-between text-xs text-gray-700 dark:text-gray-300">
         <span class="flex items-center gap-2">
-          <i-lucide name="languages" class="w-3.5 h-3.5 text-gray-400" aria-hidden="true" />
+          <i-lucide name="languages" class="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
           {{ 'settings.language' | translate }}
         </span>
         <app-switch
@@ -140,7 +140,7 @@
                 'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold outline-none transition-all cursor-pointer ' +
                 (item.isDanger
                   ? 'text-danger hover:bg-danger/15'
-                  : 'text-gray-300 hover:text-white hover:bg-white/10')
+                  : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-300 dark:hover:text-white dark:hover:bg-white/10')
               "
             >
               <i-lucide [name]="item.icon" class="h-4 w-4 opacity-75" aria-hidden="true" />

@@ -8,37 +8,42 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
+import java.time.Clock;
 import java.util.List;
 
+/**
+ * Releases PENDING holds whose window has passed.
+ * <p>
+ * Each reservation expires in its own transaction: previously the whole batch shared one, so a
+ * single failure marked it rollback-only and undid every other expiry in the run. Concurrent
+ * runs on several nodes are safe without row locks: the state machine turns a second expire into
+ * a no-op and {@code @Version} rejects a racing write.
+ */
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class ExpirationJob {
 
     private final ReservationRepository reservationRepository;
-    private final ReservationService reservationService;
+    private final ReservationLifecycleService lifecycleService;
+    private final Clock clock;
 
     @Scheduled(fixedDelayString = "${app.expiration.scan-interval-ms:60000}")
-    @Transactional
     public void expirePendingReservations() {
-        //  SKIP LOCKED: each expired row is locked for this job run; other nodes skip it
         List<Reservation> expired = reservationRepository
-                .findExpiredLockedSkipped(ReservationStatus.PENDING, Instant.now());
+                .findTop200ByReservationStatusAndExpiredAtBeforeOrderByExpiredAtAsc(ReservationStatus.PENDING, clock.instant());
         if (expired.isEmpty()) {
             return;
         }
-        log.debug("Found {} expired PENDING reservations to release", expired.size());
+        log.debug("Expiring {} PENDING reservations", expired.size());
         for (Reservation reservation : expired) {
             try {
-                reservationService.expire(reservation.getReservationCode());
+                lifecycleService.expire(reservation.getReservationCode());
             } catch (ObjectOptimisticLockingFailureException e) {
-                // Another node (or a concurrent confirm) already transitioned this reservation
-                log.debug("Reservation {} expired concurrently, skipping", reservation.getReservationCode());
-            } catch (Exception e) {
-                log.error("Failed to expire reservation {}", reservation.getId(), e);
+                log.debug("Reservation {} changed concurrently, skipping", reservation.getReservationCode());
+            } catch (RuntimeException e) {
+                log.error("Failed to expire reservation {}", reservation.getReservationCode(), e);
             }
         }
     }

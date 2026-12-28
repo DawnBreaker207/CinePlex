@@ -91,7 +91,8 @@ public class PaymentServiceImpl implements PaymentService {
             }
             if (PaymentStatus.PENDING.equals(existing.getStatus())) {
                 PaymentHandler handler = findHandler(req.getPaymentType());
-                String url = handler.createPaymentUrl(req.getReservationId(), req.getAmount(), ip);
+                String url = handler.createPaymentUrl(new com.dawn.payment.handler.CheckoutRequest(
+                        existing.getGatewayTxnRef(), req.getReservationId(), req.getAmount(), ip));
                 log.info("Reusing open payment row {} for reservation {}",
                         existing.getId(), req.getReservationId());
                 return PaymentResponse.builder()
@@ -104,14 +105,16 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         PaymentHandler handler = findHandler(req.getPaymentType());
-        String url = handler.createPaymentUrl(req.getReservationId(), req.getAmount(), ip);
+        String txnRef = generateUniqueTxnRef();
+        String url = handler.createPaymentUrl(new com.dawn.payment.handler.CheckoutRequest(
+                txnRef, req.getReservationId(), req.getAmount(), ip));
         Payment payment = Payment.builder()
                 .reservationId(req.getReservationId())
                 .amount(BigDecimal.valueOf(req.getAmount()))
                 .method(checkPaymentMethod(req.getPaymentType()))
                 .status(PaymentStatus.PENDING)
                 .paymentIntentId(req.getReservationId())
-                .gatewayTxnRef(generateUniqueTxnRef())
+                .gatewayTxnRef(txnRef)
                 .seatSnapshot(serializeSeatIds(req.getSeatIds()))
                 .createdAt(Instant.now())
                 .build();
@@ -165,7 +168,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional
     public PaymentHandlerResponse processCallback(String provider, Map<String, String> params) {
         PaymentHandler handler = findHandler(provider);
-        String reservationId = handler.getId(params);
+        String reservationId = handler.getTxnRef(params);
 
         // C0: newest row wins (failed retries may leave older rows behind);
         // single-result findBy used to 500 here on duplicates.
@@ -211,7 +214,7 @@ public class PaymentServiceImpl implements PaymentService {
         try {
             existing.setStatus(PaymentStatus.PAID);
             existing.setMethod(checkPaymentMethod(provider));
-            existing.setGatewayTxnRef(handler.getTxnRef(params));
+            existing.setGatewayTxnRef(handler.getGatewayTransactionNo(params));
             existing.setPaidAt(Instant.now());
             paymentRepository.saveAndFlush(existing);
 

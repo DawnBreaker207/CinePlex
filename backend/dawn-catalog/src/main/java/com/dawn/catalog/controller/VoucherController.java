@@ -70,20 +70,6 @@ public class VoucherController {
         return ResponseObject.success(voucherService.approveVoucher(id));
     }
 
-    @PostMapping("/use")
-    public ResponseObject<Void> useVoucher(
-            @RequestParam String code,
-            @RequestParam String reservationId) {
-        voucherService.useVoucher(code, securityPolicy.requireAuthenticated(), reservationId);
-        return ResponseObject.success(null);
-    }
-
-    @PostMapping("/release")
-    public ResponseObject<Void> releaseVoucher(@RequestParam String code) {
-        voucherService.releaseVoucher(code, securityPolicy.requireAuthenticated());
-        return ResponseObject.success(null);
-    }
-
     @DeleteMapping("/{id}")
     @PreAuthorize(AuthorizationExpressions.CAN_MANAGE_PRICING)
     @Operation(summary = "Delete voucher")

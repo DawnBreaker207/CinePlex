@@ -37,6 +37,7 @@
         <cloudinary.version>1.39.0</cloudinary.version>
         <loki.version>1.3.2</loki.version>
         <langchain.version>1.10.0-beta18</langchain.version>
+        <test.excludedGroups>integration</test.excludedGroups>
     </properties>
     <dependencies>
         <!--  Tools   -->
@@ -208,6 +209,23 @@
                     </annotationProcessorPaths>
                 </configuration>
             </plugin>
+            <!-- Tests tagged "integration" need MySQL/Redis/RabbitMQ; run them with -Pintegration. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludedGroups>${test.excludedGroups}</excludedGroups>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>integration</id>
+            <properties>
+                <test.excludedGroups/>
+            </properties>
+        </profile>
+    </profiles>
 </project>

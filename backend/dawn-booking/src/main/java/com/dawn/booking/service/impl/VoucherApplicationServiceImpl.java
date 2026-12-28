@@ -11,6 +11,8 @@ import com.dawn.catalog.dto.response.VoucherCalculation;
 import com.dawn.cinema.api.CinemaModuleApi;
 import com.dawn.cinema.dto.response.ShowtimeResponse;
 import com.dawn.cinema.dto.response.SeatResponse;
+import com.dawn.common.core.constant.Constants;
+import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.exception.ApiException;
 import com.dawn.common.infra.redis.service.VelocityGuard;
 import org.springframework.http.HttpStatus;
@@ -41,7 +43,7 @@ public class VoucherApplicationServiceImpl implements VoucherApplicationService 
 
     VelocityGuard velocityGuard;
 
-    static Duration HOLD_TIMEOUT = Duration.ofMinutes(com.dawn.common.core.constant.Constants.RESERVATION_HOLD_MINUTES);
+    static Duration HOLD_TIMEOUT = Duration.ofMinutes(Constants.RESERVATION_HOLD_MINUTES);
 
     @Override
     public VoucherDiscountDTO applyVoucher(String reservationId, String code) {
@@ -49,7 +51,7 @@ public class VoucherApplicationServiceImpl implements VoucherApplicationService 
         if (!velocityGuard.tryAcquire("rate:voucher:" + reservationId, 5, Duration.ofSeconds(60))) {
             log.warn("Rate limit exceeded for voucher application on reservation {}", reservationId);
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,
-                    com.dawn.common.core.constant.ErrorCode.VOUCHER_RATE_LIMITED.format());
+                    ErrorCode.VOUCHER_RATE_LIMITED.format());
         }
 
         // S4: refuse to discount a dead hold (laptop sleep / expired TTL).
@@ -58,11 +60,11 @@ public class VoucherApplicationServiceImpl implements VoucherApplicationService 
         if (holdTtl == null || holdTtl <= 0) {
             log.warn("Voucher refused for reservation {}: hold already expired", reservationId);
             throw new ApiException(HttpStatus.CONFLICT,
-                    com.dawn.common.core.constant.ErrorCode.RESERVATION_EXPIRED.format());
+                    ErrorCode.RESERVATION_EXPIRED.format());
         }
         ReservationRedisDTO redisData = reservationRedisService.getReservationSession(reservationId);
         if (redisData == null) {
-            throw new ApiException(org.springframework.http.HttpStatus.NOT_FOUND, com.dawn.common.core.constant.ErrorCode.RESERVATION_NOT_FOUND.format());
+            throw new ApiException(HttpStatus.NOT_FOUND, ErrorCode.RESERVATION_NOT_FOUND.format());
         }
 
         ShowtimeResponse showtime = cinemaApi.findShowtimeById(redisData.getShowtimeId());
@@ -90,19 +92,5 @@ public class VoucherApplicationServiceImpl implements VoucherApplicationService 
                 });
 
         return discount;
-    }
-
-    public void releaseVoucher(ReservationRedisDTO cachedData, Optional<Reservation> existing) {
-        String voucherCode = cachedData != null ? cachedData.getVoucherCode()
-                : existing.map(Reservation::getVoucherCode).orElse(null);
-        Long voucherUserId = cachedData != null ? cachedData.getUserId()
-                : existing.map(Reservation::getUserId).orElse(null);
-        if (voucherCode != null && !voucherCode.isBlank() && voucherUserId != null) {
-            try {
-                catalogApi.releaseVoucher(voucherCode, voucherUserId);
-            } catch (Exception e) {
-                log.warn("Failed to release voucher for reservation {}", existing.map(Reservation::getReservationCode).orElse("?"));
-            }
-        }
     }
 }

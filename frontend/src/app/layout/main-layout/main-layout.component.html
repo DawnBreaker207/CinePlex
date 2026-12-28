@@ -1,9 +1,9 @@
 <a href="#main-content" class="skip-link">
   {{ "common.skipToContent" | translate }}
 </a>
-<nz-layout data-theme="client">
+<nz-layout data-theme="client" class="min-h-screen flex flex-col">
   <app-header />
-  <nz-content id="main-content">
+  <nz-content id="main-content" class="flex-1">
     <div class="relative">
       <app-loading [isLoading]="loading()">
         <router-outlet />

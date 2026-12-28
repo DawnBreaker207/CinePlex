@@ -1,0 +1,108 @@
+package com.dawn.booking.service.impl;
+
+import com.dawn.booking.dto.request.CounterSaleRequest;
+import com.dawn.booking.dto.response.ReservationResponse;
+import com.dawn.booking.exception.BookingException;
+import com.dawn.booking.helper.ReservationNotificationHelper;
+import com.dawn.booking.helper.ReservationViewAssembler;
+import com.dawn.booking.model.Reservation;
+import com.dawn.booking.model.ReservationChannel;
+import com.dawn.booking.repository.ReservationRepository;
+import com.dawn.booking.service.CounterSaleService;
+import com.dawn.booking.service.TicketService;
+import com.dawn.cinema.api.CinemaModuleApi;
+import com.dawn.cinema.dto.response.SeatResponse;
+import com.dawn.cinema.dto.response.ShowtimeResponse;
+import com.dawn.common.core.annotation.AuditLog;
+import com.dawn.common.core.aspect.AuditLogContext;
+import com.dawn.common.core.constant.Constants;
+import com.dawn.common.core.constant.ErrorCode;
+import com.dawn.common.core.constant.LogConstant;
+import com.dawn.common.core.constant.ReservationStatus;
+import com.dawn.common.core.model.AuthenticatedUser;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class CounterSaleServiceImpl implements CounterSaleService {
+
+    private static final String COUNTER_CODE_PREFIX = "CT-";
+
+    private final ReservationRepository reservationRepository;
+    private final CinemaModuleApi cinemaApi;
+    private final TicketService ticketService;
+    private final ReservationViewAssembler assembler;
+    private final ReservationNotificationHelper notifications;
+    private final Clock clock;
+
+    @Override
+    @Transactional
+    @AuditLog(action = LogConstant.Action.COUNTER_SALE, entity = LogConstant.Entity.RESERVATION,
+            metadata = "'BOX_OFFICE showtimeId=' + #audit['showtimeId'] + ', seats=' + #audit['seats'] + ', total=' + #audit['total']")
+    public ReservationResponse sell(CounterSaleRequest request, AuthenticatedUser staff) {
+        ShowtimeResponse showtime = cinemaApi.findShowtimeById(request.getShowtimeId());
+        if (LocalDateTime.of(showtime.getShowDate(), showtime.getShowTime()).isBefore(LocalDateTime.now(clock))) {
+            throw BookingException.permanent(ErrorCode.RESERVATION_PAST_SHOWTIME, HttpStatus.BAD_REQUEST);
+        }
+
+        List<Long> seatIds = request.getSeatIds();
+        List<SeatResponse> seats = cinemaApi.findSeatsByIds(seatIds);
+        if (seats.size() != seatIds.size()
+                || seats.stream().anyMatch(s -> !Objects.equals(s.getShowtimeId(), showtime.getId()))) {
+            throw BookingException.permanent(ErrorCode.RESERVATION_SEATS_NOT_FOUND_DB, HttpStatus.BAD_REQUEST);
+        }
+        // A seat without a price is a data error, not a free ticket.
+        if (seats.stream().anyMatch(s -> s.getPrice() == null)) {
+            throw BookingException.permanent(ErrorCode.RESERVATION_INVALID_DATA, HttpStatus.CONFLICT);
+        }
+        BigDecimal total = seats.stream().map(SeatResponse::getPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        Reservation reservation = reservationRepository.saveAndFlush(Reservation.builder()
+                .reservationCode(COUNTER_CODE_PREFIX + UUID.randomUUID().toString().substring(0, 8).toUpperCase())
+                .userId(staff.getId())
+                .showtimeId(showtime.getId())
+                .channel(ReservationChannel.COUNTER)
+                .customerName(blankToNull(request.getCustomerName()))
+                .customerPhone(blankToNull(request.getCustomerPhone()))
+                .reservationStatus(ReservationStatus.CONFIRMED)
+                .originalAmount(total)
+                .discountAmount(BigDecimal.ZERO)
+                .totalAmount(total)
+                .isPaid(true)
+                .isDeleted(false)
+                .build());
+
+        int booked = cinemaApi.bookSeats(showtime.getId(), seatIds, reservation.getId());
+        if (booked != seatIds.size()) {
+            throw BookingException.permanent(ErrorCode.SEAT_UNAVAILABLE, HttpStatus.CONFLICT);
+        }
+        ticketService.createTickets(reservation, seats);
+
+        // Online buyers watching this showtime see the seats disappear.
+        notifications.seatsChangedAfterCommit(showtime.getId(), null, Constants.SSE_SEAT_RELEASE);
+        notifications.dashboardRefreshAfterCommit(reservation.getReservationCode());
+
+        AuditLogContext.set("showtimeId", showtime.getId());
+        AuditLogContext.set("seats", seatIds);
+        AuditLogContext.set("total", total);
+        log.info("Staff {} sold {} seats for showtime {} as {}", staff.getUsername(), seatIds.size(),
+                showtime.getId(), reservation.getReservationCode());
+        return assembler.toResponse(reservation, showtime, seats);
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+}
