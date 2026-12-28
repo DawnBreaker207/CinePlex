@@ -115,39 +115,4 @@ class VoucherApplicationServiceImplTest {
                 .hasMessageContaining("expired");
         verify(reservationRedisService, never()).getReservationSession(anyString());
     }
-
-    @Test
-    @DisplayName("releaseVoucher → catalogApi.releaseVoucher with code + userId")
-    void releaseVoucher_withCode_shouldCallCatalog() {
-        ReservationRedisDTO cachedData = ReservationRedisDTO.builder()
-                .id("RES-001").userId(1L).showtimeId(10L).theaterId(5L)
-                .seatsIds(List.of(101L)).voucherCode("DAWN10").build();
-
-        service.releaseVoucher(cachedData, Optional.empty());
-
-        verify(catalogApi).releaseVoucher("DAWN10", 1L);
-    }
-
-    @Test
-    @DisplayName("releaseVoucher → falls back to DB row when no Redis data")
-    void releaseVoucher_noRedis_shouldFallbackToDbRow() {
-        Reservation dbRow = ReservationTestData.buildReservation("RES-001", false);
-        dbRow.setVoucherCode("DBV10");
-
-        service.releaseVoucher(null, Optional.of(dbRow));
-
-        verify(catalogApi).releaseVoucher("DBV10", 1L);
-    }
-
-    @Test
-    @DisplayName("releaseVoucher → no code, no call")
-    void releaseVoucher_noCode_shouldNotCallCatalog() {
-        ReservationRedisDTO cachedData = ReservationRedisDTO.builder()
-                .id("RES-001").userId(1L).showtimeId(10L).theaterId(5L)
-                .seatsIds(List.of(101L)).build();
-
-        service.releaseVoucher(cachedData, Optional.empty());
-
-        verify(catalogApi, never()).releaseVoucher(anyString(), anyLong());
-    }
 }

@@ -41,10 +41,10 @@ class MockPaymentHandlerTest {
         @Test
         @DisplayName("points back at the real mock callback with params")
         void pointsAtCallback() {
-            String url = handler.createPaymentUrl("CP-123", 150000, "127.0.0.1");
+            String url = handler.createPaymentUrl(new CheckoutRequest("TXN-1", "CP-123", 150000L, "127.0.0.1"));
 
             assertThat(url).isEqualTo("http://localhost:8888/api/v1/payment/callback/mock"
-                    + "?reservationId=CP-123&amount=150000&status=SUCCESS");
+                    + "?txnRef=TXN-1&amount=150000&status=SUCCESS");
         }
     }
 
@@ -53,22 +53,22 @@ class MockPaymentHandlerTest {
     class CallbackParams {
 
         @Test
-        @DisplayName("SUCCESS passes, anything else fails")
+        @DisplayName("txnRef present passes, missing fails")
         void signatureByStatus() {
-            assertThat(handler.verifySignature(Map.of("status", "SUCCESS"))).isTrue();
+            assertThat(handler.verifySignature(Map.of("txnRef", "TXN-1"))).isTrue();
             assertThat(handler.verifySignature(Map.of("status", "FAILED"))).isFalse();
             assertThat(handler.verifySignature(Map.of())).isFalse();
         }
 
         @Test
-        @DisplayName("id, amount and unique txn ref resolve")
+        @DisplayName("txnRef, amount and gateway txn no resolve")
         void paramsResolve() {
-            Map<String, String> params = Map.of("reservationId", "CP-123", "amount", "150000");
+            Map<String, String> params = Map.of("txnRef", "TXN-1", "amount", "150000");
 
-            assertThat(handler.getId(params)).isEqualTo("CP-123");
+            assertThat(handler.getTxnRef(params)).isEqualTo("TXN-1");
             assertThat(handler.getAmount(params)).isEqualByComparingTo(new BigDecimal("150000"));
-            assertThat(handler.getTxnRef(params)).matches("MOCK-[0-9A-F]{12}");
-            assertThat(handler.getTxnRef(params)).isNotEqualTo(handler.getTxnRef(params));
+            assertThat(handler.getGatewayTransactionNo(params)).matches("MOCK-[0-9A-F]{12}");
+            assertThat(handler.getGatewayTransactionNo(params)).isNotEqualTo(handler.getGatewayTransactionNo(params));
         }
 
         @Test

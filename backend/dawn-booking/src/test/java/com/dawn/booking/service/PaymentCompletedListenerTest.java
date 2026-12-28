@@ -2,7 +2,8 @@ package com.dawn.booking.service;
 
 import com.dawn.booking.dto.response.ReservationDetailResponse;
 import com.dawn.booking.dto.response.ReservationRedisDTO;
-import com.dawn.common.core.constant.RabbitMQConstants;
+import com.dawn.booking.exception.BookingException;
+import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.ReservationStatus;
 import com.dawn.common.core.dto.event.PaymentCompletedEvent;
 import com.dawn.common.core.dto.event.PaymentFailedEvent;
@@ -38,13 +39,13 @@ import static org.mockito.Mockito.when;
 class PaymentCompletedListenerTest {
 
     @Mock
-    ReservationService reservationService;
+    ReservationLifecycleService reservationService;
+
+    @Mock
+    ReservationQueryService queryService;
 
     @Mock
     ReservationRedisService reservationRedisService;
-
-    @Mock
-    RabbitTemplate rabbitTemplate;
 
     @InjectMocks
     PaymentCompletedListener listener;
@@ -79,33 +80,34 @@ class PaymentCompletedListenerTest {
         @DisplayName("EXPIRED row → skip without rethrow (no poison loop)")
         void expired_skips() {
             doThrow(new ApiException(HttpStatus.CONFLICT, "not confirmable"))
-                    .when(reservationService).confirm("RES-1");
-            when(reservationService.findDetailByCode("RES-1"))
+                    .when(reservationService).confirm(eq("RES-1"), any());
+            when(queryService.findDetailByCode("RES-1"))
                     .thenReturn(Optional.of(detail("RES-1", ReservationStatus.EXPIRED)));
 
             listener.onPaymentCompleted(completedEvent("RES-1"));
 
-            verify(reservationService).confirm("RES-1");
+            verify(reservationService).confirm(eq("RES-1"), any());
         }
 
         @Test
-        @DisplayName("missing row → skip without rethrow")
+        @DisplayName("permanent booking error → settle with refund without rethrow")
         void missing_skips() {
-            doThrow(new ApiException(HttpStatus.CONFLICT, "not confirmable"))
-                    .when(reservationService).confirm("RES-1");
-            when(reservationService.findDetailByCode("RES-1")).thenReturn(Optional.empty());
+            doThrow(BookingException.permanent(ErrorCode.RESERVATION_NOT_FOUND, HttpStatus.NOT_FOUND))
+                    .when(reservationService).confirm(eq("RES-1"), any());
+            when(queryService.findDetailByCode("RES-1")).thenReturn(Optional.empty());
 
             listener.onPaymentCompleted(completedEvent("RES-1"));
 
-            verify(reservationService).confirm("RES-1");
+            verify(reservationService).confirm(eq("RES-1"), any());
+            verify(reservationService).failAndRequestRefund("RES-1");
         }
 
         @Test
         @DisplayName("PENDING row → rethrow for redelivery")
         void pending_rethrows() {
             doThrow(new ApiException(HttpStatus.CONFLICT, "not confirmable"))
-                    .when(reservationService).confirm("RES-1");
-            when(reservationService.findDetailByCode("RES-1"))
+                    .when(reservationService).confirm(eq("RES-1"), any());
+            when(queryService.findDetailByCode("RES-1"))
                     .thenReturn(Optional.of(detail("RES-1", ReservationStatus.PENDING)));
 
             assertThatThrownBy(() -> listener.onPaymentCompleted(completedEvent("RES-1")))
@@ -116,33 +118,26 @@ class PaymentCompletedListenerTest {
         @DisplayName("FAILED row (C2) → settle: no rethrow, releases hold, requests refund")
         void failed_settlesWithRefund() {
             doThrow(new ApiException(HttpStatus.CONFLICT, "not confirmable"))
-                    .when(reservationService).confirm("RES-1");
-            when(reservationService.findDetailByCode("RES-1"))
+                    .when(reservationService).confirm(eq("RES-1"), any());
+            when(queryService.findDetailByCode("RES-1"))
                     .thenReturn(Optional.of(detail("RES-1", ReservationStatus.FAILED)));
 
             listener.onPaymentCompleted(completedEvent("RES-1"));
 
-            verify(reservationService).fail("RES-1");
-            ArgumentCaptor<RefundRequestedEvent> captor = ArgumentCaptor.forClass(RefundRequestedEvent.class);
-            verify(rabbitTemplate).convertAndSend(
-                    eq(RabbitMQConstants.EXCHANGE_PAYMENT),
-                    eq(RabbitMQConstants.RK_PAYMENT_REFUND_REQUESTED),
-                    captor.capture());
-            assertThat(captor.getValue().reservationCode()).isEqualTo("RES-1");
+            verify(reservationService).failAndRequestRefund("RES-1");
         }
 
         @Test
         @DisplayName("PENDING + lock lost (S3) → settle, not hot-loop")
         void pending_lockLost_settles() {
             doThrow(new SeatUnavailableException("Seat B5 was held by another"))
-                    .when(reservationService).confirm("RES-1");
-            when(reservationService.findDetailByCode("RES-1"))
+                    .when(reservationService).confirm(eq("RES-1"), any());
+            when(queryService.findDetailByCode("RES-1"))
                     .thenReturn(Optional.of(detail("RES-1", ReservationStatus.PENDING)));
 
             listener.onPaymentCompleted(completedEvent("RES-1"));
 
-            verify(reservationService).fail("RES-1");
-            verify(rabbitTemplate).convertAndSend(any(String.class), any(String.class), any(Object.class));
+            verify(reservationService).failAndRequestRefund("RES-1");
         }
 
         @Test
@@ -150,13 +145,13 @@ class PaymentCompletedListenerTest {
         void pending_processingBusy_rethrows() {
             doThrow(new ApiException(com.dawn.common.core.constant.ErrorCode.RESERVATION_PROCESSING,
                     HttpStatus.CONFLICT))
-                    .when(reservationService).confirm("RES-1");
-            when(reservationService.findDetailByCode("RES-1"))
+                    .when(reservationService).confirm(eq("RES-1"), any());
+            when(queryService.findDetailByCode("RES-1"))
                     .thenReturn(Optional.of(detail("RES-1", ReservationStatus.PENDING)));
 
             assertThatThrownBy(() -> listener.onPaymentCompleted(completedEvent("RES-1")))
                     .isInstanceOf(ApiException.class);
-            verify(reservationService, never()).fail(any());
+            verify(reservationService, never()).failAndRequestRefund(any());
         }
     }
 
@@ -169,14 +164,13 @@ class PaymentCompletedListenerTest {
         void seatsChanged_settlesWithRefund() {
             when(reservationRedisService.getReservationSession("RES-1"))
                     .thenReturn(session("RES-1", List.of(1L, 3L)));
-            when(reservationService.findDetailByCode("RES-1"))
+            when(queryService.findDetailByCode("RES-1"))
                     .thenReturn(Optional.of(detail("RES-1", ReservationStatus.PENDING)));
 
             listener.onPaymentCompleted(completedEvent("RES-1", List.of(1L, 2L)));
 
-            verify(reservationService, never()).confirm(any());
-            verify(reservationService).fail("RES-1");
-            verify(rabbitTemplate).convertAndSend(any(String.class), any(String.class), any(Object.class));
+            verify(reservationService, never()).confirm(any(), any());
+            verify(reservationService).failAndRequestRefund("RES-1");
         }
 
         @Test
@@ -187,7 +181,7 @@ class PaymentCompletedListenerTest {
 
             listener.onPaymentCompleted(completedEvent("RES-1", List.of(1L, 2L)));
 
-            verify(reservationService).confirm("RES-1");
+            verify(reservationService).confirm(eq("RES-1"), any());
         }
 
         @Test
@@ -195,7 +189,7 @@ class PaymentCompletedListenerTest {
         void noSnapshot_confirms() {
             listener.onPaymentCompleted(completedEvent("RES-1"));
 
-            verify(reservationService).confirm("RES-1");
+            verify(reservationService).confirm(eq("RES-1"), any());
             verify(reservationRedisService, never()).getReservationSession(any());
         }
     }
@@ -205,29 +199,11 @@ class PaymentCompletedListenerTest {
     class OnPaymentFailed {
 
         @Test
-        @DisplayName("CONFIRMED row → settle without rethrow (prompt release is a no-op + refund check)")
-        void confirmed_skips() {
-            doThrow(new ApiException(HttpStatus.CONFLICT, "cannot fail"))
-                    .when(reservationService).fail("RES-1");
-            when(reservationService.findDetailByCode("RES-1"))
-                    .thenReturn(Optional.of(detail("RES-1", ReservationStatus.CONFIRMED)));
-
+        @DisplayName("delegates to lifecycleService.fail")
+        void delegatesToFail() {
             listener.onPaymentFailed(failedEvent("RES-1"));
 
-            verify(reservationService, org.mockito.Mockito.times(2)).fail("RES-1");
-            verify(rabbitTemplate).convertAndSend(any(String.class), any(String.class), any(Object.class));
-        }
-
-        @Test
-        @DisplayName("PENDING row → rethrow for redelivery")
-        void pending_rethrows() {
-            doThrow(new ApiException(HttpStatus.CONFLICT, "cannot fail"))
-                    .when(reservationService).fail("RES-1");
-            when(reservationService.findDetailByCode("RES-1"))
-                    .thenReturn(Optional.of(detail("RES-1", ReservationStatus.PENDING)));
-
-            assertThatThrownBy(() -> listener.onPaymentFailed(failedEvent("RES-1")))
-                    .isInstanceOf(ApiException.class);
+            verify(reservationService).fail("RES-1");
         }
     }
 }

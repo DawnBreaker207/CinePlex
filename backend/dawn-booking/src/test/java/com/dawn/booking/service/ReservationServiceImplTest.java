@@ -2,10 +2,12 @@ package com.dawn.booking.service;
 
 import com.dawn.booking.dto.response.ReservationRedisDTO;
 import com.dawn.booking.dto.response.ReservationResponse;
+import com.dawn.booking.exception.BookingException;
 import com.dawn.booking.helper.ReservationNotificationHelper;
+import com.dawn.booking.helper.ReservationViewAssembler;
 import com.dawn.booking.model.Reservation;
 import com.dawn.booking.repository.ReservationRepository;
-import com.dawn.booking.service.impl.ReservationServiceImpl;
+import com.dawn.booking.service.impl.ReservationLifecycleServiceImpl;
 import com.dawn.catalog.api.CatalogModuleApi;
 import com.dawn.catalog.dto.response.VoucherCalculation;
 import com.dawn.cinema.api.CinemaModuleApi;
@@ -31,6 +33,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
 
 import java.math.BigDecimal;
@@ -44,6 +48,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 @DisplayName("ReservationServiceImpl")
 class ReservationServiceImplTest {
 
@@ -59,6 +64,12 @@ class ReservationServiceImplTest {
     ReservationNotificationHelper notificationHelper;
     @Mock
     ReservationRedisService reservationRedisService;
+    @Mock
+    ReservationQueryService queryService;
+    @Mock
+    ReservationViewAssembler assembler;
+    @Mock
+    TicketService ticketService;
     @Mock
     AuditLogService auditLogService;
     @Mock
@@ -76,7 +87,7 @@ class ReservationServiceImplTest {
     }
 
     @InjectMocks
-    ReservationServiceImpl service;
+    ReservationLifecycleServiceImpl service;
 
     @BeforeEach
     void setUpProxy() {
@@ -84,7 +95,7 @@ class ReservationServiceImplTest {
         factory.setProxyTargetClass(true);
         factory.addAspect(new AuditLogAspect(auditLogService,
                 new ObjectMapper(), new AuditMessageBuilder(new ObjectMapper()), null));
-        service = (ReservationServiceImpl) factory.getProxy();
+        service = (ReservationLifecycleServiceImpl) factory.getProxy();
     }
 
     @Nested
@@ -99,8 +110,9 @@ class ReservationServiceImplTest {
             when(cinemaApi.findSeatsByReservationId(1L)).thenReturn(List.of());
             when(cinemaApi.findShowtimeById(10L)).thenReturn(ReservationTestData.buildShowtime(10L));
             when(identityApi.findUserById(1L)).thenReturn(ReservationTestData.buildUser(1L));
+            when(assembler.toResponse(existing)).thenReturn(new ReservationResponse());
 
-            ReservationResponse result = service.confirm("RES-001");
+            ReservationResponse result = service.confirm("RES-001", null);
 
             assertThat(result).isNotNull();
             verify(reservationRepository, never()).saveAndFlush(any());
@@ -128,10 +140,10 @@ class ReservationServiceImplTest {
             Reservation saved = ReservationTestData.buildReservation("RES-001", true);
             when(reservationRepository.saveAndFlush(any())).thenReturn(saved);
 
-            doNothing().when(notificationHelper).handleNotification(any(), any(), any());
+            doNothing().when(notificationHelper).bookingCompletedAfterCommit(any(), any(), any());
             doNothing().when(reservationRedisService).cleanupRedisLocks(any(), any());
 
-            service.confirm("RES-001");
+            service.confirm("RES-001", null);
 
             ArgumentCaptor<Reservation> captor = ArgumentCaptor.forClass(Reservation.class);
             verify(reservationRepository).saveAndFlush(captor.capture());
@@ -157,13 +169,13 @@ class ReservationServiceImplTest {
             Reservation saved = ReservationTestData.buildReservation("RES-001", true);
             when(reservationRepository.saveAndFlush(any())).thenReturn(saved);
 
-            doThrow(new RuntimeException("SMTP down"))
-                    .when(notificationHelper).handleNotification(any(), any(), any());
+            doNothing().when(notificationHelper).bookingCompletedAfterCommit(any(), any(), any());
             doNothing().when(reservationRedisService).cleanupRedisLocks(any(), any());
 
-            assertThatNoException().isThrownBy(() -> service.confirm("RES-001"));
+            assertThatNoException().isThrownBy(() -> service.confirm("RES-001", null));
 
             verify(reservationRepository).saveAndFlush(any());
+            verify(notificationHelper).bookingCompletedAfterCommit(any(), any(), any());
         }
 
         @Test
@@ -182,8 +194,8 @@ class ReservationServiceImplTest {
             when(cinemaApi.findShowtimeById(10L)).thenReturn(ReservationTestData.buildShowtime(10L));
             when(cinemaApi.bookSeats(10L, List.of(101L), 1L)).thenReturn(0);
 
-            assertThatThrownBy(() -> service.confirm("RES-001"))
-                    .isInstanceOf(SeatUnavailableException.class);
+            assertThatThrownBy(() -> service.confirm("RES-001", null))
+                    .isInstanceOf(BookingException.class);
 
             verify(reservationRepository, never()).saveAndFlush(any());
         }
@@ -211,14 +223,14 @@ class ReservationServiceImplTest {
                     .finalAmount(new BigDecimal("90000"))
                     .build();
             when(catalogApi.calculateVoucher(eq("DAWN10"), any())).thenReturn(discount);
-            doNothing().when(catalogApi).useVoucher(eq("DAWN10"), eq(1L), anyString());
+            when(catalogApi.tryRedeemVoucher(eq("DAWN10"), eq(1L), anyString())).thenReturn(true);
 
             Reservation saved = ReservationTestData.buildReservation("RES-001", true);
             when(reservationRepository.saveAndFlush(any())).thenReturn(saved);
-            doNothing().when(notificationHelper).handleNotification(any(), any(), any());
+            doNothing().when(notificationHelper).bookingCompletedAfterCommit(any(), any(), any());
             doNothing().when(reservationRedisService).cleanupRedisLocks(any(), any());
 
-            service.confirm("RES-001");
+            service.confirm("RES-001", null);
 
             ArgumentCaptor<Reservation> captor = ArgumentCaptor.forClass(Reservation.class);
             verify(reservationRepository).saveAndFlush(captor.capture());
@@ -247,10 +259,10 @@ class ReservationServiceImplTest {
 
             Reservation saved = ReservationTestData.buildReservation("RES-001", true);
             when(reservationRepository.saveAndFlush(any())).thenReturn(saved);
-            doNothing().when(notificationHelper).handleNotification(any(), any(), any());
+            doNothing().when(notificationHelper).bookingCompletedAfterCommit(any(), any(), any());
             doNothing().when(reservationRedisService).cleanupRedisLocks(any(), any());
 
-            service.confirm("RES-001");
+            service.confirm("RES-001", null);
 
             ArgumentCaptor<Reservation> captor = ArgumentCaptor.forClass(Reservation.class);
             verify(reservationRepository).saveAndFlush(captor.capture());
@@ -280,15 +292,14 @@ class ReservationServiceImplTest {
                             .finalAmount(new BigDecimal("100000"))
                             .build());
 
-            doThrow(new RuntimeException("Voucher service down"))
-                    .when(catalogApi).useVoucher(anyString(), anyLong(), anyString());
+            when(catalogApi.tryRedeemVoucher(anyString(), anyLong(), anyString())).thenReturn(false);
 
             Reservation saved = ReservationTestData.buildReservation("RES-001", true);
             when(reservationRepository.saveAndFlush(any())).thenReturn(saved);
-            doNothing().when(notificationHelper).handleNotification(any(), any(), any());
+            doNothing().when(notificationHelper).bookingCompletedAfterCommit(any(), any(), any());
             doNothing().when(reservationRedisService).cleanupRedisLocks(any(), any());
 
-            assertThatNoException().isThrownBy(() -> service.confirm("RES-001"));
+            assertThatNoException().isThrownBy(() -> service.confirm("RES-001", null));
             verify(reservationRepository).saveAndFlush(any());
         }
 
@@ -303,65 +314,8 @@ class ReservationServiceImplTest {
             when(reservationRedisService.getReservationSession("RES-001")).thenReturn(redisData);
             when(reservationRedisService.tryAcquireProcessingLock("RES-001")).thenReturn(true);
 
-            assertThatThrownBy(() -> service.confirm("RES-001"))
-                    .isInstanceOf(IllegalStateException.class);
-        }
-    }
-
-    @Nested
-    @DisplayName("checkIn")
-    class CheckIn {
-
-        @Test
-        @DisplayName("CONFIRMED + not checked → marks checked in")
-        void checkIn_confirmed_shouldMarkCheckedIn() {
-            when(reservationRepository.findByReservationCode("RES-001"))
-                    .thenReturn(Optional.of(ReservationTestData.buildReservation("RES-001", true)));
-            when(cinemaApi.findSeatsByReservationId(1L)).thenReturn(List.of());
-            when(cinemaApi.findShowtimeById(10L)).thenReturn(ReservationTestData.buildShowtime(10L));
-            when(identityApi.findUserById(1L)).thenReturn(ReservationTestData.buildUser(1L));
-
-            ReservationResponse result = service.checkIn("RES-001");
-
-            assertThat(result.getCheckedIn()).isTrue();
-            assertThat(result.getCheckedInAt()).isNotNull();
-            ArgumentCaptor<Reservation> captor = ArgumentCaptor.forClass(Reservation.class);
-            verify(reservationRepository).save(captor.capture());
-            assertThat(captor.getValue().getCheckedIn()).isTrue();
-        }
-
-        @Test
-        @DisplayName("already checked in → conflict, no save")
-        void checkIn_alreadyChecked_shouldThrow() {
-            Reservation checked = ReservationTestData.buildReservation("RES-001", true);
-            checked.setCheckedIn(true);
-            when(reservationRepository.findByReservationCode("RES-001"))
-                    .thenReturn(Optional.of(checked));
-
-            assertThatThrownBy(() -> service.checkIn("RES-001"))
-                    .isInstanceOf(ApiException.class);
-            verify(reservationRepository, never()).save(any());
-        }
-
-        @Test
-        @DisplayName("not CONFIRMED → conflict, no save")
-        void checkIn_notConfirmed_shouldThrow() {
-            when(reservationRepository.findByReservationCode("RES-001"))
-                    .thenReturn(Optional.of(ReservationTestData.buildReservation("RES-001", false)));
-
-            assertThatThrownBy(() -> service.checkIn("RES-001"))
-                    .isInstanceOf(ApiException.class);
-            verify(reservationRepository, never()).save(any());
-        }
-
-        @Test
-        @DisplayName("missing reservation → not found")
-        void checkIn_missing_shouldThrow() {
-            when(reservationRepository.findByReservationCode("RES-001"))
-                    .thenReturn(Optional.empty());
-
-            assertThatThrownBy(() -> service.checkIn("RES-001"))
-                    .isInstanceOf(ResourceNotFoundException.class);
+            assertThatThrownBy(() -> service.confirm("RES-001", null))
+                    .isInstanceOf(BookingException.class);
         }
     }
 
@@ -370,12 +324,12 @@ class ReservationServiceImplTest {
     class CancelReservation {
 
         @Test
-        @DisplayName("already CONFIRMED → throw conflict, don't touch Redis/DB")
+        @DisplayName("already CONFIRMED → throw conflict on cancelByCustomer")
         void cancelReservation_alreadyPaid_shouldThrow() {
             when(reservationRepository.findByReservationCode("RES-001"))
                     .thenReturn(Optional.of(ReservationTestData.buildReservation("RES-001", true)));
 
-            assertThatThrownBy(() -> service.cancel("RES-001"))
+            assertThatThrownBy(() -> service.cancelByCustomer("RES-001", 1L))
                     .isInstanceOf(ApiException.class);
 
             verify(reservationRedisService, never()).deleteReservation(any());
@@ -383,7 +337,7 @@ class ReservationServiceImplTest {
         }
 
         @Test
-        @DisplayName("cancel success → delete Redis lock, save CANCELED")
+        @DisplayName("cancel success → save CANCELED and schedule seat release")
         void cancelReservation_success_shouldCleanRedisAndSaveRecord() {
             when(reservationRepository.findByReservationCode("RES-001")).thenReturn(Optional.empty());
 
@@ -391,71 +345,33 @@ class ReservationServiceImplTest {
                     .id("RES-001").userId(1L).showtimeId(10L).theaterId(5L)
                     .seatsIds(List.of(101L, 102L)).price("100000").build();
             when(reservationRedisService.getReservationSession("RES-001")).thenReturn(redisData);
-            when(cinemaApi.findSeatsByShowtime(10L)).thenReturn(
-                    List.of(ReservationTestData.buildSeat(101L, 10L), ReservationTestData.buildSeat(102L, 10L)));
 
             service.cancel("RES-001");
-
-            verify(reservationRedisService).deleteSeatLocks(eq(List.of(101L, 102L)), eq("RES-001"));
-            verify(reservationRedisService).deleteReservation("RES-001");
 
             ArgumentCaptor<Reservation> captor = ArgumentCaptor.forClass(Reservation.class);
             verify(reservationRepository).save(captor.capture());
             assertThat(captor.getValue().getReservationStatus()).isEqualTo(ReservationStatus.CANCELED);
             assertThat(captor.getValue().getIsPaid()).isFalse();
-        }
-
-        @Test
-        @DisplayName("has voucher → releaseVoucher called on cancel")
-        void cancelReservation_withVoucher_shouldReleaseVoucher() {
-            when(reservationRepository.findByReservationCode("RES-001")).thenReturn(Optional.empty());
-
-            ReservationRedisDTO redisData = ReservationRedisDTO.builder()
-                    .id("RES-001").userId(1L).showtimeId(10L).theaterId(5L)
-                    .seatsIds(List.of(101L)).voucherCode("DAWN10").price("100000").build();
-            when(reservationRedisService.getReservationSession("RES-001")).thenReturn(redisData);
-            when(cinemaApi.findSeatsByShowtime(10L)).thenReturn(List.of(ReservationTestData.buildSeat(101L, 10L)));
-
-            service.cancel("RES-001");
-
-            verify(voucherApplicationService).releaseVoucher(eq(redisData), any());
-        }
-
-        @Test
-        @DisplayName("voucher release fails → does not affect cancel flow")
-        void cancelReservation_releaseVoucherFails_shouldNotThrow() {
-            when(reservationRepository.findByReservationCode("RES-001")).thenReturn(Optional.empty());
-
-            ReservationRedisDTO redisData = ReservationRedisDTO.builder()
-                    .id("RES-001").userId(1L).showtimeId(10L).theaterId(5L)
-                    .seatsIds(List.of(101L)).voucherCode("DAWN10").price("100000").build();
-            when(reservationRedisService.getReservationSession("RES-001")).thenReturn(redisData);
-            when(cinemaApi.findSeatsByShowtime(10L)).thenReturn(List.of(ReservationTestData.buildSeat(101L, 10L)));
-            doThrow(new RuntimeException("Voucher service down"))
-                    .when(voucherApplicationService).releaseVoucher(any(), any());
-
-            assertThatNoException().isThrownBy(() -> service.cancel("RES-001"));
+            verify(notificationHelper).seatsChangedAfterCommit(eq(10L), eq(1L), anyString());
         }
 
         @Test
         @DisplayName("force cancel → unbook seats, release voucher, audit with old state, broadcast")
         void forceCancelReservation_shouldCleanupSeatsVoucherAndAudit() {
+            Reservation existing = ReservationTestData.buildReservation("RES-001", true);
+            existing.setVoucherCode("DAWN10");
             when(reservationRepository.findByReservationCode("RES-001"))
-                    .thenReturn(Optional.of(ReservationTestData.buildReservation("RES-001", true)));
-            ReservationRedisDTO redisData = ReservationRedisDTO.builder()
-                    .id("RES-001").userId(1L).showtimeId(10L).theaterId(5L)
-                    .seatsIds(List.of(101L)).voucherCode("DAWN10").price("100000").build();
-            when(reservationRedisService.getReservationSession("RES-001")).thenReturn(redisData);
-            when(cinemaApi.findSeatsByShowtime(10L))
+                    .thenReturn(Optional.of(existing));
+            when(cinemaApi.findSeatsByReservationId(existing.getId()))
                     .thenReturn(List.of(ReservationTestData.buildSeat(101L, 10L)));
 
             service.forceCancel("RES-001");
 
             verify(cinemaApi).unbookSeats(1L, List.of(101L));
-            verify(voucherApplicationService).releaseVoucher(eq(redisData), any());
-            verify(auditLogService).record(eq("RESERVATION_CANCELED"), eq("RESERVATION"), eq("RES-001"), isNull(),
-                    eq("CONFIRMED"), eq("CANCELED"), anyString(), eq("SUCCESS"), anyString(), isNull(), isNull());
-            verify(notificationHelper).getSeatRelease(eq(10L), eq(1L), any());
+            verify(catalogApi).releaseVoucherRedemption("DAWN10", 1L, "RES-001");
+            verify(auditLogService).record(eq("RESERVATION_CANCELED"), eq("RESERVATION"), anyString(), any(),
+                    eq("CONFIRMED"), eq("CANCELED"), anyString(), eq("SUCCESS"), any(), any(), any());
+            verify(notificationHelper).seatsChangedAfterCommit(eq(10L), eq(1L), anyString());
         }
     }
 

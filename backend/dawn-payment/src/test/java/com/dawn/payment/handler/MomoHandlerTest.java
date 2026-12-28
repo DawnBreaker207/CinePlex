@@ -93,7 +93,7 @@ class MomoHandlerTest {
             when(requestBodySpec.retrieve()).thenReturn(responseSpec);
             when(responseSpec.body(any(ParameterizedTypeReference.class))).thenReturn(Map.of("payUrl", "https://momo.vn/pay/123"));
 
-            String payUrl = handler.createPaymentUrl("RES-001", 100000, "127.0.0.1");
+            String payUrl = handler.createPaymentUrl(new CheckoutRequest("TXN-1", "RES-001", 100000, "127.0.0.1"));
 
             assertThat(payUrl).isEqualTo("https://momo.vn/pay/123");
         }
@@ -106,7 +106,7 @@ class MomoHandlerTest {
             when(requestBodySpec.retrieve()).thenReturn(responseSpec);
             when(responseSpec.body(any(ParameterizedTypeReference.class))).thenReturn(null);
 
-            assertThatThrownBy(() -> handler.createPaymentUrl("RES-001", 100000, "127.0.0.1"))
+            assertThatThrownBy(() -> handler.createPaymentUrl(new CheckoutRequest("TXN-1", "RES-001", 100000, "127.0.0.1")))
                     .isInstanceOf(InternalServiceException.class);
         }
 
@@ -118,7 +118,7 @@ class MomoHandlerTest {
             when(requestBodySpec.retrieve()).thenReturn(responseSpec);
             when(responseSpec.body(any(ParameterizedTypeReference.class))).thenReturn(Map.of());
 
-            assertThatThrownBy(() -> handler.createPaymentUrl("RES-001", 100000, "127.0.0.1"))
+            assertThatThrownBy(() -> handler.createPaymentUrl(new CheckoutRequest("TXN-1", "RES-001", 100000, "127.0.0.1")))
                     .isInstanceOf(InternalServiceException.class);
         }
     }
@@ -143,7 +143,7 @@ class MomoHandlerTest {
         }
 
         @Test
-        @DisplayName("non-zero resultCode → false even with correct signature")
+        @DisplayName("non-zero resultCode → verifySignature still true, getStatus is FAILED")
         void verifySignature_nonZeroResultCode_shouldReturnFalse() {
             try (MockedStatic<MomoUtils> mocked = mockStatic(MomoUtils.class)) {
                 mocked.when(() -> MomoUtils.sign(any(), any())).thenReturn("matching-signature");
@@ -153,7 +153,8 @@ class MomoHandlerTest {
                         "resultCode", "1"
                 );
 
-                assertThat(handler.verifySignature(params)).isFalse();
+                assertThat(handler.verifySignature(params)).isTrue();
+                assertThat(handler.getStatus(params)).isEqualTo(GatewayStatus.FAILED);
             }
         }
     }
@@ -167,7 +168,7 @@ class MomoHandlerTest {
         void getId_shouldReturnOrderId() {
             Map<String, String> params = Map.of("orderId", "RES-001");
 
-            String id = handler.getId(params);
+            String id = handler.getTxnRef(params);
 
             assertThat(id).isEqualTo("RES-001");
         }

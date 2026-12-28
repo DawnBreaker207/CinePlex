@@ -30,6 +30,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -51,6 +52,9 @@ class VoucherServiceImplTest {
 
     @Mock
     PermissionService permissionService;
+
+    @org.mockito.Spy
+    Clock clock = Clock.systemUTC();
 
     @InjectMocks
     VoucherServiceImpl service;
@@ -211,71 +215,72 @@ class VoucherServiceImplTest {
 
 
     @Nested
-    @DisplayName("useVoucher")
+    @DisplayName("tryRedeem")
     class UseVoucher {
 
         @Test
-        @DisplayName("success → quantityUsed incremented, UserVoucher status = USED")
+        @DisplayName("wallet hit → UserVoucher status = USED, no stock decrement")
         void useVoucher_success_shouldUpdateCountAndStatus() {
-            Voucher voucher = createVoucher(VoucherStatus.ACTIVE, DiscountType.FIXED,
-                    BigDecimal.TEN, null, BigDecimal.ZERO,
-                    100, 5, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
-            when(voucherRepository.findByCode("TEST10")).thenReturn(Optional.of(voucher));
-
             UserVoucher uv = UserVoucher.builder()
                     .id(1L).userId(1L).voucherId(1L).code("TEST10")
                     .status(UserVoucherStatus.AVAILABLE)
                     .claimedAt(Instant.now())
                     .expiredAt(Instant.now().plus(1, ChronoUnit.DAYS))
                     .build();
-            when(userVoucherRepository.findByUserIdAndCodeAndStatus(eq(1L), eq("TEST10"), eq(UserVoucherStatus.AVAILABLE)))
+            when(userVoucherRepository.findFirstByUserIdAndCodeAndStatusOrderByClaimedAtAsc(
+                    eq(1L), eq("TEST10"), eq(UserVoucherStatus.AVAILABLE)))
                     .thenReturn(Optional.of(uv));
-            when(voucherRepository.useVoucher(anyString(), any())).thenReturn(1);
 
-            service.useVoucher("TEST10", 1L, "RES-001");
+            boolean ok = service.tryRedeem("TEST10", 1L, "RES-001");
 
-            verify(voucherRepository).useVoucher(eq("TEST10"), any());
+            assertThat(ok).isTrue();
+            verify(userVoucherRepository).save(uv);
             assertThat(uv.getStatus()).isEqualTo(UserVoucherStatus.USED);
             assertThat(uv.getReservationId()).isEqualTo("RES-001");
         }
 
         @Test
-        @DisplayName("quantity already at max → throw")
+        @DisplayName("public code exhausted → returns false")
         void useVoucher_exhausted_shouldThrow() {
-            Voucher voucher = createVoucher(VoucherStatus.ACTIVE, DiscountType.FIXED,
-                    BigDecimal.TEN, null, BigDecimal.ZERO,
-                    100, 100, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
-            when(voucherRepository.findByCode("TEST10")).thenReturn(Optional.of(voucher));
+            when(userVoucherRepository.findFirstByUserIdAndCodeAndStatusOrderByClaimedAtAsc(
+                    eq(1L), eq("TEST10"), eq(UserVoucherStatus.AVAILABLE)))
+                    .thenReturn(Optional.empty());
+            when(voucherRepository.useVoucher(eq("TEST10"), any())).thenReturn(0);
 
-            assertThatThrownBy(() -> service.useVoucher("TEST10", 1L, "RES-001"))
-                    .isInstanceOf(InvalidRequestException.class);
+            boolean ok = service.tryRedeem("TEST10", 1L, "RES-001");
+
+            assertThat(ok).isFalse();
         }
 
         @Test
-        @DisplayName("voucher not ACTIVE → throw")
+        @DisplayName("public code active → returns true")
         void useVoucher_inactive_shouldThrow() {
-            Voucher voucher = createVoucher(VoucherStatus.PAUSED, DiscountType.FIXED,
-                    BigDecimal.TEN, null, BigDecimal.ZERO,
-                    100, 0, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
-            when(voucherRepository.findByCode("TEST10")).thenReturn(Optional.of(voucher));
+            when(userVoucherRepository.findFirstByUserIdAndCodeAndStatusOrderByClaimedAtAsc(
+                    eq(1L), eq("TEST10"), eq(UserVoucherStatus.AVAILABLE)))
+                    .thenReturn(Optional.empty());
+            when(voucherRepository.useVoucher(eq("TEST10"), any())).thenReturn(1);
 
-            assertThatThrownBy(() -> service.useVoucher("TEST10", 1L, "RES-001"))
-                    .isInstanceOf(InvalidRequestException.class);
+            boolean ok = service.tryRedeem("TEST10", 1L, "RES-001");
+
+            assertThat(ok).isTrue();
         }
     }
 
 
     @Nested
-    @DisplayName("releaseVoucher")
+    @DisplayName("releaseRedemption")
     class ReleaseVoucher {
 
         @Test
-        @DisplayName("success → release count and mark AVAILABLE")
+        @DisplayName("public redemption → release stock count")
         void releaseVoucher_success_shouldReleaseCount() {
-            service.releaseVoucher("TEST10", 1L);
+            when(userVoucherRepository.findFirstByUserIdAndCodeAndReservationIdAndStatus(
+                    1L, "TEST10", "RES-001", UserVoucherStatus.USED))
+                    .thenReturn(Optional.empty());
+
+            service.releaseRedemption("TEST10", 1L, "RES-001");
 
             verify(voucherRepository).releaseVoucher("TEST10");
-            verify(userVoucherRepository).updateStatusByUserIdAndCode(1L, "TEST10", UserVoucherStatus.AVAILABLE);
         }
     }
 

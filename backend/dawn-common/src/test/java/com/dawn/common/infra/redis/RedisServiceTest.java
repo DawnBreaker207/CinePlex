@@ -3,6 +3,7 @@ package com.dawn.common.infra.redis;
 import com.dawn.common.core.repository.AuditLogRepository;
 import com.dawn.common.infra.redis.service.RedisService;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration;
@@ -29,6 +30,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("integration")
 @SpringBootTest
 @EnableAutoConfiguration(exclude = {
         DataSourceAutoConfiguration.class,

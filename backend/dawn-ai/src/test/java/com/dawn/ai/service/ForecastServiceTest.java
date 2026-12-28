@@ -11,6 +11,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
@@ -25,6 +26,9 @@ class ForecastServiceTest {
 
     @Mock
     ReportingModuleApi reportingApi;
+
+    @org.mockito.Spy
+    Clock clock = Clock.systemUTC();
 
     @InjectMocks
     ForecastService service;

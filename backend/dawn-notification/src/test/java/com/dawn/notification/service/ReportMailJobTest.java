@@ -11,7 +11,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -27,6 +30,9 @@ class ReportMailJobTest {
     ReportService reportService;
     @Mock
     EmailService emailService;
+
+    @org.mockito.Spy
+    Clock clock = Clock.fixed(Instant.parse("2026-12-28T07:00:00Z"), ZoneOffset.UTC);
 
     @InjectMocks
     ReportMailJob job;
@@ -53,7 +59,7 @@ class ReportMailJobTest {
             ReportResponse report = ReportResponse.builder()
                     .data(new byte[]{1, 2}).filename("report.pdf").contentType("application/pdf")
                     .build();
-            LocalDate yesterday = LocalDate.now().minusDays(1);
+            LocalDate yesterday = LocalDate.now(clock).minusDays(1);
             when(reportService.exportReport(eq("pdf"), eq(yesterday), eq(yesterday))).thenReturn(report);
 
             job.sendDailyReport();

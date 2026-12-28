@@ -1,11 +1,14 @@
 package com.dawn.booking.controller;
 
+import com.dawn.booking.api.BookingModuleApi;
 import com.dawn.booking.dto.request.ReservationUserRequest;
-import com.dawn.booking.service.ReservationService;
+import com.dawn.booking.service.CheckInService;
+import com.dawn.booking.service.CounterSaleService;
+import com.dawn.booking.service.ReservationLifecycleService;
+import com.dawn.booking.service.ReservationQueryService;
 import com.dawn.booking.service.SeatHoldService;
 import com.dawn.booking.service.VoucherApplicationService;
-import com.dawn.booking.api.BookingModuleApi;
-import com.dawn.common.core.model.AuthenticatedUser;
+import com.dawn.common.infra.security.SecurityPolicy;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -14,10 +17,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.core.Authentication;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -26,13 +27,21 @@ import static org.mockito.Mockito.when;
 class ReservationControllerTest {
 
     @Mock
-    ReservationService reservationService;
+    ReservationQueryService queryService;
+    @Mock
+    ReservationLifecycleService lifecycleService;
+    @Mock
+    CheckInService checkInService;
+    @Mock
+    CounterSaleService counterSaleService;
     @Mock
     SeatHoldService seatHoldService;
     @Mock
     VoucherApplicationService voucherApplicationService;
     @Mock
     BookingModuleApi bookingApi;
+    @Mock
+    SecurityPolicy securityPolicy;
 
     @InjectMocks
     ReservationController controller;
@@ -46,15 +55,12 @@ class ReservationControllerTest {
         void userIdOverriddenByPrincipal() {
             ReservationUserRequest request = new ReservationUserRequest();
             request.setUserId(999L);
-            AuthenticatedUser principal = mock(AuthenticatedUser.class);
-            when(principal.getId()).thenReturn(7L);
-            Authentication authentication = mock(Authentication.class);
-            when(authentication.getPrincipal()).thenReturn(principal);
+            when(securityPolicy.requireAuthenticated()).thenReturn(7L);
 
-            controller.getAllByUser(request, Pageable.unpaged(), authentication);
+            controller.getAllByUser(request, Pageable.unpaged());
 
             org.assertj.core.api.Assertions.assertThat(request.getUserId()).isEqualTo(7L);
-            verify(reservationService).findByUser(any(), any());
+            verify(queryService).findByUser(any(), any());
         }
     }
 }

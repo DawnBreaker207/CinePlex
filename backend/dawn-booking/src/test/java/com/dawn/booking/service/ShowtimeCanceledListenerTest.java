@@ -35,7 +35,7 @@ class ShowtimeCanceledListenerTest {
     @Mock
     ReservationRepository reservationRepository;
     @Mock
-    ReservationService reservationService;
+    ReservationLifecycleService reservationService;
     @Mock
     ReservationNotificationHelper notificationHelper;
     @Mock
@@ -66,7 +66,7 @@ class ShowtimeCanceledListenerTest {
     class Handle {
 
         @Test
-        @DisplayName("PENDING → cancel, no refund event")
+        @DisplayName("PENDING → forceCancel + mail")
         void pending_cancelNoRefund() {
             when(reservationRepository.findByShowtimeIdAndReservationStatusIn(10L,
                     List.of(ReservationStatus.CONFIRMED, ReservationStatus.PENDING)))
@@ -75,14 +75,12 @@ class ShowtimeCanceledListenerTest {
 
             listener.handleCanceledShowtime(ShowtimeCanceledEvent.builder().showtimeId(10L).build());
 
-            verify(reservationService).cancel("CP-1");
-            verify(reservationService, never()).forceCancel(anyString());
-            verify(rabbitTemplate, never()).convertAndSend(anyString(), anyString(), (Object) any());
-            verify(notificationHelper).handleShowtimeCanceled(any(), any(), any());
+            verify(reservationService).forceCancel("CP-1");
+            verify(notificationHelper).showtimeCanceledAfterCommit(any(), any(), any());
         }
 
         @Test
-        @DisplayName("CONFIRMED → forceCancel + refund request + mail")
+        @DisplayName("CONFIRMED → forceCancel + mail")
         void confirmed_forceCancelRefundMail() {
             when(reservationRepository.findByShowtimeIdAndReservationStatusIn(10L,
                     List.of(ReservationStatus.CONFIRMED, ReservationStatus.PENDING)))
@@ -92,8 +90,7 @@ class ShowtimeCanceledListenerTest {
             listener.handleCanceledShowtime(ShowtimeCanceledEvent.builder().showtimeId(10L).build());
 
             verify(reservationService).forceCancel("CP-2");
-            verify(rabbitTemplate).convertAndSend(anyString(), anyString(), (Object) any());
-            verify(notificationHelper).handleShowtimeCanceled(any(), any(), any());
+            verify(notificationHelper).showtimeCanceledAfterCommit(any(), any(), any());
         }
 
         @Test
@@ -105,8 +102,8 @@ class ShowtimeCanceledListenerTest {
 
             listener.handleCanceledShowtime(ShowtimeCanceledEvent.builder().showtimeId(10L).build());
 
-            verify(reservationService, never()).cancel(anyString());
-            verify(notificationHelper, never()).handleShowtimeCanceled(any(), any(), any());
+            verify(reservationService, never()).forceCancel(anyString());
+            verify(notificationHelper, never()).showtimeCanceledAfterCommit(any(), any(), any());
         }
     }
 }

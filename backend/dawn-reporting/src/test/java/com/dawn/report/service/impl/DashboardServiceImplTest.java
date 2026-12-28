@@ -11,6 +11,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -31,7 +32,7 @@ class DashboardServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        service = new DashboardServiceImpl(dashboardRepository);
+        service = new DashboardServiceImpl(dashboardRepository, Clock.systemUTC());
         req = DashboardFilterRequest.builder()
                 .startDate(LocalDate.of(2026, 1, 1))
                 .endDate(LocalDate.of(2026, 6, 30))

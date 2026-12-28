@@ -15,6 +15,7 @@ import com.dawn.payment.dto.request.PaymentRequest;
 import com.dawn.payment.dto.response.PaymentHandlerResponse;
 import com.dawn.payment.dto.response.PaymentRefundDTO;
 import com.dawn.payment.dto.response.PaymentResponse;
+import com.dawn.payment.handler.CheckoutRequest;
 import com.dawn.payment.handler.PaymentHandler;
 import com.dawn.payment.model.Payment;
 import com.dawn.payment.repository.PaymentRepository;
@@ -31,6 +32,7 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -85,7 +87,8 @@ class PaymentServiceImplTest {
                 objectMapper,
                 identityModuleApi,
                 auditLogService,
-                bookingApi);
+                bookingApi,
+                Clock.systemUTC());
     }
 
 
@@ -96,7 +99,7 @@ class PaymentServiceImplTest {
         @Test
         @DisplayName("VNPAY — tạo payment PENDING, trả về URL")
         void createPayment_vnpay_shouldSavePendingAndReturnUrl() {
-            when(vnpayHandler.createPaymentUrl(eq(RES_ID), anyInt(), anyString()))
+            when(vnpayHandler.createPaymentUrl(any(CheckoutRequest.class)))
                     .thenReturn("https://vnpay.test/pay?token=abc");
 
             PaymentRequest req = buildRequest(VNPAY, 100_000);
@@ -117,21 +120,21 @@ class PaymentServiceImplTest {
         @Test
         @DisplayName("MOMO — handler đúng được chọn")
         void createPayment_momo_shouldUseMomoHandler() {
-            when(momoHandler.createPaymentUrl(eq(RES_ID), anyInt(), anyString()))
+            when(momoHandler.createPaymentUrl(any(CheckoutRequest.class)))
                     .thenReturn("https://momo.test/pay");
 
             PaymentRequest req = buildRequest(MOMO, 50_000);
             PaymentResponse response = service.createPayment(req, "127.0.0.1");
 
             assertThat(response.getPaymentUrl()).isEqualTo("https://momo.test/pay");
-            verify(vnpayHandler, never()).createPaymentUrl(any(), anyInt(), any());
-            verify(momoHandler).createPaymentUrl(eq(RES_ID), eq(50_000), eq("127.0.0.1"));
+            verify(vnpayHandler, never()).createPaymentUrl(any(CheckoutRequest.class));
+            verify(momoHandler).createPaymentUrl(any(CheckoutRequest.class));
         }
 
         @Test
         @DisplayName("txnRef được sinh unique dạng CP{ts}-{hex}, KHÔNG dùng reservationId")
         void createPayment_shouldGenerateUniqueTxnRef() {
-            when(vnpayHandler.createPaymentUrl(any(), anyInt(), anyString()))
+            when(vnpayHandler.createPaymentUrl(any(CheckoutRequest.class)))
                     .thenReturn("https://vnpay.test/pay");
 
             service.createPayment(buildRequest(VNPAY, 100_000), "127.0.0.1");
@@ -171,7 +174,7 @@ class PaymentServiceImplTest {
             Payment open = buildPayment(RES_ID, PaymentStatus.PENDING, PaymentMethod.VNPAY);
             when(paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(RES_ID))
                     .thenReturn(Optional.of(open));
-            when(vnpayHandler.createPaymentUrl(eq(RES_ID), anyInt(), anyString()))
+            when(vnpayHandler.createPaymentUrl(any(CheckoutRequest.class)))
                     .thenReturn("https://vnpay.test/pay?reuse=1");
 
             PaymentResponse response = service.createPayment(buildRequest(VNPAY, 100_000), "127.0.0.1");
@@ -207,7 +210,7 @@ class PaymentServiceImplTest {
         @Test
         @DisplayName("C4: snapshot seatIds được lưu vào row")
         void createPayment_withSeats_shouldSnapshot() {
-            when(vnpayHandler.createPaymentUrl(eq(RES_ID), anyInt(), anyString()))
+            when(vnpayHandler.createPaymentUrl(any(CheckoutRequest.class)))
                     .thenReturn("https://vnpay.test/pay");
 
             PaymentRequest req = buildRequest(VNPAY, 100_000);
@@ -230,10 +233,11 @@ class PaymentServiceImplTest {
         @DisplayName("callback lần 2 với payment đã PAID → trả về success=true, KHÔNG lưu lại")
         void processCallback_alreadyPaid_shouldReturnSuccessWithoutConfirm() {
             Map<String, String> params = Map.of("vnp_TxnRef", RES_ID);
-            when(vnpayHandler.getId(params)).thenReturn(RES_ID);
+            when(vnpayHandler.getTxnRef(params)).thenReturn(RES_ID);
             when(vnpayHandler.verifySignature(params)).thenReturn(true);
 
             Payment paid = buildPayment(RES_ID, PaymentStatus.PAID, PaymentMethod.VNPAY);
+            paid.setGatewayTxnRef(RES_ID);
             when(paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(RES_ID)).thenReturn(Optional.of(paid));
 
             PaymentHandlerResponse response = service.processCallback(VNPAY, params);
@@ -249,10 +253,11 @@ class PaymentServiceImplTest {
         @DisplayName("duplicate callback — payment đã PAID → không double-process")
         void processCallback_duplicateCallback_shouldNotDoubleProcess() {
             Map<String, String> params = Map.of("vnp_TxnRef", RES_ID);
-            when(vnpayHandler.getId(params)).thenReturn(RES_ID);
+            when(vnpayHandler.getTxnRef(params)).thenReturn(RES_ID);
             when(vnpayHandler.verifySignature(params)).thenReturn(true);
 
             Payment paid = buildPayment(RES_ID, PaymentStatus.PAID, PaymentMethod.VNPAY);
+            paid.setGatewayTxnRef(RES_ID);
             when(paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(RES_ID)).thenReturn(Optional.of(paid));
 
             service.processCallback(VNPAY, params);
@@ -266,12 +271,12 @@ class PaymentServiceImplTest {
         @DisplayName("PAID rồi nhưng callback khác amount → vẫn success + audit CONFLICT")
         void processCallback_contradictoryAmount_shouldAuditConflict() {
             Map<String, String> params = Map.of("vnp_TxnRef", RES_ID);
-            when(vnpayHandler.getId(params)).thenReturn(RES_ID);
+            when(vnpayHandler.getTxnRef(params)).thenReturn(RES_ID);
             when(vnpayHandler.verifySignature(params)).thenReturn(true);
             when(vnpayHandler.getAmount(params)).thenReturn(new BigDecimal("200000"));
-            when(vnpayHandler.getTxnRef(params)).thenReturn("TXN-999");
 
             Payment paid = buildPayment(RES_ID, PaymentStatus.PAID, PaymentMethod.VNPAY);
+            paid.setGatewayTxnRef(RES_ID);
             when(paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(RES_ID)).thenReturn(Optional.of(paid));
 
             PaymentHandlerResponse response = service.processCallback(VNPAY, params);
@@ -285,12 +290,12 @@ class PaymentServiceImplTest {
         @DisplayName("PAID + callback khớp số liệu → success, không audit CONFLICT")
         void processCallback_consistentDuplicate_shouldNotAudit() {
             Map<String, String> params = Map.of("vnp_TxnRef", RES_ID);
-            when(vnpayHandler.getId(params)).thenReturn(RES_ID);
+            when(vnpayHandler.getTxnRef(params)).thenReturn(RES_ID);
             when(vnpayHandler.verifySignature(params)).thenReturn(true);
             when(vnpayHandler.getAmount(params)).thenReturn(new BigDecimal("100000"));
-            when(vnpayHandler.getTxnRef(params)).thenReturn(null);
 
             Payment paid = buildPayment(RES_ID, PaymentStatus.PAID, PaymentMethod.VNPAY);
+            paid.setGatewayTxnRef(RES_ID);
             when(paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(RES_ID)).thenReturn(Optional.of(paid));
 
             PaymentHandlerResponse response = service.processCallback(VNPAY, params);
@@ -304,9 +309,9 @@ class PaymentServiceImplTest {
         @DisplayName("outbox row da ton tai - payment PENDING nhung event da enqueue -> khong save lai")
         void processCallback_outboxAlreadyEnqueued_shouldSkipOutboxSave() {
             Map<String, String> params = Map.of("vnp_TxnRef", RES_ID);
-            when(vnpayHandler.getId(params)).thenReturn(RES_ID);
+            when(vnpayHandler.getTxnRef(params)).thenReturn(RES_ID);
             when(vnpayHandler.verifySignature(params)).thenReturn(true);
-            when(vnpayHandler.getTxnRef(params)).thenReturn("TXN-123");
+            when(vnpayHandler.getGatewayTransactionNo(params)).thenReturn("TXN-123");
 
             Payment pending = buildPayment(RES_ID, PaymentStatus.PENDING, PaymentMethod.VNPAY);
             when(paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(RES_ID)).thenReturn(Optional.of(pending));
@@ -331,9 +336,9 @@ class PaymentServiceImplTest {
         @DisplayName("VNPAY callback hợp lệ → update PAID, enqueue outbox")
         void processCallback_vnpay_success_shouldUpdateAndPublish() {
             Map<String, String> params = Map.of("vnp_TxnRef", RES_ID);
-            when(vnpayHandler.getId(params)).thenReturn(RES_ID);
+            when(vnpayHandler.getTxnRef(params)).thenReturn(RES_ID);
             when(vnpayHandler.verifySignature(params)).thenReturn(true);
-            when(vnpayHandler.getTxnRef(params)).thenReturn("TXN-123");
+            when(vnpayHandler.getGatewayTransactionNo(params)).thenReturn("TXN-123");
 
             Payment pending = buildPayment(RES_ID, PaymentStatus.PENDING, PaymentMethod.VNPAY);
             when(paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(RES_ID)).thenReturn(Optional.of(pending));
@@ -356,9 +361,9 @@ class PaymentServiceImplTest {
         @DisplayName("MOMO callback hợp lệ → dùng momoHandler.getId")
         void processCallback_momo_success_shouldUseMomoHandler() {
             Map<String, String> params = Map.of("orderId", RES_ID);
-            when(momoHandler.getId(params)).thenReturn(RES_ID);
+            when(momoHandler.getTxnRef(params)).thenReturn(RES_ID);
             when(momoHandler.verifySignature(params)).thenReturn(true);
-            when(momoHandler.getTxnRef(params)).thenReturn("TRANS-999");
+            when(momoHandler.getGatewayTransactionNo(params)).thenReturn("TRANS-999");
 
             Payment pending = buildPayment(RES_ID, PaymentStatus.PENDING, PaymentMethod.MOMO);
             when(paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(RES_ID)).thenReturn(Optional.of(pending));
@@ -367,7 +372,7 @@ class PaymentServiceImplTest {
             PaymentHandlerResponse response = service.processCallback(MOMO, params);
 
             assertThat(response.isSuccess()).isTrue();
-            verify(vnpayHandler, never()).getId(any());
+            verify(vnpayHandler, never()).getTxnRef(any());
             verify(outboxRepository).save(any(Outbox.class));
         }
     }
@@ -382,7 +387,7 @@ class PaymentServiceImplTest {
         @DisplayName("reservationId không tồn tại trong DB → throw ResourceNotFoundException")
         void processCallback_paymentNotFound_shouldThrow() {
             Map<String, String> params = Map.of("vnp_TxnRef", RES_ID);
-            when(vnpayHandler.getId(params)).thenReturn(RES_ID);
+            when(vnpayHandler.getTxnRef(params)).thenReturn(RES_ID);
             when(paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(RES_ID)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> service.processCallback(VNPAY, params))
@@ -393,7 +398,7 @@ class PaymentServiceImplTest {
         @DisplayName("signature sai → success=false, không đổi trạng thái")
         void processCallback_invalidSignature_shouldFailWithoutSave() {
             Map<String, String> params = Map.of("vnp_TxnRef", RES_ID);
-            when(vnpayHandler.getId(params)).thenReturn(RES_ID);
+            when(vnpayHandler.getTxnRef(params)).thenReturn(RES_ID);
             when(vnpayHandler.verifySignature(params)).thenReturn(false);
 
             Payment pending = buildPayment(RES_ID, PaymentStatus.PENDING, PaymentMethod.VNPAY);
@@ -410,7 +415,7 @@ class PaymentServiceImplTest {
         @DisplayName("amount từ gateway lệch → FAILED/AMOUNT_MISMATCH, success=false")
         void processCallback_amountMismatch_shouldFailPayment() {
             Map<String, String> params = Map.of("vnp_TxnRef", RES_ID);
-            when(vnpayHandler.getId(params)).thenReturn(RES_ID);
+            when(vnpayHandler.getTxnRef(params)).thenReturn(RES_ID);
             when(vnpayHandler.verifySignature(params)).thenReturn(true);
             when(vnpayHandler.getAmount(params)).thenReturn(new BigDecimal("99999"));
 
@@ -430,9 +435,9 @@ class PaymentServiceImplTest {
         @DisplayName("saveAndFlush throw → publish PaymentFailedEvent, trả về success=false")
         void processCallback_saveThrows_shouldPublishFailedEvent() {
             Map<String, String> params = Map.of("vnp_TxnRef", RES_ID);
-            when(vnpayHandler.getId(params)).thenReturn(RES_ID);
+            when(vnpayHandler.getTxnRef(params)).thenReturn(RES_ID);
             when(vnpayHandler.verifySignature(params)).thenReturn(true);
-            when(vnpayHandler.getTxnRef(params)).thenReturn("TXN-123");
+            when(vnpayHandler.getGatewayTransactionNo(params)).thenReturn("TXN-123");
 
             Payment pending = buildPayment(RES_ID, PaymentStatus.PENDING, PaymentMethod.VNPAY);
             when(paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(RES_ID)).thenReturn(Optional.of(pending));
@@ -457,6 +462,7 @@ class PaymentServiceImplTest {
         @DisplayName("payment PAID → manualCheck trả về true")
         void manualCheck_paid_shouldReturnTrue() {
             Payment paid = buildPayment(RES_ID, PaymentStatus.PAID, PaymentMethod.VNPAY);
+            paid.setGatewayTxnRef(RES_ID);
             when(paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(RES_ID)).thenReturn(Optional.of(paid));
 
             Boolean result = service.manualCheck(VNPAY, RES_ID);
@@ -495,7 +501,7 @@ class PaymentServiceImplTest {
         @DisplayName("provider lowercase → vẫn map đúng PaymentMethod")
         void checkPaymentMethod_lowercaseProvider_shouldMap() {
             when(vnpayHandler.supports("vnpay")).thenReturn(true);
-            when(vnpayHandler.createPaymentUrl(any(), anyInt(), any()))
+            when(vnpayHandler.createPaymentUrl(any(CheckoutRequest.class)))
                     .thenReturn("https://vnpay.test");
 
             PaymentRequest req = buildRequest("vnpay", 100_000);
@@ -511,7 +517,7 @@ class PaymentServiceImplTest {
         void checkPaymentMethod_unknownProvider_shouldReturnUnknown() {
             PaymentHandler weirdHandler = mock(PaymentHandler.class);
             when(weirdHandler.supports("WEIRD")).thenReturn(true);
-            when(weirdHandler.createPaymentUrl(any(), anyInt(), any()))
+            when(weirdHandler.createPaymentUrl(any(CheckoutRequest.class)))
                     .thenReturn("https://weird.test");
 
             PaymentServiceImpl svcWithWeird = new PaymentServiceImpl(
@@ -521,7 +527,8 @@ List.of(vnpayHandler, momoHandler, weirdHandler),
                 objectMapper,
                 identityModuleApi,
                 auditLogService,
-                bookingApi);
+                bookingApi,
+                Clock.systemUTC());
 
             PaymentRequest req = buildRequest("WEIRD", 100_000);
             svcWithWeird.createPayment(req, "127.0.0.1");
@@ -540,6 +547,7 @@ List.of(vnpayHandler, momoHandler, weirdHandler),
         @DisplayName("PAID → REFUND_PENDING")
         void paid_markedRefundPending() {
             Payment paid = buildPayment(RES_ID, PaymentStatus.PAID, PaymentMethod.VNPAY);
+            paid.setGatewayTxnRef(RES_ID);
             when(paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(RES_ID)).thenReturn(Optional.of(paid));
 
             service.markRefundPending(RES_ID);

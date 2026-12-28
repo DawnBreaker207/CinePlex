@@ -18,6 +18,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
@@ -36,6 +37,9 @@ class RecommendationServiceTest {
     ReportingModuleApi reportingApi;
     @Mock
     BookingModuleApi bookingApi;
+
+    @org.mockito.Spy
+    Clock clock = Clock.systemUTC();
 
     @InjectMocks
     RecommendationService service;
