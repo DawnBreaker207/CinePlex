@@ -1,0 +1,438 @@
+import { test, expect, Page } from '@playwright/test';
+import * as fs from 'fs';
+import * as path from 'path';
+
+const OUT_DIR =
+  process.env['SCREENSHOT_DIR'] ||
+  path.join(__dirname, '..', 'test-results', 'visual-audit');
+
+function b64url(input: string): string {
+  return Buffer.from(input, 'utf8')
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
+
+function makeAdminJwt(): string {
+  const header = b64url(JSON.stringify({ alg: 'none', typ: 'JWT' }));
+  const payload = b64url(
+    JSON.stringify({
+      sub: '1',
+      username: 'admin',
+      email: 'admin@cineplex.vn',
+      roles: ['ADMIN'],
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    }),
+  );
+  return `${header}.${payload}.sig`;
+}
+
+const ADMIN_JWT = makeAdminJwt();
+const TODAY = new Date().toISOString().split('T')[0];
+
+const MOCK_MOVIES = [
+  {
+    id: 1,
+    title: 'Dune: Part Two',
+    originalTitle: 'Dune: Part Two',
+    poster: 'https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg',
+    backdrop: 'https://image.tmdb.org/t/p/w1280/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg',
+    overview: 'Paul Atreides unites with Chani and the Fremen while on a warpath of revenge.',
+    duration: 166,
+    rating: 8.6,
+    language: 'Tiếng Anh - Phụ đề Việt',
+    country: 'USA',
+    genres: ['Khoa học viễn tưởng', 'Hành động'],
+    releaseDate: '2024-03-01',
+  },
+  {
+    id: 2,
+    title: 'Lật Mặt 7: Một Điều Ước',
+    originalTitle: 'Lat Mat 7',
+    poster: 'https://image.tmdb.org/t/p/w500/3K1X3q9b3w9Q9g8h8k8x8x8x8x8.jpg',
+    backdrop: '',
+    overview: 'Câu chuyện gia đình đầy cảm xúc về tình mẫu tử.',
+    duration: 138,
+    rating: 8.2,
+    language: 'Tiếng Việt',
+    country: 'Việt Nam',
+    genres: ['Tâm lý', 'Gia đình'],
+    releaseDate: '2024-04-26',
+  },
+  {
+    id: 3,
+    title: 'Inside Out 2',
+    originalTitle: 'Inside Out 2',
+    poster: 'https://image.tmdb.org/t/p/w500/vpnVM9B6NMmQpWeZvzLvDESb2QY.jpg',
+    backdrop: '',
+    overview: 'Riley bước vào tuổi thiếu niên với những cảm xúc hoàn toàn mới.',
+    duration: 96,
+    rating: 8.1,
+    language: 'Lồng tiếng / Phụ đề',
+    country: 'USA',
+    genres: ['Hoạt hình', 'Hài'],
+    releaseDate: '2024-06-14',
+  },
+];
+
+const MOCK_THEATERS = [
+  { id: 1, name: 'CinePlex Quận 1', location: 'TP. Hồ Chí Minh', capacity: 180 },
+  { id: 2, name: 'CinePlex Cầu Giấy', location: 'Hà Nội', capacity: 150 },
+];
+
+const MOCK_SHOWTIMES = [
+  {
+    id: 513,
+    movieId: 1,
+    movieTitle: 'Dune: Part Two',
+    moviePosterUrl: MOCK_MOVIES[0].poster,
+    theaterId: 1,
+    theaterName: 'CinePlex Quận 1',
+    theaterLocation: 'TP. Hồ Chí Minh',
+    showDate: TODAY,
+    showTime: '23:15:00',
+    price: 95000,
+    totalSeats: 60,
+    availableSeats: 42,
+    roomName: 'IMAX 01',
+  },
+  {
+    id: 514,
+    movieId: 1,
+    movieTitle: 'Dune: Part Two',
+    moviePosterUrl: MOCK_MOVIES[0].poster,
+    theaterId: 1,
+    theaterName: 'CinePlex Quận 1',
+    theaterLocation: 'TP. Hồ Chí Minh',
+    showDate: TODAY,
+    showTime: '23:45:00',
+    price: 95000,
+    totalSeats: 60,
+    availableSeats: 3,
+    roomName: 'Phòng 02',
+  },
+  {
+    id: 515,
+    movieId: 2,
+    movieTitle: 'Lật Mặt 7: Một Điều Ước',
+    moviePosterUrl: MOCK_MOVIES[1].poster,
+    theaterId: 1,
+    theaterName: 'CinePlex Quận 1',
+    theaterLocation: 'TP. Hồ Chí Minh',
+    showDate: TODAY,
+    showTime: '00:05:00',
+    price: 85000,
+    totalSeats: 60,
+    availableSeats: 20,
+    roomName: 'Phòng 03',
+  },
+];
+
+function buildSeats() {
+  const rows = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const seats: Array<{
+    id: number;
+    showtimeId: number;
+    seatNumber: string;
+    seatType: string;
+    status: string;
+  }> = [];
+  let id = 1;
+  for (const r of rows) {
+    for (let c = 1; c <= 10; c++) {
+      let status = 'AVAILABLE';
+      if (r === 'B' && (c === 4 || c === 5)) status = 'BOOKED';
+      if (r === 'C' && c === 6) status = 'HOLD';
+      const seatType = r === 'D' || r === 'E' ? 'VIP' : r === 'F' ? 'COUPLE' : 'NORMAL';
+      seats.push({
+        id: id++,
+        showtimeId: 513,
+        seatNumber: `${r}${c}`,
+        seatType,
+        status,
+      });
+    }
+  }
+  return seats;
+}
+
+const MOCK_SEATS = buildSeats();
+
+async function setupApiMocks(page: Page) {
+  await page.route('**/api/v1/**', async (route) => {
+    const req = route.request();
+    const url = req.url();
+
+    const json = (data: unknown, status = 200) =>
+      route.fulfill({
+        status,
+        contentType: 'application/json',
+        body: JSON.stringify({ code: 'OK', message: 'success', data }),
+      });
+
+    if (url.includes('/auth/refresh-token')) {
+      return json({ accessToken: ADMIN_JWT });
+    }
+    if (url.includes('/user/email/')) {
+      return json({
+        userId: 1,
+        username: 'admin',
+        email: 'admin@cineplex.vn',
+        fullName: 'Quản trị viên',
+        roles: ['ADMIN'],
+      });
+    }
+    if (url.includes('/user/1')) {
+      return json({
+        userId: 1,
+        username: 'admin',
+        email: 'admin@cineplex.vn',
+        fullName: 'Quản trị viên',
+        roles: ['ADMIN'],
+      });
+    }
+    if (url.includes('/seats/showtime')) return json(MOCK_SEATS);
+
+    if (url.includes('/showtime/available/movies/')) return json(MOCK_SHOWTIMES.slice(0, 2));
+    if (url.includes('/showtime/theaters/')) {
+      return json({
+        content: MOCK_SHOWTIMES,
+        pagination: { pageNumber: 0, pageSize: 100, totalElements: 3, totalPages: 1 },
+      });
+    }
+    if (url.includes('/showtime/513')) return json(MOCK_SHOWTIMES[0]);
+    if (url.includes('/showtime')) {
+      return json({
+        content: MOCK_SHOWTIMES,
+        pagination: { pageNumber: 0, pageSize: 100, totalElements: 3, totalPages: 1 },
+      });
+    }
+
+    if (url.includes('/movie/1')) return json(MOCK_MOVIES[0]);
+    if (url.includes('/movie/2')) return json(MOCK_MOVIES[1]);
+    if (url.includes('/movie/3')) return json(MOCK_MOVIES[2]);
+    if (url.includes('/movie')) {
+      return json({
+        content: MOCK_MOVIES,
+        pagination: { pageNumber: 0, pageSize: 100, totalElements: 3, totalPages: 1 },
+      });
+    }
+    if (url.includes('/recommend')) return json(MOCK_MOVIES);
+
+    if (url.includes('/theater/1')) return json(MOCK_THEATERS[0]);
+    if (url.includes('/theater')) {
+      return json({
+        content: MOCK_THEATERS,
+        pagination: { pageNumber: 0, pageSize: 10, totalElements: 2, totalPages: 1 },
+      });
+    }
+
+    if (url.includes('/reservation/init')) {
+      return json({
+        reservationCode: 'CP-AUDIT-01',
+        showtimeId: 513,
+        ttl: 900,
+        expiredAt: new Date(Date.now() + 900_000).toISOString(),
+      });
+    }
+    if (url.includes('/reservation/CP-AUDIT-01/restore')) {
+      return json({
+        reservationId: 'CP-AUDIT-01',
+        reservationCode: 'CP-AUDIT-01',
+        showtimeId: 513,
+        ttl: 820,
+        expiredAt: new Date(Date.now() + 820_000).toISOString(),
+        seats: [],
+      });
+    }
+    if (url.includes('/reservation/CP-AUDIT-01') || url.includes('/reservation/CP-TEST-01')) {
+      return json({
+        id: 'CP-AUDIT-01',
+        reservationCode: 'CP-AUDIT-01',
+        status: 'PAID',
+        totalAmount: 190000,
+        seats: ['D5', 'D6'],
+        showtime: {
+          id: 513,
+          movieTitle: 'Dune: Part Two',
+          theaterName: 'CinePlex Quận 1',
+          showDate: TODAY,
+          showTime: '23:15:00',
+          roomName: 'IMAX 01',
+        },
+        user: { username: 'khachhang01', email: 'khach@cineplex.vn' },
+      });
+    }
+    if (url.includes('/reservation/seatHold')) return json(null);
+
+    if (url.includes('/dashboard/summary')) {
+      return json({
+        metrics: {
+          totalRevenue: 148500000,
+          ticketsSold: 1520,
+          activeTheaters: 4,
+          seatUtilization: 74.5,
+        },
+        revenues: [
+          { date: `${TODAY}T00:00:00`, revenue: 18000000 },
+          { date: `${TODAY}T00:00:00`, revenue: 24500000 },
+          { date: `${TODAY}T00:00:00`, revenue: 32000000 },
+        ],
+        movies: [
+          { movieName: 'Dune: Part Two', ticketSold: 720, revenue: 72000000 },
+          { movieName: 'Lật Mặt 7', ticketSold: 540, revenue: 51000000 },
+        ],
+        theaters: [
+          { theaterName: 'CinePlex Quận 1', ticketsSold: 960, totalRevenue: 92000000 },
+          { theaterName: 'CinePlex Cầu Giấy', ticketsSold: 560, totalRevenue: 56500000 },
+        ],
+        payments: [
+          { method: 'VNPAY', amount: 82000000 },
+          { method: 'MOMO', amount: 48500000 },
+          { method: 'CASH', amount: 18000000 },
+        ],
+      });
+    }
+    if (url.includes('/dashboard/metrics')) {
+      return json({
+        revenue: 148500000,
+        revenueGrowth: 14.2,
+        tickets: 1520,
+        ticketsGrowth: 9.8,
+        users: 640,
+        usersGrowth: 6.1,
+        occupancy: 74.5,
+      });
+    }
+    if (url.includes('/dashboard/revenue')) {
+      return json([
+        { date: 'T2', revenue: 18000000 },
+        { date: 'T3', revenue: 21000000 },
+        { date: 'T4', revenue: 24500000 },
+        { date: 'T5', revenue: 32000000 },
+      ]);
+    }
+    if (url.includes('/dashboard/top-movies')) {
+      return json([
+        { title: 'Dune: Part Two', revenue: 72000000, tickets: 720 },
+        { title: 'Lật Mặt 7', revenue: 51000000, tickets: 540 },
+      ]);
+    }
+    if (url.includes('/dashboard/top-theaters')) {
+      return json([
+        { name: 'CinePlex Quận 1', revenue: 92000000, tickets: 960 },
+        { name: 'CinePlex Cầu Giấy', revenue: 56500000, tickets: 560 },
+      ]);
+    }
+    if (url.includes('/dashboard/payment-distribution')) {
+      return json([
+        { method: 'VNPAY', count: 820, amount: 82000000 },
+        { method: 'MOMO', count: 490, amount: 48500000 },
+        { method: 'CASH', count: 210, amount: 18000000 },
+      ]);
+    }
+
+    if (url.includes('/notification/subscribe/')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'text/event-stream',
+        body: 'event: heartbeat\ndata: ok\n\n',
+      });
+    }
+
+    return json([]);
+  });
+}
+
+async function captureThemeShots(page: Page, name: string) {
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+  await page.evaluate(() => document.documentElement.classList.remove('dark'));
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(OUT_DIR, `${name}-light.png`), fullPage: false });
+  await page.evaluate(() => document.documentElement.classList.add('dark'));
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(OUT_DIR, `${name}-dark.png`), fullPage: false });
+}
+
+test.describe('CinePlex 7-Screen Data-Rich Visual Audit', () => {
+  test('1-2. Home & Showtimes with real data (Light, Dark, Mobile 375px)', async ({ page }) => {
+    await setupApiMocks(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    await page.goto('/home');
+    await expect(page.getByText('Dune: Part Two').first()).toBeVisible();
+    await expect(page.getByText('Mất kết nối máy chủ')).toHaveCount(0);
+    await captureThemeShots(page, '01-home-1440');
+
+    // Test 2-way Quick Booking toggle with real data
+    await page.getByRole('button', { name: 'Theo Rạp' }).click();
+    await expect(page.getByRole('button', { name: 'Theo Rạp' })).toHaveClass(/bg-primary/);
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(OUT_DIR, '01-home-375-dark.png') });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/showtimes');
+    await expect(page.getByText('23:15').first()).toBeVisible();
+    await captureThemeShots(page, '02-showtimes-1440');
+  });
+
+  test('3-4. Reservation Seat Map (Best Seats + Orphan Warning) & Confirm', async ({ page }) => {
+    await setupApiMocks(page);
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'reservationState',
+        JSON.stringify({
+          reservationId: 'CP-AUDIT-01',
+          userId: 1,
+          showtimeId: 513,
+          theaterId: 1,
+        }),
+      );
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/reservation/CP-AUDIT-01/513');
+
+    await expect(page.getByRole('button', { name: '2 ghế' })).toBeVisible();
+    await page.getByRole('button', { name: '2 ghế' }).click();
+    await expect(page.getByText('Ghế đã chọn:')).toBeVisible();
+    await captureThemeShots(page, '03-reservation-seat-1440');
+
+    // Step 0 -> Step 1 (Combo) -> Step 2 (Confirm)
+    await page.getByRole('button', { name: /Giữ ghế|Tiếp tục|holdSeat/i }).first().click();
+    await expect(page.locator('app-combo')).toBeVisible();
+    await page.waitForTimeout(300);
+    await page.getByRole('button', { name: /Tiếp tục|comboContinue/i }).first().click();
+    await expect(page.locator('app-confirm')).toBeVisible();
+    await captureThemeShots(page, '04-reservation-confirm-1440');
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(OUT_DIR, '03-reservation-confirm-375.png') });
+  });
+
+  test('5-7. Admin Dashboard, Counter-Sale & Check-in with real data', async ({ page }) => {
+    await setupApiMocks(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    await page.goto('/admin/dashboard');
+    await expect(page.locator('nz-layout').first()).toBeVisible();
+    await page.waitForTimeout(800);
+    await captureThemeShots(page, '05-admin-dashboard');
+
+    await page.goto('/admin/pos');
+    await expect(page.getByText('Cụm rạp').first()).toBeVisible();
+    await page.waitForTimeout(800);
+    await captureThemeShots(page, '06-admin-counter-sale');
+
+    await page.goto('/admin/checkin');
+    const codeInput = page.locator('#checkin-code');
+    await expect(codeInput).toBeVisible();
+    await codeInput.fill('CP-AUDIT-01');
+    await codeInput.press('Enter');
+    await expect(page.getByText('Dune: Part Two').first()).toBeVisible();
+    await captureThemeShots(page, '07-admin-check-in');
+  });
+});

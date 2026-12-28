@@ -1,5 +1,5 @@
 <div
-  class="glass-panel rounded-2xl overflow-hidden border border-white/10 shadow-2xl space-y-0"
+  class="glass-panel rounded-2xl overflow-hidden border border-gray-200 dark:border-white/10 shadow-2xl space-y-0"
 >
   <!-- TICKET HEADER: MOVIE BANNER -->
   <div class="relative h-36 bg-gray-900 overflow-hidden">
@@ -34,17 +34,17 @@
   <!-- TICKET BODY: THEATER & SHOWTIME -->
   <div class="p-5 space-y-4">
     <!-- Cinema & Time Box -->
-    <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-xl p-3.5">
+    <div class="flex items-center gap-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl p-3.5">
       <div
-        class="w-9 h-9 rounded-lg bg-primary/20 flex items-center justify-center text-primary text-base shrink-0"
+        class="w-9 h-9 rounded-lg bg-primary/15 flex items-center justify-center text-primary text-base shrink-0"
       >
         <nz-icon nzType="environment" nzTheme="fill" aria-hidden="true" />
       </div>
       <div class="flex-1 min-w-0">
-        <p class="text-sm font-extrabold text-white truncate m-0">
+        <p class="text-sm font-extrabold text-gray-900 dark:text-white truncate m-0">
           {{ theater()?.name }}
         </p>
-        <p class="text-xs font-mono tabular-nums text-gray-400 mt-0.5 m-0">
+        <p class="text-xs font-mono tabular-nums text-slate-600 dark:text-slate-300 mt-0.5 m-0">
           <span class="text-primary font-bold">{{ timeFormat(showtime()?.showTime) }}</span> &middot;
           {{ showtime()?.showDate | date: "dd/MM/yyyy" }}
         </p>
@@ -52,9 +52,9 @@
     </div>
 
     <!-- Selected Seats Box -->
-    <div class="bg-white/5 rounded-xl p-4 border border-white/10 space-y-2.5">
+    <div class="bg-gray-50 dark:bg-white/5 rounded-xl p-4 border border-gray-200 dark:border-white/10 space-y-2.5">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-extrabold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
           <nz-icon nzType="appstore" aria-hidden="true" />
           {{ "reservation.seats" | translate }}
         </span>

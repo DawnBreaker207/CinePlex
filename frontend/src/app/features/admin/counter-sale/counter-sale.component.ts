@@ -355,8 +355,13 @@ export class CounterSaleComponent implements OnInit {
 
   formatTime(isoDate: string | Date | undefined): string {
     if (!isoDate) return '--:--';
+    if (typeof isoDate === 'string' && /^\d{2}:\d{2}/.test(isoDate)) {
+      return isoDate.slice(0, 5);
+    }
     const d = new Date(isoDate);
-    return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    return Number.isNaN(d.getTime())
+      ? '--:--'
+      : d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
   }
 
   formatDate(isoDate: string | Date | undefined): string {

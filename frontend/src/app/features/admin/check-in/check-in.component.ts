@@ -252,14 +252,21 @@ export class CheckInComponent implements OnDestroy {
 
   ticketMeta(res: Reservation) {
     const t = this.translate.instant.bind(this.translate);
+    const rawTime = String(res.showtime.showTime ?? '');
+    const timeText = /^\d{2}:\d{2}/.test(rawTime)
+      ? rawTime.slice(0, 5)
+      : new Date(res.showtime.showTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    const theaterValue = res.showtime.theaterLocation
+      ? `${res.showtime.theaterName} • ${res.showtime.theaterLocation}`
+      : res.showtime.theaterName;
     return [
       {
         label: t('checkin.theater'),
-        value: `${res.showtime.theaterName} • ${res.showtime.theaterLocation}`,
+        value: theaterValue,
       },
       {
         label: t('checkin.showtime'),
-        value: `${new Date(res.showtime.showDate).toLocaleDateString('vi-VN')} ${new Date(res.showtime.showTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`,
+        value: `${new Date(res.showtime.showDate).toLocaleDateString('vi-VN')} ${timeText}`,
         accent: true,
       },
       { label: t('checkin.customer'), value: res.user.username },
@@ -273,8 +280,19 @@ export class CheckInComponent implements OnDestroy {
   checkinWindowStatus(res: Reservation): { status: 'VALID' | 'EARLY' | 'LATE'; text: string; badgeClass: string } {
     try {
       const showDate = new Date(res.showtime.showDate);
-      const showTime = new Date(res.showtime.showTime);
-      const showDateTime = new Date(showDate.getFullYear(), showDate.getMonth(), showDate.getDate(), showTime.getHours(), showTime.getMinutes());
+      const rawTime = String(res.showtime.showTime ?? '');
+      let hours = 0;
+      let minutes = 0;
+      if (/^\d{2}:\d{2}/.test(rawTime)) {
+        const [h, m] = rawTime.split(':').map(Number);
+        hours = h || 0;
+        minutes = m || 0;
+      } else {
+        const showTime = new Date(res.showtime.showTime);
+        hours = showTime.getHours();
+        minutes = showTime.getMinutes();
+      }
+      const showDateTime = new Date(showDate.getFullYear(), showDate.getMonth(), showDate.getDate(), hours, minutes);
       const now = new Date();
       const openWindow = new Date(showDateTime.getTime() - 30 * 60 * 1000);
       const closeWindow = new Date(showDateTime.getTime() + 20 * 60 * 1000);
