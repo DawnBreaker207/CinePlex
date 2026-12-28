@@ -42,6 +42,7 @@
 
 
         @Override
+        @Transactional(readOnly = true)
         @Cacheable(value = CACHE_LIST, key = "T(java.util.Objects).hash(#m) + '-'+ #pageable.pageNumber + '-'+ #pageable.pageSize")
         public ResponsePage<MovieResponse> findAll(MovieRequest m, Pageable pageable) {
             return ResponsePage.of(movieRepository
@@ -50,6 +51,7 @@
         }
 
         @Override
+        @Transactional(readOnly = true)
         public List<MovieResponse> findAllByIds(List<Long> ids) {
             if (ids == null || ids.isEmpty()) return List.of();
             log.info("Batch fetching {} movies", ids.size());
@@ -60,6 +62,7 @@
         }
 
         @Override
+        @Transactional(readOnly = true)
         @Cacheable(value = CACHE_INFO, key = "#id")
         public MovieResponse findById(Long id) {
             return movieRepository
@@ -69,6 +72,7 @@
         }
 
         @Override
+        @Transactional(readOnly = true)
         @Cacheable(value = CACHE_INFO, key = "'filmId:' + #id")
         public MovieResponse findByMovieId(String id) {
             return movieRepository
