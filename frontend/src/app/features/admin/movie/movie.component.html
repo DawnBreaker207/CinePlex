@@ -1,231 +1,234 @@
-<div class="min-h-screen bg-[var(--color-bg-admin)] py-6 px-4 sm:px-6 lg:px-8">
-  <div
-    class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6"
-  >
-    <div>
-      <h1 class="text-2xl font-bold tracking-tight text-[var(--color-surface)] m-0">
+<div class="min-h-dvh bg-[var(--color-bg-admin)] py-5 px-4 sm:px-6 lg:px-8 space-y-4">
+  <!-- HEADER -->
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <div class="flex items-baseline gap-3 flex-wrap">
+      <h1 class="text-xl font-bold text-[var(--color-surface)] m-0">
         {{ "admin.movie.manage" | translate }}
       </h1>
+      <span class="text-xs font-medium text-[var(--color-muted)] tabular-nums">
+        {{ pagination()?.totalElements ?? movies().length }} {{ "common.movies" | translate }}
+      </span>
     </div>
     <button
       nz-button
       nzType="primary"
-      class="h-9 px-5 rounded-full font-semibold text-xs inline-flex items-center gap-1.5"
+      class="h-8 px-4 rounded-full font-semibold text-xs inline-flex items-center gap-1.5"
       (click)="openMovieModal('add')"
     >
       <nz-icon nzType="plus" nzTheme="outline" aria-hidden="true" />
       <span>{{ "common.add" | translate }}</span>
     </button>
   </div>
-  <!-- Search -->
-  <div
-    class="mb-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3"
-  >
-    <div class="relative w-full max-w-lg">
-      <nz-input-group nzPrefixIcon="search" class="rounded-xl w-full">
-        <input
-          nz-input
-          [placeholder]="'common.search' | translate"
-          [attr.aria-label]="'common.search' | translate"
-          class="w-full"
-          type="text"
-          [formControl]="searchCtrl"
-          (focus)="isSearching.set(true)"
-          (blur)="isSearching.set(false)"
-          (keydown.escape)="isSearching.set(false)"
-        />
-      </nz-input-group>
-      @let results = searchResults();
-      @if (results.length > 0) {
-        <div
-          class="absolute z-50 top-full mt-1 w-full bg-white dark:bg-surface-card border rounded shadow max-h-72 overflow-y-auto"
-        >
-          <nz-list
-            [nzDataSource]="results"
-            [nzRenderItem]="item"
-            [nzBordered]="true"
-            class="max-h-52 overflow-y-auto"
-          >
-            <ng-template #item let-movie>
-              <nz-list-item
-                (mousedown)="selectMovie(movie.id)"
-                class="cursor-pointer transition p-2 rounded"
-                [ngClass]="{
-                  'bg-primary-light dark:bg-primary/10': selectedMovie()?.id === movie.id,
-                  'hover:bg-gray-100 dark:hover:bg-gray-800': selectedMovie()?.id !== movie.id,
-                }"
-              >
-                <nz-list-item-meta
-                  [nzAvatar]="nzAvatar"
-                  [nzTitle]="nzTitle"
-                  [nzDescription]="nzDescription"
-                >
-                </nz-list-item-meta>
 
-                <ng-template #nzAvatar>
-                  <nz-avatar
-                    nzShape="square"
-                    [nzSize]="64"
-                    [nzSrc]="movie.poster"
-                  >
-                  </nz-avatar>
-                </ng-template>
-
-                <ng-template #nzTitle>
-                  <span class="font-semibold">{{ movie.title }}</span>
-                </ng-template>
-
-                <ng-template #nzDescription>
-                  <span
-                    class="text-xs text-gray-500 dark:text-gray-400 line-clamp-2"
-                  >
-                    {{ movie.release_date | date: "yyyy" }} —
-                    {{ movie.overview }}
-                  </span>
-                </ng-template>
-              </nz-list-item>
-            </ng-template>
-          </nz-list>
-        </div>
-      }
+  <!-- MINI KPI STRIP -->
+  <div class="admin-kpi-strip">
+    <div class="admin-kpi-chip">
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.total" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-[var(--color-surface)]">{{ pagination()?.totalElements ?? 0 }}</span>
     </div>
-    <nz-select
-      class="w-full sm:w-[150px]"
-      [nzPlaceHolder]="'common.sort' | translate"
-      [attr.aria-label]="'common.sort' | translate"
-      [formControl]="sortCtrl"
-    >
-      <nz-option
-        [nzLabel]="'admin.movie.sortNewest' | translate"
-        nzValue="newest"
-      ></nz-option>
-      <nz-option
-        [nzLabel]="'admin.movie.sortOldest' | translate"
-        nzValue="oldest"
-      ></nz-option>
-    </nz-select>
+    <div class="admin-kpi-chip">
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.active" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-success">{{ activeCount() }}</span>
+    </div>
+    <div class="admin-kpi-chip">
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.inactive" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-[var(--color-text-secondary)]">{{ inactiveCount() }}</span>
+    </div>
+    <div class="admin-kpi-chip">
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.pageTotal" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-primary">{{ movies().length }}</span>
+    </div>
   </div>
 
   @let errorMsg = error();
+  @if (errorMsg) {
+    <nz-alert nzType="error" [nzMessage]="errorMsg" nzShowIcon nzCloseable></nz-alert>
+  }
+
   @let pag = pagination();
   <app-loading [isLoading]="loading()">
-    <div
-      class="bg-surface-card rounded-2xl border border-[var(--color-border)] p-5 overflow-x-auto"
-    >
-      <nz-table
-        [nzData]="movies()"
-        [nzFrontPagination]="false"
-        [nzTotal]="pag?.totalElements || 0"
-        [nzPageIndex]="(pag?.pageNumber ?? 0) + 1"
-        [nzPageSize]="pag?.pageSize ?? 10"
-        [nzShowSizeChanger]="true"
-        nzShowPagination
-        [nzNoResult]="'admin.movie.empty' | translate"
-        (nzQueryParams)="onQueryParamsChange($event)"
-      >
-        <thead>
-          <tr>
-            @for (item of headerColumn; track item) {
-              <th class="font-semibold text-gray-600 dark:text-gray-300">
-                {{ item | translate }}
-              </th>
+    <div class="bg-surface-card rounded-2xl border border-[var(--color-border)] overflow-hidden">
+      <!-- DENSE TOOLBAR INSIDE CARD -->
+      <div class="px-4 py-3 border-b border-[var(--color-border)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- Status Pills -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button
+            type="button"
+            class="h-7 px-3 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
+            [ngClass]="statusFilter() === 'ALL' ? 'bg-primary text-white border-primary' : 'bg-transparent text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-primary/40'"
+            (click)="statusFilter.set('ALL')"
+          >
+            {{ "admin.user.all" | translate }} ({{ movies().length }})
+          </button>
+          <button
+            type="button"
+            class="h-7 px-3 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
+            [ngClass]="statusFilter() === 'ACTIVE' ? 'bg-primary text-white border-primary' : 'bg-transparent text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-primary/40'"
+            (click)="statusFilter.set('ACTIVE')"
+          >
+            {{ "admin.kpi.active" | translate }} ({{ activeCount() }})
+          </button>
+          <button
+            type="button"
+            class="h-7 px-3 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
+            [ngClass]="statusFilter() === 'INACTIVE' ? 'bg-primary text-white border-primary' : 'bg-transparent text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-primary/40'"
+            (click)="statusFilter.set('INACTIVE')"
+          >
+            {{ "admin.kpi.inactive" | translate }} ({{ inactiveCount() }})
+          </button>
+        </div>
+
+        <!-- Search & Sort -->
+        <div class="flex items-center gap-2 flex-1 lg:flex-none">
+          <div class="relative flex-1 lg:w-72">
+            <nz-input-group nzPrefixIcon="search" class="rounded-xl w-full">
+              <input
+                nz-input
+                [placeholder]="'common.search' | translate"
+                [attr.aria-label]="'common.search' | translate"
+                class="w-full"
+                type="text"
+                [formControl]="searchCtrl"
+                (focus)="isSearching.set(true)"
+                (blur)="isSearching.set(false)"
+                (keydown.escape)="isSearching.set(false)"
+              />
+            </nz-input-group>
+            @let results = searchResults();
+            @if (results.length > 0) {
+              <div class="absolute z-50 top-full mt-1 w-full bg-surface-card border border-[var(--color-border)] rounded-xl shadow-lg max-h-72 overflow-y-auto">
+                <nz-list [nzDataSource]="results" [nzRenderItem]="item" [nzBordered]="false" class="max-h-60 overflow-y-auto">
+                  <ng-template #item let-movie>
+                    <nz-list-item
+                      (mousedown)="selectMovie(movie.id)"
+                      class="cursor-pointer transition p-2"
+                      [ngClass]="{
+                        'bg-primary/10': selectedMovie()?.id === movie.id,
+                        'hover:bg-[var(--color-surface-elevated)]': selectedMovie()?.id !== movie.id,
+                      }"
+                    >
+                      <nz-list-item-meta [nzAvatar]="nzAvatar" [nzTitle]="nzTitle" [nzDescription]="nzDescription"></nz-list-item-meta>
+                      <ng-template #nzAvatar>
+                        <nz-avatar nzShape="square" [nzSize]="48" [nzSrc]="movie.poster"></nz-avatar>
+                      </ng-template>
+                      <ng-template #nzTitle>
+                        <span class="font-semibold text-sm text-[var(--color-surface)]">{{ movie.title }}</span>
+                      </ng-template>
+                      <ng-template #nzDescription>
+                        <span class="text-xs text-[var(--color-muted)] line-clamp-1">
+                          {{ movie.release_date | date: "yyyy" }} — {{ movie.overview }}
+                        </span>
+                      </ng-template>
+                    </nz-list-item>
+                  </ng-template>
+                </nz-list>
+              </div>
             }
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of movies(); track item.id) {
-            <tr
-              class="group hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-700"
-            >
-              <td class="px-6 py-4">
-                <img
-                  class="w-14 h-20 rounded-lg object-cover bg-gray-200 shadow-sm"
-                  [src]="item.poster"
-                  [alt]="item.title"
-                  loading="lazy"
-                />
-              </td>
-              <td class="text-justify px-6 py-4 max-w-xs">
-                <div
-                  class="font-bold text-gray-900 dark:text-gray-100 text-base truncate"
-                  [title]="item.title"
-                >
-                  {{ item.title }}
-                </div>
-                <div class="text-sm text-[var(--color-text-secondary)] tabular-nums">
-                  {{ item.duration }} {{ "common.minutes" | translate }} &bull;
-                  {{ item.releaseDate | date: "dd/MM/yyyy" }}
-                </div>
-              </td>
-              <td>
-                @for (g of item.genres; track g) {
-                  <nz-tag>{{ g }}</nz-tag>
-                }
-              </td>
-              <td class="text-center">
-                @let tag = item.isDeleted | isDeleted;
-                <nz-tag [nzColor]="tag.color">
-                  {{ tag.label | translate }}
-                </nz-tag>
-              </td>
-              <td class="px-6 py-4 text-right">
-                <div>
-                  <nz-space>
+          </div>
+          <nz-select
+            class="w-[136px] shrink-0"
+            [nzPlaceHolder]="'common.sort' | translate"
+            [attr.aria-label]="'common.sort' | translate"
+            [formControl]="sortCtrl"
+          >
+            <nz-option [nzLabel]="'admin.movie.sortNewest' | translate" nzValue="newest"></nz-option>
+            <nz-option [nzLabel]="'admin.movie.sortOldest' | translate" nzValue="oldest"></nz-option>
+          </nz-select>
+        </div>
+      </div>
+
+      <!-- DENSE TABLE -->
+      <div class="overflow-x-auto px-4 pb-4">
+        <nz-table
+          class="admin-dense-table"
+          [nzData]="visibleMovies()"
+          [nzFrontPagination]="false"
+          [nzTotal]="pag?.totalElements || 0"
+          [nzPageIndex]="(pag?.pageNumber ?? 0) + 1"
+          [nzPageSize]="pag?.pageSize ?? 10"
+          [nzShowSizeChanger]="true"
+          nzShowPagination
+          [nzNoResult]="'admin.movie.empty' | translate"
+          (nzQueryParams)="onQueryParamsChange($event)"
+        >
+          <thead>
+            <tr>
+              @for (item of headerColumn; track item; let last = $last) {
+                <th [class.text-right]="last">{{ item | translate }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of visibleMovies(); track item.id) {
+              <tr class="transition-colors">
+                <td class="w-16">
+                  <img
+                    class="w-10 h-14 rounded-lg object-cover bg-[var(--color-surface-elevated)]"
+                    [src]="item.poster"
+                    [alt]="item.title"
+                    loading="lazy"
+                  />
+                </td>
+                <td class="max-w-xs">
+                  <div class="font-semibold text-[var(--color-surface)] text-sm truncate" [title]="item.title">
+                    {{ item.title }}
+                  </div>
+                  <div class="text-xs text-[var(--color-muted)] tabular-nums mt-0.5">
+                    {{ item.duration }} {{ "common.minutes" | translate }} &bull; {{ item.releaseDate | date: "dd/MM/yyyy" }}
+                  </div>
+                </td>
+                <td>
+                  <div class="flex flex-wrap gap-1">
+                    @for (g of item.genres; track g) {
+                      <nz-tag class="m-0 text-xs rounded-md">{{ g }}</nz-tag>
+                    }
+                  </div>
+                </td>
+                <td>
+                  @let tag = item.isDeleted | isDeleted;
+                  <nz-tag [nzColor]="tag.color" class="m-0 rounded-full text-xs font-semibold">
+                    {{ tag.label | translate }}
+                  </nz-tag>
+                </td>
+                <td class="text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-0.5">
                     <button
-                      nz-button
-                      nzType="text"
-                      nzShape="circle"
+                      type="button"
+                      class="admin-action-btn admin-action-btn-primary"
                       [attr.aria-label]="'common.view' | translate"
                       nz-tooltip
                       [nzTooltipTitle]="'common.viewDetail' | translate"
                       (click)="openMovieModal('view', item.id)"
                     >
-                      <nz-icon nzType="eye" nzTheme="twotone" />
+                      <nz-icon nzType="eye" nzTheme="outline" aria-hidden="true" />
                     </button>
                     <button
-                      nz-button
-                      nzType="text"
-                      nzShape="circle"
+                      type="button"
+                      class="admin-action-btn"
                       [attr.aria-label]="'common.edit' | translate"
                       nz-tooltip
                       [nzTooltipTitle]="'common.edit' | translate"
                       (click)="openMovieModal('edit', item.id)"
                     >
-                      <nz-icon
-                        nzType="edit"
-                        nzTheme="twotone"
-                        [nzTwotoneColor]="ICON_COLORS.edit()"
-                      />
+                      <nz-icon nzType="edit" nzTheme="outline" aria-hidden="true" />
                     </button>
                     <button
-                      nz-button
-                      nzType="text"
-                      nzShape="circle"
+                      type="button"
+                      class="admin-action-btn admin-action-btn-danger"
                       [attr.aria-label]="'common.delete' | translate"
                       nz-tooltip
                       [nzTooltipTitle]="'common.delete' | translate"
                       (click)="onDelete(item.id)"
                     >
-                      <nz-icon
-                        nzType="delete"
-                        nzTheme="twotone"
-                        [nzTwotoneColor]="ICON_COLORS.delete()"
-                      />
+                      <nz-icon nzType="delete" nzTheme="outline" aria-hidden="true" />
                     </button>
-                  </nz-space>
-                </div>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </nz-table>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </nz-table>
+      </div>
     </div>
   </app-loading>
-
-  @if (errorMsg) {
-    <nz-alert nzType="error" [nzMessage]="errorMsg" nzShowIcon nzCloseable>
-    </nz-alert>
-  }
 </div>
-
-

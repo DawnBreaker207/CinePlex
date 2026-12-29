@@ -12,7 +12,6 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import { NzSpaceComponent } from 'ng-zorro-antd/space';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { NzTableModule, NzTableQueryParams } from 'ng-zorro-antd/table';
 import { Router } from '@angular/router';
@@ -36,9 +35,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
     NzButtonModule,
     NzIconModule,
     DatePipe,
-NzSpaceComponent,
-NzToolTipModule,
-ReactiveFormsModule,
+    NzToolTipModule,
+    ReactiveFormsModule,
     NzAlertComponent,
     LoadingComponent,
     TranslatePipe,
@@ -60,6 +58,13 @@ private translate = inject(TranslateService);
   pagination = this.theaterStore.pagination;
   loading = this.theaterStore.loading;
   error = this.theaterStore.error;
+
+  readonly totalCapacity = computed(() =>
+    this.theaters().reduce((sum, t) => sum + (t.capacity || 0), 0),
+  );
+  readonly totalShowtimes = computed(() =>
+    this.theaters().reduce((sum, t) => sum + (t.showtime?.length ?? 0), 0),
+  );
 
   searchCtrl = this.fb.control('');
   sortCtrl = this.fb.control('newest');

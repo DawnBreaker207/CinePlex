@@ -1,168 +1,111 @@
-<div class="min-h-screen bg-[var(--color-bg-admin)] py-6 px-4 sm:px-6 lg:px-8">
+<div class="min-h-dvh bg-[var(--color-bg-admin)] py-5 px-4 sm:px-6 lg:px-8 space-y-4">
   <!-- HEADER -->
-  <div
-    class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6"
-  >
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
     <div>
-      <h1 class="text-2xl font-bold tracking-tight text-[var(--color-surface)] m-0">
+      <h1 class="text-xl font-bold text-[var(--color-surface)] m-0">
         {{ "admin.reservation.manage" | translate }}
       </h1>
-      <p class="text-[var(--color-text-secondary)] text-sm mt-1 mb-0">
+      <p class="text-[var(--color-muted)] text-xs mt-0.5 mb-0">
         {{ "admin.reservation.subtitle" | translate }}
       </p>
     </div>
   </div>
 
-  <!--  FILTER -->
-  <div
-    class="bg-surface-card rounded-2xl border border-[var(--color-border)] p-5 mb-6"
-  >
-    <form [formGroup]="form" (submit)="onSubmit()">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!--  Search  -->
-        <div>
-          <nz-form-label
-            [nzNoColon]="true"
-            class="font-semibold text-sm text-[var(--color-text-secondary)]"
-            >{{ "common.search" | translate }}</nz-form-label
-          >
-          <nz-input-group nzPrefixIcon="search" class="w-full rounded-xl">
-            <input
-              formControlName="query"
-              nz-input
-              [placeholder]="'common.orderCode' | translate"
-            />
-          </nz-input-group>
-        </div>
-
-        <!--  User ID  -->
-        <div>
-          <nz-form-label
-            [nzNoColon]="true"
-            class="font-semibold text-sm text-[var(--color-text-secondary)]"
-            >{{ "admin.reservation.userId" | translate }}</nz-form-label
-          >
-          <nz-input-group nzPrefixIcon="user" class="w-full rounded-xl">
-            <input
-              formControlName="userId"
-              nz-input
-              [placeholder]="'admin.reservation.userId' | translate"
-              [attr.aria-label]="'admin.reservation.userId' | translate"
-              inputmode="numeric"
-            />
-          </nz-input-group>
-        </div>
-
-        <!--  Status  -->
-        <div>
-          <nz-form-label
-            [nzNoColon]="true"
-            class="font-semibold text-sm text-[var(--color-text-secondary)]"
-            >{{ "admin.reservation.orderStatus" | translate }}</nz-form-label
-          >
-          <nz-select
-            formControlName="reservationStatus"
-            class="w-full"
-            [nzPlaceHolder]="'common.status' | translate"
-            nzAllowClear
-          >
-            @for (s of reservationStatus; track s) {
-              <nz-option [nzLabel]="s.label | translate" [nzValue]="s.value"></nz-option>
-            }
-          </nz-select>
-        </div>
-
-        <!--  Sort  -->
-        <div>
-          <nz-form-label
-            [nzNoColon]="true"
-            class="font-semibold text-sm text-[var(--color-text-secondary)]"
-            >{{ "common.sortBy" | translate }}</nz-form-label
-          >
-          <nz-select formControlName="sortBy" class="w-full">
-            <nz-option
-              [nzLabel]="'admin.movie.sortNewest' | translate"
-              nzValue="newest"
-            ></nz-option>
-            <nz-option
-              [nzLabel]="'admin.movie.sortOldest' | translate"
-              nzValue="oldest"
-            ></nz-option>
-          </nz-select>
-        </div>
-
-        <!--  Day filter -->
-        <div class="lg:col-span-2">
-          <nz-form-label
-            [nzNoColon]="true"
-            class="font-semibold text-sm text-[var(--color-text-secondary)]"
-            >{{ "common.orderDate" | translate }}</nz-form-label
-          >
-          <nz-range-picker
-            formControlName="dateRange"
-            class="w-full rounded-xl"
-            [nzPlaceHolder]="[
-              'admin.showtime.fromDate' | translate,
-              'admin.showtime.toDate' | translate,
-            ]"
-          ></nz-range-picker>
-        </div>
-
-        <!--  Total Amount -->
-        <div>
-          <nz-form-label
-            [nzNoColon]="true"
-            class="font-semibold text-sm text-[var(--color-text-secondary)]"
-            >{{ "common.total" | translate }}</nz-form-label
-          >
-          <nz-input-group nzPrefixIcon="dollar" class="w-full rounded-xl">
-            <input
-              formControlName="totalAmount"
-              nz-input
-              [placeholder]="'common.price' | translate"
-              [attr.aria-label]="'common.total' | translate"
-              type="number"
-              class="w-full"
-            />
-          </nz-input-group>
-        </div>
-
-        <div class="flex items-end gap-2">
-          <button
-            nz-button
-            nzType="primary"
-            class="flex-1 rounded-full font-semibold"
-            type="submit"
-            [nzLoading]="reservationStore.loading()"
-            [disabled]="reservationStore.loading()"
-          >
-            <nz-icon nzType="filter" aria-hidden="true" />
-            {{ "common.apply" | translate }}
-          </button>
-          <button
-            nz-button
-            nzType="default"
-            type="button"
-            (click)="clearFilter()"
-            class="flex-1 rounded-full"
-          >
-            {{ "admin.reservation.clearFilters" | translate }}
-          </button>
-        </div>
-      </div>
-    </form>
+  <!-- MINI KPI STRIP -->
+  <div class="admin-kpi-strip">
+    <div class="admin-kpi-chip">
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.total" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-[var(--color-surface)]">{{ reservationStore.pagination()?.totalElements ?? 0 }}</span>
+    </div>
+    <div class="admin-kpi-chip">
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.confirmed" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-success">{{ confirmedCount() }}</span>
+    </div>
+    <div class="admin-kpi-chip">
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.pageTotal" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-[var(--color-text-secondary)]">{{ (reservationStore.reservations() ?? []).length }}</span>
+    </div>
+    <div class="admin-kpi-chip">
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.revenuePage" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-primary">{{ pageRevenue() | currencyFormat }}</span>
+    </div>
   </div>
 
-  <!--  TABLE -->
   @let errorMsg = reservationStore.error();
   @let pag = reservationStore.pagination();
   <app-loading [isLoading]="reservationStore.loading()">
-    @if (reservationStore.reservations(); as reservations) {
-      <div
-        class="bg-surface-card rounded-2xl border border-[var(--color-border)] p-5 overflow-x-auto"
-      >
+    <div class="bg-surface-card rounded-2xl border border-[var(--color-border)] overflow-hidden">
+      <!-- DENSE MULTI-COLUMN FILTER BAR INSIDE CARD -->
+      <div class="px-4 py-3.5 border-b border-[var(--color-border)]">
+        <form [formGroup]="form" (submit)="onSubmit()">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end">
+            <div class="lg:col-span-2">
+              <label for="res-query" class="block font-semibold text-xs text-[var(--color-muted)] mb-1">
+                {{ "common.search" | translate }}
+              </label>
+              <nz-input-group nzPrefixIcon="search" class="w-full rounded-xl">
+                <input id="res-query" formControlName="query" nz-input [placeholder]="'common.orderCode' | translate" />
+              </nz-input-group>
+            </div>
+            <div class="lg:col-span-1">
+              <label for="res-userid" class="block font-semibold text-xs text-[var(--color-muted)] mb-1 truncate">
+                {{ "admin.reservation.userId" | translate }}
+              </label>
+              <input id="res-userid" formControlName="userId" nz-input class="rounded-xl w-full" placeholder="ID" inputmode="numeric" />
+            </div>
+            <div class="lg:col-span-2">
+              <span class="block font-semibold text-xs text-[var(--color-muted)] mb-1">
+                {{ "admin.reservation.orderStatus" | translate }}
+              </span>
+              <nz-select formControlName="reservationStatus" class="w-full" [nzPlaceHolder]="'common.status' | translate" nzAllowClear>
+                @for (s of reservationStatus; track s) {
+                  <nz-option [nzLabel]="s.label | translate" [nzValue]="s.value"></nz-option>
+                }
+              </nz-select>
+            </div>
+            <div class="lg:col-span-3">
+              <span class="block font-semibold text-xs text-[var(--color-muted)] mb-1">
+                {{ "common.orderDate" | translate }}
+              </span>
+              <nz-range-picker
+                formControlName="dateRange"
+                class="w-full rounded-xl"
+                [nzPlaceHolder]="['admin.showtime.fromDate' | translate, 'admin.showtime.toDate' | translate]"
+              ></nz-range-picker>
+            </div>
+            <div class="lg:col-span-2">
+              <span class="block font-semibold text-xs text-[var(--color-muted)] mb-1">
+                {{ "common.sortBy" | translate }}
+              </span>
+              <nz-select formControlName="sortBy" class="w-full">
+                <nz-option [nzLabel]="'admin.movie.sortNewest' | translate" nzValue="newest"></nz-option>
+                <nz-option [nzLabel]="'admin.movie.sortOldest' | translate" nzValue="oldest"></nz-option>
+              </nz-select>
+            </div>
+            <div class="lg:col-span-2 flex gap-1.5">
+              <button
+                nz-button
+                nzType="primary"
+                class="flex-1 h-8 rounded-full text-xs font-semibold"
+                type="submit"
+                [nzLoading]="reservationStore.loading()"
+              >
+                <nz-icon nzType="filter" aria-hidden="true" />
+                {{ "common.apply" | translate }}
+              </button>
+              <button nz-button nzType="default" type="button" (click)="clearFilter()" class="h-8 px-3 rounded-full text-xs">
+                {{ "admin.reservation.clearFilters" | translate }}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- ALWAYS-VISIBLE DENSE TABLE CARD (clean empty state when 0 results) -->
+      <div class="overflow-x-auto px-4 pb-4">
         <nz-table
-          [nzData]="reservations"
+          class="admin-dense-table"
+          [nzData]="reservationStore.reservations() ?? []"
           [nzFrontPagination]="false"
           [nzTotal]="pag?.totalElements || 0"
           [nzPageIndex]="(pag?.pageNumber ?? 0) + 1"
@@ -174,82 +117,51 @@
         >
           <thead>
             <tr>
-              @for (item of headerColumn; track item) {
-                <th nzAlign="center" class="font-semibold text-[var(--color-text-secondary)]">
-                  {{ item | translate }}
-                </th>
+              @for (item of headerColumn; track item; let last = $last) {
+                <th [class.text-right]="last">{{ item | translate }}</th>
               }
             </tr>
           </thead>
           <tbody>
-            @for (item of reservations; track item.reservationCode || item.id) {
-              <tr class="group transition-colors">
-                <td
-                  class="font-mono tabular-nums text-center text-[var(--color-text-secondary)] whitespace-nowrap"
-                >
+            @for (item of reservationStore.reservations() ?? []; track item.reservationCode || item.id) {
+              <tr class="transition-colors">
+                <td class="font-mono tabular-nums text-xs font-semibold text-primary whitespace-nowrap">
                   {{ item.reservationCode || item.id }}
                 </td>
-
-                <td class="text-center">
-                  <nz-tag
-                    [nzColor]="(item.reservationStatus | tags).color"
-                    class="m-0 font-medium rounded-md border-0 px-2 py-0.5"
-                  >
+                <td class="whitespace-nowrap">
+                  <nz-tag [nzColor]="(item.reservationStatus | tags).color" class="m-0 rounded-full text-xs font-semibold">
                     {{ (item.reservationStatus | tags).status }}
                   </nz-tag>
                 </td>
-
-                <td
-                  class="text-center font-bold tabular-nums text-[var(--color-surface)] whitespace-nowrap"
-                >
+                <td class="font-bold tabular-nums text-[var(--color-surface)] whitespace-nowrap">
                   {{ item.totalAmount | currencyFormat }}
                 </td>
-
-                <td class="text-[var(--color-text-secondary)] tabular-nums text-center">
-                  {{ item.createdAt | date: "dd/MM/yyyy" }}
-                  <div class="text-xs text-[var(--color-muted)]">
-                    {{ item.createdAt | date: "HH:mm" }}
-                  </div>
+                <td class="tabular-nums text-xs text-[var(--color-muted)] whitespace-nowrap">
+                  {{ item.createdAt | date: "dd/MM/yyyy HH:mm" }}
                 </td>
-
-                <td nzAlign="center" class="text-center">
-                  <div class="flex justify-center gap-2">
-                    <button
-                      nz-button
-                      nzType="text"
-                      nzShape="circle"
-                      [attr.aria-label]="'common.view' | translate"
-                      nz-tooltip
-                      [nzTooltipTitle]="'common.viewDetail' | translate"
-                      class="text-primary hover:bg-primary/10"
-                      (click)="openModal(item.reservationCode || item.id)"
-                    >
-                      <nz-icon
-                        nzType="eye"
-                        nzTheme="twotone"
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </div>
+                <td class="text-right">
+                  <button
+                    type="button"
+                    class="admin-action-btn admin-action-btn-primary"
+                    [attr.aria-label]="'common.view' | translate"
+                    nz-tooltip
+                    [nzTooltipTitle]="'common.viewDetail' | translate"
+                    (click)="openModal(item.reservationCode || item.id)"
+                  >
+                    <nz-icon nzType="eye" nzTheme="outline" aria-hidden="true" />
+                  </button>
                 </td>
               </tr>
             }
           </tbody>
         </nz-table>
       </div>
-    }
+    </div>
   </app-loading>
 
   @if (errorMsg) {
     <div class="fixed bottom-5 right-5 z-50">
-      <nz-alert
-        nzType="error"
-        [nzMessage]="errorMsg"
-        nzShowIcon
-        nzCloseable
-        class="shadow-lg"
-      >
-      </nz-alert>
+      <nz-alert nzType="error" [nzMessage]="errorMsg" nzShowIcon nzCloseable class="shadow-lg"></nz-alert>
     </div>
   }
 </div>

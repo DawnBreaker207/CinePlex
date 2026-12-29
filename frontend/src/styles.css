@@ -919,6 +919,79 @@ h6 {
   border-color: rgba(225, 29, 72, 0.3);
 }
 
+/* Stripe / Retool-inspired data-dense Admin CRUD utilities (Light + OLED Dark) */
+.admin-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+@media (min-width: 768px) {
+  .admin-kpi-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.admin-kpi-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-card);
+}
+.admin-dense-table .ant-table-thead > tr > th {
+  padding: 9px 12px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-muted) !important;
+  background: var(--color-surface-elevated) !important;
+  border-bottom: 1px solid var(--color-border) !important;
+  white-space: nowrap;
+}
+.admin-dense-table .ant-table-tbody > tr > td {
+  padding: 9px 12px !important;
+  font-size: 13px !important;
+  border-bottom: 1px solid var(--color-border) !important;
+  vertical-align: middle;
+}
+.admin-dense-table .ant-table-tbody > tr:hover > td {
+  background: var(--color-card-hover) !important;
+}
+.admin-dense-table .ant-table-pagination {
+  margin: 12px 0 0 !important;
+}
+.admin-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+.admin-action-btn:hover {
+  color: var(--color-surface);
+  background: var(--color-surface-elevated);
+  border-color: var(--color-border);
+}
+.admin-action-btn-primary:hover {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  border-color: color-mix(in srgb, var(--color-primary) 25%, transparent);
+}
+.admin-action-btn-danger:hover {
+  color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  border-color: color-mix(in srgb, var(--color-danger) 25%, transparent);
+}
+
 /* Carousel dots: restrained editorial indicators cleanly separated above floating quick-book bar */
 .cinema-hero-carousel .slick-dots {
   bottom: 72px !important;

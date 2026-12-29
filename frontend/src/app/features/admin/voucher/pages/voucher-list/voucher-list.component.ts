@@ -23,7 +23,6 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzOptionComponent, NzSelectModule } from 'ng-zorro-antd/select';
-import { NzSpaceComponent } from 'ng-zorro-antd/space';
 import { NzWaveDirective } from 'ng-zorro-antd/core/wave';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NzModalService } from 'ng-zorro-antd/modal';
@@ -49,7 +48,6 @@ import { Mode } from '@core/constants/enum';
     NzInputModule,
     NzOptionComponent,
     NzSelectModule,
-    NzSpaceComponent,
     NzTableModule,
     NzTbodyComponent,
     NzWaveDirective,
@@ -77,6 +75,10 @@ private translate = inject(TranslateService);
   readonly searchText = signal('');
   readonly statusFilter = signal<string | null>(null);
   readonly sortOrder = signal<'newest' | 'oldest'>('newest');
+
+  readonly activeCount = computed(() => this.voucherStore.vouchers().filter((v) => v.isActive && v.status === 'ACTIVE').length);
+  readonly pendingCount = computed(() => this.voucherStore.vouchers().filter((v) => v.status === 'PENDING_APPROVAL').length);
+  readonly totalUsed = computed(() => this.voucherStore.vouchers().reduce((s, v) => s + (v.quantityUsed || 0), 0));
 
   // Voucher catalog is small (admin-created campaigns): load once, filter locally.
   readonly filteredVouchers = computed(() => {

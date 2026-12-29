@@ -109,6 +109,15 @@
           <span>{{ "sidebar.showtimes" | translate }}</span>
         </li>
       }
+      <li
+        nz-menu-item
+        [nzSelected]="isActive('/admin/article')"
+        [routerLink]="['/admin/article']"
+        class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
+      >
+        <nz-icon nzType="file-text" nzTheme="outline" class="text-lg" aria-hidden="true" />
+        <span>{{ "sidebar.articles" | translate }}</span>
+      </li>
 
       <!-- GROUP 3: OPERATIONS & BOX OFFICE -->
       <li
@@ -181,15 +190,15 @@
       }
 
       <!-- GROUP 4: SYSTEM & SETTINGS -->
-      <li
-        [class]="isCollapsed()
-          ? 'h-px my-2 mx-3 bg-[var(--color-border)] rounded-sm'
-          : 'text-[11px] font-black uppercase tracking-wider text-[var(--color-muted)] px-3 pt-3 pb-1'"
-        class="pointer-events-none select-none"
-      >
-        {{ isCollapsed() ? '' : ('sidebar.system' | translate) }}
-      </li>
       @if (isPrivileged()) {
+        <li
+          [class]="isCollapsed()
+            ? 'h-px my-2 mx-3 bg-[var(--color-border)] rounded-sm'
+            : 'text-[11px] font-black uppercase tracking-wider text-[var(--color-muted)] px-3 pt-3 pb-1'"
+          class="pointer-events-none select-none"
+        >
+          {{ isCollapsed() ? '' : ('sidebar.system' | translate) }}
+        </li>
         <li
           nz-menu-item
           [nzSelected]="isActive('/admin/user')"
@@ -199,26 +208,6 @@
           <nz-icon nzType="team" nzTheme="outline" class="text-lg" aria-hidden="true" />
           <span>{{ "sidebar.users" | translate }}</span>
         </li>
-      }
-      <li
-        nz-menu-item
-        [nzSelected]="isActive('/admin/article')"
-        [routerLink]="['/admin/article']"
-        class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
-      >
-        <nz-icon nzType="file-text" nzTheme="outline" class="text-lg" aria-hidden="true" />
-        <span>{{ "sidebar.articles" | translate }}</span>
-      </li>
-      @if (isPrivileged()) {
-        <li
-          nz-menu-item
-          [nzSelected]="isActive('/admin/audit-logs')"
-          [routerLink]="['/admin/audit-logs']"
-          class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
-        >
-          <nz-icon nzType="audit" nzTheme="outline" class="text-lg" aria-hidden="true" />
-          <span>{{ "sidebar.audit" | translate }}</span>
-        </li>
         <li
           nz-menu-item
           [nzSelected]="isActive('/admin/permission')"
@@ -227,6 +216,15 @@
         >
           <nz-icon nzType="safety-certificate" nzTheme="outline" class="text-lg" aria-hidden="true" />
           <span>{{ "sidebar.permissions" | translate }}</span>
+        </li>
+        <li
+          nz-menu-item
+          [nzSelected]="isActive('/admin/audit-logs')"
+          [routerLink]="['/admin/audit-logs']"
+          class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
+        >
+          <nz-icon nzType="audit" nzTheme="outline" class="text-lg" aria-hidden="true" />
+          <span>{{ "sidebar.audit" | translate }}</span>
         </li>
         <li
           nz-menu-item

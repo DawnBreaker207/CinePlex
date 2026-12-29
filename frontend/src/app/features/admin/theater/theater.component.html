@@ -1,171 +1,165 @@
-<div class="min-h-screen bg-[var(--color-bg-admin)] py-6 px-4 sm:px-6 lg:px-8">
-  <div
-    class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6"
-  >
-    <div>
-      <h1 class="text-2xl font-bold tracking-tight text-[var(--color-surface)] m-0">
+<div class="min-h-dvh bg-[var(--color-bg-admin)] py-5 px-4 sm:px-6 lg:px-8 space-y-4">
+  <!-- HEADER -->
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <div class="flex items-baseline gap-3 flex-wrap">
+      <h1 class="text-xl font-bold text-[var(--color-surface)] m-0">
         {{ "admin.theater.manage" | translate }}
       </h1>
+      <span class="text-xs font-medium text-[var(--color-muted)] tabular-nums">
+        {{ pagination()?.totalElements ?? theaters().length }} {{ "sidebar.theaters" | translate }}
+      </span>
     </div>
     <button
       nz-button
       nzType="primary"
-      class="h-9 px-5 rounded-full font-semibold text-xs inline-flex items-center gap-1.5"
+      class="h-8 px-4 rounded-full font-semibold text-xs inline-flex items-center gap-1.5"
       (click)="openModal('add')"
     >
       <nz-icon nzType="plus" nzTheme="outline" aria-hidden="true" />
       <span>{{ "common.add" | translate }}</span>
     </button>
   </div>
-  <div
-    class="mb-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3"
-  >
-    <nz-input-group nzPrefixIcon="search" class="w-full max-w-[500px] rounded-xl">
-      <input
-        nz-input
-        [formControl]="searchCtrl"
-        [placeholder]="'common.search' | translate"
-        [attr.aria-label]="'common.search' | translate"
-        class="w-full"
-        type="text"
-        maxlength="255"
-      />
-    </nz-input-group>
-    <nz-select
-      class="w-full sm:w-[150px]"
-      [formControl]="sortCtrl"
-      [nzPlaceHolder]="'common.sort' | translate"
-      [attr.aria-label]="'common.sort' | translate"
-    >
-      <nz-option
-        [nzLabel]="'admin.movie.sortNewest' | translate"
-        nzValue="newest"
-      ></nz-option>
-      <nz-option
-        [nzLabel]="'admin.movie.sortOldest' | translate"
-        nzValue="oldest"
-      ></nz-option>
-    </nz-select>
+
+  <!-- MINI KPI STRIP -->
+  <div class="admin-kpi-strip">
+    <div class="admin-kpi-chip">
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.total" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-[var(--color-surface)]">{{ pagination()?.totalElements ?? theaters().length }}</span>
+    </div>
+    <div class="admin-kpi-chip">
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.capacity" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-primary">{{ totalCapacity() }}</span>
+    </div>
+    <div class="admin-kpi-chip">
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.showtimes" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-[var(--color-surface)]">{{ totalShowtimes() }}</span>
+    </div>
+    <div class="admin-kpi-chip">
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.pageTotal" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-[var(--color-text-secondary)]">{{ filteredTheaters().length }}</span>
+    </div>
   </div>
+
   @let errorMsg = error();
+  @if (errorMsg) {
+    <nz-alert nzType="error" [nzMessage]="errorMsg" nzShowIcon nzCloseable></nz-alert>
+  }
+
   <app-loading [isLoading]="loading()">
-    <div
-      class="bg-surface-card rounded-2xl border border-[var(--color-border)] p-5 overflow-x-auto"
-    >
-      <nz-table
-        [nzData]="filteredTheaters()"
-        [nzFrontPagination]="false"
-        [nzTotal]="pagination()?.totalElements || 0"
-        [nzPageIndex]="(pagination()?.pageNumber ?? 0) + 1"
-        [nzPageSize]="pagination()?.pageSize ?? 10"
-        nzShowPagination
-        [nzShowSizeChanger]="true"
-        [nzNoResult]="'admin.theater.empty' | translate"
-        (nzQueryParams)="onQueryParamsChange($event)"
-      >
-        <thead>
-          <tr>
-            @for (header of headerColumn; track header) {
-              <th class="font-semibold text-gray-600 dark:text-gray-300">{{ header | translate }}</th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of filteredTheaters(); track item.id) {
-            <tr
-              class="group hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-700"
-            >
-              <td>{{ item.id }}</td>
-              <td class="max-w-[200px]">
-                <span class="truncate block" [title]="item.name">{{
-                  item.name
-                }}</span>
-              </td>
-              <td class="max-w-[250px]">
-                <span class="truncate block" [title]="item.location">{{
-                  item.location
-                }}</span>
-              </td>
-              <td>{{ item.capacity }}</td>
-              <td class="tabular-nums">{{ item.showtime?.length ?? 0 }}</td>
-              <td class="tabular-nums">{{ item.createdAt | date: "dd/MM/yyyy" }}</td>
-              <td>
-                <div>
-                  <nz-space>
+    <div class="bg-surface-card rounded-2xl border border-[var(--color-border)] overflow-hidden">
+      <!-- DENSE TOOLBAR -->
+      <div class="px-4 py-3 border-b border-[var(--color-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <nz-input-group nzPrefixIcon="search" class="w-full sm:w-80 rounded-xl">
+          <input
+            nz-input
+            [formControl]="searchCtrl"
+            [placeholder]="'common.search' | translate"
+            [attr.aria-label]="'common.search' | translate"
+            class="w-full"
+            type="text"
+            maxlength="255"
+          />
+        </nz-input-group>
+        <nz-select
+          class="w-full sm:w-[136px]"
+          [formControl]="sortCtrl"
+          [nzPlaceHolder]="'common.sort' | translate"
+          [attr.aria-label]="'common.sort' | translate"
+        >
+          <nz-option [nzLabel]="'admin.movie.sortNewest' | translate" nzValue="newest"></nz-option>
+          <nz-option [nzLabel]="'admin.movie.sortOldest' | translate" nzValue="oldest"></nz-option>
+        </nz-select>
+      </div>
+
+      <!-- DENSE TABLE -->
+      <div class="overflow-x-auto px-4 pb-4">
+        <nz-table
+          class="admin-dense-table"
+          [nzData]="filteredTheaters()"
+          [nzFrontPagination]="false"
+          [nzTotal]="pagination()?.totalElements || 0"
+          [nzPageIndex]="(pagination()?.pageNumber ?? 0) + 1"
+          [nzPageSize]="pagination()?.pageSize ?? 10"
+          nzShowPagination
+          [nzShowSizeChanger]="true"
+          [nzNoResult]="'admin.theater.empty' | translate"
+          (nzQueryParams)="onQueryParamsChange($event)"
+        >
+          <thead>
+            <tr>
+              @for (header of headerColumn; track header; let last = $last) {
+                <th [class.text-right]="last">{{ header | translate }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of filteredTheaters(); track item.id) {
+              <tr class="transition-colors">
+                <td class="tabular-nums text-xs text-[var(--color-muted)] w-12">{{ item.id }}</td>
+                <td class="max-w-[220px]">
+                  <span class="font-semibold text-[var(--color-surface)] truncate block" [title]="item.name">
+                    {{ item.name }}
+                  </span>
+                </td>
+                <td class="max-w-[260px]">
+                  <span class="text-[var(--color-text-secondary)] truncate block" [title]="item.location">
+                    {{ item.location }}
+                  </span>
+                </td>
+                <td class="tabular-nums font-medium text-[var(--color-surface)]">{{ item.capacity }}</td>
+                <td class="tabular-nums text-[var(--color-text-secondary)]">{{ item.showtime?.length ?? 0 }}</td>
+                <td class="tabular-nums text-xs text-[var(--color-muted)]">
+                  {{ item.createdAt ? (item.createdAt | date: "dd/MM/yyyy") : "—" }}
+                </td>
+                <td class="text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-0.5">
                     <button
-                      nz-button
-                      nzType="text"
-                      nzShape="circle"
+                      type="button"
+                      class="admin-action-btn admin-action-btn-primary"
                       [attr.aria-label]="'common.view' | translate"
                       nz-tooltip
                       [nzTooltipTitle]="'common.viewDetail' | translate"
                       (click)="openModal('view', item.id)"
                     >
-                      <nz-icon
-                        nzType="eye"
-                        nzTheme="twotone"
-                        aria-hidden="true"
-                      />
+                      <nz-icon nzType="eye" nzTheme="outline" aria-hidden="true" />
                     </button>
                     <button
-                      nz-button
-                      nzType="text"
-                      nzShape="circle"
+                      type="button"
+                      class="admin-action-btn"
                       [attr.aria-label]="'admin.room.title' | translate"
                       nz-tooltip
                       [nzTooltipTitle]="'admin.room.title' | translate"
-                      class="text-[var(--color-text-secondary)] hover:text-primary"
                       (click)="goRooms(item.id)"
                     >
-                      <nz-icon
-                        nzType="appstore"
-                        nzTheme="outline"
-                        aria-hidden="true"
-                      />
+                      <nz-icon nzType="appstore" nzTheme="outline" aria-hidden="true" />
                     </button>
                     <button
-                      nz-button
-                      nzType="text"
-                      nzShape="circle"
+                      type="button"
+                      class="admin-action-btn"
                       [attr.aria-label]="'common.edit' | translate"
                       nz-tooltip
                       [nzTooltipTitle]="'common.edit' | translate"
                       (click)="openModal('edit', item.id)"
                     >
-                      <nz-icon
-                        nzType="edit"
-                        nzTheme="twotone"
-                        [nzTwotoneColor]="ICON_COLORS.edit()"
-                      />
+                      <nz-icon nzType="edit" nzTheme="outline" aria-hidden="true" />
                     </button>
                     <button
-                      nz-button
-                      nzType="text"
-                      nzShape="circle"
+                      type="button"
+                      class="admin-action-btn admin-action-btn-danger"
                       [attr.aria-label]="'common.delete' | translate"
                       nz-tooltip
                       [nzTooltipTitle]="'common.delete' | translate"
                       (click)="onDelete(item.id)"
                     >
-                      <nz-icon
-                        nzType="delete"
-                        nzTheme="twotone"
-                        [nzTwotoneColor]="ICON_COLORS.delete()"
-                      />
+                      <nz-icon nzType="delete" nzTheme="outline" aria-hidden="true" />
                     </button>
-                  </nz-space>
-                </div>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </nz-table>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </nz-table>
+      </div>
     </div>
   </app-loading>
-  @if (errorMsg) {
-    <nz-alert nzType="error" [nzMessage]="errorMsg" nzShowIcon nzCloseable>
-    </nz-alert>
-  }
 </div>
-
-

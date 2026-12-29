@@ -13,7 +13,6 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { NzTagComponent } from 'ng-zorro-antd/tag';
 import { DatePipe, NgClass } from '@angular/common';
-import { NzSpaceComponent } from 'ng-zorro-antd/space';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { NzAvatarComponent } from 'ng-zorro-antd/avatar';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
@@ -46,7 +45,6 @@ import { confirmDelete } from '@shared/utils/confirm-delete';
     NzIconModule,
     NzTagComponent,
     DatePipe,
-    NzSpaceComponent,
     NzAvatarComponent,
     NzListComponent,
     NzListItemComponent,
@@ -81,6 +79,16 @@ export class MovieComponent {
   readonly ICON_COLORS = ICON_COLORS;
   readonly searchCtrl = this.fb.control('');
   readonly sortCtrl = this.fb.control<'newest' | 'oldest'>('newest');
+
+  readonly activeCount = computed(() => this.movies().filter((m) => !m.isDeleted).length);
+  readonly inactiveCount = computed(() => this.movies().filter((m) => m.isDeleted).length);
+  readonly statusFilter = signal<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
+  readonly visibleMovies = computed(() => {
+    const f = this.statusFilter();
+    if (f === 'ACTIVE') return this.movies().filter((m) => !m.isDeleted);
+    if (f === 'INACTIVE') return this.movies().filter((m) => m.isDeleted);
+    return this.movies();
+  });
 
   isSearching = signal(false);
   readonly selectedMovie = this.movieStore.selectedMovie;
