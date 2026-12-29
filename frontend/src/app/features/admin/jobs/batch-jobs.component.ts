@@ -29,37 +29,37 @@ export interface BatchJobStatus {
   providers: [NzModalService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="min-h-dvh bg-[var(--color-bg-admin)] py-6 px-4 sm:px-6 lg:px-8">
-      <div class="mb-6 flex items-start justify-between gap-4 flex-wrap">
+    <div class="min-h-dvh bg-[var(--color-bg-admin)] py-5 px-4 sm:px-6 lg:px-8 space-y-4">
+      <div class="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 class="text-2xl font-bold text-[var(--color-surface)] m-0">
+          <h1 class="text-xl font-bold text-[var(--color-surface)] m-0">
             {{ 'admin.jobs.title' | translate }}
           </h1>
-          <p class="text-sm text-[var(--color-text-secondary)] mt-1 mb-0">
+          <p class="text-xs text-[var(--color-muted)] mt-0.5 mb-0">
             {{ 'admin.jobs.subtitle' | translate }}
           </p>
         </div>
-        <button nz-button nzType="default" class="rounded-full" (click)="load()">
+        <button nz-button nzType="default" class="h-8 rounded-full text-xs font-semibold px-4" (click)="load()">
           <nz-icon nzType="reload" aria-hidden="true" />
           {{ 'admin.dashboard.refresh' | translate }}
         </button>
       </div>
 
       @if (error(); as err) {
-        <div class="mb-4 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
+        <div class="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
           {{ err }}
         </div>
       }
 
-      <div class="rounded-2xl border border-[var(--color-border)] bg-surface-card p-5 overflow-x-auto">
-        <nz-table [nzData]="jobs()" [nzLoading]="loading()" nzTemplateMode [nzFrontPagination]="false">
+      <div class="rounded-2xl border border-[var(--color-border)] bg-surface-card overflow-hidden px-4 pb-4 pt-3">
+        <nz-table class="admin-dense-table" [nzData]="jobs()" [nzLoading]="loading()" nzTemplateMode [nzFrontPagination]="false">
           <thead>
             <tr>
-              <th class="font-semibold text-[var(--color-muted)]">{{ 'admin.jobs.name' | translate }}</th>
-              <th class="font-semibold text-[var(--color-muted)]">{{ 'admin.jobs.schedule' | translate }}</th>
-              <th class="font-semibold text-[var(--color-muted)]">{{ 'common.status' | translate }}</th>
-              <th class="font-semibold text-[var(--color-muted)]">{{ 'admin.jobs.lastRun' | translate }}</th>
-              <th class="font-semibold text-right text-[var(--color-muted)]">{{ 'common.action' | translate }}</th>
+              <th>{{ 'admin.jobs.name' | translate }}</th>
+              <th>{{ 'admin.jobs.schedule' | translate }}</th>
+              <th>{{ 'common.status' | translate }}</th>
+              <th>{{ 'admin.jobs.lastRun' | translate }}</th>
+              <th class="text-right">{{ 'common.action' | translate }}</th>
             </tr>
           </thead>
           <tbody>

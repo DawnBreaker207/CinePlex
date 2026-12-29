@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   inject,
   OnInit,
   signal,
@@ -55,6 +56,8 @@ export class AuditComponent implements OnInit {
   readonly status = signal('');
   readonly selectedLog = signal<AuditLog | null>(null);
   readonly diffRows = signal<AuditDiffRow[]>([]);
+  readonly okCount = computed(() => this.logs().filter((l) => l.status === 'OK' || l.status === 'SUCCESS').length);
+  readonly failedCount = computed(() => this.logs().filter((l) => l.status === 'FAILED' || l.status === 'ERROR').length);
 
   pageIndex = 1;
   pageSize = 10;

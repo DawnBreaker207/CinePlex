@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { LoadingComponent } from '@shared/components/loading/loading.component';
 import { NzAlertComponent } from 'ng-zorro-antd/alert';
@@ -34,6 +34,10 @@ export class RefundComponent implements OnInit {
   readonly store = inject(RefundStore);
   private modalService = inject(NzModalService);
   private translate = inject(TranslateService);
+
+  readonly totalAmount = computed(() =>
+    this.store.refunds().reduce((sum, r) => sum + (r.amount || 0), 0),
+  );
 
   ngOnInit() {
     this.store.loadRefunds();

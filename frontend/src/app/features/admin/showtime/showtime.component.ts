@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   effect,
   inject,
   Injector,
@@ -11,12 +12,9 @@ import { DatePipe } from '@angular/common';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import { NzSpaceModule } from 'ng-zorro-antd/space';
 import {
   NzTableModule,
   NzTableQueryParams,
-  NzTheadComponent,
-  NzThMeasureDirective,
 } from 'ng-zorro-antd/table';
 import { NzWaveModule } from 'ng-zorro-antd/core/wave';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
@@ -33,7 +31,6 @@ import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
 import { NzProgressModule } from 'ng-zorro-antd/progress';
-import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
 import { ICON_COLORS, CHART_COLORS } from '@shared/utils/colors';
 import { confirmDelete } from '@shared/utils/confirm-delete';
 import { saveFooter } from '@shared/utils/form-utils';
@@ -53,9 +50,6 @@ import { HEADER_COLUMNS } from '@core/constants/column';
     NzButtonModule,
     NzIconModule,
     NzSelectModule,
-    NzSpaceModule,
-    NzThMeasureDirective,
-    NzTheadComponent,
     NzTableModule,
     NzWaveModule,
     NzSpinModule,
@@ -67,7 +61,6 @@ import { HEADER_COLUMNS } from '@core/constants/column';
     NzTagModule,
     NzTooltipModule,
     NzProgressModule,
-    NzDropDownModule,
     LoadingComponent,
     TranslatePipe,
   ],
@@ -89,6 +82,9 @@ private translate = inject(TranslateService);
   pagination = this.showtimeStore.pagination;
   loading = this.showtimeStore.loading;
   error = this.showtimeStore.error;
+
+  readonly availableCount = computed(() => this.showtimes().filter((s) => s.availableSeats > 0).length);
+  readonly soldOutCount = computed(() => this.showtimes().filter((s) => s.availableSeats <= 0).length);
 
   headerColumn = HEADER_COLUMNS.SHOWTIME;
   readonly ICON_COLORS = ICON_COLORS;

@@ -35,18 +35,24 @@ import { errorMessage } from '@shared/utils/error.helper';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="min-h-dvh bg-[var(--color-bg-admin)] py-6 px-4 sm:px-6 lg:px-8">
-      <div class="mb-6">
-        <h1 class="text-2xl font-bold text-[var(--color-surface)] m-0">
+    <div class="min-h-dvh bg-[var(--color-bg-admin)] py-5 px-4 sm:px-6 lg:px-8 space-y-4">
+      <div>
+        <h1 class="text-xl font-bold text-[var(--color-surface)] m-0">
           {{ 'admin.customers.title' | translate }}
         </h1>
-        <p class="text-sm text-[var(--color-text-secondary)] mt-1 mb-0">
+        <p class="text-xs text-[var(--color-muted)] mt-0.5 mb-0">
           {{ 'admin.customers.subtitle' | translate }}
         </p>
       </div>
 
-      <div class="mb-6 rounded-2xl border border-[var(--color-border)] bg-surface-card p-4">
-        <div class="flex flex-col sm:flex-row gap-3">
+      @if (error(); as err) {
+        <div class="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
+          {{ err }}
+        </div>
+      }
+
+      <div class="rounded-2xl border border-[var(--color-border)] bg-surface-card overflow-hidden">
+        <div class="px-4 py-3 border-b border-[var(--color-border)] flex flex-col sm:flex-row gap-2.5">
           <input
             nz-input
             class="rounded-xl flex-1 max-w-md"
@@ -56,35 +62,29 @@ import { errorMessage } from '@shared/utils/error.helper';
             (ngModelChange)="query.set($event)"
             (keyup.enter)="load()"
           />
-          <button nz-button nzType="primary" class="rounded-full px-5 font-semibold" (click)="load()">
+          <button nz-button nzType="primary" class="h-8 rounded-full px-4 text-xs font-semibold" (click)="load()">
             <nz-icon nzType="search" aria-hidden="true" />
             {{ 'common.search' | translate }}
           </button>
         </div>
-      </div>
 
-      @if (error(); as err) {
-        <div class="mb-4 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
-          {{ err }}
-        </div>
-      }
-
-      <div class="rounded-2xl border border-[var(--color-border)] bg-surface-card p-5 overflow-x-auto">
-        <nz-table
-          [nzData]="users()"
-          [nzLoading]="loading()"
-          [nzFrontPagination]="true"
-          [nzPageSize]="10"
-          [nzNoResult]="'common.noData' | translate"
-        >
-          <thead>
-            <tr>
-              <th class="font-semibold text-[var(--color-muted)]">{{ 'admin.customers.username' | translate }}</th>
-              <th class="font-semibold text-[var(--color-muted)]">Email</th>
-              <th class="font-semibold text-[var(--color-muted)]">{{ 'common.status' | translate }}</th>
-              <th class="font-semibold text-right text-[var(--color-muted)]">{{ 'common.action' | translate }}</th>
-            </tr>
-          </thead>
+        <div class="px-4 pb-4 overflow-x-auto">
+          <nz-table
+            class="admin-dense-table"
+            [nzData]="users()"
+            [nzLoading]="loading()"
+            [nzFrontPagination]="true"
+            [nzPageSize]="10"
+            [nzNoResult]="'common.noData' | translate"
+          >
+            <thead>
+              <tr>
+                <th>{{ 'admin.customers.username' | translate }}</th>
+                <th>Email</th>
+                <th>{{ 'common.status' | translate }}</th>
+                <th class="text-right">{{ 'common.action' | translate }}</th>
+              </tr>
+            </thead>
           <tbody>
             @for (u of users(); track u.userId) {
               <tr>
@@ -105,6 +105,7 @@ import { errorMessage } from '@shared/utils/error.helper';
             }
           </tbody>
         </nz-table>
+        </div>
       </div>
 
       <nz-drawer

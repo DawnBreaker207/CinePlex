@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzTableModule, NzTableQueryParams } from 'ng-zorro-antd/table';
@@ -44,6 +44,16 @@ export class ArticleComponent {
   headerColumn = HEADER_COLUMNS.ARTICLE;
   pageIndex = 1;
   pageSize = 10;
+
+  readonly statusFilter = signal<'ALL' | 'PUBLISHED' | 'DRAFT'>('ALL');
+  readonly publishedCount = computed(() => this.articleStore.articles().filter((a) => a.status === 'PUBLISHED').length);
+  readonly draftCount = computed(() => this.articleStore.articles().filter((a) => a.status !== 'PUBLISHED').length);
+  readonly visibleArticles = computed(() => {
+    const f = this.statusFilter();
+    if (f === 'PUBLISHED') return this.articleStore.articles().filter((a) => a.status === 'PUBLISHED');
+    if (f === 'DRAFT') return this.articleStore.articles().filter((a) => a.status !== 'PUBLISHED');
+    return this.articleStore.articles();
+  });
 
   openDrawer(article?: Article) {
     const isEditMode = !!article;

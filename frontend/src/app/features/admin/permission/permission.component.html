@@ -1,20 +1,29 @@
-<div class="min-h-screen bg-[var(--color-bg-admin)] py-6 px-4 sm:px-6 lg:px-8">
-  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-    <div>
-      <h1 class="text-2xl font-bold tracking-tight text-[var(--color-surface)] m-0">
-        {{ "permission.title" | translate }}
-      </h1>
-      <p class="mt-1 mb-0 text-sm text-[var(--color-text-secondary)]">
-        {{ "permission.subtitle" | translate }}
-      </p>
+<div class="min-h-dvh bg-[var(--color-bg-admin)] py-5 px-4 sm:px-6 lg:px-8 space-y-4">
+  <div>
+    <h1 class="text-xl font-bold text-[var(--color-surface)] m-0">
+      {{ "permission.title" | translate }}
+    </h1>
+    <p class="mt-0.5 mb-0 text-xs text-[var(--color-muted)]">
+      {{ "permission.subtitle" | translate }}
+    </p>
+  </div>
+
+  <!-- MINI KPI STRIP -->
+  <div class="admin-kpi-strip">
+    <div class="admin-kpi-chip">
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.total" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-[var(--color-surface)]">{{ store.staff().length }}</span>
+    </div>
+    <div class="admin-kpi-chip">
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.permissionGroups" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-primary">{{ keys.length }}</span>
     </div>
   </div>
 
   <app-loading [isLoading]="store.loading()">
-    <div
-      class="bg-surface-card rounded-2xl border border-[var(--color-border)] p-5 overflow-x-auto"
-    >
+    <div class="bg-surface-card rounded-2xl border border-[var(--color-border)] overflow-hidden px-4 pb-4 pt-3">
       <nz-table
+        class="admin-dense-table"
         [nzData]="store.staff()"
         [nzFrontPagination]="true"
         [nzPageSize]="10"
@@ -23,58 +32,48 @@
       >
         <thead>
           <tr>
-            <th class="font-semibold text-[var(--color-text-secondary)]">
-              {{ "common.name" | translate }}
-            </th>
-            <th class="font-semibold text-[var(--color-text-secondary)]">
-              {{ "common.email" | translate }}
-            </th>
-            <th class="font-semibold text-[var(--color-text-secondary)]">
-              {{ "common.role" | translate }}
-            </th>
-            <th nzAlign="center" class="font-semibold text-[var(--color-text-secondary)]">
-              {{ "permission.permissions" | translate }}
-            </th>
+            <th>{{ "common.name" | translate }}</th>
+            <th>{{ "common.email" | translate }}</th>
+            <th>{{ "common.role" | translate }}</th>
+            <th class="text-right">{{ "permission.permissions" | translate }}</th>
           </tr>
         </thead>
         <tbody>
           @for (user of store.staff(); track trackByUser($index, user)) {
             <tr class="transition-colors">
               <td>
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2.5">
                   <nz-avatar
                     nzSize="small"
                     [nzText]="user.username.charAt(0).toUpperCase()"
                     class="bg-primary/12 text-primary shrink-0"
                   ></nz-avatar>
-                  <span class="font-medium text-[var(--color-surface)] truncate">
+                  <span class="font-semibold text-[var(--color-surface)] text-sm truncate">
                     {{ user.username }}
                   </span>
                 </div>
               </td>
-              <td class="text-[var(--color-text-secondary)]">
-                {{ user.email }}
+              <td class="text-[var(--color-text-secondary)] text-sm">{{ user.email }}</td>
+              <td>
+                <nz-tag [nzColor]="roleColor(user.role)" class="m-0 rounded-full text-xs font-mono font-semibold">
+                  {{ user.role }}
+                </nz-tag>
               </td>
               <td>
-                <nz-tag [nzColor]="roleColor(user.role)">{{ user.role }}</nz-tag>
-              </td>
-              <td>
-                <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+                <div class="flex flex-wrap items-center justify-end gap-x-5 gap-y-2">
                   @for (key of keys; track key) {
-                    <div
-                      class="flex flex-col items-center gap-1"
-                      [class.opacity-50]="store.saving()"
-                    >
+                    <div class="flex items-center gap-1.5" [class.opacity-50]="store.saving()">
+                      <span class="flex items-center gap-1 text-xs text-[var(--color-muted)]">
+                        <nz-icon [nzType]="icons[key]" nzTheme="outline" aria-hidden="true" />
+                        {{ labels[key] | translate }}
+                      </span>
                       <nz-switch
+                        nzSize="small"
                         [ngModel]="hasPerm(user.userId, key)"
                         [nzDisabled]="store.saving() || store.denied()"
                         [attr.aria-label]="user.username + ' - ' + (labels[key] | translate)"
                         (ngModelChange)="onToggle(user.userId, key, $event)"
                       ></nz-switch>
-                      <span class="flex items-center gap-1 text-xs text-[var(--color-muted)]">
-                        <nz-icon [nzType]="icons[key]" nzTheme="outline" aria-hidden="true" />
-                        {{ labels[key] | translate }}
-                      </span>
                     </div>
                   }
                 </div>
@@ -87,14 +86,6 @@
   </app-loading>
 
   @if (store.error()) {
-    <nz-alert
-      nzType="error"
-      [nzMessage]="store.error()"
-      nzShowIcon
-      nzCloseable
-      class="mt-4"
-      (nzOnClose)="store.clearError()"
-    >
-    </nz-alert>
+    <nz-alert nzType="error" [nzMessage]="store.error()" nzShowIcon nzCloseable (nzOnClose)="store.clearError()"></nz-alert>
   }
 </div>

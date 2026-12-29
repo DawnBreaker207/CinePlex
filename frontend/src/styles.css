@@ -266,6 +266,19 @@ h1, h2, h3, .font-display {
 .dark .ant-pagination-item a {
   color: var(--color-muted) !important;
 }
+.ant-pagination-item-active {
+  border-color: var(--color-primary) !important;
+  background-color: color-mix(in srgb, var(--color-primary) 10%, transparent) !important;
+}
+.ant-pagination-item-active a {
+  color: var(--color-primary) !important;
+}
+.ant-pagination-item:hover {
+  border-color: var(--color-primary) !important;
+}
+.ant-pagination-item:hover a {
+  color: var(--color-primary) !important;
+}
 .dark .ant-pagination-item-active {
   border-color: var(--color-primary) !important;
   background-color: color-mix(in srgb, var(--color-primary) 14%, transparent) !important;

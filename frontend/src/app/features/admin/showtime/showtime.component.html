@@ -1,20 +1,18 @@
-<div class="min-h-screen bg-[var(--color-bg-admin)] py-6 px-4 sm:px-6 lg:px-8">
-  <!-- TITLE -->
-  <div
-    class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6"
-  >
+<div class="min-h-dvh bg-[var(--color-bg-admin)] py-5 px-4 sm:px-6 lg:px-8 space-y-4">
+  <!-- HEADER -->
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
     <div>
-      <h1 class="text-2xl font-bold tracking-tight text-[var(--color-surface)] m-0">
+      <h1 class="text-xl font-bold text-[var(--color-surface)] m-0">
         {{ "admin.showtime.manage" | translate }}
       </h1>
-      <p class="text-[var(--color-text-secondary)] text-sm mt-1 mb-0">
+      <p class="text-[var(--color-muted)] text-xs mt-0.5 mb-0">
         {{ "admin.showtime.subtitle" | translate }}
       </p>
     </div>
     <button
       nz-button
       nzType="primary"
-      class="h-9 px-5 rounded-full font-semibold text-xs inline-flex items-center gap-1.5"
+      class="h-8 px-4 rounded-full font-semibold text-xs inline-flex items-center gap-1.5"
       (click)="openModal('add')"
     >
       <nz-icon nzType="plus" nzTheme="outline" aria-hidden="true" />
@@ -22,22 +20,41 @@
     </button>
   </div>
 
-  <!-- FORM FILTER -->
-  <div
-    class="bg-surface-card rounded-2xl border border-[var(--color-border)] p-5 mb-6"
-  >
-    <form
-      [formGroup]="form"
-      class="flex flex-col md:flex-row gap-4 items-end md:items-center"
-    >
-      <nz-form-item class="mb-0 flex-1 w-full md:w-auto">
-        <nz-form-label nzRequired>{{
-          "common.theaters" | translate
-        }}</nz-form-label>
-        <nz-form-control>
+  <!-- MINI KPI STRIP -->
+  <div class="admin-kpi-strip">
+    <div class="admin-kpi-chip">
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.total" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-[var(--color-surface)]">{{ pagination()?.totalElements ?? 0 }}</span>
+    </div>
+    <div class="admin-kpi-chip">
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.available" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-success">{{ availableCount() }}</span>
+    </div>
+    <div class="admin-kpi-chip">
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.soldOut" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-danger">{{ soldOutCount() }}</span>
+    </div>
+    <div class="admin-kpi-chip">
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.pageTotal" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-primary">{{ showtimes().length }}</span>
+    </div>
+  </div>
+
+  @let errorMsg = error();
+  @if (errorMsg) {
+    <nz-alert nzType="error" [nzMessage]="errorMsg" nzShowIcon nzCloseable></nz-alert>
+  }
+
+  @let pag = pagination();
+  <app-loading [isLoading]="loading()">
+    <div class="bg-surface-card rounded-2xl border border-[var(--color-border)] overflow-hidden">
+      <!-- DENSE TOOLBAR INSIDE CARD -->
+      <div class="px-4 py-3 border-b border-[var(--color-border)]">
+        <form [formGroup]="form" class="flex flex-col md:flex-row gap-2.5 items-stretch md:items-center">
           <nz-select
-            class="w-full"
+            class="w-full md:w-72"
             [nzPlaceHolder]="'common.theaters' | translate"
+            [attr.aria-label]="'common.theaters' | translate"
             nzShowSearch
             nzAllowClear
             formControlName="theaterId"
@@ -46,230 +63,130 @@
               <nz-option [nzLabel]="t.name" [nzValue]="t.id"></nz-option>
             }
           </nz-select>
-        </nz-form-control>
-      </nz-form-item>
-
-      <nz-form-item>
-        <nz-form-label class="font-semibold text-gray-700 dark:text-gray-300"
-          >{{ "admin.showtime.range" | translate }}
-        </nz-form-label>
-        <nz-form-control>
           <nz-range-picker
-            class="w-full"
+            class="w-full md:w-72 rounded-xl"
             formControlName="dateRange"
-            [nzPlaceHolder]="[
-              'admin.showtime.fromDate' | translate,
-              'admin.showtime.toDate' | translate,
-            ]"
+            [nzPlaceHolder]="['admin.showtime.fromDate' | translate, 'admin.showtime.toDate' | translate]"
+          ></nz-range-picker>
+          <button
+            nz-button
+            nzType="default"
+            type="button"
+            class="rounded-full h-8 px-3 shrink-0"
+            [attr.aria-label]="'admin.dashboard.resetFilter' | translate"
+            (click)="resetForm()"
           >
-          </nz-range-picker>
-        </nz-form-control>
-      </nz-form-item>
-
-      <div class="flex gap-2">
-        <button nz-button nzType="default" (click)="resetForm()">
-          <nz-icon nzType="reload" aria-hidden="true" />
-        </button>
+            <nz-icon nzType="reload" aria-hidden="true" />
+          </button>
+        </form>
       </div>
-    </form>
-  </div>
 
-  <!-- TABLE -->
-  @let errorMsg = error();
-  @let pag = pagination();
-  <app-loading [isLoading]="loading()">
-    <div
-      class="bg-surface-card rounded-2xl border border-[var(--color-border)] p-5 overflow-x-auto"
-    >
-      <nz-table
-        [nzData]="showtimes()"
-        [nzFrontPagination]="false"
-        [nzTotal]="pag?.totalElements || 0"
-        [nzPageIndex]="(pag?.pageNumber ?? 0) + 1"
-        [nzPageSize]="pag?.pageSize ?? 10"
-        [nzShowSizeChanger]="true"
-        nzShowPagination
-        [nzNoResult]="'admin.showtime.empty' | translate"
-        (nzQueryParams)="onQueryParamsChange($event)"
-      >
-        <thead>
-          <tr>
-            @for (item of headerColumn; track item) {
-              <th
-                [nzWidth]="'180px'"
-                [nzAlign]="'center'"
-                class="font-semibold text-gray-600 dark:text-gray-300"
-              >
-                {{ item | translate }}
-              </th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of showtimes(); track item.id) {
-            <tr
-              class="group hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-700"
-            >
-              <td class="pl-6 py-4">
-                <div class="flex items-start gap-4">
-                  <!--  Poster  -->
-                  <div
-                    class="w-12 h-16 rounded overflow-hidden shadow-sm shrink-0 border border-gray-200 dark:border-gray-700"
-                  >
+      <!-- DENSE TABLE -->
+      <div class="overflow-x-auto px-4 pb-4">
+        <nz-table
+          class="admin-dense-table"
+          [nzData]="showtimes()"
+          [nzFrontPagination]="false"
+          [nzTotal]="pag?.totalElements || 0"
+          [nzPageIndex]="(pag?.pageNumber ?? 0) + 1"
+          [nzPageSize]="pag?.pageSize ?? 10"
+          [nzShowSizeChanger]="true"
+          nzShowPagination
+          [nzNoResult]="'admin.showtime.empty' | translate"
+          (nzQueryParams)="onQueryParamsChange($event)"
+        >
+          <thead>
+            <tr>
+              @for (item of headerColumn; track item; let last = $last) {
+                <th [class.text-right]="last">{{ item | translate }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of showtimes(); track item.id) {
+              <tr class="transition-colors">
+                <td>
+                  <div class="flex items-center gap-3 min-w-0">
                     <img
-                      class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      class="w-9 h-12 rounded-md object-cover bg-[var(--color-surface-elevated)] shrink-0"
                       [src]="item.moviePosterUrl"
                       [alt]="item.movieTitle"
                       loading="lazy"
                     />
-                  </div>
-
-                  <!--   Text Info  -->
-                  <div class="flex flex-col gap-1">
-                    <h4
-                      class="font-bold! text-gray-800 dark:text-gray-100 text-sm line-clamp-2 leading-tight"
-                      [title]="item.movieTitle"
-                    >
+                    <span class="font-semibold text-[var(--color-surface)] text-sm line-clamp-2 max-w-[220px]" [title]="item.movieTitle">
                       {{ item.movieTitle }}
-                    </h4>
+                    </span>
                   </div>
-                </div>
-              </td>
-
-              <!--     SCHEDULE         -->
-              <td class="text-center">
-                <div class="flex flex-col items-center">
-                  <nz-tag
-                    nzColor="default"
-                    class="mb-0 font-bold font-mono tabular-nums text-sm px-3"
-                  >
-                    {{ timeFormat(item.showTime) }}
-                  </nz-tag>
-                  <span
-                    class="text-xs text-gray-500 dark:text-gray-400 mt-1.5 font-medium"
-                  >
-                    {{ item.showDate | date: "dd/MM/yyyy" }}
-                  </span>
-                </div>
-              </td>
-
-              <!--    LOCATION   -->
-              <td class="text-center">
-                <div class="flex flex-col items-center gap-1">
-                  <span
-                    class="font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-1"
-                  >
-                    <nz-icon
-                      nzType="shop"
-                      class="text-gray-500 dark:text-gray-400"
-                      aria-hidden="true"
-                    />
-                    {{ item.theaterName }}
-                  </span>
-                  <span
-                    class="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[220px]"
-                    nz-tooltip
-                    [nzTooltipTitle]="item.theaterLocation"
-                  >
+                </td>
+                <td class="whitespace-nowrap">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded bg-[var(--color-surface-elevated)] border border-[var(--color-border)] font-semibold tabular-nums text-xs text-[var(--color-surface)]">
+                      {{ timeFormat(item.showTime) }}
+                    </span>
+                    <span class="text-xs text-[var(--color-muted)] tabular-nums">
+                      {{ item.showDate | date: "dd/MM/yyyy" }}
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <div class="font-medium text-[var(--color-surface)] text-sm">{{ item.theaterName }}</div>
+                  <div class="text-xs text-[var(--color-muted)] truncate max-w-[220px]" [title]="item.theaterLocation">
                     {{ item.theaterLocation }}
-                  </span>
-                </div>
-              </td>
-
-              <td class="text-center">
-                <div class="flex flex-col items-center gap-1">
-                  <div class="text-sm">
-                    <span
-                      [class]="
-                        item.availableSeats > 0
-                          ? 'text-success font-bold'
-                          : 'text-danger font-bold'
-                      "
-                    >
+                  </div>
+                </td>
+                <td class="min-w-[140px]">
+                  <div class="flex justify-between text-xs mb-1 tabular-nums">
+                    <span [class]="item.availableSeats > 0 ? 'text-success font-bold' : 'text-danger font-bold'">
                       {{ item.availableSeats }}
                     </span>
-                    <span class="text-gray-500 dark:text-gray-400 text-xs">
-                      / {{ item.totalSeats }}
-                      {{ "showtime.form.seats" | translate }}</span
-                    >
+                    <span class="text-[var(--color-muted)]">/ {{ item.totalSeats }} {{ "showtime.form.seats" | translate }}</span>
                   </div>
-
                   <nz-progress
-                    [nzPercent]="
-                      item.totalSeats > 0
-                        ? ((item.totalSeats - item.availableSeats) /
-                            item.totalSeats) *
-                          100
-                        : 0
-                    "
+                    [nzPercent]="item.totalSeats > 0 ? ((item.totalSeats - item.availableSeats) / item.totalSeats) * 100 : 0"
                     [nzShowInfo]="false"
                     nzSize="small"
                     [nzStrokeColor]="progressStrokeColor"
-                    class="w-24"
-                  >
-                  </nz-progress>
-                </div>
-              </td>
-
-              <td nzRight class="text-center">
-                <div class="flex justify-center gap-2">
-                  <button
-                    nz-button
-                    nzType="text"
-                    nzShape="circle"
-                    [attr.aria-label]="'common.view' | translate"
-                    nz-tooltip
-                    [nzTooltipTitle]="'common.viewDetail' | translate"
-                    (click)="openModal('view', item.id)"
-                  >
-                    <nz-icon
-                      nzType="eye"
-                      nzTheme="twotone"
-                      aria-hidden="true"
-                    />
-                  </button>
-                  <button
-                    nz-button
-                    nzType="text"
-                    nzShape="circle"
-                    [attr.aria-label]="'common.edit' | translate"
-                    nz-tooltip
-                    [nzTooltipTitle]="'common.edit' | translate"
-                    (click)="openModal('edit', item.id)"
-                  >
-                    <nz-icon
-                      nzType="edit"
-                      nzTheme="twotone"
-                      [nzTwotoneColor]="ICON_COLORS.edit()"
-                    />
-                  </button>
-                  <button
-                    nz-button
-                    nzType="text"
-                    nzShape="circle"
-                    [attr.aria-label]="'common.delete' | translate"
-                    nz-tooltip
-                    [nzTooltipTitle]="'common.delete' | translate"
-                    (click)="onDelete(item.id)"
-                  >
-                    <nz-icon
-                      nzType="delete"
-                      nzTheme="twotone"
-                      [nzTwotoneColor]="ICON_COLORS.delete()"
-                    />
-                  </button>
-                </div>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </nz-table>
+                  ></nz-progress>
+                </td>
+                <td class="text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      class="admin-action-btn admin-action-btn-primary"
+                      [attr.aria-label]="'common.view' | translate"
+                      nz-tooltip
+                      [nzTooltipTitle]="'common.viewDetail' | translate"
+                      (click)="openModal('view', item.id)"
+                    >
+                      <nz-icon nzType="eye" nzTheme="outline" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      class="admin-action-btn"
+                      [attr.aria-label]="'common.edit' | translate"
+                      nz-tooltip
+                      [nzTooltipTitle]="'common.edit' | translate"
+                      (click)="openModal('edit', item.id)"
+                    >
+                      <nz-icon nzType="edit" nzTheme="outline" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      class="admin-action-btn admin-action-btn-danger"
+                      [attr.aria-label]="'common.delete' | translate"
+                      nz-tooltip
+                      [nzTooltipTitle]="'common.delete' | translate"
+                      (click)="onDelete(item.id)"
+                    >
+                      <nz-icon nzType="delete" nzTheme="outline" aria-hidden="true" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </nz-table>
+      </div>
     </div>
   </app-loading>
-  @if (errorMsg) {
-    <nz-alert nzType="error" [nzMessage]="errorMsg" nzShowIcon nzCloseable>
-    </nz-alert>
-  }
 </div>
-
-
