@@ -42,7 +42,7 @@ CinePlex is a **Single-Brand B2C + B2E** cinema platform. Do **NOT** implement S
 | Frontend Platform | **Angular 20 Zoneless + PWA manifest** (`ngsw-config.json` / SSR deferred) | Phase 5, Phase 6 |
 | Password Policy | Minimum **8 characters** across BE + FE (preserving demo seed `user1234`) | Phase 1, Phase 5 |
 | TMDB & Avatar | TMDB search via **Backend Proxy** (no token in FE); user avatar upload via `POST /api/v1/user/me/avatar` | Phase 1, Phase 5 |
-| Booking Rules | Online cutoff **15m** (`BR-09`); counter sale grace **+20m** (`BR-10`); `endTime = showTime + duration + 15m` cleaning buffer; soft-delete (`BR-11`); end-to-end server-side combos (`BL-01`, `BR-12`) | `docs/business/user-story.md` |
+| Booking Rules | Online cutoff **15m** (`BR-09`); counter sale grace **+20m** (`BR-10`); `endTime = showTime + duration + 15m` cleaning buffer; soft-delete (`BR-11`); end-to-end server-side combos (`BR-12`) | [rules.md](../business/rules.md) |
 
 ## 1. Progress Tracker
 
@@ -59,5 +59,5 @@ CinePlex is a **Single-Brand B2C + B2E** cinema platform. Do **NOT** implement S
 
 ## 2. Post-Branch Follow-ups
 
-- Historical feature-gap matrix (`BL-01`..`BL-14`) and reference notes (`D:\Code\Go` & `D:\Code\DotNet-Cinema`): archived at [campaign-and-dynamic-pricing-plan.md](../archive/campaign-and-dynamic-pricing-plan.md) §6 and tracked in [user-story.md](../business/user-story.md) §5.
+- Historical feature-gap matrix (`BL-01`..`BL-14`) and reference notes (`D:\Code\Go` & `D:\Code\DotNet-Cinema`): archived at [campaign-and-dynamic-pricing-plan.md](../archive/campaign-and-dynamic-pricing-plan.md) §6 and summarized in [README.md](../business/README.md) §5.
 - Production follow-up after sustained dual-write verification: `V19` contract migration adding `NOT NULL` + `FK fk_payment_reservation` on `payment.reservation_id`, and monthly `RANGE COLUMNS (created_at)` partitioning once `audit_log` > 10M or `seat_instance` > 20M rows.

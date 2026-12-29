@@ -34,8 +34,8 @@ Each file serves **one** primary audience and **one** clear purpose.
 
 | ID | Meaning | Defined In |
 | --- | --- | --- |
-| `UC-xx` | User capability / use case | `docs/business/user-story.md` |
-| `BR-xx` | Mandatory business rule | `docs/business/user-story.md` |
+| `UC-xx` | User capability / use case | `docs/business/README.md` |
+| `BR-xx` | Mandatory business rule | `docs/business/rules.md` |
 | `I1`–`I4` | Security & SRE invariants | `docs/security/INVARIANTS.md` |
 
 - Once assigned, IDs are **immutable and never reused**; mark retired IDs as deprecated.

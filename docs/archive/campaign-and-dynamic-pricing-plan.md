@@ -70,7 +70,7 @@ CREATE TABLE `pricing_rules` (
 
 ## 6. Feature Comparison Matrix (`D:\Code\Go` & `D:\Code\DotNet-Cinema`)
 
-> Reference matrix captured 2026-12-29 against `D:\Code\Go` (`router.go`, `000001..000012`) and `D:\Code\DotNet-Cinema` (`Controllers/Api/*`). Corresponding business items live in [user-story.md](../business/user-story.md) §5 (`BL-01`..`BL-14`).
+> Reference matrix captured 2026-12-29 against `D:\Code\Go` (`router.go`, `000001..000012`) and `D:\Code\DotNet-Cinema` (`Controllers/Api/*`). Corresponding business capabilities live in [README.md](../business/README.md).
 
 ### 6.1. Group A — Reference-Implemented Features (`P1`/`P2`/`P3`)
 

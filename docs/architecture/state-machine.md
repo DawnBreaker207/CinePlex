@@ -1,6 +1,6 @@
 # CinePlex State Machines (`state-machine.md`)
 
-> Single source of truth for domain state transitions across `dawn-booking`, `dawn-cinema`, and `dawn-payment`. Business rule codes (`BR-xx`) and invariants (`I1`–`I4`) are defined in [user-story.md](../business/user-story.md) and [INVARIANTS.md](../security/INVARIANTS.md).
+> Single source of truth for domain state transitions across `dawn-booking`, `dawn-cinema`, and `dawn-payment`. Business rule codes (`BR-xx`) and invariants (`I1`–`I4`) are defined in [rules.md](../business/rules.md) and [INVARIANTS.md](../security/INVARIANTS.md).
 
 ---
 

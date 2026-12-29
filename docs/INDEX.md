@@ -26,7 +26,12 @@ Behavioral guardrails, forbidden patterns, and execution rules for AI agents and
 | Document | Audience | Summary |
 | --- | --- | --- |
 | [ONBOARDING.md](./ONBOARDING.md) | New Developer | 15-minute local onboarding guide and quick verification commands |
-| [user-story.md](./business/user-story.md) | Owner, AI | Goals, use cases `UC-01`..`UC-14`, business rules `BR-01`..`BR-12`, backlog `BL-01`..`BL-14` |
+| [README.md](./business/README.md) | Owner, AI | Business spec entry point, reading order, actors, glossary & deferred backlog (`BL-08`..`BL-14`) |
+| [rules.md](./business/rules.md) | Owner, AI | Plain-language business rules registry (`BR-01`..`BR-15`) & domain states |
+| [booking-and-payment.md](./business/booking-and-payment.md) | Owner, QA, AI | `UC-05`..`UC-08`: seat map, soft hold, combos, vouchers, online checkout, refunds |
+| [box-office-and-operations.md](./business/box-office-and-operations.md) | Operations, QA, AI | `UC-09`, `UC-10`, `UC-15`, `UC-16`: counter sale, check-in, combo pickup, paper collect |
+| [catalog-and-pricing.md](./business/catalog-and-pricing.md) | Owner, Manager, AI | `UC-01`..`UC-03`, `UC-11`..`UC-13`, `UC-17`, `UC-18`: catalog, rooms, showtimes, pricing |
+| [identity-and-non-functional.md](./business/identity-and-non-functional.md) | Security, SRE, AI | `UC-04`, `UC-14`, `UC-19`, `UC-20`: auth, Decree 13 privacy, reporting, read-only AI, NFRs |
 | [ui-spec.md](./design/ui-spec.md) | Frontend, Design | UI specification, design system, and screen flows |
 | [design-system.md](./design/design-system.md) | Frontend, Design | Design tokens, Light/Dark Canvas, typography, and layout standards |
 | [product-principles.md](./design/product-principles.md) | Product, Design | User personas, brand personality, and UX principles |
