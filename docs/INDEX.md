@@ -75,10 +75,3 @@ Behavioral guardrails, forbidden patterns, and execution rules for AI agents and
 | [INVARIANTS.md](./security/INVARIANTS.md) | Security, SRE, AI | 4 groups of mandatory security and SRE invariants (`I1`–`I4`) |
 | [rbac-pii-matrix.md](./security/rbac-pii-matrix.md) | Security, Backend | RBAC role matrix and PII handling policy |
 | [audit-checklist.md](./security/audit-checklist.md) | Security, Tech Lead | Pre-release security and compliance audit checklist |
-
-### 6. Historical Archive (`docs/archive/`)
-
-| Document | Audience | Summary |
-| --- | --- | --- |
-| [campaign-and-dynamic-pricing-plan.md](./archive/campaign-and-dynamic-pricing-plan.md) | AI, Tech Lead | Completed Campaign & Dynamic Pricing plan (Batches A–D) and reference matrix |
-| [technical-debt-audit.md](./archive/technical-debt-audit.md) | Tech Lead, Developer | Read-only technical debt audit snapshot (2026-12-28) |

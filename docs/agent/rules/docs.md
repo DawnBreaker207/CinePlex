@@ -16,7 +16,6 @@ Each file serves **one** primary audience and **one** clear purpose.
 | API & Testing | AI, Frontend, QA | Contracts, endpoints, Postman, test strategy | `docs/api/*`, `docs/postman/*`, `docs/testing/*` |
 | Operations & Setup | DevOps, Developer | Setup, Docker, env, runbooks, scaling | `docs/operations/*` |
 | Security & SRE | Security, SRE, AI | Invariants `I1`–`I4`, RBAC & PII matrix | `docs/security/*` |
-| Historical Archive | Tech Lead, AI | Completed plans and historical snapshots | `docs/archive/*` |
 
 - **Language & Format**: All documentation in `docs/` is written in **concise technical English** using `LF` line endings, starting with a clean H1 (`# ...`, no emoji) followed by a 1-line summary blockquote (`> ...`).
 - **Business docs** describe behavior in plain English without code, SQL, or class names.
