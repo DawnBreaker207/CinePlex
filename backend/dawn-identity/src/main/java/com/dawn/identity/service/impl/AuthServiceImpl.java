@@ -18,7 +18,6 @@ import com.dawn.identity.model.UserDetailsImpl;
 import com.dawn.identity.repository.UserRepository;
 import com.dawn.identity.service.AuthService;
 import com.dawn.identity.service.LoginLockoutService;
-import com.dawn.identity.service.RefreshTokenService;
 import com.dawn.identity.service.TotpService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,8 +28,6 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.List;
 
@@ -41,12 +38,10 @@ public class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
     private final AuthenticationManager authenticationManager;
-    private final JWTUtils jWTUtils;
-    private final RefreshTokenService refreshTokenService;
     private final LoginLockoutService loginLockoutService;
-    private final TokenRevocationService tokenRevocationService;
     private final TotpService totpService;
     private final AuthAccountService accountService;
+    private final AuthTokenSupport tokenSupport;
 
     @Override
     @Transactional
@@ -142,11 +137,10 @@ public class AuthServiceImpl implements AuthService {
                 .map(role -> role.contains("_") ? role.split("_")[1] : role)
                 .toList();
 
-        String jwt = jWTUtils.generateToken(
+        String jwt = tokenSupport.generateToken(
                 userDetails.getId(), userDetails.getUsername(), userDetails.getEmail(), roles);
 
-        RefreshToken refreshToken = refreshTokenService.createRefreshToken(userDetails.getId());
-        recordCurrentSessionMeta(refreshToken.getId());
+        RefreshToken refreshToken = tokenSupport.createRefreshTokenWithMeta(userDetails.getId());
         return JwtResponse.builder()
                 .userId(userDetails.getId())
                 .username(userDetails.getUsername())
@@ -162,35 +156,20 @@ public class AuthServiceImpl implements AuthService {
         if (refreshToken == null || refreshToken.isEmpty()) {
             throw new ResourceNotFoundException(ErrorCode.REFRESH_TOKEN_EXPIRED.format());
         }
-        RefreshToken rotated = refreshTokenService.rotateRefreshToken(refreshToken);
-        recordCurrentSessionMeta(rotated.getId());
+        RefreshToken rotated = tokenSupport.rotateRefreshTokenWithMeta(refreshToken);
         User user = rotated.getUser();
         if (Boolean.FALSE.equals(user.getIsActive())) {
-            refreshTokenService.revokeAllForUser(user.getId());
-            tokenRevocationService.revokeUser(user.getId());
+            tokenSupport.revokeAllSessions(user.getId());
             throw new PermissionDeniedException(ErrorCode.PERMISSION_FORBIDDEN.format());
         }
         List<String> roles = user.getRoles() == null ? List.of() : user.getRoles()
                 .stream()
                 .map(r -> r.getName().name())
                 .toList();
-        String jwtCookie = jWTUtils.generateToken(user.getId(), user.getUsername(), user.getEmail(), roles);
+        String jwtCookie = tokenSupport.generateToken(user.getId(), user.getUsername(), user.getEmail(), roles);
         return TokenRefreshResponse.builder()
                 .accessToken(jwtCookie)
                 .refreshToken(rotated.getRawToken())
                 .build();
-    }
-
-    private void recordCurrentSessionMeta(Long tokenId) {
-        if (tokenId == null) {
-            return;
-        }
-        String userAgent = null;
-        var attrs = RequestContextHolder.getRequestAttributes();
-        if (attrs instanceof ServletRequestAttributes sra) {
-            userAgent = sra.getRequest().getHeader("User-Agent");
-        }
-        String ip = ClientIps.currentRequestIp();
-        refreshTokenService.recordSessionMeta(tokenId, userAgent, ip);
     }
 }

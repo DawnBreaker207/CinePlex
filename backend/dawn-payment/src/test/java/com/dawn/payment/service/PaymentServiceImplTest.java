@@ -21,6 +21,9 @@ import com.dawn.payment.handler.GatewayStatus;
 import com.dawn.payment.handler.PaymentHandler;
 import com.dawn.payment.model.Payment;
 import com.dawn.payment.repository.PaymentRepository;
+import com.dawn.payment.service.impl.PaymentCallbackService;
+import com.dawn.payment.service.impl.PaymentCheckoutService;
+import com.dawn.payment.service.impl.PaymentRefundSupport;
 import com.dawn.payment.service.impl.PaymentServiceImpl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -91,15 +94,18 @@ class PaymentServiceImplTest {
                         .finalAmount(new BigDecimal("100000"))
                         .build());
 
-        service = new PaymentServiceImpl(
-                List.of(vnpayHandler, momoHandler),
+        service = buildPaymentService(List.of(vnpayHandler, momoHandler));
+    }
+
+    private PaymentServiceImpl buildPaymentService(List<PaymentHandler> handlers) {
+        Clock clock = Clock.systemUTC();
+        return new PaymentServiceImpl(
                 paymentRepository,
-                outboxRepository,
-                objectMapper,
                 identityModuleApi,
-                auditLogService,
                 bookingApi,
-                Clock.systemUTC());
+                new PaymentCheckoutService(handlers, paymentRepository, objectMapper, bookingApi, clock),
+                new PaymentCallbackService(handlers, paymentRepository, outboxRepository, objectMapper, auditLogService, clock),
+                new PaymentRefundSupport(paymentRepository, identityModuleApi, bookingApi, auditLogService));
     }
 
 
@@ -603,15 +609,7 @@ class PaymentServiceImplTest {
             when(weirdHandler.createPaymentUrl(any(CheckoutRequest.class)))
                     .thenReturn("https://weird.test");
 
-            PaymentServiceImpl svcWithWeird = new PaymentServiceImpl(
-List.of(vnpayHandler, momoHandler, weirdHandler),
-                paymentRepository,
-                outboxRepository,
-                objectMapper,
-                identityModuleApi,
-                auditLogService,
-                bookingApi,
-                Clock.systemUTC());
+            PaymentServiceImpl svcWithWeird = buildPaymentService(List.of(vnpayHandler, momoHandler, weirdHandler));
 
             PaymentRequest req = buildRequest("WEIRD", 100_000);
             svcWithWeird.createPayment(req, "127.0.0.1");

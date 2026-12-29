@@ -19,6 +19,7 @@ import com.dawn.identity.repository.RoleRepository;
 import com.dawn.identity.repository.UserRepository;
 import com.dawn.identity.service.impl.AuthAccountService;
 import com.dawn.identity.service.impl.AuthServiceImpl;
+import com.dawn.identity.service.impl.AuthTokenSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -82,12 +83,13 @@ class AuthServiceTest {
     @BeforeEach
     void allowVelocity() {
         lenient().when(velocityGuard.tryAcquire(anyString(), anyInt(), any())).thenReturn(true);
+        AuthTokenSupport tokenSupport = new AuthTokenSupport(jWTUtils, refreshTokenService, tokenRevocationService);
         AuthAccountService accountService = new AuthAccountService(
-                userRepository, roleRepository, passwordEncoder, refreshTokenService,
-                redisService, rabbitTemplate, velocityGuard, tokenRevocationService);
+                userRepository, roleRepository, passwordEncoder,
+                redisService, rabbitTemplate, velocityGuard, tokenSupport);
         service = new AuthServiceImpl(
-                userRepository, authenticationManager, jWTUtils, refreshTokenService,
-                loginLockoutService, tokenRevocationService, totpService, accountService);
+                userRepository, authenticationManager,
+                loginLockoutService, totpService, accountService, tokenSupport);
     }
 
     private static RegisterRequest registerRequest() {

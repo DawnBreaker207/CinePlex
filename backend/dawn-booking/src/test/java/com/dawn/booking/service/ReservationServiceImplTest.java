@@ -3,7 +3,9 @@ package com.dawn.booking.service;
 import com.dawn.booking.dto.response.ReservationRedisDTO;
 import com.dawn.booking.dto.response.ReservationResponse;
 import com.dawn.booking.exception.BookingException;
+import com.dawn.booking.helper.ReservationNotificationFacade;
 import com.dawn.booking.helper.ReservationNotificationHelper;
+import com.dawn.booking.helper.ReservationPostConfirmSupport;
 import com.dawn.booking.helper.ReservationViewAssembler;
 import com.dawn.booking.model.Reservation;
 import com.dawn.booking.model.Ticket;
@@ -100,20 +102,24 @@ class ReservationServiceImplTest {
 
     @BeforeEach
     void setUpProxy() {
+        ReservationNotificationFacade notificationFacade = new ReservationNotificationFacade(
+                notificationHelper,
+                org.mockito.Mockito.mock(com.dawn.booking.service.WaitlistService.class));
         AspectJProxyFactory cancelFactory = new AspectJProxyFactory(new ReservationCancellationService(
                 reservationRepository, reservationRedisService, queryService,
-                notificationHelper, ticketRepository, cinemaApi, catalogApi,
-                org.mockito.Mockito.mock(com.dawn.booking.service.WaitlistService.class)));
+                notificationFacade, ticketRepository, cinemaApi, catalogApi));
         cancelFactory.setProxyTargetClass(true);
         cancelFactory.addAspect(new AuditLogAspect(auditLogService,
                 new ObjectMapper(), new AuditMessageBuilder(new ObjectMapper()), null));
         cancellationService = (ReservationCancellationService) cancelFactory.getProxy();
 
-        ReservationLifecycleServiceImpl raw = new ReservationLifecycleServiceImpl(
-                reservationRepository, reservationRedisService, notificationHelper,
-                assembler, ticketService, comboRepository, cinemaApi, catalogApi,
-                cancellationService,
+        ReservationPostConfirmSupport postConfirmSupport = new ReservationPostConfirmSupport(
+                ticketService, comboRepository,
                 org.mockito.Mockito.mock(com.dawn.booking.service.LoyaltyService.class),
+                assembler, notificationHelper);
+        ReservationLifecycleServiceImpl raw = new ReservationLifecycleServiceImpl(
+                reservationRepository, reservationRedisService, postConfirmSupport,
+                cinemaApi, catalogApi, cancellationService,
                 java.time.Clock.systemUTC());
         AspectJProxyFactory factory = new AspectJProxyFactory(raw);
         factory.setProxyTargetClass(true);

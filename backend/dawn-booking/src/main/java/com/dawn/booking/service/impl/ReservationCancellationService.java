@@ -2,7 +2,7 @@ package com.dawn.booking.service.impl;
 
 import com.dawn.booking.dto.response.ReservationRedisDTO;
 import com.dawn.booking.exception.BookingException;
-import com.dawn.booking.helper.ReservationNotificationHelper;
+import com.dawn.booking.helper.ReservationNotificationFacade;
 import com.dawn.booking.model.Reservation;
 import com.dawn.booking.model.ReservationChannel;
 import com.dawn.booking.repository.ReservationRepository;
@@ -11,7 +11,6 @@ import com.dawn.booking.service.ReservationQueryService;
 import com.dawn.booking.service.ReservationRedisService;
 import com.dawn.booking.service.ReservationStateMachine;
 import com.dawn.booking.service.ReservationStateMachine.Action;
-import com.dawn.booking.service.WaitlistService;
 import com.dawn.catalog.api.CatalogModuleApi;
 import com.dawn.cinema.api.CinemaModuleApi;
 import com.dawn.cinema.dto.response.SeatResponse;
@@ -40,11 +39,10 @@ public class ReservationCancellationService {
     private final ReservationRepository reservationRepository;
     private final ReservationRedisService redis;
     private final ReservationQueryService queryService;
-    private final ReservationNotificationHelper notifications;
+    private final ReservationNotificationFacade notificationFacade;
     private final TicketRepository ticketRepository;
     private final CinemaModuleApi cinemaApi;
     private final CatalogModuleApi catalogApi;
-    private final WaitlistService waitlistService;
 
     @Transactional
     @AuditLog(action = "'RESERVATION_CANCELED'", entity = "'RESERVATION'", entityId = "#reservationCode",
@@ -87,7 +85,7 @@ public class ReservationCancellationService {
         release(reservationCode, Action.FAIL);
         // Same transaction as the release: the refund request cannot be lost or sent for a rollback.
         // The payment side only acts on a PAID row, so an unpaid reservation makes this a no-op there.
-        notifications.requestRefund(reservationCode);
+        notificationFacade.requestRefund(reservationCode);
     }
 
     @Transactional
@@ -125,14 +123,12 @@ public class ReservationCancellationService {
         if (reservation.getChannel() == ReservationChannel.ONLINE) {
             // Paid through a gateway: queue the refund in the same transaction as the cancel.
             // Counter sales were paid at the desk and are refunded there.
-            notifications.requestRefund(reservationCode);
+            notificationFacade.requestRefund(reservationCode);
         }
         AuditLogContext.set("seats", seatIds);
-        notifications.seatsChangedAfterCommit(
+        notificationFacade.seatsChangedAfterCommit(
                 reservation.getShowtimeId(), reservation.getUserId(), seatIds, Constants.SSE_SEAT_RELEASE);
-        if (!seatIds.isEmpty()) {
-            waitlistService.notifyWaitingForShowtime(reservation.getShowtimeId(), seatIds.size());
-        }
+        notificationFacade.notifyWaitlistIfSeatsReleased(reservation.getShowtimeId(), seatIds.size());
         log.info("Force-canceled confirmed reservation {} ({} seats)", reservationCode, seatIds.size());
     }
 
@@ -192,7 +188,7 @@ public class ReservationCancellationService {
             redis.deleteReservation(reservationCode);
             redis.deleteIdempotencyIndex(idempotencyKey);
         });
-        notifications.seatsChangedAfterCommit(
+        notificationFacade.seatsChangedAfterCommit(
                 reservation.getShowtimeId(), reservation.getUserId(), seatIds, Constants.SSE_SEAT_RELEASE);
         log.info("Reservation {} released as {}", reservationCode, action.targetStatus());
     }

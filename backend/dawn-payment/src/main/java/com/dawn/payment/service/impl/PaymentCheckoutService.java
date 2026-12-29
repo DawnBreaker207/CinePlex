@@ -19,6 +19,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -31,9 +32,10 @@ import java.util.UUID;
  * Focused payment checkout coordinator: server-side quote check, hold TTL guard,
  * idempotent open-attempt reuse, gateway URL creation, and counter-sale recording.
  */
+@Component
 @RequiredArgsConstructor
 @Slf4j
-class PaymentCheckoutService {
+public class PaymentCheckoutService {
 
     private final List<PaymentHandler> handlers;
     private final PaymentRepository paymentRepository;

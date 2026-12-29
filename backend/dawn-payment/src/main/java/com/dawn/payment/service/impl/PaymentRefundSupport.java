@@ -15,6 +15,7 @@ import com.dawn.payment.model.Payment;
 import com.dawn.payment.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
 import java.util.List;
 
@@ -22,9 +23,10 @@ import java.util.List;
  * Package-private helper isolating refund approval/rejection and finance queue queries
  * from core payment initiation & gateway callback processing in {@link PaymentServiceImpl}.
  */
+@Component
 @RequiredArgsConstructor
 @Slf4j
-class PaymentRefundSupport {
+public class PaymentRefundSupport {
 
     private final PaymentRepository paymentRepository;
     private final IdentityModuleApi identityModuleApi;

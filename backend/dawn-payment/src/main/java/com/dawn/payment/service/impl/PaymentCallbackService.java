@@ -20,6 +20,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -32,9 +33,10 @@ import java.util.UUID;
  * Focused payment callback & IPN processor: signature verification, gateway status checks,
  * amount reconciliation, outbox event emission, and contradictory-callback auditing.
  */
+@Component
 @RequiredArgsConstructor
 @Slf4j
-class PaymentCallbackService {
+public class PaymentCallbackService {
 
     private static final String OUTBOX_EVENT_COMPLETED = "RESERVATION_CONFIRMED";
     private static final String OUTBOX_EVENT_FAILED = "PAYMENT_FAILED";

@@ -4,18 +4,14 @@ import com.dawn.booking.dto.response.PaymentQuote;
 import com.dawn.booking.dto.response.ReservationRedisDTO;
 import com.dawn.booking.dto.response.ReservationResponse;
 import com.dawn.booking.exception.BookingException;
-import com.dawn.booking.helper.ReservationNotificationHelper;
-import com.dawn.booking.helper.ReservationViewAssembler;
+import com.dawn.booking.helper.ReservationPostConfirmSupport;
 import com.dawn.booking.model.Reservation;
 import com.dawn.booking.model.ReservationChannel;
-import com.dawn.booking.combo.repository.ReservationComboRepository;
 import com.dawn.booking.repository.ReservationRepository;
-import com.dawn.booking.service.LoyaltyService;
 import com.dawn.booking.service.ReservationLifecycleService;
 import com.dawn.booking.service.ReservationRedisService;
 import com.dawn.booking.service.ReservationStateMachine;
 import com.dawn.booking.service.ReservationStateMachine.Action;
-import com.dawn.booking.service.TicketService;
 import com.dawn.catalog.api.CatalogModuleApi;
 import com.dawn.catalog.dto.response.VoucherCalculation;
 import com.dawn.cinema.api.CinemaModuleApi;
@@ -52,14 +48,10 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
 
     private final ReservationRepository reservationRepository;
     private final ReservationRedisService redis;
-    private final ReservationNotificationHelper notifications;
-    private final ReservationViewAssembler assembler;
-    private final TicketService ticketService;
-    private final ReservationComboRepository comboRepository;
+    private final ReservationPostConfirmSupport postConfirmSupport;
     private final CinemaModuleApi cinemaApi;
     private final CatalogModuleApi catalogApi;
     private final ReservationCancellationService cancellationService;
-    private final LoyaltyService loyaltyService;
     private final Clock clock;
 
     // ------------------------------------------------------------------ pricing
@@ -125,7 +117,7 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
             ReservationStatus status = existingReservation.getReservationStatus();
             if (status == ReservationStatus.CONFIRMED) {
                 log.info("Reservation {} already confirmed, returning it", reservationCode);
-                return assembler.toResponse(existingReservation);
+                return postConfirmSupport.toResponse(existingReservation);
             }
             if (!ReservationStateMachine.canTransition(status, Action.CONFIRM)) {
                 throw BookingException.permanent(ErrorCode.RESERVATION_INVALID_STATUS, HttpStatus.CONFLICT);
@@ -177,19 +169,14 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
         reservation.setReservationStatus(ReservationStatus.CONFIRMED);
         reservation.setIsPaid(true);
         Reservation confirmed = reservationRepository.saveAndFlush(reservation);
-        ticketService.createTickets(confirmed, seats);
-        loyaltyService.earnForReservation(confirmed.getUserId(), confirmed.getTotalAmount(), confirmed.getReservationCode());
 
         AfterCommit.run("release hold " + reservationCode, () -> redis.cleanupRedisLocks(reservationCode, seats));
-        notifications.seatsChangedAfterCommit(
-                showtime.getId(), reservation.getUserId(), seatIds, Constants.SSE_SEAT_BOOKED);
-        notifications.bookingCompletedAfterCommit(confirmed, showtime, seats);
 
         AuditLogContext.set("showtimeId", showtime.getId());
         AuditLogContext.set("seats", seatIds);
         AuditLogContext.set("total", confirmed.getTotalAmount());
         log.info("Confirmed reservation {} with {} seats", reservationCode, seats.size());
-        return assembler.toResponse(confirmed, showtime, seats);
+        return postConfirmSupport.finalizeConfirmed(confirmed, showtime, seats, seatIds);
     }
 
     private void redeemVoucher(Reservation reservation) {
@@ -286,9 +273,7 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
                         .map(seat -> Optional.ofNullable(seat.getPrice()).orElseThrow(() ->
                                 BookingException.permanent(ErrorCode.RESERVATION_INVALID_DATA, HttpStatus.CONFLICT)))
                         .reduce(BigDecimal.ZERO, BigDecimal::add));
-        BigDecimal comboTotal = reservationId != null
-                ? Optional.ofNullable(comboRepository.sumSubtotalByReservationId(reservationId)).orElse(BigDecimal.ZERO)
-                : BigDecimal.ZERO;
+        BigDecimal comboTotal = postConfirmSupport.sumComboSubtotal(reservationId);
         BigDecimal original = seatTotal.add(comboTotal);
         String voucher = hold.getVoucherCode();
         if (voucher == null || voucher.isBlank()) {

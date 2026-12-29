@@ -3,6 +3,7 @@ package com.dawn.catalog.service.impl;
 import com.dawn.catalog.constant.DiscountType;
 import com.dawn.catalog.dto.request.VoucherRequest;
 import com.dawn.catalog.dto.response.VoucherCalculation;
+import com.dawn.catalog.helper.VoucherIssuanceHelper;
 import com.dawn.catalog.model.Campaign;
 import com.dawn.catalog.model.UserVoucher;
 import com.dawn.catalog.model.Voucher;
@@ -69,8 +70,9 @@ class VoucherServiceImplTest {
     @org.junit.jupiter.api.BeforeEach
     void setUp() {
         VoucherQueryService queryService = new VoucherQueryService(voucherRepository, userVoucherRepository, clock);
+        VoucherIssuanceHelper issuanceHelper = new VoucherIssuanceHelper(voucherRepository, userVoucherRepository, clock);
         service = new VoucherServiceImpl(
-                voucherRepository, userVoucherRepository, campaignRepository, clock, permissionService, queryService);
+                voucherRepository, userVoucherRepository, campaignRepository, clock, permissionService, queryService, issuanceHelper);
     }
 
     @AfterEach

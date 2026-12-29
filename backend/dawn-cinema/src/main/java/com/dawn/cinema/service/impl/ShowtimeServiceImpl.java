@@ -7,10 +7,11 @@ import com.dawn.cinema.dto.request.ShowtimeFilterRequest;
 import com.dawn.cinema.dto.request.ShowtimeRequest;
 import com.dawn.cinema.dto.response.ShowtimeResponse;
 import com.dawn.cinema.helper.ShowtimeMappingHelper;
+import com.dawn.cinema.helper.ShowtimeSeatHelper;
+import com.dawn.cinema.helper.ShowtimeVenueHelper;
 import com.dawn.cinema.policy.ShowtimeSchedulePolicy;
 import com.dawn.cinema.model.*;
-import com.dawn.cinema.repository.*;
-import com.dawn.cinema.service.PricingService;
+import com.dawn.cinema.repository.ShowtimeRepository;
 import com.dawn.cinema.service.ShowtimeService;
 import com.dawn.common.core.annotation.AuditLog;
 import com.dawn.common.core.constant.ErrorCode;
@@ -49,19 +50,10 @@ public class ShowtimeServiceImpl implements ShowtimeService {
     private static final int CLEANING_BUFFER_MINUTES = 15;
 
     private final ShowtimeRepository showtimeRepository;
-
     private final CatalogModuleApi catalogModuleApi;
-
-    private final TheaterRepository theaterRepository;
-
-    private final RoomRepository roomRepository;
-
-    private final SeatTemplateRepository seatTemplateRepository;
-
-    private final SeatInstanceRepository seatInstanceRepository;
+    private final ShowtimeVenueHelper venueHelper;
+    private final ShowtimeSeatHelper seatHelper;
     private final ShowtimeReservationGuard reservationGuard;
-    private final PricingService pricingService;
-
     private final RabbitTemplate rabbitTemplate;
     private final ShowtimeQueryService showtimeQueryService;
 
@@ -122,15 +114,8 @@ public class ShowtimeServiceImpl implements ShowtimeService {
 
         MovieResponse movie = catalogModuleApi.findMovieById(showtimeRequest.getMovieId());
 
-        Theater theater = theaterRepository
-                .findByIdAndIsActiveTrue(showtimeRequest.getTheaterId())
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.THEATER_NOT_FOUND.format()));
-
-        List<Room> rooms = roomRepository.findByTheaterIdAndIsActiveTrue(theater.getId());
-        if (rooms.isEmpty()) {
-            throw new IllegalArgumentException("No rooms found for theater: " + theater.getId());
-        }
-        Room room = rooms.getFirst();
+        Theater theater = venueHelper.requireActiveTheater(showtimeRequest.getTheaterId());
+        Room room = venueHelper.resolveRoomForAdd(theater.getId(), null);
 
         checkNoOverlap(room.getId(), showtimeRequest.getShowDate(), showtimeRequest.getShowTime(),
                 movie.getDuration(), null);
@@ -171,21 +156,7 @@ public class ShowtimeServiceImpl implements ShowtimeService {
             showtime.setMovieId(movie.getId());
         }
 
-        if (showtimeDetails.getTheaterId() != null) {
-            theaterRepository.findByIdAndIsActiveTrue(showtimeDetails.getTheaterId())
-                    .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.THEATER_NOT_FOUND.format()));
-            List<Room> rooms = roomRepository.findByTheaterIdAndIsActiveTrue(showtimeDetails.getTheaterId());
-            if (rooms.isEmpty()) {
-                throw new IllegalArgumentException("No active rooms found for theater: " + showtimeDetails.getTheaterId());
-            }
-            showtime.setRoomId(rooms.getFirst().getId());
-        } else {
-            Room room = roomRepository.findById(showtime.getRoomId())
-                    .filter(existingRoom -> Boolean.TRUE.equals(existingRoom.getIsActive()))
-                    .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ROOM_NOT_FOUND.format()));
-            theaterRepository.findByIdAndIsActiveTrue(room.getTheaterId())
-                    .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.THEATER_NOT_FOUND.format()));
-        }
+        showtime.setRoomId(venueHelper.resolveRoomIdForUpdate(showtime.getRoomId(), showtimeDetails.getTheaterId()));
 
         if (showtimeDetails.getShowDate() != null) {
             showtime.setShowDate(showtimeDetails.getShowDate());
@@ -209,7 +180,7 @@ public class ShowtimeServiceImpl implements ShowtimeService {
                 movie.getDuration(), id);
 
         Showtime updatedShowtime = showtimeRepository.save(showtime);
-        seatInstanceRepository.updatePricesForShowtime(updatedShowtime.getId(), updatedShowtime.getPrice(),
+        seatHelper.updatePricesForShowtime(updatedShowtime.getId(), updatedShowtime.getPrice(),
                 updatedShowtime.getVipPrice());
         log.info("Updated showtime with ID: {}", updatedShowtime.getId());
         Theater theater = showtimeQueryService.resolveTheater(updatedShowtime.getRoomId());
@@ -264,12 +235,7 @@ public class ShowtimeServiceImpl implements ShowtimeService {
             throw new InvalidRequestException(ErrorCode.SHOWTIME_HAS_RESERVATIONS);
         }
 
-        List<SeatInstance> seats = seatInstanceRepository.findAllByShowtimeId(id);
-
-        if (seats != null && !seats.isEmpty()) {
-            log.info("Deleting {} seats for showtime ID: {}", seats.size(), id);
-            seatInstanceRepository.deleteAll(seats);
-        }
+        seatHelper.deleteByShowtimeId(id);
 
         showtimeRepository.delete(showtime);
         log.info("Deleted showtime with ID: {}", id);
@@ -293,25 +259,7 @@ public class ShowtimeServiceImpl implements ShowtimeService {
     }
 
     private void createSeatInstances(Showtime showtime) {
-        List<SeatTemplate> templates = seatTemplateRepository.findByRoomIdAndIsActiveTrue(showtime.getRoomId());
-        List<SeatInstance> instances = ShowtimeSchedulePolicy.buildSeatInstances(showtime, templates);
-        try {
-            Map<String, BigDecimal> dynamicPrices = pricingService.quotePricesForDateTime(
-                    showtime.getShowDate(), showtime.getShowTime());
-            Map<Long, String> seatTypeByTemplate = templates.stream()
-                    .collect(Collectors.toMap(SeatTemplate::getId, SeatTemplate::getSeatType, (a, b) -> a));
-            for (SeatInstance si : instances) {
-                String type = seatTypeByTemplate.getOrDefault(si.getSeatTemplateId(), "NORMAL");
-                BigDecimal price = dynamicPrices.get(type);
-                if (price != null) {
-                    si.setPrice(price);
-                }
-            }
-        } catch (RuntimeException ex) {
-            log.warn("Dynamic pricing unavailable for new showtime {}, using fallback showtime prices: {}",
-                    showtime.getId(), ex.getMessage());
-        }
-        seatInstanceRepository.saveAll(instances);
+        seatHelper.createSeatInstances(showtime);
     }
 
     private LocalTime calculateEndTime(LocalTime start, Integer durationMinutes) {

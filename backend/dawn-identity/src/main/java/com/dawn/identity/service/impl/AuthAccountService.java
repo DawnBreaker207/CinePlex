@@ -14,13 +14,11 @@ import com.dawn.common.core.service.AuditLogService;
 import com.dawn.common.core.utils.AfterCommit;
 import com.dawn.common.infra.redis.service.RedisService;
 import com.dawn.common.infra.redis.service.VelocityGuard;
-import com.dawn.common.infra.security.TokenRevocationService;
 import com.dawn.identity.dto.request.RegisterRequest;
 import com.dawn.identity.model.Role;
 import com.dawn.identity.model.User;
 import com.dawn.identity.repository.RoleRepository;
 import com.dawn.identity.repository.UserRepository;
-import com.dawn.identity.service.RefreshTokenService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -40,11 +38,10 @@ public class AuthAccountService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
-    private final RefreshTokenService refreshTokenService;
     private final RedisService redisService;
     private final RabbitTemplate rabbitTemplate;
     private final VelocityGuard velocityGuard;
-    private final TokenRevocationService tokenRevocationService;
+    private final AuthTokenSupport tokenSupport;
 
     private static final String VERIFY_EMAIL_PREFIX = "verify:email:";
     private static final Duration VERIFY_EMAIL_TTL = Duration.ofHours(24);
@@ -153,8 +150,7 @@ public class AuthAccountService {
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.EMAIL_NOT_FOUND.format()));
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
-        refreshTokenService.revokeAllForUser(user.getId());
-        tokenRevocationService.revokeUser(user.getId());
+        tokenSupport.revokeAllSessions(user.getId());
         try {
             redisService.delete(RESET_PASSWORD_PREFIX + token);
         } catch (RuntimeException e) {
@@ -172,8 +168,7 @@ public class AuthAccountService {
 
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
-        refreshTokenService.revokeAllForUser(user.getId());
-        tokenRevocationService.revokeUser(user.getId());
+        tokenSupport.revokeAllSessions(user.getId());
     }
 
     private void issueVerificationEmail(User user) {

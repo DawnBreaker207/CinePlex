@@ -6,6 +6,7 @@ import com.dawn.catalog.dto.request.VoucherRequest;
 import com.dawn.catalog.dto.response.UserVoucherResponse;
 import com.dawn.catalog.dto.response.VoucherCalculation;
 import com.dawn.catalog.dto.response.VoucherResponse;
+import com.dawn.catalog.helper.VoucherIssuanceHelper;
 import com.dawn.catalog.helper.VoucherMappingHelper;
 import com.dawn.catalog.policy.VoucherDiscountPolicy;
 import com.dawn.catalog.model.Campaign;
@@ -55,6 +56,7 @@ public class VoucherServiceImpl implements VoucherService {
 
     private final PermissionService permissionService;
     private final VoucherQueryService voucherQueryService;
+    private final VoucherIssuanceHelper issuanceHelper;
 
     private static final BigDecimal MAX_PERCENT_AUTO = new BigDecimal("50");
     private static final BigDecimal MAX_FIXED_AUTO = new BigDecimal("500000");
@@ -298,56 +300,13 @@ public class VoucherServiceImpl implements VoucherService {
     @Override
     @Transactional
     public String issuePersonalVoucher(Long userId, BigDecimal fixedDiscount, int validDays) {
-        Instant now = Instant.now(clock);
-        Instant expiresAt = now.plus(Duration.ofDays(Math.max(1, validDays)));
-        String code = "LOYALTY-" + UUID.randomUUID().toString().substring(0, 8)
-                .toUpperCase(Locale.ROOT);
-        Voucher voucher = voucherRepository.save(Voucher.builder()
-                .name("Đổi điểm thưởng CinePlex")
-                .code(code)
-                .startAt(now)
-                .endAt(expiresAt)
-                .quantityTotal(1)
-                .quantityUsed(1)
-                .minOrderValue(BigDecimal.ZERO)
-                .discountType(DiscountType.FIXED)
-                .discountValue(fixedDiscount)
-                .category(VoucherType.SYSTEM)
-                .status(VoucherStatus.ACTIVE)
-                .maxPerUser(1)
-                .build());
-        userVoucherRepository.save(UserVoucher.builder()
-                .userId(userId)
-                .voucherId(voucher.getId())
-                .code(code)
-                .claimed(true)
-                .status(UserVoucherStatus.AVAILABLE)
-                .claimedAt(now)
-                .expiredAt(expiresAt)
-                .build());
-        return code;
+        return issuanceHelper.issuePersonalVoucher(userId, fixedDiscount, validDays);
     }
 
     @Override
     @Transactional
     public void releaseRedemption(String code, Long userId, String reservationCode) {
-        Optional<UserVoucher> used = userVoucherRepository
-                .findFirstByUserIdAndCodeAndReservationIdAndStatus(userId, code, reservationCode, UserVoucherStatus.USED);
-        if (used.isPresent()) {
-            UserVoucher uv = used.orElseThrow();
-            if (uv.isClaimed()) {
-                uv.setStatus(UserVoucherStatus.AVAILABLE);
-                uv.setUsedAt(null);
-                uv.setReservationId(null);
-                userVoucherRepository.save(uv);
-            } else {
-                userVoucherRepository.delete(uv);
-                voucherRepository.releaseVoucher(code, Instant.now(clock));
-            }
-        } else {
-            voucherRepository.releaseVoucher(code, Instant.now(clock));
-        }
-        log.info("Voucher {} redemption released for reservation {}", code, reservationCode);
+        issuanceHelper.releaseRedemption(code, userId, reservationCode);
     }
 
     @Override

@@ -1,4 +1,4 @@
-import { formatClockTime, formatDate } from '@shared/utils/date.helper';
+import { formatClockTime } from '@shared/utils/date.helper';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -24,9 +24,20 @@ import { ShowtimeService } from '@domain/showtime/data-access/showtime.service';
 import { SeatService } from '@domain/seat/data-access/seat.service';
 import {
   ComboItemDto,
-  CounterSaleRequest,
   ReservationService,
 } from '@domain/reservation/data-access/reservation.service';
+import {
+  buildCounterSalePayload,
+  buildSelectedCombos,
+  computePosTicketTotal,
+  filterShowtimesByDate,
+  formatCounterSaleResult,
+  formatSuccessToastMsg,
+  getSeatIconVariant,
+  nextComboQtyMap,
+  togglePosSeatSelection,
+  validateCounterSale,
+} from './pos-tickets.helper';
 import { Showtime } from '@domain/showtime/models/showtime.model';
 import { Seat } from '@domain/seat/models/seat.model';
 import { Reservation } from '@domain/reservation/models/reservation.model';
@@ -34,7 +45,6 @@ import { SeatIconComponent } from '@shared/components/seat/seat.component';
 import { TicketPrintSlipComponent } from '@shared/components/ticket-print-slip/ticket-print-slip.component';
 import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
 import {
-  calculatePosTotal,
   counterSeatClass,
   formatCounterDate,
   groupCounterSeats,
@@ -88,12 +98,7 @@ export class PosTicketsTabComponent {
   readonly combos = signal<ComboItemDto[]>([]);
   private readonly comboQtyMap = signal<Record<number, number>>({});
   readonly selectedCombos = computed(() =>
-    this.combos()
-      .map((c) => {
-        const quantity = this.comboQtyMap()[c.id] ?? 0;
-        return { comboId: c.id, name: c.name, quantity, subtotal: c.price * quantity };
-      })
-      .filter((i) => i.quantity > 0),
+    buildSelectedCombos(this.combos(), this.comboQtyMap()),
   );
   readonly comboTotal = computed(() =>
     this.selectedCombos().reduce((sum, i) => sum + i.subtotal, 0),
@@ -125,13 +130,9 @@ export class PosTicketsTabComponent {
   readonly groupedSeats = computed(() => groupCounterSeats(this.seats()));
   readonly movieGroups = computed(() => groupShowtimesByMovie(this.showtimes()));
 
-  readonly ticketTotal = computed(() => {
-    const st = this.selectedShowtime();
-    if (!st) return 0;
-    const basePrice = st.price ?? 0;
-    const vipPrice = st.vipPrice ?? basePrice;
-    return calculatePosTotal(this.selectedSeats(), basePrice, vipPrice);
-  });
+  readonly ticketTotal = computed(() =>
+    computePosTicketTotal(this.selectedShowtime(), this.selectedSeats()),
+  );
 
   readonly totalPrice = computed(() => this.ticketTotal() + this.comboTotal());
 
@@ -184,12 +185,7 @@ export class PosTicketsTabComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
-          const all = res.content || [];
-          const filtered = all.filter((st) => {
-            if (!st.showDate) return false;
-            return formatDate(new Date(st.showDate)) === dateStr;
-          });
-          this.showtimes.set(filtered);
+          this.showtimes.set(filterShowtimesByDate(res.content || [], dateStr));
           this.loadingShowtimes.set(false);
         },
         error: () => {
@@ -229,23 +225,17 @@ export class PosTicketsTabComponent {
   }
 
   toggleSeat(seat: Seat): void {
-    if (seat.status === 'BOOKED' || seat.status === 'HOLD') {
+    const res = togglePosSeatSelection(this.selectedSeats(), seat);
+    if (res.maxExceeded) {
+      this.toast.createNotification({
+        type: 'warning',
+        title: this.translate.instant('pos.warnMaxSeatsTitle'),
+        message: this.translate.instant('pos.warnMaxSeatsMsg'),
+      });
       return;
     }
-    const currentSelected = this.selectedSeats();
-    const isAlreadySelected = currentSelected.some((s) => s.id === seat.id);
-    if (isAlreadySelected) {
-      this.selectedSeats.set(currentSelected.filter((s) => s.id !== seat.id));
-    } else {
-      if (currentSelected.length >= 8) {
-        this.toast.createNotification({
-          type: 'warning',
-          title: this.translate.instant('pos.warnMaxSeatsTitle'),
-          message: this.translate.instant('pos.warnMaxSeatsMsg'),
-        });
-        return;
-      }
-      this.selectedSeats.set([...currentSelected, seat]);
+    if (res.next) {
+      this.selectedSeats.set(res.next);
     }
   }
 
@@ -257,10 +247,7 @@ export class PosTicketsTabComponent {
     return counterSeatClass(seat, this.isSeatSelected(seat.id));
   }
 
-  iconVariant(cell: { span: number }, seat: Seat): 'single' | 'couple' | 'vip' {
-    if (cell.span > 1) return 'couple';
-    return seat.seatType === 'VIP' ? 'vip' : 'single';
-  }
+  iconVariant = getSeatIconVariant;
 
   removeSeat(seatId: number): void {
     this.selectedSeats.set(this.selectedSeats().filter((s) => s.id !== seatId));
@@ -271,10 +258,7 @@ export class PosTicketsTabComponent {
   }
 
   changeComboQty(comboId: number, delta: number): void {
-    this.comboQtyMap.update((m) => ({
-      ...m,
-      [comboId]: Math.max(0, Math.min(20, (m[comboId] ?? 0) + delta)),
-    }));
+    this.comboQtyMap.update((m) => nextComboQtyMap(m, comboId, delta));
   }
 
   clearSelection(): void {
@@ -289,40 +273,27 @@ export class PosTicketsTabComponent {
 
   submitCounterSale(): void {
     const st = this.selectedShowtime();
-    const selected = this.selectedSeats();
-
-    if (!st || selected.length === 0) {
+    const warn = validateCounterSale(st, this.selectedSeats(), this.paymentMethod, this.cashGiven, this.totalPrice());
+    if (warn) {
       this.toast.createNotification({
         type: 'warning',
-        title: this.translate.instant('pos.warnIncompleteTitle'),
-        message: this.translate.instant('pos.warnIncompleteMsg'),
+        title: this.translate.instant(warn.titleKey),
+        message: this.translate.instant(warn.msgKey),
       });
       return;
     }
+    if (!st) return;
 
-    if (this.paymentMethod === 'CASH' && this.cashGiven > 0 && this.cashGiven < this.totalPrice()) {
-      this.toast.createNotification({
-        type: 'warning',
-        title: this.translate.instant('pos.warnCashShortTitle'),
-        message: this.translate.instant('pos.warnCashShortMsg'),
-      });
-      return;
-    }
-
-    const combosToSell = this.selectedCombos();
-    const trimmedVoucher = this.voucherCode.trim().toUpperCase();
-    const payload: CounterSaleRequest = {
+    const payload = buildCounterSalePayload({
       showtimeId: st.id,
-      seatIds: selected.map((s) => s.id),
+      selectedSeats: this.selectedSeats(),
       paymentMethod: this.paymentMethod,
-      customerName: this.customerName.trim() || this.translate.instant('pos.walkInCustomer'),
-      customerPhone: this.customerPhone.trim() || undefined,
-      voucherCode: trimmedVoucher || undefined,
-      comboItems:
-        combosToSell.length > 0
-          ? combosToSell.map((i) => ({ comboId: i.comboId, quantity: i.quantity }))
-          : undefined,
-    };
+      customerName: this.customerName,
+      customerPhone: this.customerPhone,
+      voucherCode: this.voucherCode,
+      combos: this.selectedCombos(),
+      fallbackCustomerName: this.translate.instant('pos.walkInCustomer'),
+    });
 
     this.submitting.set(true);
 
@@ -331,15 +302,8 @@ export class PosTicketsTabComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (reservation) => {
-          const comboLines =
-            reservation.comboOrder?.items.map((i) => `${i.name} × ${i.quantity}`) ?? [];
-          const combinedTotal =
-            (reservation.totalAmount ?? 0) +
-            (reservation.comboOrder?.totalAmount ?? reservation.comboAmount ?? 0);
-          const discountNote =
-            reservation.discountAmount && reservation.discountAmount > 0
-              ? ` (đã giảm ${reservation.discountAmount.toLocaleString('vi-VN')} đ)`
-              : '';
+          const { comboLines, combinedTotal, discountNote } =
+            formatCounterSaleResult(reservation);
           this.submitting.set(false);
           this.lastComboLines.set(comboLines);
           this.lastCombinedTotal.set(combinedTotal);
@@ -348,12 +312,15 @@ export class PosTicketsTabComponent {
           this.toast.createNotification({
             type: 'success',
             title: this.translate.instant('pos.successTitle'),
-            message: `${this.translate.instant('pos.successCode')}: ${reservation.reservationCode}${comboLines.length > 0 ? ' (+ Combo)' : ''}${discountNote}`,
+            message: formatSuccessToastMsg(
+              this.translate.instant('pos.successCode'),
+              reservation.reservationCode,
+              comboLines.length > 0,
+              discountNote,
+            ),
           });
           this.loadSeats(st.id);
-          this.selectedSeats.set([]);
-          this.comboQtyMap.set({});
-          this.voucherCode = '';
+          this.clearSelection();
         },
         error: (err) => {
           this.submitting.set(false);
@@ -375,9 +342,7 @@ export class PosTicketsTabComponent {
     this.completedReservation.set(null);
     this.lastComboLines.set([]);
     this.lastCombinedTotal.set(null);
-    this.selectedSeats.set([]);
-    this.comboQtyMap.set({});
-    this.voucherCode = '';
+    this.clearSelection();
     this.cashGiven = 0;
   }
 }

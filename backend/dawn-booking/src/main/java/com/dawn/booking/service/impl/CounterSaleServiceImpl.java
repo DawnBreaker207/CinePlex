@@ -1,13 +1,10 @@
 package com.dawn.booking.service.impl;
 
-import com.dawn.booking.combo.dto.request.CounterComboOrderRequest;
 import com.dawn.booking.combo.dto.response.ComboOrderResponse;
-import com.dawn.booking.combo.service.ComboOrderService;
 import com.dawn.booking.dto.request.CounterSaleRequest;
 import com.dawn.booking.dto.response.ReservationResponse;
 import com.dawn.booking.exception.BookingException;
-import com.dawn.booking.helper.ReservationNotificationHelper;
-import com.dawn.booking.helper.ReservationViewAssembler;
+import com.dawn.booking.helper.CounterSaleSupport;
 import com.dawn.booking.model.Reservation;
 import com.dawn.booking.model.ReservationChannel;
 import com.dawn.booking.repository.ReservationRepository;
@@ -28,7 +25,6 @@ import com.dawn.common.core.constant.LogConstant;
 import com.dawn.common.core.constant.ReservationStatus;
 import com.dawn.common.core.constant.ShowtimeStatus;
 import com.dawn.common.core.model.AuthenticatedUser;
-import com.dawn.common.core.service.CounterSalePaymentRecorder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -39,7 +35,6 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -53,12 +48,9 @@ public class CounterSaleServiceImpl implements CounterSaleService {
     private final ReservationRepository reservationRepository;
     private final CinemaModuleApi cinemaApi;
     private final CatalogModuleApi catalogApi;
-    private final ComboOrderService comboOrderService;
-    private final CounterSalePaymentRecorder paymentRecorder;
     private final ReservationRedisService reservationRedisService;
     private final TicketService ticketService;
-    private final ReservationViewAssembler assembler;
-    private final ReservationNotificationHelper notifications;
+    private final CounterSaleSupport counterSaleSupport;
     private final Clock clock;
 
     @Override
@@ -124,32 +116,25 @@ public class CounterSaleServiceImpl implements CounterSaleService {
             throw BookingException.permanent(ErrorCode.SEAT_UNAVAILABLE, HttpStatus.CONFLICT);
         }
         ticketService.createTickets(reservation, seats);
-        paymentRecorder.recordCounterSalePayment(
+        counterSaleSupport.recordPayment(
                 reservation.getId(), reservation.getReservationCode(), total, request.getPaymentMethod(), seatIds);
 
-        ComboOrderResponse comboOrder = null;
-        if (request.getComboItems() != null && !request.getComboItems().isEmpty()) {
-            String comboPayMethod = normalizeComboPayMethod(request.getPaymentMethod());
-            comboOrder = comboOrderService.counterSell(
-                    new CounterComboOrderRequest(
-                            request.getComboItems(),
-                            comboPayMethod,
-                            blankToNull(request.getCustomerName()),
-                            reservation.getReservationCode()),
-                    staff);
-        }
+        ComboOrderResponse comboOrder = counterSaleSupport.sellCombosIfPresent(
+                request.getComboItems(),
+                request.getPaymentMethod(),
+                blankToNull(request.getCustomerName()),
+                reservation.getReservationCode(),
+                staff);
 
-        // Online buyers watching this showtime see the seats disappear.
-        notifications.seatsChangedAfterCommit(
-                showtime.getId(), staff.getId(), seatIds, Constants.SSE_SEAT_BOOKED);
-        notifications.dashboardRefreshAfterCommit(reservation.getReservationCode());
+        counterSaleSupport.notifyAfterCommit(
+                showtime.getId(), staff.getId(), seatIds, reservation.getReservationCode());
 
         AuditLogContext.set("showtimeId", showtime.getId());
         AuditLogContext.set("seats", seatIds);
         AuditLogContext.set("total", total);
         log.info("Staff {} sold {} seats for showtime {} as {}", staff.getUsername(), seatIds.size(),
                 showtime.getId(), reservation.getReservationCode());
-        ReservationResponse response = assembler.toResponse(reservation, showtime, seats);
+        ReservationResponse response = counterSaleSupport.toResponse(reservation, showtime, seats);
         response.setOriginalAmount(originalTotal);
         response.setDiscountAmount(discountAmount);
         response.setVoucherCode(voucherCode);
@@ -158,20 +143,6 @@ public class CounterSaleServiceImpl implements CounterSaleService {
             response.setComboAmount(comboOrder.totalAmount());
         }
         return response;
-    }
-
-    private static String normalizeComboPayMethod(String payMethod) {
-        if (payMethod == null || payMethod.isBlank()) {
-            return "CASH";
-        }
-        String upper = payMethod.trim().toUpperCase(Locale.ROOT);
-        if (upper.startsWith("CARD")) {
-            return "CARD";
-        }
-        if ("BANK_TRANSFER".equals(upper)) {
-            return "TRANSFER";
-        }
-        return upper;
     }
 
     private static String blankToNull(String value) {

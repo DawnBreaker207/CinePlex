@@ -4,6 +4,8 @@ import com.dawn.catalog.api.CatalogModuleApi;
 import com.dawn.catalog.dto.response.MovieResponse;
 import com.dawn.cinema.dto.request.ShowtimeRequest;
 import com.dawn.cinema.api.ShowtimeReservationGuard;
+import com.dawn.cinema.helper.ShowtimeSeatHelper;
+import com.dawn.cinema.helper.ShowtimeVenueHelper;
 import com.dawn.cinema.service.PricingService;
 import org.junit.jupiter.api.BeforeEach;
 import com.dawn.cinema.model.Room;
@@ -74,8 +76,10 @@ class ShowtimeServiceImplTest {
         ShowtimeQueryService queryService = new ShowtimeQueryService(
                 showtimeRepository, catalogModuleApi, theaterRepository, roomRepository, seatInstanceRepository, clock);
         service = new ShowtimeServiceImpl(
-                showtimeRepository, catalogModuleApi, theaterRepository, roomRepository,
-                seatTemplateRepository, seatInstanceRepository, reservationGuard, pricingService, rabbitTemplate, queryService);
+                showtimeRepository, catalogModuleApi,
+                new ShowtimeVenueHelper(theaterRepository, roomRepository),
+                new ShowtimeSeatHelper(seatTemplateRepository, seatInstanceRepository, pricingService),
+                reservationGuard, rabbitTemplate, queryService);
     }
 
     private static final LocalDate DAY = LocalDate.of(2026, 10, 1);
