@@ -125,6 +125,7 @@ export class DetailComponent implements OnInit {
         groupTheater.get(theater.id)!.showtimes.push({
           id: st.id,
           time: st.showTime.toString().substring(0, 5),
+          roomName: st.roomName,
           availableSeats: st.availableSeats ?? -1,
           totalSeats: st.totalSeats || 100,
         });

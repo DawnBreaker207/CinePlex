@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -13,7 +14,7 @@ import { CopyOnClickDirective } from '@shared/directives/copy-on-click.directive
 
 @Component({
   selector: 'app-vietqr-checkout',
-  imports: [CurrencyPipe, NzButtonModule, NzSpinModule, NzIconModule, CopyOnClickDirective],
+  imports: [CurrencyPipe, NzButtonModule, NzSpinModule, NzIconModule, CopyOnClickDirective, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="max-w-lg mx-auto px-4 py-12 sm:py-16 text-[var(--color-surface)]">
@@ -24,10 +25,10 @@ import { CopyOnClickDirective } from '@shared/directives/copy-on-click.directive
         </div>
         <div>
           <h1 class="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[var(--color-surface)] m-0 leading-tight">
-            Thanh toán chuyển khoản VietQR
+            {{ 'vietqr.title' | translate }}
           </h1>
           <p class="text-xs sm:text-sm text-[var(--color-muted)] m-0 mt-1">
-            Quét mã bằng ứng dụng ngân hàng để hoàn tất giữ vé
+            {{ 'vietqr.subtitle' | translate }}
           </p>
         </div>
       </div>
@@ -35,7 +36,7 @@ import { CopyOnClickDirective } from '@shared/directives/copy-on-click.directive
       @if (loading()) {
         <div class="flex flex-col items-center justify-center gap-3 py-14">
           <nz-spin nzSimple />
-          <span class="text-xs text-[var(--color-text-secondary)]">Đang tạo mã VietQR...</span>
+          <span class="text-xs text-[var(--color-text-secondary)]">{{ 'vietqr.loading' | translate }}</span>
         </div>
       } @else if (error()) {
         <div class="text-center py-8 space-y-5">
@@ -43,11 +44,11 @@ import { CopyOnClickDirective } from '@shared/directives/copy-on-click.directive
           <div class="flex flex-wrap justify-center gap-3">
             @if (sessionExpired()) {
               <button nz-button nzType="primary" class="h-11 rounded-full px-6 font-semibold" (click)="goToLogin()">
-                Đăng nhập lại
+                {{ 'vietqr.reLogin' | translate }}
               </button>
             }
             <button nz-button nzType="default" class="h-11 rounded-full px-6 font-medium" (click)="goHome()">
-              Về trang chủ
+              {{ 'vietqr.goHome' | translate }}
             </button>
           </div>
         </div>
@@ -57,7 +58,7 @@ import { CopyOnClickDirective } from '@shared/directives/copy-on-click.directive
             <div class="bg-white rounded-2xl p-4 shadow-[0_12px_36px_rgba(17,17,21,0.08)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.45)]">
               <img
                 [src]="qrDataUrl()"
-                alt="Mã VietQR thanh toán"
+                [alt]="'vietqr.qrAlt' | translate"
                 class="w-60 h-60 sm:w-64 sm:h-64 block object-contain"
               />
             </div>
@@ -65,14 +66,14 @@ import { CopyOnClickDirective } from '@shared/directives/copy-on-click.directive
 
           <div class="w-full rounded-2xl bg-[var(--color-surface-elevated)] p-5 space-y-3">
             <div class="flex items-center justify-between text-sm">
-              <span class="text-[var(--color-text-secondary)]">Số tiền thanh toán</span>
+              <span class="text-[var(--color-text-secondary)]">{{ 'vietqr.amount' | translate }}</span>
               <span class="text-2xl font-extrabold tabular-nums text-primary">
                 {{ amount() | currency:'VND':'symbol':'1.0-0':'vi' }}
               </span>
             </div>
             <div class="h-px bg-[var(--color-border)]"></div>
             <div class="flex items-center justify-between text-sm gap-2">
-              <span class="text-[var(--color-text-secondary)] shrink-0">Nội dung chuyển khoản</span>
+              <span class="text-[var(--color-text-secondary)] shrink-0">{{ 'vietqr.memo' | translate }}</span>
               <div class="flex items-center gap-1.5 min-w-0">
                 <code class="font-mono font-semibold text-xs sm:text-sm px-3 py-1 rounded-full bg-surface-card truncate">
                   {{ txnRef() }}
@@ -82,36 +83,36 @@ import { CopyOnClickDirective } from '@shared/directives/copy-on-click.directive
                   nzSize="small"
                   nzType="text"
                   [dawnCopyOnClick]="txnRef()"
-                  aria-label="Sao chép mã giao dịch"
-                  class="shrink-0"
+                  [attr.aria-label]="'vietqr.copyAria' | translate"
+                  class="shrink-0 !text-[var(--color-muted)] hover:!text-[var(--color-surface)]"
                 >
-                  <nz-icon nzType="copy" />
+                  <nz-icon nzType="copy" aria-hidden="true" />
                 </button>
               </div>
             </div>
           </div>
 
           <p class="text-xs text-[var(--color-muted)] m-0 leading-relaxed">
-            Hệ thống tự động kiểm tra trạng thái thanh toán mỗi 5 giây sau khi bạn chuyển khoản.
+            {{ 'vietqr.pollNote' | translate }}
           </p>
 
           <div class="w-full flex flex-col sm:flex-row gap-3 pt-1">
             <button
               nz-button
               nzType="primary"
-              class="flex-1 h-12 rounded-full font-semibold text-sm"
+              class="flex-1 h-11 rounded-full font-semibold text-sm"
               (click)="checkNow()"
               [nzLoading]="checking()"
             >
-              Tôi đã chuyển khoản
+              {{ 'vietqr.paidBtn' | translate }}
             </button>
             <button
               nz-button
               nzType="default"
-              class="h-12 rounded-full font-medium text-sm px-6"
+              class="h-11 rounded-full font-medium text-sm px-6"
               (click)="goBack()"
             >
-              Hủy / Quay lại
+              {{ 'vietqr.cancelBtn' | translate }}
             </button>
           </div>
         </div>
@@ -124,6 +125,7 @@ export class VietQrCheckoutComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly translate = inject(TranslateService);
 
   readonly txnRef = signal('');
   readonly reservationId = signal('');
@@ -145,7 +147,7 @@ export class VietQrCheckoutComponent implements OnInit {
     this.amount.set(Number.isFinite(amount) ? amount : 0);
 
     if (!txnRef || amount <= 0) {
-      this.error.set('Thiếu thông tin giao dịch VietQR.');
+      this.error.set(this.translate.instant('vietqr.missingInfo'));
       this.loading.set(false);
       return;
     }
@@ -165,9 +167,9 @@ export class VietQrCheckoutComponent implements OnInit {
         error: (err: { status?: number }) => {
           if (err?.status === 401 || err?.status === 403) {
             this.sessionExpired.set(true);
-            this.error.set('Phiên đăng nhập đã hết hạn. Nếu bạn đã chuyển khoản, máy chủ vẫn tự động xác nhận vé — vui lòng đăng nhập lại để xem trạng thái.');
+            this.error.set(this.translate.instant('vietqr.sessionExpired'));
           } else {
-            this.error.set('Không thể tạo mã VietQR lúc này.');
+            this.error.set(this.translate.instant('vietqr.createError'));
           }
           this.loading.set(false);
         },
@@ -198,7 +200,7 @@ export class VietQrCheckoutComponent implements OnInit {
           if (err?.status === 401 || err?.status === 403) {
             this.stopPolling$.next();
             this.sessionExpired.set(true);
-            this.error.set('Phiên đăng nhập đã hết hạn. Nếu bạn đã chuyển khoản, máy chủ vẫn tự động xác nhận vé — vui lòng đăng nhập lại để kiểm tra.');
+            this.error.set(this.translate.instant('vietqr.sessionExpired'));
           }
         },
       });
@@ -226,7 +228,7 @@ export class VietQrCheckoutComponent implements OnInit {
           if (err?.status === 401 || err?.status === 403) {
             this.stopPolling$.next();
             this.sessionExpired.set(true);
-            this.error.set('Phiên đăng nhập đã hết hạn. Nếu bạn đã chuyển khoản, máy chủ vẫn tự động xác nhận vé — vui lòng đăng nhập lại để kiểm tra.');
+            this.error.set(this.translate.instant('vietqr.sessionExpired'));
           }
         },
       });

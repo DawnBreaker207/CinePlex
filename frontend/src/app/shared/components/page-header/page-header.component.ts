@@ -20,7 +20,7 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
         @if (actionLabel()) {
           <button nz-button nzType="primary" (click)="actionClick.emit()">
             @if (actionIcon()) {
-              <nz-icon [nzType]="actionIcon()!" />
+              <nz-icon [nzType]="actionIcon()!" aria-hidden="true" />
             }
             {{ actionLabel() }}
           </button>

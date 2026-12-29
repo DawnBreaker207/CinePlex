@@ -29,7 +29,8 @@ export interface CommandItem {
           nzSize="large"
           [(ngModel)]="query"
           placeholder="Tìm nhanh trang (dashboard, pos, movie, audit...)"
-          class="mb-3"
+          aria-label="Tìm nhanh trang"
+          class="mb-3 rounded-xl"
         />
         <div class="max-h-72 overflow-y-auto space-y-1">
           @for (item of filtered(); track item.route) {
@@ -39,7 +40,7 @@ export interface CommandItem {
               class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-sm hover:bg-primary/10 hover:text-primary transition-colors bg-transparent border-0 cursor-pointer"
             >
               @if (item.icon) {
-                <nz-icon [nzType]="item.icon" />
+                <nz-icon [nzType]="item.icon" aria-hidden="true" />
               }
               <span>{{ item.label }}</span>
             </button>

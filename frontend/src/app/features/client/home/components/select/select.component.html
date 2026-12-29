@@ -41,7 +41,7 @@
         @for (theater of theaterList(); track theater.id) {
           <li
             nz-menu-item
-            class="rounded-lg px-3 py-2 text-xs font-medium text-neutral-700 dark:text-neutral-200 transition-colors hover:bg-neutral-100 hover:text-primary dark:hover:bg-white/10 dark:hover:text-white min-h-9 flex items-center justify-between cursor-pointer"
+            class="rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-elevated)] hover:text-primary dark:hover:text-white min-h-9 flex items-center justify-between gap-3 cursor-pointer"
             [style.background-color]="currentTheaterId() === theater.id ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)' : null"
             [class.text-primary!]="currentTheaterId() === theater.id"
             [class.font-semibold!]="currentTheaterId() === theater.id"
@@ -51,9 +51,9 @@
             tabindex="0"
             role="menuitem"
           >
-            <span>{{ theater.name }}</span>
+            <span class="truncate">{{ theater.name }}</span>
             @if (currentTheaterId() === theater.id) {
-              <nz-icon nzType="check" class="text-xs text-primary" aria-hidden="true" />
+              <nz-icon nzType="check" class="text-xs text-primary dark:text-[#fb7185] shrink-0" aria-hidden="true" />
             }
           </li>
         } @empty {

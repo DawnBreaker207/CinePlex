@@ -129,7 +129,7 @@
           [nzTooltipTitle]="'common.cancel' | translate"
           [attr.aria-label]="'common.cancel' | translate"
         >
-          <nz-icon nzType="close" />
+          <nz-icon nzType="close" aria-hidden="true" />
         </button>
       </div>
     }
@@ -195,7 +195,7 @@
                   class="max-h-6 w-full object-contain"
                 />
               } @else {
-                <nz-icon nzType="wallet" class="text-lg text-primary" />
+                <nz-icon nzType="wallet" class="text-lg text-primary" aria-hidden="true" />
               }
             </span>
             <span class="flex-1 min-w-0 block">

@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -28,7 +29,7 @@ const FALLBACK_BACKDROPS = [
 
 @Component({
   selector: 'app-news-detail',
-  imports: [RouterLink, DatePipe, NzIconModule, NzSkeletonModule, NzEmptyModule],
+  imports: [RouterLink, DatePipe, NzIconModule, NzSkeletonModule, NzEmptyModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mx-auto w-full max-w-5xl px-4 pb-20 pt-8 sm:px-6 lg:px-8 text-[var(--color-surface)]">
@@ -39,7 +40,7 @@ const FALLBACK_BACKDROPS = [
           class="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
         >
           <nz-icon nzType="arrow-left" aria-hidden="true" />
-          <span>Tin mới &amp; Ưu đãi</span>
+          <span>{{ 'news.back' | translate }}</span>
         </a>
       </nav>
 
@@ -66,10 +67,10 @@ const FALLBACK_BACKDROPS = [
               <span>•</span>
               <span class="inline-flex items-center gap-1">
                 <nz-icon nzType="clock-circle" aria-hidden="true" />
-                {{ readingMinutes(art) }} phút đọc
+                {{ readingMinutes(art) }} {{ 'news.minRead' | translate }}
               </span>
               <span>•</span>
-              <span>{{ art.views }} lượt xem</span>
+              <span>{{ art.views }} {{ 'news.views' | translate }}</span>
             </div>
 
             <h1 class="text-2xl sm:text-4xl font-bold tracking-[-0.03em] leading-[1.15] text-[var(--color-surface)] m-0">
@@ -84,7 +85,7 @@ const FALLBACK_BACKDROPS = [
 
             @if (art.author) {
               <p class="text-xs font-medium text-[var(--color-muted)] m-0 pt-1">
-                Đăng bởi <strong class="text-[var(--color-surface)]">{{ art.author }}</strong>
+                {{ 'news.postedBy' | translate }} <strong class="text-[var(--color-surface)]">{{ art.author }}</strong>
               </p>
             }
           </header>
@@ -108,21 +109,21 @@ const FALLBACK_BACKDROPS = [
           <!-- Action Footer -->
           <footer class="pt-8 border-t border-[var(--color-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <p class="text-xs text-[var(--color-muted)] m-0">
-              Áp dụng theo điều khoản và thời gian hiệu lực của CinePlex.
+              {{ 'news.policyNote' | translate }}
             </p>
             <div class="flex flex-wrap items-center gap-3">
               <a
                 routerLink="/showtimes"
                 class="h-11 px-6 rounded-full bg-primary hover:bg-primary-dark text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
               >
-                <span>Đặt vé ngay</span>
+                <span>{{ 'news.bookNow' | translate }}</span>
                 <nz-icon nzType="arrow-right" class="text-xs" aria-hidden="true" />
               </a>
               <a
                 routerLink="/news"
                 class="h-11 px-5 rounded-full bg-[var(--color-surface-elevated)] hover:bg-[var(--color-card-hover)] text-[var(--color-surface)] text-sm font-semibold inline-flex items-center transition-colors"
               >
-                Quay lại danh sách
+                {{ 'news.backToList' | translate }}
               </a>
             </div>
           </footer>
@@ -132,7 +133,7 @@ const FALLBACK_BACKDROPS = [
         @if (related().length > 0) {
           <section class="mt-16 pt-10 border-t border-[var(--color-border)] space-y-6">
             <h2 class="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[var(--color-surface)] m-0">
-              Bài viết liên quan
+              {{ 'news.related' | translate }}
             </h2>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
               @for (item of related(); track item.id; let idx = $index) {
@@ -166,12 +167,12 @@ const FALLBACK_BACKDROPS = [
         }
         } @else {
           <div class="py-20 text-center space-y-5">
-            <nz-empty [nzNotFoundContent]="error() ? 'Không thể tải bài viết lúc này.' : 'Không tìm thấy bài viết.'" />
+            <nz-empty [nzNotFoundContent]="(error() ? 'news.loadError' : 'news.notFound') | translate" />
             <a
               routerLink="/news"
               class="h-11 px-7 rounded-full bg-primary hover:bg-primary-dark text-white text-sm font-semibold inline-flex items-center transition-colors"
             >
-              Quay lại Tin mới &amp; Ưu đãi
+              {{ 'news.backToList' | translate }}
             </a>
           </div>
         }
@@ -183,6 +184,7 @@ export class NewsDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly articleService = inject(ArticleService);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly translate = inject(TranslateService);
 
   readonly loading = signal(true);
   readonly error = signal(false);
@@ -247,8 +249,8 @@ export class NewsDetailComponent implements OnInit {
   }
 
   categoryLabel(type: ArticleType | string): string {
-    if (type === ArticleType.PROMOTION) return 'Khuyến mãi';
-    if (type === ArticleType.NEWS) return 'Tin tức';
-    return 'Cập nhật';
+    if (type === ArticleType.PROMOTION) return this.translate.instant('news.catPromotion');
+    if (type === ArticleType.NEWS) return this.translate.instant('news.catNews');
+    return this.translate.instant('news.catUpdate');
   }
 }

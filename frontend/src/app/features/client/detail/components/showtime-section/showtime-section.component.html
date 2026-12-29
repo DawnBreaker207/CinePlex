@@ -55,8 +55,11 @@
                     : 'bg-surface-card shadow-[0_2px_10px_rgba(17,17,21,0.06)] dark:shadow-none dark:bg-[var(--color-surface-elevated)] hover:bg-primary hover:text-white cursor-pointer'
               "
             >
-              <div class="text-base font-bold tabular-nums transition-colors">
-                {{ show.time }}
+              <div class="flex items-baseline justify-center gap-1.5">
+                <span class="text-base font-bold tabular-nums transition-colors">{{ show.time }}</span>
+                @if (show.roomName) {
+                  <span class="text-xs font-medium opacity-75">{{ show.roomName }}</span>
+                }
               </div>
               @if (show.availableSeats >= 0) {
                 <div

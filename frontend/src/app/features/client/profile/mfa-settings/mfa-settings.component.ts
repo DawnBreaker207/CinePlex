@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MfaService, MfaSetupPayload } from '@core/auth/mfa.service';
@@ -10,7 +11,7 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 
 @Component({
   selector: 'app-mfa-settings',
-  imports: [FormsModule, NzButtonModule, NzInputModule, NzTagModule, NzAlertModule, NzIconModule],
+  imports: [FormsModule, NzButtonModule, NzInputModule, NzTagModule, NzAlertModule, NzIconModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-5 max-w-2xl">
@@ -21,25 +22,25 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
           </div>
           <div>
             <h2 class="text-base font-bold text-neutral-950 dark:text-white m-0">
-              Xác thực 2 lớp (TOTP 2FA)
+              {{ 'mfa.title' | translate }}
             </h2>
             <p class="text-xs text-[var(--color-text-secondary)] m-0 mt-1">
-              Bảo vệ tài khoản bằng mã xác thực 6 chữ số từ Google Authenticator hoặc Authy.
+              {{ 'mfa.subtitle' | translate }}
             </p>
           </div>
         </div>
         <nz-tag [nzColor]="enabled() ? 'green' : 'default'" class="m-0 rounded-full px-3 py-0.5 text-xs font-semibold">
-          {{ enabled() ? 'Đang bật' : 'Chưa bật' }}
+          {{ (enabled() ? 'mfa.enabled' : 'mfa.disabled') | translate }}
         </nz-tag>
       </div>
 
       @if (backupCodes().length > 0) {
         <div class="space-y-3">
           <nz-alert
-            class="rounded-lg"
+            class="rounded-xl"
             nzType="warning"
             nzShowIcon
-            nzMessage="Lưu lại mã dự phòng (chỉ hiển thị 1 lần)"
+            [nzMessage]="'mfa.backupWarning' | translate"
           />
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs">
             @for (c of backupCodes(); track c) {
@@ -54,16 +55,16 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
       @if (!enabled() && !setupPayload()) {
         <div class="rounded-2xl bg-[var(--color-surface-elevated)]/80 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <p class="text-xs text-[var(--color-text-secondary)] m-0 leading-relaxed">
-            Khi bật 2FA, mỗi lần đăng nhập sẽ yêu cầu thêm mã một lần từ ứng dụng xác thực trên điện thoại.
+            {{ 'mfa.intro' | translate }}
           </p>
           <button
             nz-button
             nzType="primary"
-            class="h-10 rounded-full font-semibold px-6 shrink-0"
+            class="h-11 rounded-full font-semibold px-6 shrink-0"
             (click)="startSetup()"
             [nzLoading]="loading()"
           >
-            Thiết lập 2FA
+            {{ 'mfa.setupBtn' | translate }}
           </button>
         </div>
       }
@@ -71,7 +72,7 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
       @if (!enabled() && setupPayload(); as setup) {
         <div class="rounded-2xl bg-[var(--color-surface-elevated)]/80 p-5 space-y-3">
           <p class="text-xs text-[var(--color-text-secondary)] m-0">
-            Nhập khóa bí mật vào Google Authenticator / Authy rồi xác nhận mã 6 chữ số:
+            {{ 'mfa.secretHint' | translate }}
           </p>
           <code class="block p-3 rounded-xl bg-surface-card font-mono text-xs break-all select-all">
             {{ setup.secret }}
@@ -81,17 +82,21 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
               nz-input
               [(ngModel)]="code"
               maxlength="10"
-              placeholder="Mã 6 chữ số"
-              class="max-w-[180px] h-10 rounded-xl font-mono"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              [attr.aria-label]="'mfa.codePlaceholder' | translate"
+              [placeholder]="'mfa.codePlaceholder' | translate"
+              class="max-w-[180px] h-10 rounded-xl font-mono placeholder:font-sans"
             />
             <button
               nz-button
               nzType="primary"
               class="h-10 rounded-full font-semibold px-6"
               (click)="enable()"
+              [disabled]="!code.trim()"
               [nzLoading]="loading()"
             >
-              Xác nhận & Bật
+              {{ 'mfa.enableBtn' | translate }}
             </button>
           </div>
         </div>
@@ -100,21 +105,23 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
       @if (enabled()) {
         <div class="rounded-2xl bg-[var(--color-surface-elevated)]/80 p-5 space-y-3">
           <p class="text-xs text-[var(--color-text-secondary)] m-0">
-            Nhập mã TOTP hoặc mã dự phòng để tạo lại mã dự phòng mới hoặc tắt xác thực 2 lớp:
+            {{ 'mfa.manageHint' | translate }}
           </p>
           <div class="flex flex-wrap gap-2.5 items-center">
             <input
               nz-input
               [(ngModel)]="code"
               maxlength="12"
-              placeholder="Mã TOTP hoặc backup"
-              class="max-w-[200px] h-10 rounded-xl font-mono"
+              autocomplete="one-time-code"
+              [attr.aria-label]="'mfa.managePlaceholder' | translate"
+              [placeholder]="'mfa.managePlaceholder' | translate"
+              class="max-w-[220px] h-10 rounded-xl font-mono placeholder:font-sans"
             />
-            <button nz-button nzType="default" class="h-10 rounded-full font-medium px-5" (click)="regen()" [nzLoading]="loading()">
-              Tạo lại backup codes
+            <button nz-button nzType="default" class="h-10 rounded-full font-medium px-5" (click)="regen()" [disabled]="!code.trim()" [nzLoading]="loading()">
+              {{ 'mfa.regenBtn' | translate }}
             </button>
-            <button nz-button nzDanger class="h-10 rounded-full font-medium px-5" (click)="disable()" [nzLoading]="loading()">
-              Tắt 2FA
+            <button nz-button nzDanger class="h-10 rounded-full font-medium px-5" (click)="disable()" [disabled]="!code.trim()" [nzLoading]="loading()">
+              {{ 'mfa.disableBtn' | translate }}
             </button>
           </div>
         </div>
@@ -125,6 +132,7 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 export class MfaSettingsComponent implements OnInit {
   private readonly mfaService = inject(MfaService);
   private readonly toast = inject(ToastService);
+  private readonly translate = inject(TranslateService);
 
   readonly loading = signal(false);
   readonly enabled = signal(false);
@@ -148,7 +156,7 @@ export class MfaSettingsComponent implements OnInit {
       },
       error: () => {
         this.loading.set(false);
-        this.toast.createNotification({ type: 'error', title: '2FA', message: 'Không thể khởi tạo 2FA.' });
+        this.toast.createNotification({ type: 'error', title: '2FA', message: this.translate.instant('mfa.setupError') });
       },
     });
   }
@@ -163,11 +171,11 @@ export class MfaSettingsComponent implements OnInit {
         this.backupCodes.set(codes ?? []);
         this.code = '';
         this.loading.set(false);
-        this.toast.createNotification({ type: 'success', title: '2FA', message: 'Đã bật xác thực 2 lớp.' });
+        this.toast.createNotification({ type: 'success', title: '2FA', message: this.translate.instant('mfa.enabledSuccess') });
       },
       error: () => {
         this.loading.set(false);
-        this.toast.createNotification({ type: 'error', title: '2FA', message: 'Mã xác thực không hợp lệ.' });
+        this.toast.createNotification({ type: 'error', title: '2FA', message: this.translate.instant('mfa.invalidCode') });
       },
     });
   }
@@ -181,11 +189,11 @@ export class MfaSettingsComponent implements OnInit {
         this.backupCodes.set([]);
         this.code = '';
         this.loading.set(false);
-        this.toast.createNotification({ type: 'success', title: '2FA', message: 'Đã tắt xác thực 2 lớp.' });
+        this.toast.createNotification({ type: 'success', title: '2FA', message: this.translate.instant('mfa.disabledSuccess') });
       },
       error: () => {
         this.loading.set(false);
-        this.toast.createNotification({ type: 'error', title: '2FA', message: 'Mã xác thực không hợp lệ.' });
+        this.toast.createNotification({ type: 'error', title: '2FA', message: this.translate.instant('mfa.invalidCode') });
       },
     });
   }
@@ -201,7 +209,7 @@ export class MfaSettingsComponent implements OnInit {
       },
       error: () => {
         this.loading.set(false);
-        this.toast.createNotification({ type: 'error', title: '2FA', message: 'Mã xác thực không hợp lệ.' });
+        this.toast.createNotification({ type: 'error', title: '2FA', message: this.translate.instant('mfa.invalidCode') });
       },
     });
   }

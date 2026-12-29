@@ -15,14 +15,14 @@
         routerLink="/showtimes"
         class="h-11 px-6 rounded-full bg-primary hover:bg-primary-dark text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
       >
-        <span>Xem lịch chiếu</span>
+        <span>{{ "pricing.viewShowtimes" | translate }}</span>
         <nz-icon nzType="right" class="text-xs" aria-hidden="true" />
       </a>
       <a
         routerLink="/news"
         class="h-11 px-5 rounded-full bg-[var(--color-surface-elevated)] hover:bg-[var(--color-card-hover)] text-[var(--color-surface)] text-xs sm:text-sm font-semibold inline-flex items-center transition-colors"
       >
-        Xem ưu đãi
+        {{ "pricing.viewOffers" | translate }}
       </a>
     </div>
   </div>
@@ -31,14 +31,14 @@
   <div class="md:hidden space-y-5">
     <section class="rounded-2xl bg-surface-card overflow-hidden shadow-[0_6px_24px_rgba(17,17,21,0.06)] dark:shadow-none">
       <div class="bg-[var(--color-surface)] px-5 py-3.5 flex items-center justify-between">
-        <h2 class="text-sm font-bold text-[var(--color-surface-card)] m-0">Ngày thường · T2 – T5</h2>
+        <h2 class="text-sm font-bold text-[var(--color-surface-card)] m-0">{{ "pricing.weekdayTitleMobile" | translate }}</h2>
         <span class="text-xs font-semibold text-[var(--color-surface-card)] opacity-80">2D / 3D</span>
       </div>
       <div class="divide-y divide-[var(--color-border)] px-5">
         <div class="py-3.5 flex items-center justify-between gap-3">
           <div>
-            <p class="text-sm font-bold text-[var(--color-surface)] m-0">Ghế Thường</p>
-            <p class="text-xs text-[var(--color-muted)] m-0">Hàng A – C</p>
+            <p class="text-sm font-bold text-[var(--color-surface)] m-0">{{ "pricing.standard" | translate }}</p>
+            <p class="text-xs text-[var(--color-muted)] m-0">{{ "pricing.seatStandardDesc" | translate }}</p>
           </div>
           <div class="flex items-center gap-4 text-right tabular-nums">
             <div><span class="block text-xs text-[var(--color-muted)]">2D</span><strong class="text-sm text-[var(--color-surface)]">75.000 đ</strong></div>
@@ -47,8 +47,8 @@
         </div>
         <div class="py-3.5 flex items-center justify-between gap-3">
           <div>
-            <p class="text-sm font-bold text-[var(--color-surface)] m-0">Ghế VIP</p>
-            <p class="text-xs text-[var(--color-muted)] m-0">Hàng D – E</p>
+            <p class="text-sm font-bold text-[var(--color-surface)] m-0">{{ "pricing.vip" | translate }}</p>
+            <p class="text-xs text-[var(--color-muted)] m-0">{{ "pricing.seatVipDesc" | translate }}</p>
           </div>
           <div class="flex items-center gap-4 text-right tabular-nums">
             <div><span class="block text-xs text-[var(--color-muted)]">2D</span><strong class="text-sm text-amber-600 dark:text-amber-400">90.000 đ</strong></div>
@@ -57,8 +57,8 @@
         </div>
         <div class="py-3.5 flex items-center justify-between gap-3">
           <div>
-            <p class="text-sm font-bold text-[var(--color-surface)] m-0">Ghế Đôi</p>
-            <p class="text-xs text-[var(--color-muted)] m-0">1 cặp · Hàng cuối</p>
+            <p class="text-sm font-bold text-[var(--color-surface)] m-0">{{ "pricing.couple" | translate }}</p>
+            <p class="text-xs text-[var(--color-muted)] m-0">{{ "pricing.seatCoupleDesc" | translate }}</p>
           </div>
           <div class="flex items-center gap-4 text-right tabular-nums">
             <div><span class="block text-xs text-[var(--color-muted)]">2D</span><strong class="text-sm text-purple-700 dark:text-purple-300">160.000 đ</strong></div>
@@ -70,14 +70,14 @@
 
     <section class="rounded-2xl bg-[var(--color-primary-light)] overflow-hidden">
       <div class="bg-primary px-5 py-3.5 flex items-center justify-between">
-        <h2 class="text-sm font-bold text-white m-0">Cuối tuần &amp; Lễ · T6 – CN</h2>
+        <h2 class="text-sm font-bold text-white m-0">{{ "pricing.weekendTitleMobile" | translate }}</h2>
         <span class="text-xs font-bold text-white/90">HOT</span>
       </div>
       <div class="divide-y divide-primary/15 px-5">
         <div class="py-3.5 flex items-center justify-between gap-3">
           <div>
-            <p class="text-sm font-bold text-[var(--color-surface)] m-0">Ghế Thường</p>
-            <p class="text-xs text-[var(--color-muted)] m-0">Hàng A – C</p>
+            <p class="text-sm font-bold text-[var(--color-surface)] m-0">{{ "pricing.standard" | translate }}</p>
+            <p class="text-xs text-[var(--color-muted)] m-0">{{ "pricing.seatStandardDesc" | translate }}</p>
           </div>
           <div class="flex items-center gap-4 text-right tabular-nums">
             <div><span class="block text-xs text-[#be123c] dark:text-[#fb7185]">2D</span><strong class="text-sm text-[#be123c] dark:text-[#fb7185]">95.000 đ</strong></div>
@@ -86,8 +86,8 @@
         </div>
         <div class="py-3.5 flex items-center justify-between gap-3">
           <div>
-            <p class="text-sm font-bold text-[var(--color-surface)] m-0">Ghế VIP</p>
-            <p class="text-xs text-[var(--color-muted)] m-0">Hàng D – E</p>
+            <p class="text-sm font-bold text-[var(--color-surface)] m-0">{{ "pricing.vip" | translate }}</p>
+            <p class="text-xs text-[var(--color-muted)] m-0">{{ "pricing.seatVipDesc" | translate }}</p>
           </div>
           <div class="flex items-center gap-4 text-right tabular-nums">
             <div><span class="block text-xs text-[#be123c] dark:text-[#fb7185]">2D</span><strong class="text-sm text-[#be123c] dark:text-[#fb7185]">115.000 đ</strong></div>
@@ -96,8 +96,8 @@
         </div>
         <div class="py-3.5 flex items-center justify-between gap-3">
           <div>
-            <p class="text-sm font-bold text-[var(--color-surface)] m-0">Ghế Đôi</p>
-            <p class="text-xs text-[var(--color-muted)] m-0">1 cặp · Hàng cuối</p>
+            <p class="text-sm font-bold text-[var(--color-surface)] m-0">{{ "pricing.couple" | translate }}</p>
+            <p class="text-xs text-[var(--color-muted)] m-0">{{ "pricing.seatCoupleDesc" | translate }}</p>
           </div>
           <div class="flex items-center gap-4 text-right tabular-nums">
             <div><span class="block text-xs text-[#be123c] dark:text-[#fb7185]">2D</span><strong class="text-sm text-[#be123c] dark:text-[#fb7185]">200.000 đ</strong></div>
@@ -110,7 +110,7 @@
     <div class="rounded-2xl bg-[var(--color-surface-elevated)] p-4 flex items-start gap-3">
       <nz-icon nzType="info-circle" class="text-primary dark:text-[#fb7185] text-base mt-0.5 shrink-0" aria-hidden="true" />
       <p class="text-xs text-[var(--color-text-secondary)] leading-relaxed m-0">
-        Suất chiếu sau 22:00 và ngày Lễ/Tết có thể áp dụng phụ thu theo rạp. Nhập mã ưu đãi trực tiếp ở bước 3 khi đặt vé online.
+        {{ "pricing.noteText" | translate }}
       </p>
     </div>
   </div>
@@ -184,8 +184,8 @@
       <rect x="980" y="69" width="76" height="32" rx="16" fill="#e11d48" />
       <text x="1018" y="90" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">IMAX</text>
 
-      <text x="64" y="160" font-size="44" font-weight="800" style="fill: var(--color-surface);" letter-spacing="-0.02em">BẢNG GIÁ VÉ NIÊM YẾT</text>
-      <text x="64" y="192" font-size="16" font-weight="500" style="fill: var(--color-muted);">Áp dụng tại tất cả cụm rạp CinePlex · Đơn vị: VNĐ / vé (Ghế đôi tính 1 cặp)</text>
+      <text x="64" y="160" font-size="44" font-weight="800" style="fill: var(--color-surface);" letter-spacing="-0.02em">{{ "pricing.posterTitle" | translate }}</text>
+      <text x="64" y="192" font-size="16" font-weight="500" style="fill: var(--color-muted);">{{ "pricing.posterSubtitle" | translate }}</text>
 
       <!-- 3 Seat Type Vector Illustrations -->
       <!-- 1. Standard Seat -->
@@ -197,8 +197,8 @@
           <rect x="2" y="20" width="8" height="22" rx="4" fill="#94a3b8" />
           <rect x="46" y="20" width="8" height="22" rx="4" fill="#94a3b8" />
         </g>
-        <text x="102" y="50" font-size="19" font-weight="800" style="fill: var(--color-surface);">Ghế Thường</text>
-        <text x="102" y="74" font-size="13" font-weight="500" style="fill: var(--color-muted);">Hàng A – C · Tiêu chuẩn</text>
+        <text x="102" y="50" font-size="19" font-weight="800" style="fill: var(--color-surface);">{{ "pricing.standard" | translate }}</text>
+        <text x="102" y="74" font-size="13" font-weight="500" style="fill: var(--color-muted);">{{ "pricing.seatStandardDesc" | translate }}</text>
         <rect x="102" y="84" width="76" height="20" rx="10" fill="#64748b" fill-opacity="0.18" />
         <text x="140" y="98" font-size="11" font-weight="700" fill="#64748b" text-anchor="middle">STANDARD</text>
       </g>
@@ -213,8 +213,8 @@
           <rect x="2" y="20" width="8" height="22" rx="4" fill="#fbbf24" />
           <rect x="46" y="20" width="8" height="22" rx="4" fill="#fbbf24" />
         </g>
-        <text x="102" y="50" font-size="19" font-weight="800" style="fill: var(--color-surface);">Ghế VIP</text>
-        <text x="102" y="74" font-size="13" font-weight="500" style="fill: var(--color-text-secondary);">Hàng D – E · Tầm nhìn vàng</text>
+        <text x="102" y="50" font-size="19" font-weight="800" style="fill: var(--color-surface);">{{ "pricing.vip" | translate }}</text>
+        <text x="102" y="74" font-size="13" font-weight="500" style="fill: var(--color-text-secondary);">{{ "pricing.seatVipDesc" | translate }}</text>
         <rect x="102" y="84" width="54" height="20" rx="10" fill="#f59e0b" fill-opacity="0.22" />
         <text x="129" y="98" font-size="11" font-weight="700" class="fill-amber-700 dark:fill-amber-300" text-anchor="middle">VIP</text>
       </g>
@@ -229,8 +229,8 @@
           <rect x="0" y="20" width="8" height="22" rx="4" fill="#c084fc" />
           <rect x="66" y="20" width="8" height="22" rx="4" fill="#c084fc" />
         </g>
-        <text x="108" y="50" font-size="19" font-weight="800" style="fill: var(--color-surface);">Ghế Đôi</text>
-        <text x="108" y="74" font-size="13" font-weight="500" style="fill: var(--color-text-secondary);">Hàng cuối · Riêng tư 2 người</text>
+        <text x="108" y="50" font-size="19" font-weight="800" style="fill: var(--color-surface);">{{ "pricing.couple" | translate }}</text>
+        <text x="108" y="74" font-size="13" font-weight="500" style="fill: var(--color-text-secondary);">{{ "pricing.seatCoupleDesc" | translate }}</text>
         <rect x="108" y="84" width="68" height="20" rx="10" fill="#a855f7" fill-opacity="0.22" />
         <text x="142" y="98" font-size="11" font-weight="700" class="fill-purple-700 dark:fill-purple-300" text-anchor="middle">COUPLE</text>
       </g>
@@ -240,11 +240,11 @@
         <rect width="480" height="278" rx="24" style="fill: var(--color-surface-elevated); stroke: var(--color-border);" />
         <rect width="480" height="62" rx="24" style="fill: var(--color-surface);" />
         <rect y="36" width="480" height="26" style="fill: var(--color-surface);" />
-        <text x="28" y="39" font-size="18" font-weight="800" style="fill: var(--color-surface-card);">NGÀY THƯỜNG · T2 – T5</text>
+        <text x="28" y="39" font-size="18" font-weight="800" style="fill: var(--color-surface-card);">{{ "pricing.weekdayTitle" | translate }}</text>
         <text x="452" y="39" font-size="13" font-weight="700" style="fill: var(--color-surface-card); fill-opacity: 0.72;" text-anchor="end">2D / 3D</text>
 
         <!-- Sub-headers -->
-        <text x="28" y="94" font-size="12" font-weight="700" style="fill: var(--color-muted);" letter-spacing="0.06em">LOẠI GHẾ</text>
+        <text x="28" y="94" font-size="12" font-weight="700" style="fill: var(--color-muted);" letter-spacing="0.06em">{{ "pricing.seatTypeHeader" | translate }}</text>
         <text x="318" y="94" font-size="12" font-weight="700" style="fill: var(--color-muted);" text-anchor="end" letter-spacing="0.06em">2D</text>
         <text x="452" y="94" font-size="12" font-weight="700" style="fill: var(--color-muted);" text-anchor="end" letter-spacing="0.06em">3D</text>
         <line x1="28" y1="108" x2="452" y2="108" style="stroke: var(--color-border);" />
@@ -275,11 +275,11 @@
         <rect width="480" height="278" rx="24" style="fill: var(--color-primary-light);" stroke="#e11d48" stroke-opacity="0.32" />
         <rect width="480" height="62" rx="24" fill="url(#priceWeekendHead)" />
         <rect y="36" width="480" height="26" fill="url(#priceWeekendHead)" />
-        <text x="28" y="39" font-size="18" font-weight="800" fill="#ffffff">CUỐI TUẦN &amp; LỄ · T6 – CN</text>
+        <text x="28" y="39" font-size="18" font-weight="800" fill="#ffffff">{{ "pricing.weekendTitle" | translate }}</text>
         <text x="452" y="39" font-size="13" font-weight="700" fill="#ffe4e6" text-anchor="end">HOT</text>
 
         <!-- Sub-headers -->
-        <text x="28" y="94" font-size="12" font-weight="700" style="fill: var(--color-muted);" letter-spacing="0.06em">LOẠI GHẾ</text>
+        <text x="28" y="94" font-size="12" font-weight="700" style="fill: var(--color-muted);" letter-spacing="0.06em">{{ "pricing.seatTypeHeader" | translate }}</text>
         <text x="318" y="94" font-size="12" font-weight="700" class="fill-[#be123c] dark:fill-[#fb7185]" text-anchor="end" letter-spacing="0.06em">2D</text>
         <text x="452" y="94" font-size="12" font-weight="700" class="fill-[#be123c] dark:fill-[#fb7185]" text-anchor="end" letter-spacing="0.06em">3D</text>
         <line x1="28" y1="108" x2="452" y2="108" stroke="#e11d48" stroke-opacity="0.18" />
@@ -309,8 +309,8 @@
       <rect x="64" y="676" width="992" height="72" rx="18" style="fill: var(--color-surface-elevated);" />
       <circle cx="102" cy="712" r="14" fill="#e11d48" fill-opacity="0.15" />
       <text x="102" y="717" font-size="14" font-weight="800" fill="#e11d48" text-anchor="middle">!</text>
-      <text x="130" y="707" font-size="14" font-weight="700" style="fill: var(--color-surface);">Lưu ý giá vé &amp; phụ thu</text>
-      <text x="130" y="728" font-size="13" font-weight="400" style="fill: var(--color-muted);">Suất chiếu sau 22:00 và ngày Lễ/Tết có thể áp dụng phụ thu theo rạp. Nhập mã ưu đãi trực tiếp ở bước 3 khi đặt vé online.</text>
+      <text x="130" y="707" font-size="14" font-weight="700" style="fill: var(--color-surface);">{{ "pricing.noteTitle" | translate }}</text>
+      <text x="130" y="728" font-size="13" font-weight="400" style="fill: var(--color-muted);">{{ "pricing.noteText" | translate }}</text>
 
       <!-- Bottom Film Strip Perforations -->
       <g style="fill: var(--color-surface); fill-opacity: 0.07;">

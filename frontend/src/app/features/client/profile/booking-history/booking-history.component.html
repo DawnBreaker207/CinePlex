@@ -74,7 +74,7 @@
               (click)="openTicketDetail(ticket)"
               class="h-8 px-4 rounded-full font-semibold text-xs bg-primary hover:bg-primary-dark text-white border-0 cursor-pointer flex items-center gap-1.5 transition-colors"
             >
-              <nz-icon nzType="qrcode" />
+              <nz-icon nzType="qrcode" aria-hidden="true" />
               <span>{{ "booking.viewDetail" | translate }}</span>
             </button>
           </div>
@@ -82,7 +82,7 @@
       </div>
     } @empty {
       <div class="flex flex-col items-center justify-center py-16 text-[var(--color-text-secondary)] text-center">
-        <nz-icon nzType="inbox" class="text-4xl opacity-50 mb-3" />
+        <nz-icon nzType="inbox" class="text-4xl opacity-50 mb-3" aria-hidden="true" />
         <p class="text-sm m-0">{{ 'booking.empty' | translate }}</p>
       </div>
     }

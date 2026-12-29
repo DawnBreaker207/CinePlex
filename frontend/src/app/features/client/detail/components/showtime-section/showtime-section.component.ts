@@ -13,6 +13,7 @@ import dayjs from 'dayjs';
 export interface CinemaShowtime {
   id: number;
   time: string;
+  roomName?: string;
   availableSeats: number;
   totalSeats: number;
 }

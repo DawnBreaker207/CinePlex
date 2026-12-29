@@ -53,7 +53,7 @@ export class TheatersComponent implements OnInit {
   ];
 
   // Single source of truth: always follows the theater selected in the Header
-  readonly activeTheater = computed(() => {
+  readonly activeTheater = computed<Theater | null>(() => {
     const id = this.selectedTheaterId();
     const sel = this.theaterStore.selectedTheater();
     if (sel && (id == null || sel.id === id)) return sel;

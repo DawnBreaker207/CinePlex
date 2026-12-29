@@ -35,7 +35,7 @@
             <div
               class="w-full h-full flex items-center justify-center text-[var(--color-text-secondary)]"
             >
-              <nz-icon nzType="user" class="text-4xl" />
+              <nz-icon nzType="user" class="text-4xl" aria-hidden="true" />
             </div>
           }
 
@@ -43,7 +43,7 @@
           <div
             class="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center"
           >
-            <nz-icon nzType="camera" class="text-white! text-xl mb-1" />
+            <nz-icon nzType="camera" class="text-white! text-xl mb-1" aria-hidden="true" />
             <span class="text-white text-xs font-semibold">
               {{ "profile.changePhoto" | translate }}
             </span>
@@ -163,6 +163,7 @@
                   class="text-[var(--color-text-faint)]"
                   nz-tooltip
                   [nzTooltipTitle]="'profile.notChangeable' | translate"
+                  [attr.aria-label]="'profile.notChangeable' | translate"
                 />
               </div>
             </div>

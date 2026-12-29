@@ -77,15 +77,15 @@ export class ConfirmComponent {
   readonly paymentOptions: PaymentOption[] = [
     {
       value: 'vnpay',
-      label: 'VNPAY QR',
+      label: 'confirm.pay.vnpay',
       desc: 'confirm.pay.vnpayDesc',
       icon: 'assets/payment/vnpay.svg',
       alt: 'VNPAY',
     },
     {
       value: 'vietqr',
-      label: 'VietQR (Chuyển khoản NH)',
-      desc: 'Quét mã EMVCo VietQR qua mọi ứng dụng ngân hàng',
+      label: 'confirm.pay.vietqr',
+      desc: 'confirm.pay.vietqrDesc',
       icon: 'assets/payment/vietqr.svg',
       alt: 'VietQR',
     },

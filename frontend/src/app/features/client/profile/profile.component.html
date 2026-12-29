@@ -21,7 +21,7 @@
       <nz-tab [nzTitle]="infoTitle">
         <ng-template #infoTitle>
           <div class="flex items-center gap-2 px-2">
-            <nz-icon nzType="idcard" nzTheme="outline" />
+            <nz-icon nzType="idcard" nzTheme="outline" aria-hidden="true" />
             {{ "profile.title" | translate }}
           </div>
         </ng-template>
@@ -34,7 +34,7 @@
       <nz-tab [nzTitle]="historyFile">
         <ng-template #historyFile>
           <div class="flex items-center gap-2 px-2">
-            <nz-icon nzType="history" />
+            <nz-icon nzType="history" aria-hidden="true" />
             {{ "profile.bookingHistory" | translate }}
           </div>
         </ng-template>
@@ -45,7 +45,7 @@
             nzSize="small"
             (click)="onTicketStatus('PENDING')"
           >
-            <nz-icon nzType="clock-circle" />
+            <nz-icon nzType="clock-circle" aria-hidden="true" />
             {{ "status.pending" | translate }}
           </button>
           <button
@@ -54,7 +54,7 @@
             nzSize="small"
             (click)="onTicketStatus('CONFIRMED')"
           >
-            <nz-icon nzType="check-circle" />
+            <nz-icon nzType="check-circle" aria-hidden="true" />
             {{ "status.confirmed" | translate }}
           </button>
           <button
@@ -63,7 +63,7 @@
             nzSize="small"
             (click)="onTicketStatus('CANCELED')"
           >
-            <nz-icon nzType="close-circle" />
+            <nz-icon nzType="close-circle" aria-hidden="true" />
             {{ "status.cancelled" | translate }}
           </button>
         </div>
@@ -76,7 +76,7 @@
       <nz-tab [nzTitle]="voucherTitle">
         <ng-template #voucherTitle>
           <div class="flex items-center gap-2 px-2">
-            <nz-icon nzType="tags" nzTheme="outline" />
+            <nz-icon nzType="tags" nzTheme="outline" aria-hidden="true" />
             {{ "profile.voucher" | translate }}
           </div>
         </ng-template>
@@ -87,8 +87,8 @@
       <nz-tab [nzTitle]="securityTitle">
         <ng-template #securityTitle>
           <div class="flex items-center gap-2 px-2">
-            <nz-icon nzType="safety-certificate" nzTheme="outline" />
-            Bảo mật (2FA)
+            <nz-icon nzType="safety-certificate" nzTheme="outline" aria-hidden="true" />
+            {{ "mfa.tabLabel" | translate }}
           </div>
         </ng-template>
         <div class="p-6 sm:p-8">
