@@ -174,3 +174,25 @@ Các hạng mục dưới đây **không có route** trong `router.go` hiện t�
 - [ ] **Retry có trần + rollback phần dở dang** (`BackorderRetryJob` pattern): thử lại tối đa 3 lần cho tác vụ tranh chấp/đối soát, cô lập lỗi từng đơn (try/catch per-order) và rollback sạch khóa từng phần nếu không đủ điều kiện.
 
 > *Đã khảo sát nhanh và bỏ qua (không phát sinh pattern mới cho CinePlex): `D:\Code\AI-Agents` (FastAPI scraper), `D:\Code\be-template`, `D:\Code\fe-template`, `D:\Code\Spring-Showcase` (scaffold rỗng/mẫu), `D:\Code\umami` (repo bên thứ ba).*
+
+---
+
+## 8. Kiểm toán tính năng ngôn ngữ / framework & Design Patterns (2026-12-29)
+
+> Đo trực tiếp trên codebase CinePlex sau đợt triển khai `feat/combo-counter-collect` (`bf4c8ff2`).
+
+### 8.1. Java 21 & Spring Boot 3.5.3
+- **Đã dùng tốt:** Virtual Threads (`spring.threads.virtual.enabled=true`), **`46`** `record` (`14` ở `dawn-booking`), **`32`** Sequenced Collections (`getFirst()`/`getLast()`), **`17`** pattern matching `instanceof`, **`19`** `RestClient` (`0` `RestTemplate`), **`3`** `@MockitoBean` (`0` `@MockBean`).
+- **Chưa tận dụng / cơ hội nâng cấp:**
+  - [ ] **`sealed` interface/class + exhaustive `switch`** (hiện `0` chỗ) — phù hợp cho kết quả `CheckIn`, `Refund`, `PaymentCallback`, `PricingAdjustment`.
+  - [ ] **RFC 9457 `ProblemDetail`** (hiện `0` chỗ ở BE dù FE đã có parser `ProblemDetail` + `ServerErrorsDirective`) — chỉ đổi khi có versioned contract để tránh breaking change.
+  - [ ] **`langchain4j`** đang ghim `1.10.0-beta18` — cân nhắc nâng lên bản stable khi có mạng.
+  - [ ] **Pattern toàn hệ thống**: `JpaSpecificationExecutor` thay JPQL filter dài, realtime SSE cho hàng đợi phát bắp `combo_orders` qua `AfterCommit.run(...)`.
+
+### 8.2. Angular 20, TypeScript 5.8 & Tailwind v4
+- **Đã dùng tốt:** **`0`** `*ngIf`/`*ngFor` cũ, **`37`** `input.required()` (`0` `@Input()`/`@Output()` decorator cũ), **`26`** `@let`, **`7`** `@defer`, `provideZonelessChangeDetection()`, `withComponentInputBinding()`, Tailwind v4 `@theme`.
+- **Chưa tận dụng / cơ hội nâng cấp:**
+  - [ ] Gỡ **`zone.js`** khỏi `angular.json` (`2` chỗ, `polyfills` ~`34.58 kB` raw) và `package.json` sau khi kiểm tra kỹ tương thích `ng-zorro-antd` & Karma.
+  - [ ] Chuyển **`2`** `@ViewChild()` decorator cũ còn lại sang `viewChild()` signal query.
+  - [ ] Mở rộng `linkedSignal` (hiện `2`), `httpResource`/`rxResource` (hiện `1`), `model()` (hiện `0`) cho các màn/form mới.
+  - [ ] Áp dụng đồng đều `app-page-header`, `app-async-view`, `app-data-table`, `injectUrlFilters`, `ServerErrorsDirective` và `dawnPreventDoubleClick` trên các màn Admin cũ.
