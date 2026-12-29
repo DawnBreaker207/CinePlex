@@ -9,6 +9,28 @@
     </p>
   </div>
 
+  <!-- ACTIVE HOLIDAY CAMPAIGNS (BL-03) -->
+  @if (activeCampaigns().length > 0) {
+    <section class="mb-8 rounded-2xl border border-primary/25 bg-[var(--color-primary-light)] p-5">
+      <h2 class="text-sm font-bold uppercase tracking-wider text-primary m-0 mb-3">
+        Chiến dịch ưu đãi đang diễn ra
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        @for (c of activeCampaigns(); track c.id) {
+          <div class="rounded-xl border border-[var(--color-border)] bg-surface-card p-4">
+            <p class="text-base font-bold text-[var(--color-surface)] m-0">{{ c.name }}</p>
+            @if (c.description) {
+              <p class="text-xs text-[var(--color-text-secondary)] mt-1 mb-2">{{ c.description }}</p>
+            }
+            <p class="text-xs text-[var(--color-muted)] m-0 tabular-nums">
+              {{ c.startsAt | date: "dd/MM/yyyy" }} – {{ c.endsAt | date: "dd/MM/yyyy" }}
+            </p>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
   <!-- FEATURED ARTICLE BANNER (navigates directly to /news/:id, no modal popup) -->
   @if (featured(); as feat) {
     <a

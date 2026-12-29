@@ -27,6 +27,26 @@
     </div>
   </div>
 
+  <!-- LIVE BASE PRICES FROM SYSTEM (BL-04) -->
+  @if (liveBasePrices().length > 0) {
+    <section class="mb-8 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-sm font-bold text-[var(--color-surface)] m-0">Giá cơ bản hiện hành (hệ thống)</h2>
+        <span class="text-xs text-[var(--color-muted)]">Cập nhật trực tiếp từ cấu hình rạp</span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        @for (item of liveBasePrices(); track item.key) {
+          <div class="rounded-xl border border-[var(--color-border)] bg-surface-card px-4 py-3">
+            <p class="text-xs font-semibold text-[var(--color-muted)] m-0 uppercase">{{ item.key }}</p>
+            <p class="text-base font-bold text-[var(--color-surface)] tabular-nums m-0 mt-1">
+              {{ item.price | currency: "VND" : "symbol" : "1.0-0" }}
+            </p>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
   <!-- MOBILE RESPONSIVE PRICING CARDS (<md) — avoids tiny scaled SVG text on 375px -->
   <div class="md:hidden space-y-5">
     <section class="rounded-2xl bg-surface-card overflow-hidden shadow-[0_6px_24px_rgba(17,17,21,0.06)] dark:shadow-none">

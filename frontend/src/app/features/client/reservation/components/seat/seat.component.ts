@@ -1,10 +1,13 @@
-import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { SeatIconComponent } from '@shared/components/seat/seat.component';
 import { Seat } from '@domain/seat/models/seat.model';
+import { SeatService } from '@domain/seat/data-access/seat.service';
+import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SeatStore } from '@features/client/reservation/components/seat/seat.store';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-seat',
@@ -15,6 +18,40 @@ import { SeatStore } from '@features/client/reservation/components/seat/seat.sto
 export class SeatComponent {
   // Presentational — ReservationComponent owns seat-map init.
   readonly seatStore = inject(SeatStore);
+  private readonly seatService = inject(SeatService);
+  private readonly showtimeStore = inject(ShowtimeStore);
+
+  readonly suggesting = signal(false);
+  readonly suggestedLabel = signal<string | null>(null);
+
+  applySuggestion(count: number): void {
+    const showtimeId = this.showtimeStore.selectedShowtime()?.id;
+    if (!showtimeId || this.suggesting()) return;
+    this.suggesting.set(true);
+    this.suggestedLabel.set(null);
+    this.seatService
+      .suggestSeats(showtimeId, count, 1)
+      .pipe(finalize(() => this.suggesting.set(false)))
+      .subscribe({
+        next: (blocks) => {
+          if (!blocks.length) {
+            this.suggestedLabel.set('Không còn cụm ghế liền kề phù hợp');
+            return;
+          }
+          const pick = blocks[0];
+          const wanted = new Set(pick.seatIds);
+          this.clearSelection();
+          const targets = this.seatStore.seats().filter((s) => wanted.has(s.id));
+          if (targets.length) {
+            this.seatStore.toggleSeats(targets);
+            this.suggestedLabel.set(
+              pick.seatNumbers.join(', ') + (pick.leavesOrphanSeat ? ' (có ghế lẻ cạnh)' : ''),
+            );
+          }
+        },
+        error: () => this.suggestedLabel.set('Không tải được gợi ý ghế'),
+      });
+  }
 
   toggleCell(seats: Seat[]) {
     this.seatStore.toggleSeats(seats);

@@ -54,6 +54,16 @@
                 nz-button
                 nzType="text"
                 nzShape="circle"
+                [attr.aria-label]="'Nhân bản phòng'"
+                [title]="'Nhân bản phòng'"
+                (click)="cloneRoom(room)"
+              >
+                <nz-icon nzType="copy" />
+              </button>
+              <button
+                nz-button
+                nzType="text"
+                nzShape="circle"
                 [attr.aria-label]="'common.edit' | translate"
                 (click)="openEdit(room)"
               >

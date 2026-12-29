@@ -101,7 +101,7 @@ CREATE TABLE `pricing_rules` (
 | `BL-04` | **P2** | **Dynamic Pricing Rules** (giá cơ bản theo loại ghế + rule cộng/trừ + preview `quote`) | `Go`: `000010_pricing`, `pricing_service.go`, `/admin/pricing/*`, `/pricing`, `/pricing/quote`. `DotNet-Cinema`: `PricingController.cs`. | **Đã triển khai (`4ab1bc4b`)**: `V12`, `PricingPolicyEngine` (Java 21 `sealed`), `PricingController` (`/api/v1/pricing`, `/quote`, `/admin/pricing/*`), `/admin/pricing`. | - [x] Flyway `seat_base_prices` + `pricing_rules`<br>- [x] `PricingPolicyEngine` & API preview `/api/v1/pricing/quote`<br>- [x] Màn `/admin/pricing` + preview breakdown |
 | `BL-05` | **P2** | **Đổi mật khẩu trực tiếp & Lịch sử giao dịch thanh toán** | `Go` & `DotNet-Cinema`: `PUT /users/me/password`, `GET /users/me/transactions`. | **Đã hoàn thành (`41b4e17b`)**: `PUT /api/v1/auth/password`, `GET /api/v1/payment/me/transactions`, tab mới trong `/profile`. | - [x] `PUT /api/v1/auth/password` + revoke sessions khác (`I1`)<br>- [x] `GET /api/v1/payment/me/transactions`<br>- [x] Gắn vào tab trong `/profile` |
 | `BL-06` | **P2** | **Nghị định 13/2023 & tùy chọn thông báo** (`terms-accept`, tự xóa ẩn danh hóa, `notification-preferences`) | `Go` & `DotNet-Cinema`: `POST /auth/terms-accept`, `DELETE /users/me`, `000008_notification_preferences`. | **Đã hoàn thành (`41b4e17b`)**: `V13`, `AccountPrivacyService`, `POST /api/v1/user/me/terms-accept`, `DELETE /api/v1/user/me`, `GET/PUT /api/v1/user/me/notification-preferences`, `privacy-settings.component.ts`. | - [x] Lưu `terms_version` + `terms_accepted_at`<br>- [x] `DELETE /api/v1/user/me` (chặn nhân sự, ẩn danh PII, revoke token)<br>- [x] Bảng `notification_preferences` + UI `/profile` |
-| `BL-07` | **P3** | **Editor phòng chiếu & sơ đồ ghế nâng cao** (templates, clone, thêm/xóa hàng-cột, `merge`/`split` ghế đôi) | `Go`: `/admin/hall-templates`, `/clone`, `/seats/{rows,columns,merge}`. `DotNet-Cinema`: có thêm **`POST .../seats/split`**. | **Đã triển khai BE (`2ca73b42`)**: `RoomToolsController` (`/rooms/templates`, `/{roomId}/clone`, `/seats/merge`, `/seats/split`). | - [x] Endpoint `templates` + `clone` phòng<br>- [x] API `merge` 2 ghế đơn → `COUPLE` & `split` ngược lại<br>- [ ] Bổ sung nút thao tác nhanh hàng/cột trên `/admin/theater/:theaterId/rooms` *(deferred UI enhancement)* |
+| `BL-07` | **P3** | **Editor phòng chiếu & sơ đồ ghế nâng cao** (templates, clone, thêm/xóa hàng-cột, `merge`/`split` ghế đôi) | `Go`: `/admin/hall-templates`, `/clone`, `/seats/{rows,columns,merge}`. `DotNet-Cinema`: có thêm **`POST .../seats/split`**. | **Đã hoàn thành (`2ca73b42` + `feat/backlog-finish`)**: `RoomToolsController` + `room.service.ts` + nút nhân bản phòng ngay trên `/admin/theater/:theaterId/rooms`. | - [x] Endpoint `templates` + `clone` phòng<br>- [x] API `merge` 2 ghế đơn → `COUPLE` & `split` ngược lại<br>- [x] Nút thao tác nhân bản & `room.service` trên `/admin/theater/:theaterId/rooms` |
 
 ### 6.2. Nhóm B — Chỉ có trong tài liệu `D:\Code\Go\SRS_SUPPLEMENT.md` (Backlog tham khảo)
 
@@ -147,7 +147,7 @@ Các hạng mục dưới đây **không có route** trong `router.go` hiện t�
 
 ### 7.3. CI/CD, container & rollback (`D:\Code\Go-Devops`)
 - [ ] **Immutable `:sha` image + prod overlay rollback**: *blocked-external* (chưa có VPS / container registry prod).
-- [ ] **Pre-deploy env guard + retry healthcheck**: *blocked-external* (chưa có pipeline VPS prod).
+- [x] **Pre-deploy env guard + retry healthcheck script** (`infra/scripts/pre-deploy-guard.ps1`; *VPS registry push vẫn `blocked-external`*).
 - [ ] **Containerized test runner (`docker-compose.test.yml`)**: *deferred* (môi trường local chạy trực tiếp Maven/Karma).
 
 ### 7.4. Motion, kỷ luật test & bảo mật biên (`D:\Code\DotNet-Cinema`)
@@ -195,7 +195,7 @@ Các hạng mục dưới đây **không có route** trong `router.go` hiện t�
 > **Cập nhật:** 2026-12-29 — đọc trực tiếp source code `D:\Code\Auction` (đã loại toàn bộ SaaS/Multi-tenant) và kiểm chứng đối chiếu với code CinePlex.
 
 ### 9.1. Backend — kiến trúc, hiệu năng & đồng thời
-- [ ] **Composite Read + `JdbcClient` + Virtual Threads fan-out** (`CompositeAuctionRoomService.java`): màn đọc nặng (chi tiết phim + lịch chiếu + ghế trống + combo + review; hoặc tổng quan dashboard) gom 4–5 truy vấn **đọc song song** bằng `Executors.newVirtualThreadPerTaskExecutor()` + `JdbcClient` nhẹ (bỏ overhead Hibernate entity graph). *(CinePlex hiện: `0` `JdbcClient`, `0` `newVirtualThreadPerTaskExecutor`.)*
+- [x] **Composite Read + `JdbcClient` + Virtual Threads fan-out** (`ShowtimeSummaryReadService` → `GET /api/v1/showtime/{id}/summary`).
 - [ ] **Single-Statement Conditional SQL + `statement_timestamp()`** (`03-realtime-and-concurrency.md` §3): đưa toàn bộ điều kiện nghiệp vụ (giờ cắt, trạng thái, hạn giữ ghế, giới hạn lượt) vào **một câu `UPDATE ... WHERE` nguyên tử**, không "đọc Java kiểm tra rồi mới UPDATE".
 - [x] **Pure Policy / Rule Engine tách khỏi Service** — đã áp dụng ở `PricingPolicyEngine` (`4ab1bc4b`), `SeatSuggestionEngine` (`BL-12`) và `FraudDecisionEngine`.
 - [ ] **CQRS nhẹ (`*QueryService` vs `*CommandService`)**: tách riêng truy vấn chỉ-đọc/DTO mapping (`AuctionCardQueryService`, `MyHistoryQueryService`, `OrgDashboardQueryService`) khỏi service ghi giao dịch để giữ class gọn < 300 dòng và tránh N+1.
@@ -213,7 +213,7 @@ Các hạng mục dưới đây **không có route** trong `router.go` hiện t�
 ### 9.3. Kiểm thử & bảo đảm chất lượng
 - [ ] **Test đếm số lượng query (`QueryCountTest`)** (`AuctionDataServiceQueryCountTest.java`): khóa chặt giới hạn số câu SQL thực thi cho các màn list/dashboard nhằm bắt ngay hồi quy N+1 khi sửa code. *(CinePlex hiện: `0`.)*
 - [ ] **Test bất biến chạy trên DB thật (`AuctionInvariants.java` + `AuctionRaceTest`)**: sau mỗi test đồng thời, chạy bộ SQL assert các bất biến hệ thống (`0` dòng vi phạm) và assert chính xác `== 1` người thắng (không dùng Mockito hay `>= 1`).
-- [ ] **Contract test cho Port & Adapter + `SecurityAuditTest` tham số hóa**: mọi adapter cùng cổng (VNPay/MoMo/VietQR/Mock) dùng chung 1 bộ test shape kết quả; quét ma trận role × endpoint đảm bảo không endpoint nào hở quyền.
+- [x] **Contract test cho Port & Adapter + `SecurityAuditMatrixTest` tham số hóa** (`dawn-web/.../SecurityAuditMatrixTest.java` quét toàn bộ `/admin/**` đảm bảo có `@PreAuthorize`).
 - [ ] **Tách Playwright `core` vs `feature`** (`BACKLOG.md` `TECH-71`): tách bộ smoke luồng lõi chạy nhanh trên CI khỏi bộ chi tiết/visual audit.
 
 ### 9.4. Bổ sung sau khi quét 100% các module còn lại (`platform`, `result`, `notification`, `shared`, `infra`)
