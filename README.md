@@ -48,6 +48,7 @@ npx.cmd ng serve --port 4200
 | Tài liệu | Mục đích |
 | --- | --- |
 | [docs/INDEX.md](./docs/INDEX.md) | Mục lục trung tâm toàn bộ tài liệu dự án |
+| [docs/ONBOARDING.md](./docs/ONBOARDING.md) | Hướng dẫn 15 phút cho developer mới & quickstart |
 | [docs/architecture/overview.md](./docs/architecture/overview.md) | Kiến trúc Modular Monolith & luồng đặt vé 3 pha |
 | [docs/architecture/database-schema.md](./docs/architecture/database-schema.md) | Lược đồ MySQL, quan hệ bảng & canonical enums |
 | [docs/operations/setup.md](./docs/operations/setup.md) | Hướng dẫn cài đặt, biến môi trường, Docker & scripts vận hành |

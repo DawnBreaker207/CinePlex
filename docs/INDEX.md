@@ -7,6 +7,7 @@
 | Tài liệu | Đối tượng | Nội dung chính |
 | --- | --- | --- |
 | [AGENTS.md](./AGENTS.md) | AI & Developer | Stack thực tế, bảng luật bắt buộc & những điều tuyệt đối cấm |
+| [ONBOARDING.md](./ONBOARDING.md) | Developer mới | Lộ trình 15 phút chạy local & lệnh verify nhanh |
 | [workflow.md](./rules/workflow.md) | AI & Developer | Quy trình 5 bước, cấu trúc repo, lệnh kiểm tra nhanh |
 | [backend.md](./rules/backend.md) | Backend | Modular Monolith, `*ModuleApi`, Flyway, Outbox, `AfterCommit`, `Clock` |
 | [frontend.md](./rules/frontend.md) | Frontend | Angular 20 Zoneless, SignalStore + `withCallState()`, SSE resilience |
@@ -49,6 +50,8 @@
 | Tài liệu | Đối tượng | Nội dung chính |
 | --- | --- | --- |
 | [setup.md](./operations/setup.md) | DevOps, Developer | Biến môi trường, Docker Compose, Flyway `db/seed/`, monitoring & scripts |
+| [dev-accounts.md](./operations/dev-accounts.md) | Developer, QA | Tài khoản demo seed (`V100`) & URL truy cập nhanh local |
+| [migration-cutover-runbook.md](./operations/migration-cutover-runbook.md) | Backend, DBA, SRE | Quy trình Expand-and-Contract Flyway zero-downtime & rollback |
 | [production-readiness.md](./operations/production-readiness.md) | SRE, Tech Lead | Checklist sẵn sàng lên Production |
 | [backup-restore-runbook.md](./operations/backup-restore-runbook.md) | SRE, DBA | Quy trình sao lưu & khôi phục dữ liệu |
 | [incident-response-playbook.md](./operations/incident-response-playbook.md) | SRE, On-call | Playbook xử lý sự cố vận hành |
@@ -60,6 +63,7 @@
 | --- | --- | --- |
 | [INVARIANTS.md](./security/INVARIANTS.md) | Security, SRE, AI | 4 nhóm bất biến bảo mật & SRE (`I1`–`I4`) không được vi phạm |
 | [rbac-pii-matrix.md](./security/rbac-pii-matrix.md) | Security, Backend | Ma trận phân quyền RBAC & xử lý dữ liệu cá nhân (PII) |
+| [audit-checklist.md](./security/audit-checklist.md) | Security, Tech Lead | Checklist rà bảo mật & tuân thủ trước khi release |
 
 ## 7. Lưu trữ lịch sử (`docs/archive/`)
 
