@@ -79,11 +79,13 @@ describe('CacheInterceptor', () => {
     http.get('/api/v1/movie').subscribe();
     ctrl.expectOne('/api/v1/movie').flush({ data: ['cached'] });
 
+    let fresh: unknown;
     http
       .get('/api/v1/movie', {
         context: new HttpContext().set(BYPASS_CACHE, true),
       })
-      .subscribe();
+      .subscribe((r) => (fresh = r));
     ctrl.expectOne('/api/v1/movie').flush({ data: ['fresh'] });
+    expect(fresh).toEqual({ data: ['fresh'] });
   });
 });

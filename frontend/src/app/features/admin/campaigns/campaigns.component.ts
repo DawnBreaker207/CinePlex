@@ -14,7 +14,7 @@ import { NzTagModule } from 'ng-zorro-antd/tag';
 import { AsyncViewComponent } from '@shared/components/async-view/async-view.component';
 import { PreventDoubleClickDirective } from '@shared/directives/prevent-double-click.directive';
 import { ToastService } from '@core/services/toast/toast.service';
-import { CampaignDto, MerchandisingService } from '@domain/merchandising/merchandising.service';
+import { CampaignDto, MerchandisingService } from '@domain/merchandising/data-access/merchandising.service';
 import { errorMessage } from '@shared/utils/error.helper';
 import { markFormTouched } from '@shared/utils/form-utils';
 

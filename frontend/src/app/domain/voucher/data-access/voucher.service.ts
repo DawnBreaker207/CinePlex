@@ -9,7 +9,7 @@ import {
   VoucherCalculate,
   VoucherRequest,
   UserVoucher,
-} from '@domain/voucher/model/voucher.model';
+} from '@domain/voucher/models/voucher.model';
 
 @Injectable({
   providedIn: 'root',

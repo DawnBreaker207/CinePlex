@@ -56,11 +56,11 @@ const nzConfig: NzConfig = {
     nzPauseOnHover: true,
   },
 };
-import { AuthInterceptor } from '@core/interceptor/auth.interceptor';
-import { CacheInterceptor } from '@core/interceptor/cache.interceptor';
-import { ErrorInterceptor } from '@core/interceptor/error.interceptor';
-import { loadingInterceptor } from '@core/interceptor/loading.interceptor';
-import { retryInterceptor } from '@core/interceptor/retry.interceptor';
+import { AuthInterceptor } from '@core/interceptors/auth.interceptor';
+import { CacheInterceptor } from '@core/interceptors/cache.interceptor';
+import { ErrorInterceptor } from '@core/interceptors/error.interceptor';
+import { loadingInterceptor } from '@core/interceptors/loading.interceptor';
+import { retryInterceptor } from '@core/interceptors/retry.interceptor';
 import { GlobalErrorHandler } from '@core/services/error/global-error.handler';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { provideTranslateService } from '@ngx-translate/core';

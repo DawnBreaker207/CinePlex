@@ -16,7 +16,6 @@ import com.dawn.cinema.service.ShowtimeService;
 import com.dawn.common.core.constant.Constants;
 import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.RabbitMQConstants;
-import com.dawn.common.core.constant.SeatStatus;
 import com.dawn.common.core.constant.ShowtimeStatus;
 import com.dawn.common.core.dto.event.ShowtimeCanceledEvent;
 import com.dawn.common.core.dto.response.ResponsePage;
@@ -64,169 +63,56 @@ public class ShowtimeServiceImpl implements ShowtimeService {
     private final ShowtimeReservationGuard reservationGuard;
 
     private final RabbitTemplate rabbitTemplate;
-    private final Clock clock;
+    private final ShowtimeQueryService showtimeQueryService;
 
     private static final String STATUS_CANCELED = ShowtimeStatus.CANCELED.name();
 
-    private boolean isBookableOnline(Showtime s) {
-        return ShowtimeSchedulePolicy.isBookableOnline(s, LocalDateTime.now(clock));
-    }
-
-    private void enrichSeatCounts(List<ShowtimeResponse> responses) {
-        if (responses.isEmpty()) return;
-        List<Long> ids = responses.stream().map(ShowtimeResponse::getId).distinct().toList();
-        Map<Long, Long> totalByShowtime = seatInstanceRepository.countTotalByShowtimeIds(ids)
-                .stream().collect(Collectors.toMap(
-                        SeatInstanceRepository.SeatCount::getShowtimeId,
-                        SeatInstanceRepository.SeatCount::getTotal));
-        Map<Long, Long> availableByShowtime = seatInstanceRepository.countAvailableByShowtimeIds(ids)
-                .stream().collect(Collectors.toMap(
-                        SeatInstanceRepository.SeatCount::getShowtimeId,
-                        SeatInstanceRepository.SeatCount::getTotal));
-        responses.forEach(r -> {
-            r.setTotalSeats(totalByShowtime.getOrDefault(r.getId(), 0L).intValue());
-            r.setAvailableSeats(availableByShowtime.getOrDefault(r.getId(), 0L).intValue());
-        });
-    }
-
     @Override
+    @Transactional(readOnly = true)
     public List<ShowtimeResponse> getByDate(LocalDate date) {
-        log.info("Fetching showtime for date: {}", date);
-        List<Showtime> showtimes = showtimeRepository
-                .findActiveByShowDate(date)
-                .stream()
-                .filter(this::isBookableOnline)
-                .toList();
-        List<ShowtimeResponse> responses = mapShowtimes(showtimes);
-        enrichSeatCounts(responses);
-        enrichRoomNames(responses);
-        return responses;
+        return showtimeQueryService.getByDate(date);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ResponsePage<ShowtimeResponse> getByMovie(Long movieId, Pageable pageable) {
         return getByMovie(movieId, false, pageable);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ResponsePage<ShowtimeResponse> getByMovie(Long movieId, boolean includePast, Pageable pageable) {
-        log.info("Fetching showtime for movie id: {} (includePast={})", movieId, includePast);
-        LocalDateTime cutoff = LocalDateTime.now(clock).plusMinutes(Constants.ONLINE_BOOKING_CUTOFF_MINUTES);
-        Page<Showtime> showtimes = includePast
-                ? showtimeRepository.findByMovieIdInActiveRooms(movieId, pageable)
-                : showtimeRepository.findActiveUpcomingByMovieId(
-                        movieId, cutoff.toLocalDate(), cutoff.toLocalTime(), pageable);
-        MovieResponse movie = catalogModuleApi.findMovieById(movieId);
-        Map<Long, Theater> theaters = theatersByShowtimes(showtimes.getContent(), true);
-        Page<ShowtimeResponse> page = showtimes.map(showtime -> ShowtimeMappingHelper.map(
-                showtime, movie, theaters.get(showtime.getRoomId())));
-        enrichSeatCounts(page.getContent());
-        enrichRoomNames(page.getContent());
-        return ResponsePage.of(page);
+        return showtimeQueryService.getByMovie(movieId, includePast, pageable);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ResponsePage<ShowtimeResponse> getByTheater(ShowtimeFilterRequest req, Pageable pageable) {
-        LocalDate start = req.getStartDate() != null ? req.getStartDate() : LocalDate.now(clock);
-        LocalDate end = req.getEndDate() != null ? req.getEndDate() : start.plusDays(30);
-        boolean includePast = Boolean.TRUE.equals(req.getIncludePast());
-        LocalDateTime cutoff = LocalDateTime.now(clock).plusMinutes(Constants.ONLINE_BOOKING_CUTOFF_MINUTES);
-        log.info("Fetching showtime for theater id: {} (includePast={})", req.getTheaterId(), includePast);
-        Theater theater = theaterRepository
-                .findByIdAndIsActiveTrue(req.getTheaterId())
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.THEATER_NOT_FOUND.format()));
-        Page<Showtime> showtimePage = showtimeRepository
-                .findByTheater(theater.getId(), start, end, includePast, cutoff.toLocalDate(), cutoff.toLocalTime(), pageable);
-        List<Long> movieIds = showtimePage.getContent()
-                .stream()
-                .map(Showtime::getMovieId)
-                .distinct()
-                .toList();
-        Map<Long, MovieResponse> movieCache = catalogModuleApi
-                .findMoviesByIds(movieIds)
-                .stream()
-                .collect(Collectors.toMap(MovieResponse::getId, Function.identity()));
-        Page<ShowtimeResponse> page = showtimePage.map(
-                showtime -> ShowtimeMappingHelper.map(
-                        showtime,
-                        movieCache.get(showtime.getMovieId()),
-                        theater));
-        enrichSeatCounts(page.getContent());
-        enrichRoomNames(page.getContent());
-        return ResponsePage.of(page);
+        return showtimeQueryService.getByTheater(req, pageable);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ShowtimeResponse> getAvailableShowtime(LocalDate date) {
-        log.info("Fetching available showtime from date: {}", date);
-        List<Showtime> showtimes = showtimeRepository
-                .findAvailableShowtimeFromDate(date)
-                .stream()
-                .filter(this::isBookableOnline)
-                .toList();
-        List<ShowtimeResponse> responses = mapShowtimes(showtimes);
-        enrichSeatCounts(responses);
-        enrichRoomNames(responses);
-        return responses;
+        return showtimeQueryService.getAvailableShowtime(date);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ShowtimeResponse> findAllByIds(List<Long> ids) {
-        if (ids == null || ids.isEmpty()) return List.of();
-
-        log.info("Batch fetching {} showtimes", ids.size());
-
-        List<Showtime> showtimes = showtimeRepository.findByIdIn(ids);
-
-        List<Long> movieIds = showtimes.stream()
-                .map(Showtime::getMovieId)
-                .distinct()
-                .toList();
-
-        Map<Long, MovieResponse> movieMap = movieIds.isEmpty()
-                ? Map.of()
-                : catalogModuleApi.findMoviesByIds(movieIds)
-                .stream()
-                .collect(Collectors.toMap(MovieResponse::getId, m -> m));
-        Map<Long, Theater> theaters = theatersByShowtimes(showtimes, false);
-        List<ShowtimeResponse> responses = showtimes.stream()
-                .map(showtime -> ShowtimeMappingHelper.map(showtime, movieMap.get(showtime.getMovieId()),
-                        theaters.get(showtime.getRoomId())))
-                .toList();
-        enrichSeatCounts(responses);
-        enrichRoomNames(responses);
-        return responses;
+        return showtimeQueryService.findAllByIds(ids);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ShowtimeResponse> getAvailableShowtimeForMovie(Long movieId, LocalDate date) {
-        log.info("Fetching available showtime for movie id: {} from date {}", movieId, date);
-        List<Showtime> showtimes = showtimeRepository
-                .findAvailableByMovieIdFromDate(movieId, date)
-                .stream()
-                .filter(this::isBookableOnline)
-                .toList();
-        List<ShowtimeResponse> responses = mapShowtimes(showtimes);
-        enrichSeatCounts(responses);
-        enrichRoomNames(responses);
-        return responses;
+        return showtimeQueryService.getAvailableShowtimeForMovie(movieId, date);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ShowtimeResponse getById(Long id) {
-        log.info("Fetching showtime with id {}", id);
-        return showtimeRepository
-                .findById(id)
-                .map(showtime -> {
-                    MovieResponse movie = catalogModuleApi.findMovieById(showtime.getMovieId());
-                    Theater theater = resolveTheater(showtime.getRoomId());
-                    ShowtimeResponse response = ShowtimeMappingHelper.map(showtime, movie, theater);
-                    enrichRoomNames(List.of(response));
-                    response.setAvailableSeats(
-                            (int) seatInstanceRepository.findByShowtimeIdAndStatus(id, SeatStatus.AVAILABLE.name()).size());
-                    return response;
-                })
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.SHOWTIME_NOT_FOUND.format()));
+        return showtimeQueryService.getById(id);
     }
 
     @Override
@@ -326,9 +212,9 @@ public class ShowtimeServiceImpl implements ShowtimeService {
         seatInstanceRepository.updatePricesForShowtime(updatedShowtime.getId(), updatedShowtime.getPrice(),
                 updatedShowtime.getVipPrice());
         log.info("Updated showtime with ID: {}", updatedShowtime.getId());
-        Theater theater = resolveTheater(updatedShowtime.getRoomId());
+        Theater theater = showtimeQueryService.resolveTheater(updatedShowtime.getRoomId());
         ShowtimeResponse response = ShowtimeMappingHelper.map(updatedShowtime, movie, theater);
-        enrichRoomNames(List.of(response));
+        showtimeQueryService.enrichRoomNames(List.of(response));
         return response;
     }
 
@@ -353,10 +239,10 @@ public class ShowtimeServiceImpl implements ShowtimeService {
                 }
             });
         }
-        Theater theater = resolveTheater(showtime.getRoomId());
+        Theater theater = showtimeQueryService.resolveTheater(showtime.getRoomId());
         MovieResponse movie = catalogModuleApi.findMovieById(showtime.getMovieId());
         ShowtimeResponse response = ShowtimeMappingHelper.map(showtime, movie, theater);
-        enrichRoomNames(List.of(response));
+        showtimeQueryService.enrichRoomNames(List.of(response));
         return response;
     }
 
@@ -403,71 +289,6 @@ public class ShowtimeServiceImpl implements ShowtimeService {
     private void createSeatInstances(Showtime showtime) {
         List<SeatTemplate> templates = seatTemplateRepository.findByRoomIdAndIsActiveTrue(showtime.getRoomId());
         seatInstanceRepository.saveAll(ShowtimeSchedulePolicy.buildSeatInstances(showtime, templates));
-    }
-
-    private Theater resolveTheater(Long roomId) {
-        if (roomId == null) return null;
-        return roomRepository.findById(roomId)
-                .filter(room -> Boolean.TRUE.equals(room.getIsActive()))
-                .map(room -> theaterRepository.findByIdAndIsActiveTrue(room.getTheaterId()).orElse(null))
-                .orElse(null);
-    }
-
-    private List<ShowtimeResponse> mapShowtimes(List<Showtime> showtimes) {
-        if (showtimes.isEmpty()) {
-            return List.of();
-        }
-        List<Long> movieIds = showtimes.stream().map(Showtime::getMovieId).distinct().toList();
-        Map<Long, MovieResponse> movies = catalogModuleApi.findMoviesByIds(movieIds).stream()
-                .collect(Collectors.toMap(MovieResponse::getId, Function.identity()));
-        Map<Long, Theater> theaters = theatersByShowtimes(showtimes, true);
-        List<ShowtimeResponse> responses = showtimes.stream()
-                .map(showtime -> ShowtimeMappingHelper.map(
-                        showtime, movies.get(showtime.getMovieId()), theaters.get(showtime.getRoomId())))
-                .toList();
-        enrichRoomNames(responses);
-        return responses;
-    }
-
-    private void enrichRoomNames(List<ShowtimeResponse> responses) {
-        if (responses.isEmpty()) {
-            return;
-        }
-        List<Long> roomIds = responses.stream()
-                .map(ShowtimeResponse::getRoomId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-        if (roomIds.isEmpty()) {
-            return;
-        }
-        Map<Long, String> names = roomRepository.findAllById(roomIds).stream()
-                .filter(room -> room.getName() != null)
-                .collect(Collectors.toMap(Room::getId, Room::getName, (a, b) -> a));
-        responses.forEach(r -> {
-            if (r.getRoomName() == null && r.getRoomId() != null) {
-                r.setRoomName(names.get(r.getRoomId()));
-            }
-        });
-    }
-
-    private Map<Long, Theater> theatersByShowtimes(List<Showtime> showtimes, boolean activeOnly) {
-        List<Long> roomIds = showtimes.stream().map(Showtime::getRoomId).distinct().toList();
-        if (roomIds.isEmpty()) {
-            return Map.of();
-        }
-        List<Room> rooms = roomRepository.findAllById(roomIds).stream()
-                .filter(room -> !activeOnly || Boolean.TRUE.equals(room.getIsActive()))
-                .toList();
-        List<Long> theaterIds = rooms.stream().map(Room::getTheaterId).distinct().toList();
-        Map<Long, Theater> theaters = theaterIds.isEmpty()
-                ? Map.of()
-                : theaterRepository.findAllById(theaterIds).stream()
-                        .filter(theater -> !activeOnly || Boolean.TRUE.equals(theater.getIsActive()))
-                        .collect(Collectors.toMap(Theater::getId, Function.identity()));
-        return rooms.stream()
-                .filter(room -> theaters.containsKey(room.getTheaterId()))
-                .collect(Collectors.toMap(Room::getId, room -> theaters.get(room.getTheaterId())));
     }
 
     private LocalTime calculateEndTime(LocalTime start, Integer durationMinutes) {

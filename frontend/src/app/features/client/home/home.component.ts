@@ -32,7 +32,7 @@ import { ShowtimeService } from '@domain/showtime/data-access/showtime.service';
 import { timeFormat } from '@shared/utils/date.helper';
 import { Showtime } from '@domain/showtime/models/showtime.model';
 import { VoucherService } from '@domain/voucher/data-access/voucher.service';
-import { Voucher } from '@domain/voucher/model/voucher.model';
+import { Voucher } from '@domain/voucher/models/voucher.model';
 import { ArticleService } from '@domain/article/data-access/article.service';
 import { Article, ArticleStatus } from '@domain/article/models/article.model';
 import { catchError, map, of } from 'rxjs';

@@ -24,3 +24,9 @@ export interface AuditFilter {
   page?: number;
   size?: number;
 }
+
+export interface AuditCursorPage {
+  items: AuditLog[];
+  nextCursor: number | null;
+  hasMore: boolean;
+}

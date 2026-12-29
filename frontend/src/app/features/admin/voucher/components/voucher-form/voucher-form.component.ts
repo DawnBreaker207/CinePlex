@@ -18,13 +18,13 @@ import {
 } from '@angular/forms';
 import { NZ_MODAL_DATA, NzModalModule, NzModalRef } from 'ng-zorro-antd/modal';
 import { VoucherStore } from '@domain/voucher/data-access/voucher.store';
-import { Voucher } from '@domain/voucher/model/voucher.model';
+import { Voucher } from '@domain/voucher/models/voucher.model';
 import {
   DiscountType,
   VoucherCategory,
   VoucherRequest,
   VoucherStatus,
-} from '@domain/voucher/model/voucher.model';
+} from '@domain/voucher/models/voucher.model';
 import { Mode } from '@core/constants/enum';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { TranslatePipe } from '@ngx-translate/core';

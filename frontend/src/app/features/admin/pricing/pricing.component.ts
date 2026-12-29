@@ -16,7 +16,7 @@ import { AsyncViewComponent } from '@shared/components/async-view/async-view.com
 import { PreventDoubleClickDirective } from '@shared/directives/prevent-double-click.directive';
 import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
 import { ToastService } from '@core/services/toast/toast.service';
-import { MerchandisingService, PricingQuoteDto, PricingRuleDto } from '@domain/merchandising/merchandising.service';
+import { MerchandisingService, PricingQuoteDto, PricingRuleDto } from '@domain/merchandising/data-access/merchandising.service';
 import { errorMessage } from '@shared/utils/error.helper';
 import { markFormTouched } from '@shared/utils/form-utils';
 

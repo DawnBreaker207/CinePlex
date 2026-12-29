@@ -266,6 +266,8 @@
   "client.reservation": "Booking",
   "common.actions": "Action",
   "common.address": "Address",
+  "common.nextPage": "Next page",
+  "common.previousPage": "Previous page",
   "common.apply": "Apply",
   "common.author": "Author",
   "common.bookingDate": "Booking Date",

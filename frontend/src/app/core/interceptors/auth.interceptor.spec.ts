@@ -156,14 +156,16 @@ describe('AuthInterceptor', () => {
 
   it('does NOT refresh on 401 from login request', () => {
     const http = TestBed.inject(HttpClient);
+    let capturedStatus = 0;
     http
       .post('/api/v1/auth/login', {})
-      .subscribe({ error: () => undefined });
+      .subscribe({ error: (e: HttpErrorResponse) => (capturedStatus = e.status) });
 
     ctrl
       .expectOne('/api/v1/auth/login')
       .flush(error401('Sai email hoặc mật khẩu').body, { status: 401, statusText: 'Unauthorized' });
 
     ctrl.expectNone(`${environment.apiUrl}/auth/refresh-token`);
+    expect(capturedStatus).toBe(401);
   });
 });

@@ -53,6 +53,7 @@ public class VoucherServiceImpl implements VoucherService {
     private final Clock clock;
 
     private final PermissionService permissionService;
+    private final VoucherQueryService voucherQueryService;
 
     private static final BigDecimal MAX_PERCENT_AUTO = new BigDecimal("50");
     private static final BigDecimal MAX_FIXED_AUTO = new BigDecimal("500000");
@@ -60,24 +61,13 @@ public class VoucherServiceImpl implements VoucherService {
     @Override
     @Transactional(readOnly = true)
     public ResponsePage<VoucherResponse> getAll(Pageable pageable, boolean includeHidden) {
-        if (!includeHidden) {
-            return ResponsePage.of(voucherRepository
-                    .findByStatusNotIn(List.of(VoucherStatus.ARCHIVED, VoucherStatus.PENDING_APPROVAL), pageable)
-                    .map(VoucherMappingHelper::map));
-        }
-        return ResponsePage
-                .of(voucherRepository
-                        .findAll(pageable)
-                        .map(VoucherMappingHelper::map));
+        return voucherQueryService.getAll(pageable, includeHidden);
     }
 
     @Override
     @Transactional(readOnly = true)
     public VoucherResponse findByCode(String code) {
-        Voucher voucher = voucherRepository
-                .findByCode(code)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.VOUCHER_NOT_FOUND.format()));
-        return VoucherMappingHelper.map(voucher);
+        return voucherQueryService.findByCode(code);
     }
 
     @Override
@@ -294,22 +284,7 @@ public class VoucherServiceImpl implements VoucherService {
     @Override
     @Transactional(readOnly = true)
     public VoucherCalculation calculate(String code, BigDecimal total, Long userId) {
-        log.info("Calculate voucher with code: {} and total: {}", code, total);
-        Voucher voucher = voucherRepository
-                .findByCode(code)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.VOUCHER_NOT_FOUND.format()));
-
-        validateVoucher(voucher, total, userId);
-        BigDecimal discountAmount = computeDiscount(voucher, total);
-        BigDecimal finalAmount = total.subtract(discountAmount).max(BigDecimal.ZERO);
-
-        return VoucherCalculation
-                .builder()
-                .code(voucher.getCode())
-                .originalAmount(total)
-                .discountAmount(discountAmount)
-                .finalAmount(finalAmount)
-                .build();
+        return voucherQueryService.calculate(code, total, userId);
     }
 
     @Override
@@ -358,50 +333,10 @@ public class VoucherServiceImpl implements VoucherService {
     @Override
     @Transactional(readOnly = true)
     public List<UserVoucherResponse> getUserVouchers(Long userId) {
-        List<UserVoucher> userVouchers = userVoucherRepository.findByUserIdAndClaimedTrueOrderByClaimedAtDesc(userId);
-        if (userVouchers.isEmpty()) {
-            return List.of();
-        }
-        List<Long> voucherIds = userVouchers.stream()
-                .map(UserVoucher::getVoucherId)
-                .distinct()
-                .toList();
-        Map<Long, Voucher> vouchersById = new HashMap<>();
-        voucherRepository.findAllById(voucherIds)
-                .forEach(voucher -> vouchersById.put(voucher.getId(), voucher));
-
-        return userVouchers.stream()
-                .map(uv -> {
-                    Voucher voucher = vouchersById.get(uv.getVoucherId());
-                    if (voucher == null) {
-                        throw new ResourceNotFoundException(ErrorCode.VOUCHER_NOT_FOUND.format());
-                    }
-                    return VoucherMappingHelper.toUserVoucherResponse(uv, voucher);
-                })
-                .toList();
+        return voucherQueryService.getUserVouchers(userId);
     }
 
     private void validateVoucherBasic(Voucher voucher, Instant now) {
         VoucherDiscountPolicy.validateBasicWindow(voucher, now);
-    }
-
-    private void validateVoucher(Voucher voucher, BigDecimal value, Long userId) {
-        Instant now = Instant.now(clock);
-        validateVoucherBasic(voucher, now);
-        boolean hasAvailableClaim = userVoucherRepository
-                .findFirstByUserIdAndCodeAndClaimedTrueAndStatusOrderByClaimedAtAsc(
-                        userId, voucher.getCode(), UserVoucherStatus.AVAILABLE)
-                .filter(uv -> uv.getExpiredAt() == null || uv.getExpiredAt().isAfter(now))
-                .isPresent();
-        if (voucher.getQuantityUsed() >= voucher.getQuantityTotal() && !hasAvailableClaim) {
-            throw new InvalidRequestException(ErrorCode.VOUCHER_OUT_OF_STOCK.format());
-        }
-        if (value.compareTo(voucher.getMinOrderValue()) < 0) {
-            throw new InvalidRequestException(ErrorCode.MIN_ORDER_NOT_MET.format());
-        }
-    }
-
-    private BigDecimal computeDiscount(Voucher voucher, BigDecimal value) {
-        return VoucherDiscountPolicy.computeDiscount(voucher, value);
     }
 }

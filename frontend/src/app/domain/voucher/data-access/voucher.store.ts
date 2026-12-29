@@ -15,7 +15,7 @@ import {
   VoucherCalculate,
   VoucherRequest,
   UserVoucher,
-} from '@domain/voucher/model/voucher.model';
+} from '@domain/voucher/models/voucher.model';
 import { VoucherService } from '@domain/voucher/data-access/voucher.service';
 import { TranslateService } from '@ngx-translate/core';
 import { ToastService } from '@core/services/toast/toast.service';

@@ -7,9 +7,7 @@ import com.dawn.report.dto.response.TheaterRoomRevenueRow;
 import com.dawn.report.dto.response.TopMovieResponse;
 import com.dawn.report.dto.response.TopTheaterResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.jdbc.core.BeanPropertyRowMapper;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import java.time.Clock;
@@ -17,14 +15,16 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 // Aggregate-then-join per metric to avoid fan-out double counting.
 @Repository
 @RequiredArgsConstructor
 public class DashboardRepository {
 
-    private final NamedParameterJdbcTemplate jdbcTemplate;
+    private final JdbcClient jdbcClient;
     private final Clock clock;
 
     public Double getTotalRevenue(LocalDate from, LocalDate to, Long movieId, Long theaterId) {
@@ -44,11 +44,10 @@ public class DashboardRepository {
                     AND (:theaterId IS NULL OR rm.theater_id = :theaterId)
                 """;
 
-        return jdbcTemplate.queryForObject(
-                sql,
-                getParams(from, to, movieId, theaterId),
-                Double.class
-        );
+        return jdbcClient.sql(sql)
+                .params(getParams(from, to, movieId, theaterId))
+                .query(Double.class)
+                .single();
     }
 
     /**
@@ -69,12 +68,15 @@ public class DashboardRepository {
                       AND (:movieId IS NULL OR movie_id = :movieId)
                       AND (:theaterId IS NULL OR theater_id = :theaterId)
                     """;
-            MapSqlParameterSource params = new MapSqlParameterSource()
-                    .addValue("from", from)
-                    .addValue("rollupEnd", rollupEnd)
-                    .addValue("movieId", movieId)
-                    .addValue("theaterId", theaterId);
-            Double h = jdbcTemplate.queryForObject(rollupSql, params, Double.class);
+            Map<String, Object> params = new HashMap<>();
+            params.put("from", from);
+            params.put("rollupEnd", rollupEnd);
+            params.put("movieId", movieId);
+            params.put("theaterId", theaterId);
+            Double h = jdbcClient.sql(rollupSql)
+                    .params(params)
+                    .query(Double.class)
+                    .single();
             historical = h == null ? 0.0 : h;
         }
 
@@ -102,11 +104,10 @@ public class DashboardRepository {
                 	AND (:movieId IS NULL OR s.movie_id = :movieId)
                 	AND (:theaterId IS NULL OR rm.theater_id = :theaterId)
                 """;
-        return jdbcTemplate.queryForObject(
-                sql,
-                getParams(from, to, movieId, theaterId),
-                Long.class
-        );
+        return jdbcClient.sql(sql)
+                .params(getParams(from, to, movieId, theaterId))
+                .query(Long.class)
+                .single();
     }
 
     public Long getActiveTheaters(LocalDate from, LocalDate to, Long movieId, Long theaterId) {
@@ -123,11 +124,10 @@ public class DashboardRepository {
                 	AND (:movieId IS NULL OR s.movie_id = :movieId)
                 	AND (:theaterId IS NULL OR rm.theater_id = :theaterId)
                 """;
-        return jdbcTemplate.queryForObject(
-                sql,
-                getParams(from, to, movieId, theaterId),
-                Long.class
-        );
+        return jdbcClient.sql(sql)
+                .params(getParams(from, to, movieId, theaterId))
+                .query(Long.class)
+                .single();
     }
 
     public Double getSeatUtilization(LocalDate from, LocalDate to, Long theaterId) {
@@ -154,11 +154,10 @@ public class DashboardRepository {
                 GROUP BY s.id
                 ) AS t
                 """;
-        return jdbcTemplate.queryForObject(
-                sql,
-                getParams(from, to, null, theaterId),
-                Double.class
-        );
+        return jdbcClient.sql(sql)
+                .params(getParams(from, to, null, theaterId))
+                .query(Double.class)
+                .single();
     }
 
     public List<RevenuePointResponse> getRevenueOverTime(LocalDate from, LocalDate to, Long theaterId) {
@@ -190,11 +189,10 @@ public class DashboardRepository {
                 ORDER BY
                     DATE(TIMESTAMPADD(SECOND, :zoneOffsetSeconds, p.paid_at))
                 """;
-        return jdbcTemplate.query(
-                sql,
-                getParams(from, to, null, theaterId),
-                new BeanPropertyRowMapper<>(RevenuePointResponse.class)
-        );
+        return jdbcClient.sql(sql)
+                .params(getParams(from, to, null, theaterId))
+                .query(RevenuePointResponse.class)
+                .list();
     }
 
     public List<TopMovieResponse> getTopMovies(LocalDate from, LocalDate to) {
@@ -232,11 +230,10 @@ public class DashboardRepository {
                 	ticketSold DESC
                 LIMIT 5
                 """;
-        return jdbcTemplate.query(
-                sql,
-                getParams(from, to, null, null),
-                new BeanPropertyRowMapper<>(TopMovieResponse.class)
-        );
+        return jdbcClient.sql(sql)
+                .params(getParams(from, to, null, null))
+                .query(TopMovieResponse.class)
+                .list();
     }
 
     public List<TopTheaterResponse> getTopTheaters(LocalDate from, LocalDate to) {
@@ -275,11 +272,10 @@ public class DashboardRepository {
                 	ticketsSold DESC
                 LIMIT 5
                 """;
-        return jdbcTemplate.query(
-                sql,
-                getParams(from, to, null, null),
-                new BeanPropertyRowMapper<>(TopTheaterResponse.class)
-        );
+        return jdbcClient.sql(sql)
+                .params(getParams(from, to, null, null))
+                .query(TopTheaterResponse.class)
+                .list();
     }
 
     public List<PaymentDistribution> getPaymentDistribution(LocalDate from, LocalDate to) {
@@ -304,11 +300,10 @@ public class DashboardRepository {
                     p.method
                 """;
 
-        return jdbcTemplate.query(
-                sql,
-                getParams(from, to, null, null),
-                new BeanPropertyRowMapper<>(PaymentDistribution.class)
-        );
+        return jdbcClient.sql(sql)
+                .params(getParams(from, to, null, null))
+                .query(PaymentDistribution.class)
+                .list();
     }
 
     // Theater -> room hierarchy rows for Jasper; one grain per subquery (payment / ticket / reservation).
@@ -359,25 +354,25 @@ public class DashboardRepository {
                 ) pd ON pd.room_id = rm.id
                 ORDER BY t.name, rm.name
                 """;
-        return jdbcTemplate.query(
-                sql,
-                getParams(from, to, null, null),
-                new BeanPropertyRowMapper<>(TheaterRoomRevenueRow.class)
-        );
+        return jdbcClient.sql(sql)
+                .params(getParams(from, to, null, null))
+                .query(TheaterRoomRevenueRow.class)
+                .list();
     }
 
-    private MapSqlParameterSource getParams(LocalDate from, LocalDate to, Long movieId, Long theaterId) {
+    private Map<String, Object> getParams(LocalDate from, LocalDate to, Long movieId, Long theaterId) {
         LocalDateTime fromUtc = toUtcStart(from);
         LocalDateTime toUtcExclusive = toUtcStart(to != null ? to.plusDays(1) : null);
         int zoneOffsetSeconds = clock.getZone().getRules().getOffset(Instant.now(clock)).getTotalSeconds();
-        return new MapSqlParameterSource()
-                .addValue("from", fromUtc)
-                .addValue("to", toUtcExclusive)
-                .addValue("fromDate", from)
-                .addValue("toDateExclusive", to != null ? to.plusDays(1) : null)
-                .addValue("zoneOffsetSeconds", zoneOffsetSeconds)
-                .addValue("movieId", movieId)
-                .addValue("theaterId", theaterId);
+        Map<String, Object> params = new HashMap<>();
+        params.put("from", fromUtc);
+        params.put("to", toUtcExclusive);
+        params.put("fromDate", from);
+        params.put("toDateExclusive", to != null ? to.plusDays(1) : null);
+        params.put("zoneOffsetSeconds", zoneOffsetSeconds);
+        params.put("movieId", movieId);
+        params.put("theaterId", theaterId);
+        return params;
     }
 
     private LocalDateTime toUtcStart(LocalDate date) {

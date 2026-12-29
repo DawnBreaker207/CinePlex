@@ -1,4 +1,4 @@
-package com.dawn.payment.service;
+package com.dawn.common.core.outbox;
 
 import com.dawn.common.core.outbox.Outbox;
 import com.dawn.common.core.outbox.OutboxBatchProcessor;

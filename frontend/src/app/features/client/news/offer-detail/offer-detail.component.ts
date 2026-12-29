@@ -14,7 +14,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzEmptyModule } from 'ng-zorro-antd/empty';
 import { VoucherService } from '@domain/voucher/data-access/voucher.service';
 import { VoucherStore } from '@domain/voucher/data-access/voucher.store';
-import { Voucher } from '@domain/voucher/model/voucher.model';
+import { Voucher } from '@domain/voucher/models/voucher.model';
 import { AuthService } from '@core/auth/auth.service';
 import { CopyOnClickDirective } from '@shared/directives/copy-on-click.directive';
 import { finalize } from 'rxjs';

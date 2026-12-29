@@ -12,8 +12,8 @@
   <!-- MINI KPI STRIP -->
   <div class="admin-kpi-strip">
     <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.total" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-[var(--color-surface)]">{{ pagination()?.totalElements ?? 0 }}</span>
+      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.pageTotal" | translate }}</span>
+      <span class="text-lg font-bold tabular-nums text-primary">{{ logs().length }}</span>
     </div>
     <div class="admin-kpi-chip">
       <span class="text-xs text-[var(--color-muted)]">{{ "admin.audit.statusOk" | translate }}</span>
@@ -22,10 +22,6 @@
     <div class="admin-kpi-chip">
       <span class="text-xs text-[var(--color-muted)]">{{ "admin.audit.statusFailed" | translate }}</span>
       <span class="text-lg font-bold tabular-nums text-danger">{{ failedCount() }}</span>
-    </div>
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.pageTotal" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-primary">{{ logs().length }}</span>
     </div>
   </div>
 
@@ -66,7 +62,7 @@
           <nz-option nzValue="PENDING" [nzLabel]="'admin.audit.statusPending' | translate" />
         </nz-select>
         <div class="flex gap-2">
-          <button nz-button nzType="primary" class="flex-1 h-8 rounded-full text-xs font-semibold" (click)="load()">
+          <button nz-button nzType="primary" class="flex-1 h-8 rounded-full text-xs font-semibold" (click)="applyFilters()">
             {{ "common.apply" | translate }}
           </button>
           <button nz-button nzType="default" class="h-8 px-4 rounded-full text-xs" (click)="clear()">
@@ -81,10 +77,7 @@
           class="admin-dense-table"
           [nzData]="logs()"
           [nzFrontPagination]="false"
-          [nzTotal]="pagination()?.totalElements || 0"
-          [nzPageIndex]="pageIndex"
-          [nzPageSize]="pageSize"
-          (nzQueryParams)="onQueryParamsChange($event)"
+          [nzShowPagination]="false"
           [nzNoResult]="'common.noData' | translate"
         >
           <thead>
@@ -137,6 +130,42 @@
             }
           </tbody>
         </nz-table>
+
+        <!-- KEYSET CURSOR PAGINATION -->
+        <div class="flex items-center justify-between gap-3 pt-3 border-t border-[var(--color-border)] mt-2">
+          <div class="flex items-center gap-2 text-xs text-[var(--color-muted)]">
+            <nz-select
+              class="w-24"
+              [ngModel]="pageSize()"
+              (ngModelChange)="onPageSizeChange($event)"
+              [attr.aria-label]="'admin.kpi.pageTotal' | translate"
+            >
+              <nz-option [nzValue]="10" nzLabel="10 / page" />
+              <nz-option [nzValue]="20" nzLabel="20 / page" />
+              <nz-option [nzValue]="50" nzLabel="50 / page" />
+            </nz-select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              nz-button
+              nzType="default"
+              class="h-8 px-4 rounded-full text-xs"
+              [disabled]="!canGoPrev() || loading()"
+              (click)="prevPage()"
+            >
+              {{ "common.previousPage" | translate }}
+            </button>
+            <button
+              nz-button
+              nzType="default"
+              class="h-8 px-4 rounded-full text-xs"
+              [disabled]="!hasMore() || loading()"
+              (click)="nextPage()"
+            >
+              {{ "common.nextPage" | translate }}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </app-loading>

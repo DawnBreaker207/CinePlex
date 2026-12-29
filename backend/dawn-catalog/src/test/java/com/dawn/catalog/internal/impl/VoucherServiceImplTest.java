@@ -64,8 +64,14 @@ class VoucherServiceImplTest {
     @org.mockito.Spy
     Clock clock = Clock.systemUTC();
 
-    @InjectMocks
     VoucherServiceImpl service;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUp() {
+        VoucherQueryService queryService = new VoucherQueryService(voucherRepository, userVoucherRepository, clock);
+        service = new VoucherServiceImpl(
+                voucherRepository, userVoucherRepository, campaignRepository, clock, permissionService, queryService);
+    }
 
     @AfterEach
     void clearContext() {

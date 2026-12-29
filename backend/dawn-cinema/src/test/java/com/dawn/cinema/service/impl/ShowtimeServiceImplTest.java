@@ -63,8 +63,16 @@ class ShowtimeServiceImplTest {
     @Mock
     Clock clock;
 
-    @InjectMocks
     ShowtimeServiceImpl service;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUp() {
+        ShowtimeQueryService queryService = new ShowtimeQueryService(
+                showtimeRepository, catalogModuleApi, theaterRepository, roomRepository, seatInstanceRepository, clock);
+        service = new ShowtimeServiceImpl(
+                showtimeRepository, catalogModuleApi, theaterRepository, roomRepository,
+                seatTemplateRepository, seatInstanceRepository, reservationGuard, rabbitTemplate, queryService);
+    }
 
     private static final LocalDate DAY = LocalDate.of(2026, 10, 1);
 

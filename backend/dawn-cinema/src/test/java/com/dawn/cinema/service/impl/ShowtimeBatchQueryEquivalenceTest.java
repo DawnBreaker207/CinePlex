@@ -44,9 +44,11 @@ class ShowtimeBatchQueryEquivalenceTest {
     @Test
     void enriches25ShowtimesWithConstantBatchRepositoryCalls() {
         Clock clock = Clock.fixed(Instant.parse("2026-12-29T01:00:00Z"), ZoneOffset.UTC);
+        ShowtimeQueryService queryService = new ShowtimeQueryService(
+                showtimeRepository, catalogModuleApi, theaterRepository, roomRepository, seatInstanceRepository, clock);
         ShowtimeServiceImpl service = new ShowtimeServiceImpl(
                 showtimeRepository, catalogModuleApi, theaterRepository, roomRepository,
-                seatTemplateRepository, seatInstanceRepository, reservationGuard, rabbitTemplate, clock);
+                seatTemplateRepository, seatInstanceRepository, reservationGuard, rabbitTemplate, queryService);
 
         LocalDate target = LocalDate.of(2026, 12, 30);
         List<Showtime> showtimes = LongStream.rangeClosed(1, 25)

@@ -11,6 +11,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -28,6 +29,7 @@ public class NotificationController {
     private boolean requireToken;
 
     @PostMapping("/subscribe/showtime/{showtimeId}/token")
+    @PreAuthorize("isAuthenticated()")
     public ResponseObject<Map<String, Object>> issueShowtimeToken(@PathVariable Long showtimeId) {
         String token = tokenStore.issue(showtimeId, SecurityUtils.getCurrentUserId());
         return ResponseObject.success(Map.of(

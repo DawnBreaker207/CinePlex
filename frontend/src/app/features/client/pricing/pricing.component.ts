@@ -3,7 +3,7 @@ import { CurrencyPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NzIconModule } from 'ng-zorro-antd/icon';
-import { MerchandisingService } from '@domain/merchandising/merchandising.service';
+import { MerchandisingService } from '@domain/merchandising/data-access/merchandising.service';
 
 interface PriceRow {
   type: string;
