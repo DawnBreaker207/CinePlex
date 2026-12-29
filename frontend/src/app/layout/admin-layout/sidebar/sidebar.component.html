@@ -117,6 +117,24 @@
           <nz-icon nzType="gift" nzTheme="outline" class="text-lg" aria-hidden="true" />
           <span>{{ "sidebar.combos" | translate }}</span>
         </li>
+        <li
+          nz-menu-item
+          [nzSelected]="isActive('/admin/campaigns')"
+          [routerLink]="['/admin/campaigns']"
+          class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
+        >
+          <nz-icon nzType="fire" nzTheme="outline" class="text-lg" aria-hidden="true" />
+          <span>{{ "sidebar.campaigns" | translate }}</span>
+        </li>
+        <li
+          nz-menu-item
+          [nzSelected]="isActive('/admin/pricing')"
+          [routerLink]="['/admin/pricing']"
+          class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
+        >
+          <nz-icon nzType="dollar" nzTheme="outline" class="text-lg" aria-hidden="true" />
+          <span>{{ "sidebar.pricing" | translate }}</span>
+        </li>
       }
       <li
         nz-menu-item

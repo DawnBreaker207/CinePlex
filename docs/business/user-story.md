@@ -62,28 +62,27 @@ Các điểm lệch sau đã được ghi nhận qua kiểm toán và đang đư
 
 ---
 
-## 5. Lộ trình tính năng còn thiếu (Backlog đối chiếu — chưa triển khai)
+## 5. Lộ trình tính năng còn thiếu (Backlog đối chiếu — cập nhật tiến độ)
 
-> **Trạng thái:** Ghi nhận ngày 2026-12-29 sau khi đối chiếu với hai dự án tham chiếu cùng nghiệp vụ rạp chiếu phim. Toàn bộ mã `BL-xx` dưới đây là **backlog hậu nhánh hiện tại**, không làm thay đổi trạng thái đã hoàn thành của `UC-01`..`UC-14`. Đặc tả kỹ thuật và đối chiếu chi tiết nằm tại [campaign-and-dynamic-pricing-plan.md](../architecture/campaign-and-dynamic-pricing-plan.md) §6.
+> **Trạng thái:** Cập nhật ngày 2026-12-29 sau khi hoàn tất Batches A–D trên nhánh `feat/campaign-pricing` (merge nối tiếp `feat/combo-counter-collect` `d83314b5`). Đặc tả kỹ thuật và đối chiếu chi tiết nằm tại [campaign-and-dynamic-pricing-plan.md](../architecture/campaign-and-dynamic-pricing-plan.md) §6.
 
-### Nhóm A — Có trong dự án tham chiếu, CinePlex còn thiếu
-- **`BL-01` Combo bắp nước trọn vòng (P1)**: Mở lại bước chọn combo trong luồng đặt vé trực tuyến (`BR-12`), bổ sung màn hình quản trị danh mục combo, bán combo trực tiếp tại quầy và hàng đợi phát bắp/nước có đánh dấu đã giao. *(Hiện máy chủ đã có phần chọn combo theo đơn, chưa có quản trị, quầy bán và giao diện khách hàng.)*
-- **`BL-02` Xác nhận giao vé giấy & tra cứu nhanh tại quầy (P1)**: Ghi nhận thời điểm nhân viên đã phát vé giấy tại quầy (tách bạch với soát vé vào phòng), tra cứu toàn bộ đơn từ mã vé lẻ, và xem báo cáo nhanh doanh thu quầy trong ngày.
-- **`BL-03` Chiến dịch khuyến mãi theo dịp lễ (P2)**: Gom mã giảm giá, combo mùa vụ và bài viết khuyến mãi vào một chiến dịch có khung giờ áp dụng chung toàn rạp và giới hạn lượt dùng theo từng tài khoản để tránh ôm mã.
-- **`BL-04` Quy tắc giá vé linh hoạt theo thời điểm (P2)**: Cấu hình giá cơ bản theo loại ghế toàn hệ thống kèm quy tắc cộng/trừ theo thứ trong tuần, khung giờ hoặc ngày lễ cụ thể, có xem trước bảng giá trước khi áp dụng thay vì sửa giá thủ công từng suất chiếu.
-- **`BL-05` Đổi mật khẩu trực tiếp & lịch sử giao dịch khách hàng (P2)**: Cho phép người dùng đang đăng nhập tự đổi mật khẩu (ngoài luồng quên mật khẩu) và xem lịch sử các lần thanh toán của bản thân.
-- **`BL-06` Tuân thủ bảo vệ dữ liệu cá nhân & tùy chọn thông báo (P2)**: Lưu xác nhận đồng ý điều khoản theo từng phiên bản, cho phép khách tự xóa tài khoản theo hình thức ẩn danh hóa (vẫn giữ hóa đơn/vé cho kế toán), và tự bật/tắt thông báo không bắt buộc theo kênh.
-- **`BL-07` Công cụ dựng phòng chiếu & biên tập sơ đồ ghế nâng cao (P3)**: Tạo phòng nhanh từ mẫu có sẵn, nhân bản phòng chiếu, thêm/xóa nhanh cả hàng hoặc cột ghế, gộp ghế đơn thành ghế đôi và tách ngược ghế đôi về ghế đơn ngay trên giao diện quản trị.
+### Nhóm A — Có trong dự án tham chiếu
+- **`BL-01` Combo bắp nước trọn vòng (P1)** — **Đã hoàn thành**: Quản trị danh mục combo, bán combo tại quầy, hàng đợi phát bắp đánh dấu đã giao và bước chọn combo ở luồng đặt vé trực tuyến (`BR-12`).
+- **`BL-02` Xác nhận giao vé giấy & tra cứu nhanh tại quầy (P1)** — **Đã hoàn thành**: Ghi nhận phát vé giấy tách bạch soát vé, tra cứu đơn theo mã vé lẻ và báo cáo nhanh doanh thu quầy trong ngày.
+- **`BL-03` Chiến dịch khuyến mãi theo dịp lễ (P2)** — **Đã triển khai**: Quản lý chiến dịch theo khung giờ chung và gắn mã giảm giá / bài viết khuyến mãi. *(Tinh chỉnh giới hạn ôm mã theo tài khoản nâng cao để sau.)*
+- **`BL-04` Quy tắc giá vé linh hoạt theo thời điểm (P2)** — **Đã triển khai**: Giá cơ bản theo loại ghế, quy tắc cộng/trừ theo thời điểm và màn xem trước bảng giá trước khi áp dụng.
+- **`BL-05` Đổi mật khẩu trực tiếp & lịch sử giao dịch khách hàng (P2)** — **Đã hoàn thành**: Tích hợp trong trang hồ sơ cá nhân.
+- **`BL-06` Tuân thủ bảo vệ dữ liệu cá nhân & tùy chọn thông báo (P2)** — **Đã hoàn thành**: Lưu phiên bản điều khoản đồng ý, tự xóa ẩn danh hóa tài khoản khách và bật/tắt thông báo không bắt buộc.
+- **`BL-07` Công cụ dựng phòng chiếu & biên tập sơ đồ ghế nâng cao (P3)** — **Đã triển khai phần lõi**: Mẫu phòng chiếu, nhân bản phòng, gộp ghế đơn thành ghế đôi và tách ngược. *(Nút thao tác nhanh hàng/cột trên giao diện để sau.)*
 
-### Nhóm B — Ý tưởng mở rộng tham khảo (chưa chốt làm ngay)
-Các mục sau chỉ xuất hiện trong tài liệu ý tưởng mở rộng của dự án tham chiếu, gắn nhãn backlog dài hạn để theo dõi:
-- **`BL-08` Tích điểm & đổi thưởng (Loyalty)**: Tích điểm theo giá trị thực trả trên cả kênh trực tuyến lẫn tại quầy, đổi quà nhận tại rạp hoặc tự động tặng mã giảm giá theo mốc vé.
-- **`BL-09` Gói hội viên trả phí**: Mua và gia hạn gói theo kỳ hạn cố định để hưởng ưu đãi giá vé theo hạng thành viên.
-- **`BL-10` Hàng đợi ảo cho suất chiếu nóng**: Điều tiết lượt truy cập theo lô trước bước giữ ghế khi mở bán phim bom tấn để tránh quá tải.
-- **`BL-11` Danh sách chờ khi hết ghế (Waitlist)**: Cho phép khách đăng ký chờ và ưu tiên theo thứ tự khi có ghế được giải phóng do đơn giữ tạm hết hạn.
-- **`BL-12` Gợi ý cụm ghế liền kề & cảnh báo ghế lẻ**: Tự động đề xuất nhóm ghế đẹp còn trống và cảnh báo nhẹ nếu khách chọn để sót một ghế đơn lẻ khó bán.
-- **`BL-13` Sổ cái dòng tiền thống nhất**: Gộp mọi nguồn thu/chi (vé, combo, hoàn tiền, hội viên, đổi thưởng) vào một sổ chung khi hệ thống có thêm nhiều nguồn tiền mới.
-- **`BL-14` Hóa đơn điện tử VAT**: Xuất, lưu trữ và cho khách tự tải hóa đơn điện tử khi thanh toán thành công, kèm hóa đơn điều chỉnh khi hoàn tiền.
+### Nhóm B — Ý tưởng mở rộng tham khảo
+- **`BL-08` Tích điểm & đổi thưởng (Loyalty)** — *Deferred (chưa chốt mô hình sản phẩm)*.
+- **`BL-09` Gói hội viên trả phí** — *Deferred*.
+- **`BL-10` Hàng đợi ảo cho suất chiếu nóng** — *Deferred*.
+- **`BL-11` Danh sách chờ khi hết ghế (Waitlist)** — *Deferred*.
+- **`BL-12` Gợi ý cụm ghế liền kề & cảnh báo ghế lẻ** — **Đã triển khai phần lõi**: Tự động đề xuất nhóm ghế đẹp liền kề và phát hiện để sót ghế đơn lẻ khó bán.
+- **`BL-13` Sổ cái dòng tiền thống nhất** — *Deferred*.
+- **`BL-14` Hóa đơn điện tử VAT** — *Blocked-external (cần hợp đồng nhà cung cấp hóa đơn điện tử & đăng ký cơ quan thuế)*.
 
 ### Nhóm C — Thế mạnh CinePlex đã có sẵn (giữ bối cảnh bàn giao)
 Khi triển khai các mục `BL-xx` trên, cần giữ nguyên các năng lực đã hoàn thiện của CinePlex: bảo mật đăng nhập nâng cao (xác thực đa yếu tố, khóa kép theo tài khoản và địa chỉ mạng), thanh toán trực tuyến thực tế (VNPay, MoMo, VietQR), quy trình duyệt hoàn tiền 2 bước, trợ lý AI chỉ đọc kèm cảnh báo bất thường, và quản lý nhiều cụm rạp/phòng chiếu.

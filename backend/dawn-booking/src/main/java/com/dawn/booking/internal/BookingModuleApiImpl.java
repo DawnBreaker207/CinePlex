@@ -5,6 +5,7 @@ import com.dawn.booking.dto.request.ReservationUserRequest;
 import com.dawn.booking.dto.response.ReservationDetailResponse;
 import com.dawn.booking.dto.response.SseDTO;
 import com.dawn.booking.dto.response.UserReservationResponse;
+import com.dawn.booking.repository.ReservationRepository;
 import com.dawn.booking.service.ReservationRedisService;
 import com.dawn.booking.service.ReservationLifecycleService;
 import com.dawn.booking.service.ReservationQueryService;
@@ -28,6 +29,8 @@ public class BookingModuleApiImpl implements BookingModuleApi {
     private final ReservationRedisService redisService;
 
     private final ReservationQueryService queryService;
+
+    private final ReservationRepository reservationRepository;
 
     private final ReservationLifecycleService lifecycleService;
 
@@ -74,5 +77,10 @@ public class BookingModuleApiImpl implements BookingModuleApi {
     @Override
     public ResponsePage<UserReservationResponse> findReservationHistory(ReservationUserRequest request, Pageable pageable) {
         return queryService.findByUser(request, pageable);
+    }
+
+    @Override
+    public List<String> findReservationCodesByUserId(Long userId) {
+        return reservationRepository.findCodesByUserId(userId);
     }
 }

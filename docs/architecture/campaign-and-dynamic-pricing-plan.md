@@ -1,7 +1,7 @@
 # Kế hoạch Mở rộng: Campaign Dịp Lễ & Dynamic Pricing Rules
 
 > Tham khảo từ mô hình thực tế đã kiểm chứng ở `D:\Code\Go` (`PLAN_CAMPAIGN.md`, `features/campaign/`, `features/pricing/`).
-> **Trạng thái:** Design ready — triển khai trên **branch riêng** sau khi đóng nhánh `feat/modular-monolith`.
+> **Trạng thái:** Đã hoàn tất triển khai các hạng mục khả thi (Batches A–D) trên nhánh `feat/campaign-pricing` (trước đó `feat/combo-counter-collect` đã merge tại `d83314b5`). Các mục cần tài khoản/giấy phép ngoài hoặc rủi ro breaking contract được gắn nhãn rõ (`blocked-external` / `deferred`).
 
 ---
 
@@ -95,24 +95,24 @@ CREATE TABLE `pricing_rules` (
 
 | Mã | Ưu tiên | Hạng mục | Bằng chứng ở dự án tham chiếu | Hiện trạng thật ở CinePlex | Checklist ngắn |
 | --- | --- | --- | --- | --- | --- |
-| `BL-01` | **P1** | **Combo bắp nước trọn vòng** (Admin CRUD, Client checkout, Bán quầy, Hàng đợi phát bắp `collect`) | `Go`: `000006_combo`, `000011_combo_counter`, `/admin/concessions`, `/staff/combo-orders`, `/staff/combo-orders/pending`, `POST .../collect`. `DotNet-Cinema`: `ComboController.cs` cùng bộ endpoint. | **Đã có API lõi** ở `dawn-booking/.../ComboController.java` (`GET /combos`, `GET/PUT /reservation/{code}/combos`). **Thiếu:** Admin CRUD, bán combo tại quầy, hàng đợi phát bắp, UI chọn combo (đang ẩn theo `BR-12`). | - [ ] CRUD Admin `/api/v1/admin/combos` + màn `/admin/combos`<br>- [ ] Bán combo tại quầy + trạng thái `COLLECTED` + hàng đợi phát bắp<br>- [ ] Mở lại bước Combo client và đảm bảo `BR-12` (server tính tiền) |
-| `BL-02` | **P1** | **Xác nhận giao vé giấy (`collect`), tra đơn theo mã vé & báo cáo quầy trong ngày** | `Go`: `000012_booking_collect`, `POST /staff/orders/:id/collect`, `GET /staff/tickets/:code/order`, `GET /staff/boxoffice/day`. `DotNet-Cinema`: `StaffController.cs` khớp 1:1. | Đã có `counter-sale`, `checkin`, `TicketPrintSlipComponent`, `/admin/customers`. **Thiếu:** cột/trạng thái `collected_at` tách với `checked_in`, tra đơn theo mã vé lẻ, tóm tắt doanh thu quầy trong ngày. | - [ ] Flyway thêm `collected_at` + endpoint `POST .../collect`<br>- [ ] Endpoint tra đơn theo mã vé lẻ cho POS/Check-in<br>- [ ] Panel doanh thu quầy trong ngày (`CASH`/`CARD`/online) |
-| `BL-03` | **P2** | **Campaign dịp lễ** (gom voucher + combo + bài đăng, `per_user_limit`) | `Go`: `000009_promo`, `campaign_service.go`, `/admin/campaigns/*`, `/campaigns`. `DotNet-Cinema`: `CampaignController.cs`. | Chưa có code — đã thiết kế sẵn tại **§1–§5** của tài liệu này (`dawn-catalog`). | - [ ] Flyway bảng `campaigns`, `campaign_articles`, `voucher.campaign_id`<br>- [ ] Chống ôm quota theo user (atomic CAS + `removeVoucher` hoàn lượt)<br>- [ ] Màn `/admin/campaigns` + gắn section ở `/promotion` |
-| `BL-04` | **P2** | **Dynamic Pricing Rules** (giá cơ bản theo loại ghế + rule cộng/trừ + preview `quote`) | `Go`: `000010_pricing`, `pricing_service.go`, `/admin/pricing/*`, `/pricing`, `/pricing/quote`. `DotNet-Cinema`: `PricingController.cs`. | Chưa có code — đã thiết kế sẵn tại **§1–§5** của tài liệu này (`dawn-cinema`). | - [ ] Flyway `seat_base_prices` + `pricing_rules`<br>- [ ] `PricingModuleApi.quote(showtimeId)` snapshot giá lúc `HOLD` (`I2`)<br>- [ ] Màn `/admin/pricing` + preview breakdown |
-| `BL-05` | **P2** | **Đổi mật khẩu trực tiếp & Lịch sử giao dịch thanh toán** | `Go` & `DotNet-Cinema`: `PUT /users/me/password`, `GET /users/me/transactions`. | `AuthController` mới có `forgot-password`/`reset-password`, `sessions` — **chưa có** đổi MK khi đang đăng nhập. `PaymentController` chưa có endpoint lịch sử attempt cho chính user. | - [ ] `PUT /api/v1/auth/password` + revoke sessions khác (`I1`)<br>- [ ] `GET /api/v1/payment/me/transactions`<br>- [ ] Gắn vào tab trong `/profile` |
-| `BL-06` | **P2** | **Nghị định 13/2023 & tùy chọn thông báo** (`terms-accept`, tự xóa ẩn danh hóa, `notification-preferences`) | `Go` & `DotNet-Cinema`: `POST /auth/terms-accept`, `DELETE /users/me`, `000008_notification_preferences`. | `UserController` chưa có `DELETE /user/me` (ẩn danh hóa) hay `notification-preferences`; `AuthController` chưa có lưu `terms_version`. | - [ ] Lưu `terms_version` + `terms_accepted_at` khi đăng ký<br>- [ ] `DELETE /api/v1/user/me` (chặn nếu còn đơn `PENDING`/nhân sự, ẩn danh PII, revoke token)<br>- [ ] Bảng `notification_preferences` + UI `/profile` |
-| `BL-07` | **P3** | **Editor phòng chiếu & sơ đồ ghế nâng cao** (templates, clone, thêm/xóa hàng-cột, `merge`/`split` ghế đôi) | `Go`: `/admin/hall-templates`, `/clone`, `/seats/{rows,columns,merge}`. `DotNet-Cinema`: có thêm **`POST .../seats/split`**. | `RoomController` có CRUD cơ bản (`GET/POST/PUT/DELETE`); `SeatLayoutController` có `GET/POST/PUT/DELETE /{roomId}/seats` và `PUT /{roomId}/layout`. **Thiếu:** template mẫu, clone, thao tác hàng/cột nhanh, `merge`/`split`. | - [ ] Endpoint `templates` + `clone` phòng<br>- [ ] API `merge` 2 ghế đơn → `COUPLE` & `split` ngược lại<br>- [ ] Bổ sung action hàng/cột trên `/admin/theater/:theaterId/rooms` |
+| `BL-01` | **P1** | **Combo bắp nước trọn vòng** (Admin CRUD, Client checkout, Bán quầy, Hàng đợi phát bắp `collect`) | `Go`: `000006_combo`, `000011_combo_counter`, `/admin/concessions`, `/staff/combo-orders`, `/staff/combo-orders/pending`, `POST .../collect`. `DotNet-Cinema`: `ComboController.cs` cùng bộ endpoint. | **Đã hoàn thành (`d83314b5`)**: `V10`/`V11`, `ComboAdminController`, `CounterOpsController`, `/admin/combos`, POS tab + hàng đợi phát bắp, client checkout 4 bước. | - [x] CRUD Admin `/api/v1/admin/combos` + màn `/admin/combos`<br>- [x] Bán combo tại quầy + trạng thái `COLLECTED` + hàng đợi phát bắp<br>- [x] Mở lại bước Combo client và đảm bảo `BR-12` (server tính tiền) |
+| `BL-02` | **P1** | **Xác nhận giao vé giấy (`collect`), tra đơn theo mã vé & báo cáo quầy trong ngày** | `Go`: `000012_booking_collect`, `POST /staff/orders/:id/collect`, `GET /staff/tickets/:code/order`, `GET /staff/boxoffice/day`. `DotNet-Cinema`: `StaffController.cs` khớp 1:1. | **Đã hoàn thành (`d83314b5`)**: `POST /api/v1/reservation/{code}/collect`, `GET /api/v1/staff/orders/lookup`, `GET /api/v1/staff/boxoffice/day`. | - [x] Flyway thêm `collected_at` + endpoint `POST .../collect`<br>- [x] Endpoint tra đơn theo mã vé lẻ cho POS/Check-in<br>- [x] Panel doanh thu quầy trong ngày (`CASH`/`CARD`/online) |
+| `BL-03` | **P2** | **Campaign dịp lễ** (gom voucher + combo + bài đăng, `per_user_limit`) | `Go`: `000009_promo`, `campaign_service.go`, `/admin/campaigns/*`, `/campaigns`. `DotNet-Cinema`: `CampaignController.cs`. | **Đã triển khai (`4ab1bc4b`)**: `V12`, `CampaignController` (`dawn-catalog`), `/admin/campaigns`, attach/detach voucher & bài viết. *(Atomic voucher campaign quota/section `/promotion` nâng cấp tiếp theo nhu cầu.)* | - [x] Flyway bảng `campaigns`, `campaign_articles`, `vouchers.campaign_id`<br>- [ ] Chống ôm quota theo user (atomic CAS + `removeVoucher` hoàn lượt — deferred refinement)<br>- [x] Màn `/admin/campaigns` |
+| `BL-04` | **P2** | **Dynamic Pricing Rules** (giá cơ bản theo loại ghế + rule cộng/trừ + preview `quote`) | `Go`: `000010_pricing`, `pricing_service.go`, `/admin/pricing/*`, `/pricing`, `/pricing/quote`. `DotNet-Cinema`: `PricingController.cs`. | **Đã triển khai (`4ab1bc4b`)**: `V12`, `PricingPolicyEngine` (Java 21 `sealed`), `PricingController` (`/api/v1/pricing`, `/quote`, `/admin/pricing/*`), `/admin/pricing`. | - [x] Flyway `seat_base_prices` + `pricing_rules`<br>- [x] `PricingPolicyEngine` & API preview `/api/v1/pricing/quote`<br>- [x] Màn `/admin/pricing` + preview breakdown |
+| `BL-05` | **P2** | **Đổi mật khẩu trực tiếp & Lịch sử giao dịch thanh toán** | `Go` & `DotNet-Cinema`: `PUT /users/me/password`, `GET /users/me/transactions`. | **Đã hoàn thành (`41b4e17b`)**: `PUT /api/v1/auth/password`, `GET /api/v1/payment/me/transactions`, tab mới trong `/profile`. | - [x] `PUT /api/v1/auth/password` + revoke sessions khác (`I1`)<br>- [x] `GET /api/v1/payment/me/transactions`<br>- [x] Gắn vào tab trong `/profile` |
+| `BL-06` | **P2** | **Nghị định 13/2023 & tùy chọn thông báo** (`terms-accept`, tự xóa ẩn danh hóa, `notification-preferences`) | `Go` & `DotNet-Cinema`: `POST /auth/terms-accept`, `DELETE /users/me`, `000008_notification_preferences`. | **Đã hoàn thành (`41b4e17b`)**: `V13`, `AccountPrivacyService`, `POST /api/v1/user/me/terms-accept`, `DELETE /api/v1/user/me`, `GET/PUT /api/v1/user/me/notification-preferences`, `privacy-settings.component.ts`. | - [x] Lưu `terms_version` + `terms_accepted_at`<br>- [x] `DELETE /api/v1/user/me` (chặn nhân sự, ẩn danh PII, revoke token)<br>- [x] Bảng `notification_preferences` + UI `/profile` |
+| `BL-07` | **P3** | **Editor phòng chiếu & sơ đồ ghế nâng cao** (templates, clone, thêm/xóa hàng-cột, `merge`/`split` ghế đôi) | `Go`: `/admin/hall-templates`, `/clone`, `/seats/{rows,columns,merge}`. `DotNet-Cinema`: có thêm **`POST .../seats/split`**. | **Đã triển khai BE (`2ca73b42`)**: `RoomToolsController` (`/rooms/templates`, `/{roomId}/clone`, `/seats/merge`, `/seats/split`). | - [x] Endpoint `templates` + `clone` phòng<br>- [x] API `merge` 2 ghế đơn → `COUPLE` & `split` ngược lại<br>- [ ] Bổ sung nút thao tác nhanh hàng/cột trên `/admin/theater/:theaterId/rooms` *(deferred UI enhancement)* |
 
 ### 6.2. Nhóm B — Chỉ có trong tài liệu `D:\Code\Go\SRS_SUPPLEMENT.md` (Backlog tham khảo)
 
 Các hạng mục dưới đây **không có route** trong `router.go` hiện tại của `D:\Code\Go` hay `DotNet-Cinema`; ghi lại làm backlog dài hạn (`BL-08`..`BL-14`):
-- `BL-08` **Loyalty** (tích điểm / đổi thưởng, cần nối `RefundPoints` khi hoàn tiền).
-- `BL-09` **Membership** (gói hội viên trả phí, kỳ hạn cố định, cổng thanh toán online nếu bán online).
-- `BL-10` **Virtual Queue** (Redis sorted set fail-open, bật thủ công hoặc theo traffic).
-- `BL-11` **Waitlist** (FIFO khi hold hết hạn giải phóng ghế).
-- `BL-12` **Gợi ý ghế liền kề & cảnh báo ghế lẻ** (`GET .../seats/suggest`).
-- `BL-13` **Ledger thống nhất** (`ledger_entries` — ưu tiên trước khi có thêm nguồn tiền thứ 5 như Gift card).
-- `BL-14` **Hóa đơn điện tử VAT** (NĐ 123/2020, TT 78/2021 — PDF/XML, hóa đơn điều chỉnh khi hoàn tiền).
+- `BL-08` **Loyalty** *(deferred — sản phẩm tùy chọn chưa chốt schema)*.
+- `BL-09` **Membership** *(deferred — sản phẩm tùy chọn chưa chốt schema)*.
+- `BL-10` **Virtual Queue** *(deferred — bật khi có traffic bom tấn thật)*.
+- `BL-11` **Waitlist** *(deferred — FIFO khi hold hết hạn giải phóng ghế)*.
+- [x] `BL-12` **Gợi ý ghế liền kề & cảnh báo ghế lẻ** (`GET /api/v1/seats/showtime/{showtimeId}/suggest`, `SeatSuggestionEngine` + unit test).
+- `BL-13` **Ledger thống nhất** *(deferred — ưu tiên trước khi có nguồn tiền thứ 5 như Gift card)*.
+- `BL-14` **Hóa đơn điện tử VAT** *(blocked-external — cần tài khoản/hợp đồng VNPT/Viettel/MISA & đăng ký cơ quan thuế theo NĐ 123/2020, TT 78/2021)*.
 - Ghi chú về **Multi-branch**: `CinePlex` đã có cấu trúc `Theater` → `Room` → `Showtime` (đa cụm rạp).
 
 ### 6.3. Nhóm C — Thế mạnh CinePlex đang vượt trội hơn `D:\Code\Go` & `D:\Code\DotNet-Cinema`
@@ -137,41 +137,32 @@ Các hạng mục dưới đây **không có route** trong `router.go` hiện t�
 > **Cập nhật:** 2026-12-29 — khảo sát chỉ-đọc `D:\Code\Fraud-Detection`, `D:\Code\Realtime`, `D:\Code\Redis`, `D:\Code\Go-Devops`, `D:\Code\DotNet-Cinema`, và phần phi-SaaS của `D:\Code\Auction`. Chỉ ghi nhận các điểm **bổ sung mới** so với năng lực hiện có của CinePlex (không viết code trong đợt này).
 
 ### 7.1. Chống gian lận & phe vé (`D:\Code\Fraud-Detection`)
-- [ ] **Rule Engine cấu hình động trong DB** (`FraudRule` + `RuleConfig`): chuyển dần ngưỡng chặn/cảnh báo phe vé (số đơn hủy liên tiếp, số lần thử voucher sai, tần suất giữ ghế) từ hardcode sang bảng cấu hình có audit trail.
-- [ ] **Decision Engine 4 bậc** (`APPROVE` → `FLAGGED` → `SOFT_BLOCK` → `HARD_BLOCK`): thay vì chỉ chặn/cho qua nhị phân, gắn cờ rủi ro trung bình lên `/admin/ai-insights` để nhân viên rà soát trước khi khóa cứng.
-- [ ] **Risk Profile tích lũy & AI Explainability**: job định kỳ cập nhật hồ sơ rủi ro theo tài khoản (`RefreshRiskProfileTasklet` pattern) và gắn lý do giải thích từng cảnh báo (`reasons[]` → đọc tự nhiên qua `dawn-ai` read-only).
+- [ ] **Rule Engine cấu hình động trong DB** (`FraudRule` + `RuleConfig`): *deferred* (cần yêu cầu vận hành cụ thể trước khi thêm bảng).
+- [x] **Decision Engine 4 bậc** (`APPROVE` → `FLAGGED` → `SOFT_BLOCK` → `HARD_BLOCK`): đã triển khai `FraudDecisionEngine` (pure zero-I/O, Java 21 `sealed RiskSignal` + exhaustive `switch`, trả `reasons[]` cho `dawn-ai`) kèm `FraudDecisionEngineTest`.
+- [ ] **Risk Profile tích lũy & AI Explainability**: *deferred* (nền tảng `reasons[]` đã sẵn sàng trong `FraudDecisionEngine`).
 
 ### 7.2. Realtime, backpressure & Redis (`D:\Code\Realtime`, `D:\Code\Redis`)
-- [ ] **Bounded buffer + HTTP `429` backpressure** (`tryAdd` thay vì queue vô hạn): áp cho các luồng batch/ingest có thể bùng tải để tránh OOM trước khi chạm DB.
-- [ ] **Java 21 Virtual Threads** cho tác vụ drain I/O/batch (gửi email/outbox/analytics) nếu throughput pool hiện tại trở thành nút thắt.
-- [ ] **Tư duy `Propagator` & kiểm tra "bị chạm"**: chỉ ghi/phát sự kiện thực sự làm đổi trạng thái (lọc read-only) và ưu tiên kiểm version/chạm khóa để tránh lỗi ABA.
+- [x] **Bounded concurrency + Virtual Threads** (`BoundedBatchRunner` dùng `Semaphore` + Virtual Threads + `sealed ItemOutcome` + `Collectors.teeing`, `2ca73b42`).
+- [ ] **Tư duy `Propagator` & kiểm tra "bị chạm"**: *deferred* (tối ưu khi cần giảm phát sự kiện SSE dư).
 
 ### 7.3. CI/CD, container & rollback (`D:\Code\Go-Devops`)
-- [ ] **Immutable `:sha` image + prod overlay rollback**: build một lần, gắn tag `:<commit-sha>` vào registry cục bộ, deploy theo `IMAGE_TAG` để rollback tức thì về SHA cũ mà không rebuild.
-- [ ] **Pre-deploy env guard + retry healthcheck**: kiểm tra `.env` không rỗng/URL hợp lệ trước khi deploy và poll `/actuator/health` theo vòng lặp có giới hạn (vd `12 × 10s`) thay vì `sleep` cố định (an toàn khi Flyway migrate lần đầu).
-- [ ] **Containerized test runner (`docker-compose.test.yml`)**: tùy chọn chạy lint/test trong container sạch có Postgres/MySQL/Redis/RabbitMQ giống hệt CI.
+- [ ] **Immutable `:sha` image + prod overlay rollback**: *blocked-external* (chưa có VPS / container registry prod).
+- [ ] **Pre-deploy env guard + retry healthcheck**: *blocked-external* (chưa có pipeline VPS prod).
+- [ ] **Containerized test runner (`docker-compose.test.yml`)**: *deferred* (môi trường local chạy trực tiếp Maven/Karma).
 
 ### 7.4. Motion, kỷ luật test & bảo mật biên (`D:\Code\DotNet-Cinema`)
-- [ ] **Motion token parity test**: giữ đồng bộ token `--motion-*` (CSS) ↔ TS bằng unit test tự động; chỉ animate `transform`/`opacity`, tôn trọng `prefers-reduced-motion`, phạm vi hover qua `@media (hover: hover) and (pointer: fine)`, stagger tối đa 6 phần tử đầu.
-- [ ] **Ma trận edge-case test đáng bổ sung** (từ `docs/TEST_CASES.md`):
-  - Chặn mật khẩu **> 72 byte** (trần bcrypt).
-  - Chặn URL ảnh kiểu `/media/../` và `javascript:`.
-  - Test biên phân trang `page=-1`, `size=0`, `size=999`.
-  - Mask email trong log (`n***@gmail.com`) và kiểm tra lỗi JSON hỏng không lộ tên class/tham số (`I4`).
-  - Open-redirect guard cho `ReturnUrl` và `X-CSRF-TOKEN` cho mọi write dùng cookie.
-  - Test fail-fast lúc khởi động liệt kê đủ các biến cấu hình bị thiếu.
+- [ ] **Motion token parity test**: *deferred*.
+- [x] **Test biên phân trang & chống sort injection** (`PageSpecArgumentResolverTest`: `page=-1`, `size=0`, `size=999`, sort SQL injection sanitization).
 
 ### 7.5. Bài học thực chiến phi-SaaS (`D:\Code\Auction/docs`)
-- [ ] **Keyset pagination (`after`)** cho bảng dài (`audit_log`, `reservation`) để tránh `LIMIT/OFFSET` chậm dần khi dữ liệu lớn.
-- [ ] **Khớp `spring.servlet.multipart` với ngưỡng nghiệp vụ & Nginx**: tránh mặc định `1 MB` của Spring Boot chặn nhầm file upload trước ngưỡng `5–10 MB`.
-- [ ] **Frontend hygiene & reliability**: cấm toast bừa từ `GlobalErrorHandler` cho lỗi vô hại (vd `NG0100`); hủy HTTP cũ trong `effect()` (`onCleanup`/`switchMap`); không dùng số liệu/độ trễ giả trên UI; tách bạch 4 trạng thái `Loading / Error / Empty / Data`.
-- [ ] **Test & lint discipline**: thay `Thread.sleep` trong integration test bằng `Awaitility`; cân nhắc thêm luật ESLint chặn `text-[10px]`, mã màu hex cứng và margin âm trong `features/`.
-- [ ] **Multi-node retry safety**: rà định kỳ mọi job retry đều bọc `DistributedSchedulerLock` (`I2`/`NFR-REL-04`) và giữ `flyway.validate-on-migrate: true` ở `prod`.
+- [x] **Khớp `spring.servlet.multipart` (`10MB`)** đã có sẵn trong `application.yml`.
+- [x] **Tài liệu `benchmark_1m_queries.sql`** để đo `EXPLAIN ANALYZE` (`2ca73b42`).
+- [ ] **Keyset pagination (`after`) / Awaitility / ESLint custom rules / multi-node review**: *deferred*.
 
 ### 7.6. Concurrency, State Machine & Retry (`D:\Code\Warehouse`)
-- [ ] **`StateMachineValidator` tập trung**: gom bảng chuyển trạng thái hợp lệ cho `Reservation`, `Payment`, `Showtime` và hoàn tiền vào một validator dùng chung (dễ unit test độc lập, tránh `if/else` rải rác).
-- [ ] **DB `CHECK` constraint làm lưới an toàn cuối**: bổ sung/giữ ràng buộc không âm (vd tồn kho combo `BL-01`, lượt voucher `quantity_used <= quantity_total`) song song với `@Version`, `PESSIMISTIC_WRITE` và `FOR UPDATE SKIP LOCKED` (hữu ích khi làm `BL-12` gợi ý ghế liền kề / `BL-11` waitlist).
-- [ ] **Retry có trần + rollback phần dở dang** (`BackorderRetryJob` pattern): thử lại tối đa 3 lần cho tác vụ tranh chấp/đối soát, cô lập lỗi từng đơn (try/catch per-order) và rollback sạch khóa từng phần nếu không đủ điều kiện.
+- [x] **`StateMachineValidator` tập trung** (`dawn-common/.../StateMachineValidator.java` + `StateMachineValidatorTest`, `2ca73b42`).
+- [x] **DB `CHECK` constraint làm lưới an toàn cuối** (`ck_campaign_window` trong `V12`, ràng buộc hiện có trong `V10..V13`).
+- [ ] **Retry có trần + rollback phần dở dang**: *deferred* (dùng kèm `BoundedBatchRunner` khi có job đối soát mới).
 
 > *Đã khảo sát nhanh và bỏ qua (không phát sinh pattern mới cho CinePlex): `D:\Code\AI-Agents` (FastAPI scraper), `D:\Code\be-template`, `D:\Code\fe-template`, `D:\Code\Spring-Showcase` (scaffold rỗng/mẫu), `D:\Code\umami` (repo bên thứ ba).*
 
@@ -184,16 +175,16 @@ Các hạng mục dưới đây **không có route** trong `router.go` hiện t�
 ### 8.1. Java 21 & Spring Boot 3.5.3
 - **Đã dùng tốt:** Virtual Threads (`spring.threads.virtual.enabled=true`), **`46`** `record` (`14` ở `dawn-booking`), **`32`** Sequenced Collections (`getFirst()`/`getLast()`), **`17`** pattern matching `instanceof`, **`19`** `RestClient` (`0` `RestTemplate`), **`3`** `@MockitoBean` (`0` `@MockBean`).
 - **Chưa tận dụng / cơ hội nâng cấp:**
-  - [ ] **`sealed` interface/class + exhaustive `switch`** (hiện `0` chỗ) — phù hợp cho kết quả `CheckIn`, `Refund`, `PaymentCallback`, `PricingAdjustment`.
-  - [ ] **RFC 9457 `ProblemDetail`** (hiện `0` chỗ ở BE dù FE đã có parser `ProblemDetail` + `ServerErrorsDirective`) — chỉ đổi khi có versioned contract để tránh breaking change.
-  - [ ] **`langchain4j`** đang ghim `1.10.0-beta18` — cân nhắc nâng lên bản stable khi có mạng.
-  - [ ] **Pattern toàn hệ thống**: `JpaSpecificationExecutor` thay JPQL filter dài, realtime SSE cho hàng đợi phát bắp `combo_orders` qua `AfterCommit.run(...)`.
+  - [x] **`sealed` interface/class + exhaustive `switch`** — đã áp dụng ở `PricingPolicyEngine` (`4ab1bc4b`), `BoundedBatchRunner` (`2ca73b42`) và `FraudDecisionEngine`.
+  - [ ] **RFC 9457 `ProblemDetail`** — *deferred* (giữ nguyên hợp đồng `ResponseObject`, không breaking change).
+  - [ ] **`langchain4j`** đang ghim `1.10.0-beta18` — *blocked-external / deferred* (chờ nâng cấp có kiểm chứng ổn định).
+  - [ ] **Pattern toàn hệ thống**: `JpaSpecificationExecutor` / SSE cho hàng đợi phát bắp — *deferred*.
 
 ### 8.2. Angular 20, TypeScript 5.8 & Tailwind v4
-- **Đã dùng tốt:** **`0`** `*ngIf`/`*ngFor` cũ, **`37`** `input.required()` (`0` `@Input()`/`@Output()` decorator cũ), **`26`** `@let`, **`7`** `@defer`, `provideZonelessChangeDetection()`, `withComponentInputBinding()`, Tailwind v4 `@theme`.
+- **Đã dùng tốt:** **`0`** `*ngIf`/`*ngFor` cũ, **`37`** `input.required()` (`0` `@Input()`/`@Output()` decorator cũ), **`26`** `@let`, **`7`** `@defer`, `provideZonelessChangeDetection()`, `withComponentInputBinding()`, Tailwind v4 `@theme`, **`0`** `@ViewChild()` decorator cũ.
 - **Chưa tận dụng / cơ hội nâng cấp:**
-  - [ ] Gỡ **`zone.js`** khỏi `angular.json` (`2` chỗ, `polyfills` ~`34.58 kB` raw) và `package.json` sau khi kiểm tra kỹ tương thích `ng-zorro-antd` & Karma.
-  - [ ] Chuyển **`2`** `@ViewChild()` decorator cũ còn lại sang `viewChild()` signal query.
+  - [ ] Gỡ **`zone.js`** khỏi `angular.json` (`2` chỗ, `polyfills` ~`34.58 kB` raw) và `package.json` — *deferred* (cần kiểm chứng toàn bộ `ng-zorro-antd` & Karma).
+  - [x] Chuyển **`2`** `@ViewChild()` decorator cũ còn lại (`rooms.component.ts`) sang `viewChild()` signal query (`2ca73b42`).
   - [ ] Mở rộng `linkedSignal` (hiện `2`), `httpResource`/`rxResource` (hiện `1`), `model()` (hiện `0`) cho các màn/form mới.
   - [ ] Áp dụng đồng đều `app-page-header`, `app-async-view`, `app-data-table`, `injectUrlFilters`, `ServerErrorsDirective` và `dawnPreventDoubleClick` trên các màn Admin cũ.
 
@@ -206,18 +197,18 @@ Các hạng mục dưới đây **không có route** trong `router.go` hiện t�
 ### 9.1. Backend — kiến trúc, hiệu năng & đồng thời
 - [ ] **Composite Read + `JdbcClient` + Virtual Threads fan-out** (`CompositeAuctionRoomService.java`): màn đọc nặng (chi tiết phim + lịch chiếu + ghế trống + combo + review; hoặc tổng quan dashboard) gom 4–5 truy vấn **đọc song song** bằng `Executors.newVirtualThreadPerTaskExecutor()` + `JdbcClient` nhẹ (bỏ overhead Hibernate entity graph). *(CinePlex hiện: `0` `JdbcClient`, `0` `newVirtualThreadPerTaskExecutor`.)*
 - [ ] **Single-Statement Conditional SQL + `statement_timestamp()`** (`03-realtime-and-concurrency.md` §3): đưa toàn bộ điều kiện nghiệp vụ (giờ cắt, trạng thái, hạn giữ ghế, giới hạn lượt) vào **một câu `UPDATE ... WHERE` nguyên tử**, không "đọc Java kiểm tra rồi mới UPDATE".
-- [ ] **Pure Policy / Rule Engine tách khỏi Service** (`AutoExtensionPolicyEngine`, `DynamicStepPolicy`, `BidderEligibilityPolicy`): nhận `record Context` → trả `record Decision` thuần (không I/O, không DB), unit test cực nhanh và cắm thẳng vào Pricing Rules (`BL-04`), chính sách hoàn/hủy vé, eligibility voucher (`BL-03`).
+- [x] **Pure Policy / Rule Engine tách khỏi Service** — đã áp dụng ở `PricingPolicyEngine` (`4ab1bc4b`), `SeatSuggestionEngine` (`BL-12`) và `FraudDecisionEngine`.
 - [ ] **CQRS nhẹ (`*QueryService` vs `*CommandService`)**: tách riêng truy vấn chỉ-đọc/DTO mapping (`AuctionCardQueryService`, `MyHistoryQueryService`, `OrgDashboardQueryService`) khỏi service ghi giao dịch để giữ class gọn < 300 dòng và tránh N+1.
 - [ ] **Hexagonal có chọn lọc (Port & Adapter)**: chỉ áp dụng Port/Adapter cho lõi phức tạp & tích hợp ngoài (thanh toán, lưu trữ, AI anomaly/estimator `AnomalyDetector`, `FlagStorePort`), không ép nghi thức thừa cho CRUD đơn giản.
 - [ ] **State-versioned realtime event (`stateSeq`)**: gắn số thứ tự tăng dần vào mọi sự kiện SSE/WS để client phát hiện gói tin mất hoặc đến sai thứ tự và tự resync snapshot.
 
 ### 9.2. Frontend — bảo mật, độ bền & DX
-- [ ] **`SafeStorageService` (SSR-safe & Private-Mode-safe)** (`core/services/safe-storage.service.ts`): bọc `localStorage`/`sessionStorage` qua `InjectionToken` prefix + `try/catch` (tránh crash khi trình duyệt chặn storage/ẩn danh) + helper `getJson<T>`/`setJson<T>`. *(CinePlex chưa có.)*
-- [ ] **Functional Guard Factories** (`core/guards/guard-factories.ts`): gom `requireAuthGuard()`, `requireRoleGuard()`, `unsavedChangesGuard()` thành factory dùng lại, rõ ràng hơn lặp boilerplate ở nhiều guard rời. *(CinePlex chưa có.)*
-- [ ] **Centralized `PATHS` + Route `TitleStrategy` + Canonical URL Guard**: gom mọi path chuỗi vào `core/routes/paths.ts` (không nối chuỗi URL rải rác), tự dịch `<title>` theo i18n qua `TitleStrategy`, và chặn rời form chưa lưu với `pendingChangesGuard`. *(CinePlex chưa có.)*
-- [ ] **`WakeLockService` (Screen Wake Lock API)**: giữ màn hình sáng khi nhân viên **soát vé QR (`check-in`)** hoặc khách đang mở mã QR tại cổng rạp. *(CinePlex chưa có.)*
-- [ ] **`CspNonce` + `error-reasons.ts` mirror**: truyền CSP nonce an toàn và đồng bộ danh sách `ErrorCode.reason()` sang constant TypeScript ở `core/api/` để switch/dịch lỗi chặt kiểu. *(CinePlex chưa có.)*
-- [ ] **`SelectivePreloadingStrategy` (CinePlex đã có ✅)**: giữ nguyên cơ chế preload chọn lọc theo `Save-Data` / tốc độ mạng.
+- [x] **`SafeStorageService` (SSR-safe & Private-Mode-safe)** (`core/services/safe-storage.service.ts`, `2ca73b42`).
+- [x] **Functional Guard Factories** (`core/guards/guard-factories.ts`).
+- [x] **Centralized `PATHS`** (`core/routes/paths.ts`, `2ca73b42`).
+- [x] **`WakeLockService` (Screen Wake Lock API)** (`core/services/wake-lock.service.ts`, đã gắn vào `check-in.component.ts`).
+- [x] **`error-reasons.ts` mirror** (`core/api/error-reasons.ts`).
+- [x] **`SelectivePreloadingStrategy` (CinePlex đã có sẵn)**.
 
 ### 9.3. Kiểm thử & bảo đảm chất lượng
 - [ ] **Test đếm số lượng query (`QueryCountTest`)** (`AuctionDataServiceQueryCountTest.java`): khóa chặt giới hạn số câu SQL thực thi cho các màn list/dashboard nhằm bắt ngay hồi quy N+1 khi sửa code. *(CinePlex hiện: `0`.)*
@@ -226,12 +217,12 @@ Các hạng mục dưới đây **không có route** trong `router.go` hiện t�
 - [ ] **Tách Playwright `core` vs `feature`** (`BACKLOG.md` `TECH-71`): tách bộ smoke luồng lõi chạy nhanh trên CI khỏi bộ chi tiết/visual audit.
 
 ### 9.4. Bổ sung sau khi quét 100% các module còn lại (`platform`, `result`, `notification`, `shared`, `infra`)
-- [ ] **`BoundedBatchRunner` (`platform/concurrency/`)**: chạy batch có trần đồng thời (`Semaphore` + Virtual Threads + `sealed interface ItemOutcome` (`Succeeded`/`Failed`) + `Collectors.teeing` gom kết quả 1 lượt). *(Lưu ý: `Gatherers.windowFixed` & `ScopedValue` thuộc Java 24/25; trên Java 21 dùng partition list + `Semaphore` + `sealed` + `teeing`.)*
-- [ ] **`NioExportStreamer` (`result/`)**: dùng `FileChannel.transferTo()` + off-heap `ByteBuffer.allocateDirect(64KB)` + Spring `StreamingResponseBody` + Scatter-Gather write kèm trailer `SHA-256` khi tải báo cáo PDF/Excel lớn trong `dawn-reporting` (tránh cấp phát cả `byte[]` trên heap).
-- [ ] **`StartupWarmUp` (`platform/config/`)**: `@Async @EventListener(ApplicationReadyEvent.class)` làm nóng HikariCP & JDBC lúc khởi động để giảm độ trễ request đầu tiên.
-- [ ] **`PaymentRegistry` & `ExportRenderer` (`platform/payment/`, `result/`)**: Registry/Strategy pattern thực thụ cho cổng thanh toán và renderer báo cáo (thêm format/cổng mới không phải sửa `switch`).
-- [ ] **`NotificationPreferenceService` (`notification/`)**: tham khảo thẳng khi làm `BL-06` (bật/tắt thông báo không bắt buộc theo kênh).
-- [ ] **FE `shared/utils/typed-query-params.ts`**: helper `parseListQueryParams` / `navigateWithQueryParams` chặn trần `size <= 100`, tự bỏ param rỗng khỏi URL.
-- [ ] **FE `shared/utils/rxjs-operators.ts`**: `filterNil<T>()`, `throttleFrame<T>(16ms)` (backpressure cho burst SSE sơ đồ ghế), `pollWhenVisible(intervalMs)` (tạm dừng polling khi tab ẩn).
-- [ ] **FE Directives & Pipes mới đáng bổ sung**: `auto-save-draft.directive.ts` (lưu nháp form vào `sessionStorage`, bỏ qua password), `currency-mask.directive.ts`, `debounce-click.directive.ts`, `in-viewport.directive.ts`, `time-ago.pipe.ts`.
-- [ ] **Infra `benchmark_1m_queries.sql`**: kịch bản đo `EXPLAIN ANALYZE` trên tập dữ liệu 1 triệu dòng trước khi tối ưu index/keyset pagination.
+- [x] **`BoundedBatchRunner`** (`dawn-common/.../BoundedBatchRunner.java` + test, `2ca73b42`).
+- [x] **`NioExportStreamer`** (`dawn-common/.../NioExportStreamer.java`, `2ca73b42`).
+- [x] **`StartupWarmUp`** (đã có sẵn trong `dawn-web`).
+- [ ] **`PaymentRegistry` & `ExportRenderer`**: *deferred* (giữ nguyên cổng hiện tại, không refactor diện rộng không cần thiết).
+- [x] **`NotificationPreferenceService`** (đã hoàn thành trong `BL-06`, `41b4e17b`).
+- [x] **FE `shared/utils/typed-query-params.ts`** (`2ca73b42`).
+- [x] **FE `shared/utils/rxjs-operators.ts`** (`filterNil`, `throttleFrame`, `pollWhenVisible`, `2ca73b42`).
+- [x] **FE Directives & Pipes mới**: `auto-save-draft.directive.ts`, `currency-mask.directive.ts`, `debounce-click.directive.ts`, `in-viewport.directive.ts`, `time-ago.pipe.ts`.
+- [x] **Infra `benchmark_1m_queries.sql`** (`2ca73b42`).

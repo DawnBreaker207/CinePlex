@@ -18,4 +18,6 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Optional<Payment> findByGatewayTxnRef(String gatewayTxnRef);
 
     Optional<Payment> findFirstByReservationIdOrderByCreatedAtDesc(String reservationId);
+
+    List<Payment> findByReservationIdInOrderByCreatedAtDesc(List<String> reservationIds);
 }

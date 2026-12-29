@@ -5,6 +5,7 @@ import com.dawn.common.core.dto.response.ResponseObject;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
 import com.dawn.common.core.utils.JWTUtils;
 import com.dawn.common.core.utils.SecurityUtils;
+import com.dawn.identity.dto.request.ChangePasswordRequest;
 import com.dawn.identity.dto.request.LoginRequest;
 import com.dawn.identity.dto.request.RegisterRequest;
 import com.dawn.identity.dto.request.ResetPasswordRequest;
@@ -13,6 +14,7 @@ import com.dawn.identity.dto.response.SessionResponse;
 import com.dawn.identity.dto.response.TokenRefreshResponse;
 import com.dawn.identity.service.AuthService;
 import com.dawn.identity.service.RefreshTokenService;
+import com.dawn.identity.service.UserService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,8 @@ public class AuthController {
     private final AuthService authService;
 
     private final RefreshTokenService refreshTokenService;
+
+    private final UserService userService;
 
     private final JWTUtils jWTUtils;
 
@@ -91,6 +95,15 @@ public class AuthController {
                             jWTUtils.generateJwtRefreshCookie(token.getRefreshToken())
                                     .toString());
                 }});
+    }
+
+    @PutMapping("/password")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseObject<String> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        Long userId = SecurityUtils.getCurrentUserId();
+        String email = userService.findOne(userId).getEmail();
+        authService.changePassword(email, request.currentPassword(), request.newPassword());
+        return ResponseObject.success("Password updated");
     }
 
     @GetMapping("/sessions")

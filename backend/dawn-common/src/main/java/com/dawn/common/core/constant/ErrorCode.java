@@ -144,7 +144,13 @@ public enum ErrorCode {
     COMBO_CODE_EXISTED("Combo code already exists"),
     COMBO_ORDER_NOT_FOUND("Combo order not found"),
     COMBO_ORDER_ALREADY_COLLECTED("Combo order already collected"),
-    RESERVATION_ALREADY_COLLECTED("Tickets already collected at counter");
+    RESERVATION_ALREADY_COLLECTED("Tickets already collected at counter"),
+
+    // Campaigns & Dynamic Pricing
+    CAMPAIGN_NOT_FOUND("Campaign not found"),
+    CAMPAIGN_INVALID_WINDOW("Campaign end time must be after start time"),
+    PRICING_RULE_NOT_FOUND("Pricing rule not found"),
+    INVALID_PRICE_CONFIG("Invalid price configuration");
 
     private final String template;
 

@@ -62,4 +62,10 @@ public class User extends AbstractMappedEntity {
     @Column(name = "email_verified", nullable = false)
     @Builder.Default
     private Boolean emailVerified = false;
+
+    @Column(name = "terms_version", length = 32)
+    private String termsVersion;
+
+    @Column(name = "terms_accepted_at")
+    private java.time.Instant termsAcceptedAt;
 }

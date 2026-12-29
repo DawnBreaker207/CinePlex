@@ -3,11 +3,14 @@ package com.dawn.payment.controller;
 import com.dawn.common.core.annotation.DistributedIdempotent;
 import com.dawn.common.core.constant.security.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
+import com.dawn.common.infra.security.SecurityPolicy;
 import com.dawn.payment.dto.request.PaymentRequest;
 import com.dawn.payment.dto.response.PaymentHandlerResponse;
 import com.dawn.payment.dto.response.PaymentRefundDTO;
 import com.dawn.payment.dto.response.PaymentResponse;
+import com.dawn.payment.dto.response.PaymentTransactionDto;
 import com.dawn.payment.handler.VietQrHandler;
+import com.dawn.payment.service.PaymentHistoryService;
 import com.dawn.payment.service.PaymentService;
 import com.dawn.payment.utils.VNPayUtils;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -32,7 +35,9 @@ import java.util.Map;
 public class PaymentController {
 
     private final PaymentService paymentService;
+    private final PaymentHistoryService paymentHistoryService;
     private final VietQrHandler vietQrHandler;
+    private final SecurityPolicy securityPolicy;
 
     @Value("${service.url.frontend}")
     private String frontendUrl;
@@ -92,6 +97,13 @@ public class PaymentController {
                 "reservationId", result.getReservationId() == null ? "" : result.getReservationId(),
                 "message", result.getMessage() == null ? "" : result.getMessage()
         ));
+    }
+
+    @GetMapping("/me/transactions")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseObject<List<PaymentTransactionDto>> myTransactions() {
+        return ResponseObject.success(
+                paymentHistoryService.listForUser(securityPolicy.requireAuthenticated()));
     }
 
     @PostMapping("/re-check/{provider}/{id}")
