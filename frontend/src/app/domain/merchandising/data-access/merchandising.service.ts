@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { map } from 'rxjs';
 import { environment } from '@env/environment';
 import { ApiRes } from '@core/models/common.model';
+import { silent } from '@core/constants/http-context.tokens';
 
 export interface CampaignDto {
   id: number;
@@ -63,6 +64,20 @@ export interface PricingQuoteDto {
   }[];
 }
 
+export interface PublicPricingMatrixRowDto {
+  seatType: string;
+  weekday2d: number;
+  weekdayPrime2d: number;
+  weekend2d: number;
+  weekendPrime2d: number;
+}
+
+export interface PublicPricingMatrixDto {
+  basePrices: Record<string, number>;
+  activeRules: PricingRuleDto[];
+  rows: PublicPricingMatrixRowDto[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class MerchandisingService {
   private readonly http = inject(HttpClient);
@@ -72,7 +87,10 @@ export class MerchandisingService {
     return this.http.get<ApiRes<CampaignDto[]>>(`${this.api}/campaigns`).pipe(map((r) => r.data ?? []));
   }
   getPublicBasePrices() {
-    return this.http.get<ApiRes<Record<string, number>>>(`${this.api}/pricing`).pipe(map((r) => r.data ?? {}));
+    return this.http.get<ApiRes<Record<string, number>>>(`${this.api}/pricing`, { context: silent() }).pipe(map((r) => r.data ?? {}));
+  }
+  getPublicPricingMatrix() {
+    return this.http.get<ApiRes<PublicPricingMatrixDto>>(`${this.api}/pricing/matrix`, { context: silent() }).pipe(map((r) => r.data));
   }
   listCampaigns() {
     return this.http.get<ApiRes<CampaignDto[]>>(`${this.api}/admin/campaigns`).pipe(map((r) => r.data ?? []));

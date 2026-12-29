@@ -3,13 +3,16 @@ package com.dawn.cinema.controller;
 import com.dawn.cinema.dto.request.BasePricesRequest;
 import com.dawn.cinema.dto.request.PricingRuleRequest;
 import com.dawn.cinema.dto.response.PricingQuoteResponse;
+import com.dawn.cinema.dto.response.PublicPricingMatrixResponse;
 import com.dawn.cinema.service.PricingService;
 import com.dawn.common.core.constant.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -29,10 +32,19 @@ public class PricingController {
     @GetMapping("/pricing")
     @Operation(summary = "Public base seat prices")
     public ResponseObject<Map<String, BigDecimal>> publicBasePrices(
-            jakarta.servlet.http.HttpServletResponse response) {
-        response.setHeader(org.springframework.http.HttpHeaders.CACHE_CONTROL,
+            HttpServletResponse response) {
+        response.setHeader(HttpHeaders.CACHE_CONTROL,
                 "public, max-age=30, stale-while-revalidate=60");
         return ResponseObject.success(pricingService.getBasePrices());
+    }
+
+    @GetMapping("/pricing/matrix")
+    @Operation(summary = "Public dynamic pricing matrix and active rules")
+    public ResponseObject<PublicPricingMatrixResponse> publicMatrix(
+            HttpServletResponse response) {
+        response.setHeader(HttpHeaders.CACHE_CONTROL,
+                "public, max-age=30, stale-while-revalidate=60");
+        return ResponseObject.success(pricingService.getPublicMatrix());
     }
 
     @GetMapping("/pricing/quote")

@@ -47,4 +47,23 @@ class PricingPolicyEngineTest {
 
         assertThat(quote.finalPrice()).isEqualByComparingTo("0.00");
     }
+
+    @Test
+    void evaluateWithFloor_neverDropsBelowHalfBaseOrMinFloor() {
+        List<PricingPolicyEngine.RuleSpec> rules = List.of(
+                new PricingPolicyEngine.RuleSpec(
+                        1L, "Deep Discount -80%", null, null, null, null,
+                        new PricingPolicyEngine.Percent(new BigDecimal("-80")), 1)
+        );
+
+        PricingPolicyEngine.SeatQuote vipQuote = PricingPolicyEngine.evaluateWithFloor(
+                "VIP", new BigDecimal("110000.00"),
+                LocalDate.of(2026, 12, 30), LocalTime.of(10, 0), rules);
+        assertThat(vipQuote.finalPrice()).isEqualByComparingTo("55000.00");
+
+        PricingPolicyEngine.SeatQuote normalQuote = PricingPolicyEngine.evaluateWithFloor(
+                "NORMAL", new BigDecimal("60000.00"),
+                LocalDate.of(2026, 12, 30), LocalTime.of(10, 0), rules);
+        assertThat(normalQuote.finalPrice()).isEqualByComparingTo("35000.00");
+    }
 }

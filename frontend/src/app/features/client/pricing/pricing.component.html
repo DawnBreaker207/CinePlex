@@ -1,6 +1,6 @@
 <div class="mx-auto w-full max-w-7xl px-4 pb-20 pt-8 sm:px-6 lg:px-8">
   <!-- PAGE HEADER -->
-  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--color-border)] pb-6 mb-10">
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--color-border)] pb-6 mb-8">
     <div>
       <h1 class="text-2xl sm:text-4xl font-bold tracking-[-0.03em] text-[var(--color-surface)] m-0">
         {{ "nav.pricing" | translate }}
@@ -27,12 +27,22 @@
     </div>
   </div>
 
-  <!-- LIVE BASE PRICES FROM SYSTEM (BL-04) -->
+  <!-- BACKUP NOTICE (only when API unavailable and showing cached/static fallback) -->
+  @if (isUsingBackup()) {
+    <div class="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs sm:text-sm text-[var(--color-surface)] flex items-center gap-2">
+      <nz-icon nzType="info-circle" class="text-amber-500 shrink-0" aria-hidden="true" />
+      <span>Đang hiển thị bảng giá tham khảo — giá thực tế sẽ được xác nhận trực tiếp tại bước chọn ghế.</span>
+    </div>
+  }
+
+  <!-- LIVE BASE PRICES -->
   @if (liveBasePrices().length > 0) {
     <section class="mb-8 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-5">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h2 class="text-sm font-bold text-[var(--color-surface)] m-0">Giá cơ bản hiện hành (hệ thống)</h2>
-        <span class="text-xs text-[var(--color-muted)]">Cập nhật trực tiếp từ cấu hình rạp</span>
+        <h2 class="text-sm font-bold text-[var(--color-surface)] m-0">Giá gốc theo hạng ghế</h2>
+        <span class="text-xs text-[var(--color-muted)]">
+          {{ pricingSource() === 'live' ? 'Đồng bộ trực tiếp từ hệ thống rạp' : 'Bảng giá tham khảo' }}
+        </span>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         @for (item of liveBasePrices(); track item.key) {
@@ -47,317 +57,114 @@
     </section>
   }
 
-  <!-- MOBILE RESPONSIVE PRICING CARDS (<md) — avoids tiny scaled SVG text on 375px -->
-  <div class="md:hidden space-y-5">
-    <section class="rounded-2xl bg-surface-card overflow-hidden shadow-[0_6px_24px_rgba(17,17,21,0.06)] dark:shadow-none">
-      <div class="bg-[var(--color-surface)] px-5 py-3.5 flex items-center justify-between">
-        <h2 class="text-sm font-bold text-[var(--color-surface-card)] m-0">{{ "pricing.weekdayTitleMobile" | translate }}</h2>
-        <span class="text-xs font-semibold text-[var(--color-surface-card)] opacity-80">2D / 3D</span>
+  <!-- DYNAMIC PRICING MATRIX (DESKTOP TABLE) -->
+  <section class="hidden md:block mb-8 rounded-2xl border border-[var(--color-border)] bg-surface-card overflow-hidden">
+    <div class="px-6 py-4 bg-[var(--color-surface-elevated)] border-b border-[var(--color-border)] flex items-center justify-between">
+      <div>
+        <h2 class="text-base font-bold text-[var(--color-surface)] m-0">Bảng giá vé theo khung giờ & ngày chiếu</h2>
+        <p class="text-xs text-[var(--color-muted)] m-0 mt-0.5">Tự động tính từ giá gốc và các quy tắc giá động đang kích hoạt</p>
       </div>
-      <div class="divide-y divide-[var(--color-border)] px-5">
-        <div class="py-3.5 flex items-center justify-between gap-3">
-          <div>
-            <p class="text-sm font-bold text-[var(--color-surface)] m-0">{{ "pricing.standard" | translate }}</p>
-            <p class="text-xs text-[var(--color-muted)] m-0">{{ "pricing.seatStandardDesc" | translate }}</p>
-          </div>
-          <div class="flex items-center gap-3 text-right tabular-nums shrink-0">
-            <div><span class="block text-xs text-[var(--color-muted)]">2D</span><strong class="text-sm text-[var(--color-surface)] whitespace-nowrap">75.000 đ</strong></div>
-            <div><span class="block text-xs text-[var(--color-muted)]">3D</span><strong class="text-sm text-[var(--color-text-secondary)] whitespace-nowrap">110.000 đ</strong></div>
-          </div>
-        </div>
-        <div class="py-3.5 flex items-center justify-between gap-3">
-          <div>
-            <p class="text-sm font-bold text-[var(--color-surface)] m-0">{{ "pricing.vip" | translate }}</p>
-            <p class="text-xs text-[var(--color-muted)] m-0">{{ "pricing.seatVipDesc" | translate }}</p>
-          </div>
-          <div class="flex items-center gap-3 text-right tabular-nums shrink-0">
-            <div><span class="block text-xs text-[var(--color-muted)]">2D</span><strong class="text-sm text-amber-600 dark:text-amber-400 whitespace-nowrap">90.000 đ</strong></div>
-            <div><span class="block text-xs text-[var(--color-muted)]">3D</span><strong class="text-sm text-[var(--color-text-secondary)] whitespace-nowrap">130.000 đ</strong></div>
-          </div>
-        </div>
-        <div class="py-3.5 flex items-center justify-between gap-3">
-          <div>
-            <p class="text-sm font-bold text-[var(--color-surface)] m-0">{{ "pricing.couple" | translate }}</p>
-            <p class="text-xs text-[var(--color-muted)] m-0">{{ "pricing.seatCoupleDesc" | translate }}</p>
-          </div>
-          <div class="flex items-center gap-3 text-right tabular-nums shrink-0">
-            <div><span class="block text-xs text-[var(--color-muted)]">2D</span><strong class="text-sm text-purple-700 dark:text-purple-300 whitespace-nowrap">160.000 đ</strong></div>
-            <div><span class="block text-xs text-[var(--color-muted)]">3D</span><strong class="text-sm text-[var(--color-text-secondary)] whitespace-nowrap">230.000 đ</strong></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="rounded-2xl bg-[var(--color-primary-light)] overflow-hidden">
-      <div class="bg-primary px-5 py-3.5 flex items-center justify-between">
-        <h2 class="text-sm font-bold text-white m-0">{{ "pricing.weekendTitleMobile" | translate }}</h2>
-        <span class="text-xs font-bold text-white/90">HOT</span>
-      </div>
-      <div class="divide-y divide-primary/15 px-5">
-        <div class="py-3.5 flex items-center justify-between gap-3">
-          <div>
-            <p class="text-sm font-bold text-[var(--color-surface)] m-0">{{ "pricing.standard" | translate }}</p>
-            <p class="text-xs text-[var(--color-muted)] m-0">{{ "pricing.seatStandardDesc" | translate }}</p>
-          </div>
-          <div class="flex items-center gap-3 text-right tabular-nums shrink-0">
-            <div><span class="block text-xs text-[#be123c] dark:text-[#fb7185]">2D</span><strong class="text-sm text-[#be123c] dark:text-[#fb7185] whitespace-nowrap">95.000 đ</strong></div>
-            <div><span class="block text-xs text-[#be123c] dark:text-[#fb7185]">3D</span><strong class="text-sm text-[var(--color-text-secondary)] whitespace-nowrap">135.000 đ</strong></div>
-          </div>
-        </div>
-        <div class="py-3.5 flex items-center justify-between gap-3">
-          <div>
-            <p class="text-sm font-bold text-[var(--color-surface)] m-0">{{ "pricing.vip" | translate }}</p>
-            <p class="text-xs text-[var(--color-muted)] m-0">{{ "pricing.seatVipDesc" | translate }}</p>
-          </div>
-          <div class="flex items-center gap-3 text-right tabular-nums shrink-0">
-            <div><span class="block text-xs text-[#be123c] dark:text-[#fb7185]">2D</span><strong class="text-sm text-[#be123c] dark:text-[#fb7185] whitespace-nowrap">115.000 đ</strong></div>
-            <div><span class="block text-xs text-[#be123c] dark:text-[#fb7185]">3D</span><strong class="text-sm text-[var(--color-text-secondary)] whitespace-nowrap">155.000 đ</strong></div>
-          </div>
-        </div>
-        <div class="py-3.5 flex items-center justify-between gap-3">
-          <div>
-            <p class="text-sm font-bold text-[var(--color-surface)] m-0">{{ "pricing.couple" | translate }}</p>
-            <p class="text-xs text-[var(--color-muted)] m-0">{{ "pricing.seatCoupleDesc" | translate }}</p>
-          </div>
-          <div class="flex items-center gap-3 text-right tabular-nums shrink-0">
-            <div><span class="block text-xs text-[#be123c] dark:text-[#fb7185]">2D</span><strong class="text-sm text-[#be123c] dark:text-[#fb7185] whitespace-nowrap">200.000 đ</strong></div>
-            <div><span class="block text-xs text-[#be123c] dark:text-[#fb7185]">3D</span><strong class="text-sm text-[var(--color-text-secondary)] whitespace-nowrap">270.000 đ</strong></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <div class="rounded-2xl bg-[var(--color-surface-elevated)] p-4 flex items-start gap-3">
-      <nz-icon nzType="info-circle" class="text-primary dark:text-[#fb7185] text-base mt-0.5 shrink-0" aria-hidden="true" />
-      <p class="text-xs text-[var(--color-text-secondary)] leading-relaxed m-0">
-        {{ "pricing.noteText" | translate }}
-      </p>
+      <span class="px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">Giá niêm yết</span>
     </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-[var(--color-border)] text-xs uppercase tracking-wider text-[var(--color-muted)]">
+            <th class="py-3.5 px-6 font-semibold">Hạng ghế</th>
+            <th class="py-3.5 px-6 font-semibold text-right">Ngày thường (Trước 18h)</th>
+            <th class="py-3.5 px-6 font-semibold text-right">Ngày thường (Giờ vàng 18h+)</th>
+            <th class="py-3.5 px-6 font-semibold text-right text-primary">Cuối tuần (Trước 18h)</th>
+            <th class="py-3.5 px-6 font-semibold text-right text-primary">Cuối tuần (Giờ vàng 18h+)</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[var(--color-border)]">
+          @for (row of matrixRows(); track row.seatType) {
+            <tr class="hover:bg-[var(--color-surface-elevated)]/60 transition-colors">
+              <td class="py-4 px-6">
+                <div class="flex items-center gap-3">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" [class]="seatMeta(row.seatType).dotClass"></span>
+                  <div>
+                    <div class="text-sm font-bold text-[var(--color-surface)]">{{ seatMeta(row.seatType).label }}</div>
+                    <div class="text-xs text-[var(--color-muted)]">{{ seatMeta(row.seatType).desc }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="py-4 px-6 text-right text-base font-bold tabular-nums text-[var(--color-surface)] whitespace-nowrap">
+                {{ row.weekday2d | currency: "VND" : "symbol" : "1.0-0" }}
+              </td>
+              <td class="py-4 px-6 text-right text-base font-bold tabular-nums text-[var(--color-text-secondary)] whitespace-nowrap">
+                {{ row.weekdayPrime2d | currency: "VND" : "symbol" : "1.0-0" }}
+              </td>
+              <td class="py-4 px-6 text-right text-base font-bold tabular-nums text-primary whitespace-nowrap">
+                {{ row.weekend2d | currency: "VND" : "symbol" : "1.0-0" }}
+              </td>
+              <td class="py-4 px-6 text-right text-base font-extrabold tabular-nums text-primary whitespace-nowrap">
+                {{ row.weekendPrime2d | currency: "VND" : "symbol" : "1.0-0" }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- MOBILE RESPONSIVE PRICING CARDS (<md) -->
+  <div class="md:hidden space-y-4 mb-8">
+    @for (row of matrixRows(); track row.seatType) {
+      <section class="rounded-2xl border border-[var(--color-border)] bg-surface-card p-4">
+        <div class="flex items-center gap-2.5 pb-3 border-b border-[var(--color-border)]">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" [class]="seatMeta(row.seatType).dotClass"></span>
+          <div>
+            <h3 class="text-sm font-bold text-[var(--color-surface)] m-0">{{ seatMeta(row.seatType).label }}</h3>
+            <p class="text-xs text-[var(--color-muted)] m-0">{{ seatMeta(row.seatType).desc }}</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-3 text-xs tabular-nums">
+          <div>
+            <span class="block text-[var(--color-muted)]">Thường · Trước 18h</span>
+            <strong class="text-sm text-[var(--color-surface)]">{{ row.weekday2d | currency: "VND" : "symbol" : "1.0-0" }}</strong>
+          </div>
+          <div>
+            <span class="block text-[var(--color-muted)]">Thường · Giờ vàng</span>
+            <strong class="text-sm text-[var(--color-surface)]">{{ row.weekdayPrime2d | currency: "VND" : "symbol" : "1.0-0" }}</strong>
+          </div>
+          <div>
+            <span class="block text-primary">Cuối tuần · Trước 18h</span>
+            <strong class="text-sm text-primary">{{ row.weekend2d | currency: "VND" : "symbol" : "1.0-0" }}</strong>
+          </div>
+          <div>
+            <span class="block text-primary">Cuối tuần · Giờ vàng</span>
+            <strong class="text-sm text-primary">{{ row.weekendPrime2d | currency: "VND" : "symbol" : "1.0-0" }}</strong>
+          </div>
+        </div>
+      </section>
+    }
   </div>
 
-  <!-- THEME-AWARE SVG CINEMA PRICING POSTER (Desktop/Tablet md+) -->
-  <figure class="hidden md:block m-0 rounded-2xl overflow-hidden shadow-[0_18px_50px_rgba(17,17,21,0.08)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.65)]">
-    <svg
-      viewBox="0 0 1120 790"
-      class="block w-full h-auto"
-      role="img"
-      aria-label="Bảng giá vé CinePlex: Ghế thường 75.000đ ngày thường 2D, 110.000đ 3D, 95.000đ cuối tuần 2D, 135.000đ 3D; Ghế VIP 90.000đ, 130.000đ, 115.000đ, 155.000đ; Ghế đôi 160.000đ, 230.000đ, 200.000đ, 270.000đ."
-      style="font-family: 'Be Vietnam Pro', system-ui, sans-serif;"
-    >
-      <defs>
-        <linearGradient id="priceCrimsonBar" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#be123c" />
-          <stop offset="55%" stop-color="#e11d48" />
-          <stop offset="100%" stop-color="#f43f5e" />
-        </linearGradient>
-        <radialGradient id="priceSpotGlow" cx="0.86" cy="0.12" r="0.52">
-          <stop offset="0%" stop-color="#e11d48" stop-opacity="0.13" />
-          <stop offset="100%" stop-color="#e11d48" stop-opacity="0" />
-        </radialGradient>
-        <linearGradient id="priceWeekendHead" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#e11d48" />
-          <stop offset="100%" stop-color="#be123c" />
-        </linearGradient>
-      </defs>
-
-      <!-- Theme-responsive Poster Canvas -->
-      <rect width="1120" height="790" style="fill: var(--color-surface-card);" />
-      <rect width="1120" height="790" fill="url(#priceSpotGlow)" />
-
-      <!-- Top Film Strip Perforations -->
-      <g style="fill: var(--color-surface); fill-opacity: 0.08;">
-        <rect x="28" y="18" width="26" height="14" rx="3" />
-        <rect x="78" y="18" width="26" height="14" rx="3" />
-        <rect x="128" y="18" width="26" height="14" rx="3" />
-        <rect x="178" y="18" width="26" height="14" rx="3" />
-        <rect x="228" y="18" width="26" height="14" rx="3" />
-        <rect x="278" y="18" width="26" height="14" rx="3" />
-        <rect x="328" y="18" width="26" height="14" rx="3" />
-        <rect x="378" y="18" width="26" height="14" rx="3" />
-        <rect x="428" y="18" width="26" height="14" rx="3" />
-        <rect x="478" y="18" width="26" height="14" rx="3" />
-        <rect x="528" y="18" width="26" height="14" rx="3" />
-        <rect x="578" y="18" width="26" height="14" rx="3" />
-        <rect x="628" y="18" width="26" height="14" rx="3" />
-        <rect x="678" y="18" width="26" height="14" rx="3" />
-        <rect x="728" y="18" width="26" height="14" rx="3" />
-        <rect x="778" y="18" width="26" height="14" rx="3" />
-        <rect x="828" y="18" width="26" height="14" rx="3" />
-        <rect x="878" y="18" width="26" height="14" rx="3" />
-        <rect x="928" y="18" width="26" height="14" rx="3" />
-        <rect x="978" y="18" width="26" height="14" rx="3" />
-        <rect x="1028" y="18" width="26" height="14" rx="3" />
-        <rect x="1078" y="18" width="26" height="14" rx="3" />
-      </g>
-
-      <!-- Brand & Poster Title -->
-      <rect x="64" y="64" width="44" height="44" rx="12" fill="url(#priceCrimsonBar)" />
-      <rect x="75" y="77" width="16" height="18" rx="3" fill="#ffffff" />
-      <polygon points="93,81 101,76 101,96 93,91" fill="#ffffff" />
-      <text x="122" y="94" font-size="24" font-weight="800" style="fill: var(--color-surface);" letter-spacing="0.02em">CINE<tspan fill="#e11d48">PLEX</tspan></text>
-
-      <!-- Format Pills (top right) -->
-      <rect x="828" y="69" width="66" height="32" rx="16" style="fill: var(--color-surface-elevated);" />
-      <text x="861" y="90" font-size="13" font-weight="700" style="fill: var(--color-surface);" text-anchor="middle">2D</text>
-      <rect x="904" y="69" width="66" height="32" rx="16" style="fill: var(--color-surface-elevated);" />
-      <text x="937" y="90" font-size="13" font-weight="700" style="fill: var(--color-surface);" text-anchor="middle">3D</text>
-      <rect x="980" y="69" width="76" height="32" rx="16" fill="#e11d48" />
-      <text x="1018" y="90" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">IMAX</text>
-
-      <text x="64" y="160" font-size="44" font-weight="800" style="fill: var(--color-surface);" letter-spacing="-0.02em">{{ "pricing.posterTitle" | translate }}</text>
-      <text x="64" y="192" font-size="16" font-weight="500" style="fill: var(--color-muted);">{{ "pricing.posterSubtitle" | translate }}</text>
-
-      <!-- 3 Seat Type Vector Illustrations -->
-      <!-- 1. Standard Seat -->
-      <g transform="translate(64, 224)">
-        <rect width="316" height="114" rx="20" style="fill: var(--color-surface-elevated); stroke: var(--color-border);" />
-        <g transform="translate(24, 28)">
-          <rect x="6" y="4" width="44" height="36" rx="10" fill="#64748b" />
-          <rect x="0" y="34" width="56" height="18" rx="6" fill="#475569" />
-          <rect x="2" y="20" width="8" height="22" rx="4" fill="#94a3b8" />
-          <rect x="46" y="20" width="8" height="22" rx="4" fill="#94a3b8" />
-        </g>
-        <text x="102" y="50" font-size="19" font-weight="800" style="fill: var(--color-surface);">{{ "pricing.standard" | translate }}</text>
-        <text x="102" y="74" font-size="13" font-weight="500" style="fill: var(--color-muted);">{{ "pricing.seatStandardDesc" | translate }}</text>
-        <rect x="102" y="84" width="76" height="20" rx="10" fill="#64748b" fill-opacity="0.18" />
-        <text x="140" y="98" font-size="11" font-weight="700" fill="#64748b" text-anchor="middle">STANDARD</text>
-      </g>
-
-      <!-- 2. VIP Seat -->
-      <g transform="translate(402, 224)">
-        <rect width="316" height="114" rx="20" fill="#f59e0b" fill-opacity="0.10" stroke="#f59e0b" stroke-opacity="0.35" />
-        <g transform="translate(24, 28)">
-          <rect x="6" y="4" width="44" height="36" rx="10" fill="#f59e0b" />
-          <polygon points="28,11 31,18 38,18 32,23 34,30 28,26 22,30 24,23 18,18 25,18" fill="#18181b" />
-          <rect x="0" y="34" width="56" height="18" rx="6" fill="#d97706" />
-          <rect x="2" y="20" width="8" height="22" rx="4" fill="#fbbf24" />
-          <rect x="46" y="20" width="8" height="22" rx="4" fill="#fbbf24" />
-        </g>
-        <text x="102" y="50" font-size="19" font-weight="800" style="fill: var(--color-surface);">{{ "pricing.vip" | translate }}</text>
-        <text x="102" y="74" font-size="13" font-weight="500" style="fill: var(--color-text-secondary);">{{ "pricing.seatVipDesc" | translate }}</text>
-        <rect x="102" y="84" width="54" height="20" rx="10" fill="#f59e0b" fill-opacity="0.22" />
-        <text x="129" y="98" font-size="11" font-weight="700" class="fill-amber-700 dark:fill-amber-300" text-anchor="middle">VIP</text>
-      </g>
-
-      <!-- 3. Couple Seat -->
-      <g transform="translate(740, 224)">
-        <rect width="316" height="114" rx="20" fill="#a855f7" fill-opacity="0.10" stroke="#a855f7" stroke-opacity="0.35" />
-        <g transform="translate(18, 28)">
-          <rect x="4" y="6" width="66" height="34" rx="12" fill="#9333ea" />
-          <path d="M37 16c-3-4-9-2-9 3 0 4 9 9 9 9s9-5 9-9c0-5-6-7-9-3z" fill="#faf5ff" />
-          <rect x="0" y="34" width="74" height="18" rx="7" fill="#7e22ce" />
-          <rect x="0" y="20" width="8" height="22" rx="4" fill="#c084fc" />
-          <rect x="66" y="20" width="8" height="22" rx="4" fill="#c084fc" />
-        </g>
-        <text x="108" y="50" font-size="19" font-weight="800" style="fill: var(--color-surface);">{{ "pricing.couple" | translate }}</text>
-        <text x="108" y="74" font-size="13" font-weight="500" style="fill: var(--color-text-secondary);">{{ "pricing.seatCoupleDesc" | translate }}</text>
-        <rect x="108" y="84" width="68" height="20" rx="10" fill="#a855f7" fill-opacity="0.22" />
-        <text x="142" y="98" font-size="11" font-weight="700" class="fill-purple-700 dark:fill-purple-300" text-anchor="middle">COUPLE</text>
-      </g>
-
-      <!-- BLOCK 1: WEEKDAY (Mon - Thu) -->
-      <g transform="translate(64, 368)">
-        <rect width="480" height="278" rx="24" style="fill: var(--color-surface-elevated); stroke: var(--color-border);" />
-        <rect width="480" height="62" rx="24" style="fill: var(--color-surface);" />
-        <rect y="36" width="480" height="26" style="fill: var(--color-surface);" />
-        <text x="28" y="39" font-size="18" font-weight="800" style="fill: var(--color-surface-card);">{{ "pricing.weekdayTitle" | translate }}</text>
-        <text x="452" y="39" font-size="13" font-weight="700" style="fill: var(--color-surface-card); fill-opacity: 0.72;" text-anchor="end">2D / 3D</text>
-
-        <!-- Sub-headers -->
-        <text x="28" y="94" font-size="12" font-weight="700" style="fill: var(--color-muted);" letter-spacing="0.06em">{{ "pricing.seatTypeHeader" | translate }}</text>
-        <text x="318" y="94" font-size="12" font-weight="700" style="fill: var(--color-muted);" text-anchor="end" letter-spacing="0.06em">2D</text>
-        <text x="452" y="94" font-size="12" font-weight="700" style="fill: var(--color-muted);" text-anchor="end" letter-spacing="0.06em">3D</text>
-        <line x1="28" y1="108" x2="452" y2="108" style="stroke: var(--color-border);" />
-
-        <!-- Row: Standard -->
-        <circle cx="36" cy="138" r="6" fill="#64748b" />
-        <text x="52" y="144" font-size="16" font-weight="700" style="fill: var(--color-surface);">Ghế Thường</text>
-        <text x="318" y="144" font-size="20" font-weight="800" style="fill: var(--color-surface);" text-anchor="end">75.000 đ</text>
-        <text x="452" y="144" font-size="20" font-weight="700" style="fill: var(--color-text-secondary);" text-anchor="end">110.000 đ</text>
-        <line x1="28" y1="164" x2="452" y2="164" style="stroke: var(--color-border);" />
-
-        <!-- Row: VIP -->
-        <circle cx="36" cy="194" r="6" fill="#d97706" />
-        <text x="52" y="200" font-size="16" font-weight="700" style="fill: var(--color-surface);">Ghế VIP</text>
-        <text x="318" y="200" font-size="20" font-weight="800" class="fill-amber-700 dark:fill-amber-400" text-anchor="end">90.000 đ</text>
-        <text x="452" y="200" font-size="20" font-weight="700" style="fill: var(--color-text-secondary);" text-anchor="end">130.000 đ</text>
-        <line x1="28" y1="220" x2="452" y2="220" style="stroke: var(--color-border);" />
-
-        <!-- Row: Couple -->
-        <circle cx="36" cy="249" r="6" fill="#9333ea" />
-        <text x="52" y="255" font-size="16" font-weight="700" style="fill: var(--color-surface);">Ghế Đôi</text>
-        <text x="318" y="255" font-size="20" font-weight="800" class="fill-purple-700 dark:fill-purple-300" text-anchor="end">160.000 đ</text>
-        <text x="452" y="255" font-size="20" font-weight="700" style="fill: var(--color-text-secondary);" text-anchor="end">230.000 đ</text>
-      </g>
-
-      <!-- BLOCK 2: WEEKEND & HOLIDAY (Fri - Sun) -->
-      <g transform="translate(576, 368)">
-        <rect width="480" height="278" rx="24" style="fill: var(--color-primary-light);" stroke="#e11d48" stroke-opacity="0.32" />
-        <rect width="480" height="62" rx="24" fill="url(#priceWeekendHead)" />
-        <rect y="36" width="480" height="26" fill="url(#priceWeekendHead)" />
-        <text x="28" y="39" font-size="18" font-weight="800" fill="#ffffff">{{ "pricing.weekendTitle" | translate }}</text>
-        <text x="452" y="39" font-size="13" font-weight="700" fill="#ffe4e6" text-anchor="end">HOT</text>
-
-        <!-- Sub-headers -->
-        <text x="28" y="94" font-size="12" font-weight="700" style="fill: var(--color-muted);" letter-spacing="0.06em">{{ "pricing.seatTypeHeader" | translate }}</text>
-        <text x="318" y="94" font-size="12" font-weight="700" class="fill-[#be123c] dark:fill-[#fb7185]" text-anchor="end" letter-spacing="0.06em">2D</text>
-        <text x="452" y="94" font-size="12" font-weight="700" class="fill-[#be123c] dark:fill-[#fb7185]" text-anchor="end" letter-spacing="0.06em">3D</text>
-        <line x1="28" y1="108" x2="452" y2="108" stroke="#e11d48" stroke-opacity="0.18" />
-
-        <!-- Row: Standard -->
-        <circle cx="36" cy="138" r="6" fill="#64748b" />
-        <text x="52" y="144" font-size="16" font-weight="700" style="fill: var(--color-surface);">Ghế Thường</text>
-        <text x="318" y="144" font-size="20" font-weight="800" class="fill-[#be123c] dark:fill-[#fb7185]" text-anchor="end">95.000 đ</text>
-        <text x="452" y="144" font-size="20" font-weight="700" style="fill: var(--color-text-secondary);" text-anchor="end">135.000 đ</text>
-        <line x1="28" y1="164" x2="452" y2="164" stroke="#e11d48" stroke-opacity="0.14" />
-
-        <!-- Row: VIP -->
-        <circle cx="36" cy="194" r="6" fill="#d97706" />
-        <text x="52" y="200" font-size="16" font-weight="700" style="fill: var(--color-surface);">Ghế VIP</text>
-        <text x="318" y="200" font-size="20" font-weight="800" class="fill-[#be123c] dark:fill-[#fb7185]" text-anchor="end">115.000 đ</text>
-        <text x="452" y="200" font-size="20" font-weight="700" style="fill: var(--color-text-secondary);" text-anchor="end">155.000 đ</text>
-        <line x1="28" y1="220" x2="452" y2="220" stroke="#e11d48" stroke-opacity="0.14" />
-
-        <!-- Row: Couple -->
-        <circle cx="36" cy="249" r="6" fill="#9333ea" />
-        <text x="52" y="255" font-size="16" font-weight="700" style="fill: var(--color-surface);">Ghế Đôi</text>
-        <text x="318" y="255" font-size="20" font-weight="800" class="fill-[#be123c] dark:fill-[#fb7185]" text-anchor="end">200.000 đ</text>
-        <text x="452" y="255" font-size="20" font-weight="700" style="fill: var(--color-text-secondary);" text-anchor="end">270.000 đ</text>
-      </g>
-
-      <!-- Bottom Surcharge & Policy Strip -->
-      <rect x="64" y="676" width="992" height="72" rx="18" style="fill: var(--color-surface-elevated);" />
-      <circle cx="102" cy="712" r="14" fill="#e11d48" fill-opacity="0.15" />
-      <text x="102" y="717" font-size="14" font-weight="800" fill="#e11d48" text-anchor="middle">!</text>
-      <text x="130" y="707" font-size="14" font-weight="700" style="fill: var(--color-surface);">{{ "pricing.noteTitle" | translate }}</text>
-      <text x="130" y="728" font-size="13" font-weight="400" style="fill: var(--color-muted);">{{ "pricing.noteText" | translate }}</text>
-
-      <!-- Bottom Film Strip Perforations -->
-      <g style="fill: var(--color-surface); fill-opacity: 0.07;">
-        <rect x="28" y="762" width="26" height="12" rx="3" />
-        <rect x="78" y="762" width="26" height="12" rx="3" />
-        <rect x="128" y="762" width="26" height="12" rx="3" />
-        <rect x="178" y="762" width="26" height="12" rx="3" />
-        <rect x="228" y="762" width="26" height="12" rx="3" />
-        <rect x="278" y="762" width="26" height="12" rx="3" />
-        <rect x="328" y="762" width="26" height="12" rx="3" />
-        <rect x="378" y="762" width="26" height="12" rx="3" />
-        <rect x="428" y="762" width="26" height="12" rx="3" />
-        <rect x="478" y="762" width="26" height="12" rx="3" />
-        <rect x="528" y="762" width="26" height="12" rx="3" />
-        <rect x="578" y="762" width="26" height="12" rx="3" />
-        <rect x="628" y="762" width="26" height="12" rx="3" />
-        <rect x="678" y="762" width="26" height="12" rx="3" />
-        <rect x="728" y="762" width="26" height="12" rx="3" />
-        <rect x="778" y="762" width="26" height="12" rx="3" />
-        <rect x="828" y="762" width="26" height="12" rx="3" />
-        <rect x="878" y="762" width="26" height="12" rx="3" />
-        <rect x="928" y="762" width="26" height="12" rx="3" />
-        <rect x="978" y="762" width="26" height="12" rx="3" />
-        <rect x="1028" y="762" width="26" height="12" rx="3" />
-        <rect x="1078" y="762" width="26" height="12" rx="3" />
-      </g>
-    </svg>
-    <figcaption class="sr-only">{{ "pricing.note" | translate }}</figcaption>
-  </figure>
+  <!-- ACTIVE DYNAMIC PRICING RULES -->
+  @if (activeRules().length > 0) {
+    <section class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-sm font-bold text-[var(--color-surface)] m-0">Phụ thu & Ưu đãi giá động đang áp dụng</h2>
+        <span class="text-xs text-[var(--color-muted)]">Áp dụng tự động theo ngày & khung giờ chiếu</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        @for (rule of activeRules(); track rule.id) {
+          <div class="rounded-xl border border-[var(--color-border)] bg-surface-card p-3.5 flex flex-col justify-between gap-2">
+            <div>
+              <div class="text-xs font-medium text-[var(--color-muted)]">{{ formatRuleScope(rule) }}</div>
+              <div class="text-sm font-semibold text-[var(--color-surface)] mt-0.5">{{ rule.name }}</div>
+            </div>
+            <div
+              class="text-sm font-bold tabular-nums"
+              [class]="rule.adjustValue < 0 ? 'text-emerald-500' : 'text-primary'"
+            >
+              {{ formatRuleDelta(rule) }}
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
 </div>

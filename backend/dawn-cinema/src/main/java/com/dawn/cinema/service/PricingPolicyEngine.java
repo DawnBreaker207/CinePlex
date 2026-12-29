@@ -15,6 +15,9 @@ import java.util.Map;
  */
 public final class PricingPolicyEngine {
 
+    private static final BigDecimal MIN_FLOOR_VND = new BigDecimal("35000");
+    private static final BigDecimal MIN_FLOOR_RATIO = new BigDecimal("0.50");
+
     private PricingPolicyEngine() {
     }
 
@@ -81,6 +84,25 @@ public final class PricingPolicyEngine {
             running = BigDecimal.ZERO;
         }
         return new SeatQuote(seatType, basePrice, applied, running.setScale(2, RoundingMode.HALF_UP));
+    }
+
+    /**
+     * Evaluates dynamic price with a fail-safe floor: never drops below max(35,000 VND, 50% of basePrice).
+     */
+    public static SeatQuote evaluateWithFloor(
+            String seatType,
+            BigDecimal basePrice,
+            LocalDate showDate,
+            LocalTime showTime,
+            List<RuleSpec> rules
+    ) {
+        SeatQuote raw = evaluate(seatType, basePrice, showDate, showTime, rules);
+        BigDecimal halfBase = basePrice.multiply(MIN_FLOOR_RATIO).setScale(0, RoundingMode.HALF_UP);
+        BigDecimal floor = basePrice.compareTo(MIN_FLOOR_VND) >= 0 ? halfBase.max(MIN_FLOOR_VND) : halfBase;
+        if (raw.finalPrice().compareTo(floor) < 0) {
+            return new SeatQuote(seatType, basePrice, raw.appliedRules(), floor.setScale(2, RoundingMode.HALF_UP));
+        }
+        return raw;
     }
 
     public static List<SeatQuote> evaluateAll(
