@@ -9,6 +9,7 @@ import com.dawn.cinema.dto.request.ShowtimeFilterRequest;
 import com.dawn.cinema.dto.request.ShowtimeRequest;
 import com.dawn.cinema.dto.response.ShowtimeResponse;
 import com.dawn.cinema.helper.ShowtimeMappingHelper;
+import com.dawn.cinema.policy.ShowtimeSchedulePolicy;
 import com.dawn.cinema.model.*;
 import com.dawn.cinema.repository.*;
 import com.dawn.cinema.service.ShowtimeService;
@@ -68,11 +69,7 @@ public class ShowtimeServiceImpl implements ShowtimeService {
     private static final String STATUS_CANCELED = ShowtimeStatus.CANCELED.name();
 
     private boolean isBookableOnline(Showtime s) {
-        if (s == null || STATUS_CANCELED.equals(s.getStatus()) || s.getShowDate() == null || s.getShowTime() == null) {
-            return false;
-        }
-        LocalDateTime cutoff = LocalDateTime.now(clock).plusMinutes(Constants.ONLINE_BOOKING_CUTOFF_MINUTES);
-        return LocalDateTime.of(s.getShowDate(), s.getShowTime()).isAfter(cutoff);
+        return ShowtimeSchedulePolicy.isBookableOnline(s, LocalDateTime.now(clock));
     }
 
     private void enrichSeatCounts(List<ShowtimeResponse> responses) {
@@ -386,16 +383,11 @@ public class ShowtimeServiceImpl implements ShowtimeService {
         log.info("Deleted showtime with ID: {}", id);
     }
 
-    private static final int FALLBACK_DURATION_MINUTES = 120;
-
     private void checkNoOverlap(Long roomId, LocalDate date, LocalTime start,
             Integer durationMinutes, Long excludeId) {
         if (roomId == null || date == null || start == null) {
             return;
         }
-        LocalDateTime newStart = LocalDateTime.of(date, start);
-        LocalDateTime newEnd = newStart.plusMinutes(
-                (durationMinutes != null ? durationMinutes : FALLBACK_DURATION_MINUTES) + CLEANING_BUFFER_MINUTES);
         List<Showtime> existing = new ArrayList<>(showtimeRepository.findByRoomIdAndShowDate(roomId, date.minusDays(1)));
         existing.addAll(showtimeRepository.findByRoomIdAndShowDate(roomId, date));
         Map<Long, Integer> durations = catalogModuleApi
@@ -403,40 +395,14 @@ public class ShowtimeServiceImpl implements ShowtimeService {
                         .map(Showtime::getMovieId).filter(Objects::nonNull).distinct().toList())
                 .stream()
                 .collect(Collectors.toMap(MovieResponse::getId, MovieResponse::getDuration, (a, b) -> a));
-        for (Showtime s : existing) {
-            if ((excludeId != null && excludeId.equals(s.getId()))
-                    || s.getShowTime() == null
-                    || STATUS_CANCELED.equals(s.getStatus())) {
-                continue;
-            }
-            LocalDateTime sStart = LocalDateTime.of(s.getShowDate(), s.getShowTime());
-            Integer d = durations.get(s.getMovieId());
-            LocalDateTime sEnd = sStart.plusMinutes(
-                    (d != null ? d : FALLBACK_DURATION_MINUTES) + CLEANING_BUFFER_MINUTES);
-            if (newStart.isBefore(sEnd) && sStart.isBefore(newEnd)) {
-                throw new InvalidRequestException(ErrorCode.SHOWTIME_OVERLAP);
-            }
+        if (ShowtimeSchedulePolicy.hasOverlap(date, start, durationMinutes, excludeId, existing, durations)) {
+            throw new InvalidRequestException(ErrorCode.SHOWTIME_OVERLAP);
         }
     }
 
     private void createSeatInstances(Showtime showtime) {
         List<SeatTemplate> templates = seatTemplateRepository.findByRoomIdAndIsActiveTrue(showtime.getRoomId());
-        List<SeatInstance> seats = new ArrayList<>();
-
-        for (SeatTemplate template : templates) {
-            SeatInstance seat = SeatInstance
-                    .builder()
-                    .showtimeId(showtime.getId())
-                    .seatTemplateId(template.getId())
-                    .status(SeatStatus.AVAILABLE.name())
-                    .price("VIP".equals(template.getSeatType()) && showtime.getVipPrice() != null
-                            ? showtime.getVipPrice()
-                            : showtime.getPrice())
-                    .build();
-            seats.add(seat);
-        }
-
-        seatInstanceRepository.saveAll(seats);
+        seatInstanceRepository.saveAll(ShowtimeSchedulePolicy.buildSeatInstances(showtime, templates));
     }
 
     private Theater resolveTheater(Long roomId) {
@@ -505,11 +471,10 @@ public class ShowtimeServiceImpl implements ShowtimeService {
     }
 
     private LocalTime calculateEndTime(LocalTime start, Integer durationMinutes) {
-        return start.plusMinutes((durationMinutes != null ? durationMinutes : FALLBACK_DURATION_MINUTES)
-                + CLEANING_BUFFER_MINUTES);
+        return ShowtimeSchedulePolicy.calculateEndTime(start, durationMinutes);
     }
 
     private java.math.BigDecimal vipPrice(java.math.BigDecimal price, java.math.BigDecimal requestedVipPrice) {
-        return requestedVipPrice != null ? requestedVipPrice : price.add(new java.math.BigDecimal("10000"));
+        return ShowtimeSchedulePolicy.resolveVipPrice(price, requestedVipPrice);
     }
 }

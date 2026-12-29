@@ -2,6 +2,7 @@ package com.dawn.cinema.controller;
 
 import com.dawn.cinema.dto.response.RoomResponse;
 import com.dawn.cinema.service.RoomToolsService;
+import com.dawn.common.core.constant.security.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -18,7 +19,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/rooms")
 @Tag(name = "Room Tools", description = "Room presets, cloning, and couple-seat merge/split tools")
-@PreAuthorize("hasAnyRole('MANAGER','ADMIN','OWNER')")
+@PreAuthorize(AuthorizationExpressions.ROLE_MANAGER)
 @RequiredArgsConstructor
 @Validated
 public class RoomToolsController {

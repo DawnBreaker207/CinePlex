@@ -27,3 +27,17 @@ export const timeFormatDay = (time: Date | string | null | undefined) => {
   if (!dateTime.isValid()) return '-';
   return dateTime;
 };
+
+/**
+ * Formats either "HH:mm[:ss]" strings or ISO Date/string timestamps into "HH:mm".
+ * Shared across check-in and counter-sale screens.
+ */
+export const formatClockTime = (raw: string | Date | undefined | null): string => {
+  if (!raw) return '--:--';
+  const str = String(raw);
+  if (/^\d{2}:\d{2}/.test(str)) return str.slice(0, 5);
+  const d = new Date(str);
+  return Number.isNaN(d.getTime())
+    ? '--:--'
+    : d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+};

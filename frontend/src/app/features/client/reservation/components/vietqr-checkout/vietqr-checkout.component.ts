@@ -1,12 +1,10 @@
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { VietQrApiService } from '@domain/payment/data-access/vietqr.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CurrencyPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval, Subject, switchMap, takeUntil } from 'rxjs';
-import { getRuntimeConfig } from '@core/config/runtime-config';
-import { ApiRes } from '@core/models/common.model';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzIconModule } from 'ng-zorro-antd/icon';
@@ -123,7 +121,7 @@ import { CopyOnClickDirective } from '@shared/directives/copy-on-click.directive
 export class VietQrCheckoutComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly http = inject(HttpClient);
+  private readonly vietQrApi = inject(VietQrApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly translate = inject(TranslateService);
 
@@ -152,11 +150,8 @@ export class VietQrCheckoutComponent implements OnInit {
       return;
     }
 
-    const base = getRuntimeConfig().apiUrl;
-    this.http
-      .get<ApiRes<{ payload: string; qrDataUrl: string }>>(`${base}/payment/vietqr/qr`, {
-        params: { txnRef, amount: String(amount) },
-      })
+    this.vietQrApi
+      .createQr(txnRef, amount)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
@@ -178,14 +173,11 @@ export class VietQrCheckoutComponent implements OnInit {
 
   private startPolling(): void {
     if (!this.reservationId()) return;
-    const base = getRuntimeConfig().apiUrl;
     interval(5000)
       .pipe(
         takeUntil(this.stopPolling$),
         takeUntilDestroyed(this.destroyRef),
-        switchMap(() =>
-          this.http.post<ApiRes<string>>(`${base}/payment/re-check/VIETQR/${encodeURIComponent(this.reservationId())}`, {}),
-        ),
+        switchMap(() => this.vietQrApi.recheck(this.reservationId())),
       )
       .subscribe({
         next: (res) => {
@@ -209,9 +201,8 @@ export class VietQrCheckoutComponent implements OnInit {
   checkNow(): void {
     if (!this.reservationId()) return;
     this.checking.set(true);
-    const base = getRuntimeConfig().apiUrl;
-    this.http
-      .post<ApiRes<string>>(`${base}/payment/re-check/VIETQR/${encodeURIComponent(this.reservationId())}`, {})
+    this.vietQrApi
+      .recheck(this.reservationId())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {

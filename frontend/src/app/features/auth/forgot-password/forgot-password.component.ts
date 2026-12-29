@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
-import { getRuntimeConfig } from '@core/config/runtime-config';
+import { AccountSecurityApiService } from '@domain/auth/data-access/account-security.service';
 import { MovieStore } from '@domain/movie/data-access/movie.store';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzFormModule } from 'ng-zorro-antd/form';
@@ -110,7 +109,7 @@ import { NzAlertModule } from 'ng-zorro-antd/alert';
   `,
 })
 export class ForgotPasswordComponent {
-  private readonly http = inject(HttpClient);
+  private readonly accountApi = inject(AccountSecurityApiService);
   private readonly movieStore = inject(MovieStore);
   readonly heroBackdrop = computed(() => {
     const first = this.movieStore.movies().find((m) => Boolean(m.backdrop || m.poster));
@@ -126,8 +125,8 @@ export class ForgotPasswordComponent {
     if (this.form.invalid || this.loading()) return;
     this.loading.set(true);
     const email = this.form.getRawValue().email.trim();
-    this.http
-      .post(`${getRuntimeConfig().apiUrl}/auth/forgot-password`, null, { params: { email } })
+    this.accountApi
+      .forgotPassword(email)
       .subscribe({
         next: () => {
           this.loading.set(false);

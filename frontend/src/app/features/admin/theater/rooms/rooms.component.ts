@@ -55,6 +55,14 @@ import {
   remapSelectionAfterSave,
   sortSelectedTemplates,
 } from './rooms-layout.helper';
+import {
+  applySeatTypeToIds,
+  createSeatAtPosition,
+  findCouplePartner,
+  removeRowFromLayout,
+  removeSeatsByIds,
+  seatGhostKey,
+} from './rooms-layout-ops.helper';
 
 @Component({
   selector: 'app-rooms',
@@ -661,12 +669,7 @@ export class RoomsComponent implements OnInit {
   }
 
   private findPartner(seat: SeatTemplate): SeatTemplate | undefined {
-    return this.layout().find(
-      (s) =>
-        s.rowLabel === seat.rowLabel &&
-        s.seatType === 'COUPLE' &&
-        Math.abs(s.seatNumber - seat.seatNumber) === 1,
-    );
+    return findCouplePartner(this.layout(), seat);
   }
 
   // Press-and-hold 500ms to enter selection. Moving >10px cancels (scroll).
@@ -726,9 +729,7 @@ export class RoomsComponent implements OnInit {
     const ids = this.selectedIds();
     if (ids.size === 0) return;
     this.disarm();
-    this.layout.update((list) =>
-      list.map((s) => (ids.has(s.id) ? { ...s, seatType: type } : s)),
-    );
+    this.layout.update((list) => applySeatTypeToIds(list, ids, type));
     this.dirty.set(true);
   }
 
@@ -762,18 +763,8 @@ export class RoomsComponent implements OnInit {
       return next;
     });
     const roomId = this.selectedRoom()?.id ?? 0;
-    this.layout.update((list) => [
-      ...list,
-      {
-        id: -Date.now(),
-        roomId,
-        rowLabel,
-        seatNumber,
-        seatType: 'NORMAL',
-        posX: seatNumber,
-        posY: this.grouped().findIndex((g) => g.row === rowLabel),
-      },
-    ]);
+    const posY = this.grouped().findIndex((g) => g.row === rowLabel);
+    this.layout.update((list) => [...list, createSeatAtPosition(roomId, rowLabel, seatNumber, posY)]);
     this.dirty.set(true);
   }
 
@@ -828,9 +819,7 @@ export class RoomsComponent implements OnInit {
     const wasSelected =
       this.selectedIds().has(a.id) || this.selectedIds().has(b.id);
     const ids = new Set([a.id, b.id]);
-    this.layout.update((list) =>
-      list.map((s) => (ids.has(s.id) ? { ...s, seatType: 'COUPLE' } : s)),
-    );
+    this.layout.update((list) => applySeatTypeToIds(list, ids, 'COUPLE'));
     // Spec case #2: an involved ✓ transfers to the new merged pair.
     if (wasSelected) {
       this.selectedIds.set(new Set(ids));
@@ -849,9 +838,7 @@ export class RoomsComponent implements OnInit {
     const ids = new Set([seat.id, partner.id]);
     const wasSelected =
       this.selectedIds().has(seat.id) || this.selectedIds().has(partner.id);
-    this.layout.update((list) =>
-      list.map((s) => (ids.has(s.id) ? { ...s, seatType: 'NORMAL' } : s)),
-    );
+    this.layout.update((list) => applySeatTypeToIds(list, ids, 'NORMAL'));
     // Spec case #3: involved ✓ stays on both children.
     this.selectedIds.set(wasSelected ? new Set(ids) : new Set());
     if (wasSelected) {
@@ -884,10 +871,10 @@ export class RoomsComponent implements OnInit {
     const ids = new Set(seats.map((s) => s.id));
     this.deletedGhosts.update((set) => {
       const next = new Set(set);
-      seats.forEach((s) => next.add(`${s.rowLabel}-${s.seatNumber}`));
+      seats.forEach((s) => next.add(seatGhostKey(s)));
       return next;
     });
-    this.layout.update((list) => list.filter((s) => !ids.has(s.id)));
+    this.layout.update((list) => removeSeatsByIds(list, ids));
     this.selectedIds.update((set) => {
       const next = new Set(set);
       ids.forEach((id) => next.delete(id));
@@ -904,7 +891,7 @@ export class RoomsComponent implements OnInit {
   deleteRow(rowLabel: string) {
     if (!this.editing()) return;
     this.disarm();
-    this.layout.update((list) => list.filter((s) => s.rowLabel !== rowLabel));
+    this.layout.update((list) => removeRowFromLayout(list, rowLabel));
     this.selectedIds.set(new Set());
     this.dirty.set(true);
   }

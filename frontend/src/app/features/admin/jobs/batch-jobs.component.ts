@@ -1,16 +1,13 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { BatchJobsApiService } from '@domain/jobs/data-access/batch-jobs.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
-import { map } from 'rxjs';
-import { environment } from '@env/environment';
-import { ApiRes } from '@core/models/common.model';
 import { ToastService } from '@core/services/toast/toast.service';
 import { errorMessage } from '@shared/utils/error.helper';
 
@@ -97,12 +94,11 @@ export interface BatchJobStatus {
   `,
 })
 export class BatchJobsComponent implements OnInit {
-  private readonly http = inject(HttpClient);
+  private readonly jobsApi = inject(BatchJobsApiService);
   private readonly modal = inject(NzModalService);
   private readonly toast = inject(ToastService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly baseUrl = `${environment.apiUrl}/admin/jobs`;
 
   readonly jobs = signal<BatchJobStatus[]>([]);
   readonly loading = signal(false);
@@ -115,12 +111,9 @@ export class BatchJobsComponent implements OnInit {
   load() {
     this.loading.set(true);
     this.error.set(null);
-    this.http
-      .get<ApiRes<BatchJobStatus[]>>(this.baseUrl)
-      .pipe(
-        map((res) => res.data ?? []),
-        takeUntilDestroyed(this.destroyRef),
-      )
+    this.jobsApi
+      .list<BatchJobStatus>()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (rows) => {
           this.jobs.set(rows);
@@ -144,8 +137,8 @@ export class BatchJobsComponent implements OnInit {
   }
 
   private runJob(name: string) {
-    this.http
-      .post<ApiRes<BatchJobStatus>>(`${this.baseUrl}/${name}/run`, {})
+    this.jobsApi
+      .run<BatchJobStatus>(name)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {

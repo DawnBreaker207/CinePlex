@@ -3,6 +3,7 @@ package com.dawn.catalog.controller;
 import com.dawn.catalog.dto.request.CampaignRequest;
 import com.dawn.catalog.dto.response.CampaignResponse;
 import com.dawn.catalog.service.CampaignService;
+import com.dawn.common.core.constant.security.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -35,28 +36,28 @@ public class CampaignController {
     }
 
     @GetMapping("/admin/campaigns")
-    @PreAuthorize("hasAnyRole('MANAGER','ADMIN','OWNER')")
+    @PreAuthorize(AuthorizationExpressions.ROLE_MANAGER)
     @Operation(summary = "List all campaigns (admin)")
     public ResponseObject<List<CampaignResponse>> listAdmin() {
         return ResponseObject.success(campaignService.listAllAdmin());
     }
 
     @GetMapping("/admin/campaigns/{id}")
-    @PreAuthorize("hasAnyRole('MANAGER','ADMIN','OWNER')")
+    @PreAuthorize(AuthorizationExpressions.ROLE_MANAGER)
     @Operation(summary = "Get any campaign by ID (admin)")
     public ResponseObject<CampaignResponse> getAdmin(@PathVariable Long id) {
         return ResponseObject.success(campaignService.getById(id, true));
     }
 
     @PostMapping("/admin/campaigns")
-    @PreAuthorize("hasAnyRole('MANAGER','ADMIN','OWNER')")
+    @PreAuthorize(AuthorizationExpressions.ROLE_MANAGER)
     @Operation(summary = "Create a campaign")
     public ResponseObject<CampaignResponse> create(@Valid @RequestBody CampaignRequest request) {
         return ResponseObject.created(campaignService.create(request));
     }
 
     @PutMapping("/admin/campaigns/{id}")
-    @PreAuthorize("hasAnyRole('MANAGER','ADMIN','OWNER')")
+    @PreAuthorize(AuthorizationExpressions.ROLE_MANAGER)
     @Operation(summary = "Update a campaign")
     public ResponseObject<CampaignResponse> update(@PathVariable Long id,
                                                    @Valid @RequestBody CampaignRequest request) {
@@ -64,7 +65,7 @@ public class CampaignController {
     }
 
     @DeleteMapping("/admin/campaigns/{id}")
-    @PreAuthorize("hasAnyRole('MANAGER','ADMIN','OWNER')")
+    @PreAuthorize(AuthorizationExpressions.ROLE_MANAGER)
     @Operation(summary = "Deactivate a campaign (soft-delete)")
     public ResponseObject<Void> delete(@PathVariable Long id) {
         campaignService.delete(id);
@@ -72,28 +73,28 @@ public class CampaignController {
     }
 
     @PostMapping("/admin/campaigns/{id}/articles/{articleId}")
-    @PreAuthorize("hasAnyRole('MANAGER','ADMIN','OWNER')")
+    @PreAuthorize(AuthorizationExpressions.ROLE_MANAGER)
     @Operation(summary = "Attach an article to a campaign")
     public ResponseObject<CampaignResponse> attachArticle(@PathVariable Long id, @PathVariable Long articleId) {
         return ResponseObject.success(campaignService.attachArticle(id, articleId));
     }
 
     @DeleteMapping("/admin/campaigns/{id}/articles/{articleId}")
-    @PreAuthorize("hasAnyRole('MANAGER','ADMIN','OWNER')")
+    @PreAuthorize(AuthorizationExpressions.ROLE_MANAGER)
     @Operation(summary = "Detach an article from a campaign")
     public ResponseObject<CampaignResponse> detachArticle(@PathVariable Long id, @PathVariable Long articleId) {
         return ResponseObject.success(campaignService.detachArticle(id, articleId));
     }
 
     @PostMapping("/admin/campaigns/{id}/vouchers/{voucherId}")
-    @PreAuthorize("hasAnyRole('MANAGER','ADMIN','OWNER')")
+    @PreAuthorize(AuthorizationExpressions.ROLE_MANAGER)
     @Operation(summary = "Attach a voucher to a campaign")
     public ResponseObject<CampaignResponse> attachVoucher(@PathVariable Long id, @PathVariable Long voucherId) {
         return ResponseObject.success(campaignService.attachVoucher(id, voucherId));
     }
 
     @DeleteMapping("/admin/campaigns/{id}/vouchers/{voucherId}")
-    @PreAuthorize("hasAnyRole('MANAGER','ADMIN','OWNER')")
+    @PreAuthorize(AuthorizationExpressions.ROLE_MANAGER)
     @Operation(summary = "Detach a voucher from a campaign")
     public ResponseObject<CampaignResponse> detachVoucher(@PathVariable Long id, @PathVariable Long voucherId) {
         return ResponseObject.success(campaignService.detachVoucher(id, voucherId));

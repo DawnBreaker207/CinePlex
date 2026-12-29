@@ -3,6 +3,7 @@ package com.dawn.booking.controller;
 import com.dawn.booking.dto.request.AdminComboRequest;
 import com.dawn.booking.dto.response.AdminComboResponse;
 import com.dawn.booking.service.ComboService;
+import com.dawn.common.core.constant.security.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -17,7 +18,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/admin/combos")
 @Tag(name = "Admin Combos", description = "Manage popcorn/drink combo catalog")
-@PreAuthorize("hasAnyRole('MANAGER','ADMIN','OWNER')")
+@PreAuthorize(AuthorizationExpressions.ROLE_MANAGER)
 @RequiredArgsConstructor
 @Validated
 public class ComboAdminController {

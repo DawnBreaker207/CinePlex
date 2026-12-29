@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
-import { getRuntimeConfig } from '@core/config/runtime-config';
+import { AccountSecurityApiService } from '@domain/auth/data-access/account-security.service';
 import { MovieStore } from '@domain/movie/data-access/movie.store';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzFormModule } from 'ng-zorro-antd/form';
@@ -130,7 +129,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   `,
 })
 export class ResetPasswordComponent {
-  private readonly http = inject(HttpClient);
+  private readonly accountApi = inject(AccountSecurityApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly movieStore = inject(MovieStore);
   readonly heroBackdrop = computed(() => {
@@ -158,11 +157,8 @@ export class ResetPasswordComponent {
     if (this.form.invalid || this.loading()) return;
     this.loading.set(true);
     this.error.set(null);
-    this.http
-      .post(`${getRuntimeConfig().apiUrl}/auth/reset-password`, {
-        token,
-        newPassword: this.form.getRawValue().newPassword,
-      })
+    this.accountApi
+      .resetPassword(token, this.form.getRawValue().newPassword)
       .subscribe({
         next: () => {
           this.loading.set(false);
