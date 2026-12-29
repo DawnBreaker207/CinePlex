@@ -51,7 +51,7 @@ public class ComboOrderServiceImpl implements ComboOrderService {
 
     @Override
     @Transactional
-    @DistributedIdempotent(prefix = "idemp:counter-combo:", key = "#staff.id + ':' + #request.payMethod() + ':' + #request.items().toString()", ttlSeconds = 10, failClosed = true)
+    @DistributedIdempotent(prefix = "idemp:counter-combo:", key = "#staff.id + ':' + #request.payMethod() + ':' + (#request.reservationCode() == null ? '' : #request.reservationCode()) + ':' + #request.items().toString()", ttlSeconds = 10, failClosed = true)
     @AuditLog(action = LogConstant.Action.COMBO_COUNTER_SALE, entity = LogConstant.Entity.COMBO_ORDER,
             entityClass = ComboOrder.class, toState = "'COLLECTED'",
             metadata = "'COUNTER_COMBO payMethod=' + #request.payMethod()")

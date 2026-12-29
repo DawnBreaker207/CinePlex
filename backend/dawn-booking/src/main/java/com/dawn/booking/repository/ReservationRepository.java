@@ -70,6 +70,9 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     List<Reservation> findByCollectedAtBetweenAndIsDeletedFalse(Instant start, Instant end);
 
+    List<Reservation> findTop20ByCustomerPhoneAndCreatedAtAfterAndIsDeletedFalseOrderByCreatedAtDesc(
+            String customerPhone, Instant after);
+
     @Query("SELECT r.reservationCode FROM Reservation r WHERE r.userId = :userId AND r.isDeleted = false ORDER BY r.createdAt DESC")
     List<String> findCodesByUserId(@Param("userId") Long userId);
 

@@ -3,6 +3,7 @@ package com.dawn.cinema.service.impl;
 import com.dawn.catalog.api.CatalogModuleApi;
 import com.dawn.catalog.dto.response.MovieResponse;
 import com.dawn.cinema.api.ShowtimeReservationGuard;
+import com.dawn.cinema.service.PricingService;
 import com.dawn.cinema.model.Room;
 import com.dawn.cinema.model.Showtime;
 import com.dawn.cinema.model.Theater;
@@ -39,6 +40,7 @@ class ShowtimeBatchQueryEquivalenceTest {
     @Mock SeatTemplateRepository seatTemplateRepository;
     @Mock SeatInstanceRepository seatInstanceRepository;
     @Mock ShowtimeReservationGuard reservationGuard;
+    @Mock PricingService pricingService;
     @Mock RabbitTemplate rabbitTemplate;
 
     @Test
@@ -48,7 +50,7 @@ class ShowtimeBatchQueryEquivalenceTest {
                 showtimeRepository, catalogModuleApi, theaterRepository, roomRepository, seatInstanceRepository, clock);
         ShowtimeServiceImpl service = new ShowtimeServiceImpl(
                 showtimeRepository, catalogModuleApi, theaterRepository, roomRepository,
-                seatTemplateRepository, seatInstanceRepository, reservationGuard, rabbitTemplate, queryService);
+                seatTemplateRepository, seatInstanceRepository, reservationGuard, pricingService, rabbitTemplate, queryService);
 
         LocalDate target = LocalDate.of(2026, 12, 30);
         List<Showtime> showtimes = LongStream.rangeClosed(1, 25)

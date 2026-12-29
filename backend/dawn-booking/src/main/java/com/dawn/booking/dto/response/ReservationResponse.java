@@ -1,5 +1,6 @@
 package com.dawn.booking.dto.response;
 
+import com.dawn.booking.combo.dto.response.ComboOrderResponse;
 import com.dawn.cinema.dto.response.ShowtimeResponse;
 import com.dawn.common.core.constant.ReservationStatus;
 import com.dawn.common.core.dto.response.BaseResponse;
@@ -43,6 +44,14 @@ public class ReservationResponse extends BaseResponse {
     private Instant collectedAt;
 
     private BigDecimal comboAmount;
+
+    private BigDecimal originalAmount;
+
+    private BigDecimal discountAmount;
+
+    private String voucherCode;
+
+    private ComboOrderResponse comboOrder;
 
     private String channel;
 }

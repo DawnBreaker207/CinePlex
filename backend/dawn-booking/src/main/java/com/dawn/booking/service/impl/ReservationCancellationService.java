@@ -11,6 +11,7 @@ import com.dawn.booking.service.ReservationQueryService;
 import com.dawn.booking.service.ReservationRedisService;
 import com.dawn.booking.service.ReservationStateMachine;
 import com.dawn.booking.service.ReservationStateMachine.Action;
+import com.dawn.booking.service.WaitlistService;
 import com.dawn.catalog.api.CatalogModuleApi;
 import com.dawn.cinema.api.CinemaModuleApi;
 import com.dawn.cinema.dto.response.SeatResponse;
@@ -43,6 +44,7 @@ public class ReservationCancellationService {
     private final TicketRepository ticketRepository;
     private final CinemaModuleApi cinemaApi;
     private final CatalogModuleApi catalogApi;
+    private final WaitlistService waitlistService;
 
     @Transactional
     @AuditLog(action = "'RESERVATION_CANCELED'", entity = "'RESERVATION'", entityId = "#reservationCode",
@@ -128,6 +130,9 @@ public class ReservationCancellationService {
         AuditLogContext.set("seats", seatIds);
         notifications.seatsChangedAfterCommit(
                 reservation.getShowtimeId(), reservation.getUserId(), seatIds, Constants.SSE_SEAT_RELEASE);
+        if (!seatIds.isEmpty()) {
+            waitlistService.notifyWaitingForShowtime(reservation.getShowtimeId(), seatIds.size());
+        }
         log.info("Force-canceled confirmed reservation {} ({} seats)", reservationCode, seatIds.size());
     }
 

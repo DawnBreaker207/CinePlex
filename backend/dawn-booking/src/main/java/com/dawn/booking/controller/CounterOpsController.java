@@ -62,10 +62,22 @@ public class CounterOpsController {
         return ResponseObject.success(counterOpsService.lookupByCode(code));
     }
 
+    @GetMapping("/orders/search")
+    @Operation(summary = "Search up to 20 recent reservations (last 30 days) by customer phone number")
+    public ResponseObject<List<ReservationResponse>> searchOrdersByPhone(@RequestParam String phone) {
+        return ResponseObject.success(counterOpsService.searchByPhone(phone));
+    }
+
     @GetMapping("/boxoffice/day")
     @Operation(summary = "Counter sales and ticket collection summary for a date")
     public ResponseObject<BoxOfficeDayResponse> boxOfficeDay(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return ResponseObject.success(counterOpsService.getBoxOfficeDay(date));
+    }
+
+    @GetMapping("/showtimes/{id}/impact")
+    @Operation(summary = "Preview affected reservations and paid total before canceling a showtime")
+    public ResponseObject<CounterOpsService.ShowtimeCancelImpact> showtimeCancelImpact(@PathVariable Long id) {
+        return ResponseObject.success(counterOpsService.getShowtimeCancelImpact(id));
     }
 }

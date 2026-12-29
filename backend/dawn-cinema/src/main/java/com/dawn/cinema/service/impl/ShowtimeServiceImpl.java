@@ -10,12 +10,15 @@ import com.dawn.cinema.helper.ShowtimeMappingHelper;
 import com.dawn.cinema.policy.ShowtimeSchedulePolicy;
 import com.dawn.cinema.model.*;
 import com.dawn.cinema.repository.*;
+import com.dawn.cinema.service.PricingService;
 import com.dawn.cinema.service.ShowtimeService;
+import com.dawn.common.core.annotation.AuditLog;
 import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.RabbitMQConstants;
 import com.dawn.common.core.constant.ShowtimeStatus;
 import com.dawn.common.core.dto.event.ShowtimeCanceledEvent;
 import com.dawn.common.core.dto.response.ResponsePage;
+import com.dawn.common.core.exception.ApiException;
 import com.dawn.common.core.exception.wrapper.InvalidRequestException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
 import com.dawn.common.core.utils.AfterCommit;
@@ -25,9 +28,11 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -55,6 +60,7 @@ public class ShowtimeServiceImpl implements ShowtimeService {
 
     private final SeatInstanceRepository seatInstanceRepository;
     private final ShowtimeReservationGuard reservationGuard;
+    private final PricingService pricingService;
 
     private final RabbitTemplate rabbitTemplate;
     private final ShowtimeQueryService showtimeQueryService;
@@ -215,7 +221,13 @@ public class ShowtimeServiceImpl implements ShowtimeService {
     @Override
     @Transactional
     @CacheEvict(value = SHOWTIME_CACHE, key = "'id:' + #id")
-    public ShowtimeResponse cancelShowtime(Long id) {
+    @AuditLog(action = "'SHOWTIME_CANCELED'", entity = "'SHOWTIME'", entityId = "#id",
+            fromState = "'ACTIVE'", toState = "'CANCELED'",
+            metadata = "'FORCE_MAJEURE reason=' + #reason")
+    public ShowtimeResponse cancelShowtime(Long id, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Lý do bất khả kháng là bắt buộc");
+        }
         Showtime showtime = showtimeRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.SHOWTIME_NOT_FOUND.format()));
@@ -282,7 +294,24 @@ public class ShowtimeServiceImpl implements ShowtimeService {
 
     private void createSeatInstances(Showtime showtime) {
         List<SeatTemplate> templates = seatTemplateRepository.findByRoomIdAndIsActiveTrue(showtime.getRoomId());
-        seatInstanceRepository.saveAll(ShowtimeSchedulePolicy.buildSeatInstances(showtime, templates));
+        List<SeatInstance> instances = ShowtimeSchedulePolicy.buildSeatInstances(showtime, templates);
+        try {
+            Map<String, BigDecimal> dynamicPrices = pricingService.quotePricesForDateTime(
+                    showtime.getShowDate(), showtime.getShowTime());
+            Map<Long, String> seatTypeByTemplate = templates.stream()
+                    .collect(Collectors.toMap(SeatTemplate::getId, SeatTemplate::getSeatType, (a, b) -> a));
+            for (SeatInstance si : instances) {
+                String type = seatTypeByTemplate.getOrDefault(si.getSeatTemplateId(), "NORMAL");
+                BigDecimal price = dynamicPrices.get(type);
+                if (price != null) {
+                    si.setPrice(price);
+                }
+            }
+        } catch (RuntimeException ex) {
+            log.warn("Dynamic pricing unavailable for new showtime {}, using fallback showtime prices: {}",
+                    showtime.getId(), ex.getMessage());
+        }
+        seatInstanceRepository.saveAll(instances);
     }
 
     private LocalTime calculateEndTime(LocalTime start, Integer durationMinutes) {

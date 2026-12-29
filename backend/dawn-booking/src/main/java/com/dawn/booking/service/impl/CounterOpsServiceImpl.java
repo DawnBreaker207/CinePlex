@@ -94,6 +94,21 @@ public class CounterOpsServiceImpl implements CounterOpsService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<ReservationResponse> searchByPhone(String phone) {
+        String cleaned = phone == null ? "" : phone.replaceAll("[\\s\\-()]", "");
+        if (cleaned.length() < 6 || cleaned.length() > 15) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.RESERVATION_INVALID_DATA.format());
+        }
+        Instant cutoff = clock.instant().minus(java.time.Duration.ofDays(30));
+        return reservationRepository
+                .findTop20ByCustomerPhoneAndCreatedAtAfterAndIsDeletedFalseOrderByCreatedAtDesc(cleaned, cutoff)
+                .stream()
+                .map(assembler::toResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public BoxOfficeDayResponse getBoxOfficeDay(LocalDate date) {
         LocalDate target = date != null ? date : LocalDate.now(clock.withZone(CINEMA_ZONE));
         Instant start = target.atStartOfDay(CINEMA_ZONE).toInstant();
@@ -159,6 +174,27 @@ public class CounterOpsServiceImpl implements CounterOpsService {
                 counterTicketRevenue.add(counterComboRevenue),
                 entries
         );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ShowtimeCancelImpact getShowtimeCancelImpact(Long showtimeId) {
+        List<Reservation> affected = reservationRepository.findByShowtimeIdAndReservationStatusIn(
+                showtimeId, List.of(ReservationStatus.CONFIRMED, ReservationStatus.PENDING));
+        int confirmed = 0;
+        int pending = 0;
+        BigDecimal totalPaid = BigDecimal.ZERO;
+        for (Reservation r : affected) {
+            if (r.getReservationStatus() == ReservationStatus.CONFIRMED) {
+                confirmed++;
+                if (r.getTotalAmount() != null) {
+                    totalPaid = totalPaid.add(r.getTotalAmount());
+                }
+            } else {
+                pending++;
+            }
+        }
+        return new ShowtimeCancelImpact(showtimeId, confirmed, pending, totalPaid);
     }
 
     private static Long parseTicketId(String normalized) {

@@ -1,7 +1,10 @@
 package com.dawn.booking.dto.request;
 
+import com.dawn.booking.combo.dto.request.CounterComboOrderRequest;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -30,4 +33,10 @@ public class CounterSaleRequest {
     private String customerPhone;
 
     private String customerName;
+
+    @Size(max = 50)
+    private String voucherCode;
+
+    @Valid
+    private List<CounterComboOrderRequest.Item> comboItems;
 }

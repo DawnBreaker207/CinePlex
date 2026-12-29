@@ -139,4 +139,35 @@ class CounterOpsServiceImplTest {
         assertThat(res.totalCounterRevenue()).isEqualByComparingTo("259000.00");
         assertThat(res.recentEntries()).hasSize(2);
     }
+
+    @Test
+    void searchByPhone_rejectsShortPhoneAndReturnsRecentMatches() {
+        assertThatThrownBy(() -> service.searchByPhone("123"))
+                .isInstanceOf(ApiException.class);
+
+        Reservation match = Reservation.builder().id(10L).reservationCode("CP-10").build();
+        when(reservationRepository.findTop20ByCustomerPhoneAndCreatedAtAfterAndIsDeletedFalseOrderByCreatedAtDesc(
+                any(), any())).thenReturn(List.of(match));
+        when(assembler.toResponse(match)).thenReturn(ReservationResponse.builder().reservationCode("CP-10").build());
+
+        List<ReservationResponse> list = service.searchByPhone("0912-345-678");
+        assertThat(list).hasSize(1);
+        assertThat(list.getFirst().getReservationCode()).isEqualTo("CP-10");
+    }
+
+    @Test
+    void getShowtimeCancelImpact_countsConfirmedPendingAndTotalPaid() {
+        Reservation r1 = Reservation.builder().reservationStatus(ReservationStatus.CONFIRMED).totalAmount(new BigDecimal("190000")).build();
+        Reservation r2 = Reservation.builder().reservationStatus(ReservationStatus.CONFIRMED).totalAmount(new BigDecimal("95000")).build();
+        Reservation r3 = Reservation.builder().reservationStatus(ReservationStatus.PENDING).totalAmount(new BigDecimal("95000")).build();
+        when(reservationRepository.findByShowtimeIdAndReservationStatusIn(
+                101L, List.of(ReservationStatus.CONFIRMED, ReservationStatus.PENDING)))
+                .thenReturn(List.of(r1, r2, r3));
+
+        var impact = service.getShowtimeCancelImpact(101L);
+
+        assertThat(impact.confirmedOrders()).isEqualTo(2);
+        assertThat(impact.pendingOrders()).isEqualTo(1);
+        assertThat(impact.totalPaidAmount()).isEqualByComparingTo("285000");
+    }
 }

@@ -4,6 +4,8 @@ import com.dawn.catalog.api.CatalogModuleApi;
 import com.dawn.catalog.dto.response.MovieResponse;
 import com.dawn.cinema.dto.request.ShowtimeRequest;
 import com.dawn.cinema.api.ShowtimeReservationGuard;
+import com.dawn.cinema.service.PricingService;
+import org.junit.jupiter.api.BeforeEach;
 import com.dawn.cinema.model.Room;
 import com.dawn.cinema.model.Showtime;
 import com.dawn.cinema.model.Theater;
@@ -61,17 +63,19 @@ class ShowtimeServiceImplTest {
     @Mock
     ShowtimeReservationGuard reservationGuard;
     @Mock
+    PricingService pricingService;
+    @Mock
     Clock clock;
 
     ShowtimeServiceImpl service;
 
-    @org.junit.jupiter.api.BeforeEach
+    @BeforeEach
     void setUp() {
         ShowtimeQueryService queryService = new ShowtimeQueryService(
                 showtimeRepository, catalogModuleApi, theaterRepository, roomRepository, seatInstanceRepository, clock);
         service = new ShowtimeServiceImpl(
                 showtimeRepository, catalogModuleApi, theaterRepository, roomRepository,
-                seatTemplateRepository, seatInstanceRepository, reservationGuard, rabbitTemplate, queryService);
+                seatTemplateRepository, seatInstanceRepository, reservationGuard, pricingService, rabbitTemplate, queryService);
     }
 
     private static final LocalDate DAY = LocalDate.of(2026, 10, 1);
@@ -161,7 +165,7 @@ class ShowtimeServiceImplTest {
             when(catalogModuleApi.findMovieById(1L)).thenReturn(movie(1L, 120));
             when(showtimeRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            var res = service.cancelShowtime(100L);
+            var res = service.cancelShowtime(100L, "Mất điện đột xuất tại rạp");
 
             assertThat(res).isNotNull();
             assertThat(show.getStatus()).isEqualTo("CANCELED");
@@ -177,7 +181,7 @@ class ShowtimeServiceImplTest {
             when(showtimeRepository.findById(100L)).thenReturn(Optional.of(show));
             when(catalogModuleApi.findMovieById(1L)).thenReturn(movie(1L, 120));
 
-            service.cancelShowtime(100L);
+            service.cancelShowtime(100L, "Mất điện đột xuất tại rạp");
 
             verify(showtimeRepository, never()).save(any());
             verify(rabbitTemplate, never()).convertAndSend(anyString(), anyString(), (Object) any());

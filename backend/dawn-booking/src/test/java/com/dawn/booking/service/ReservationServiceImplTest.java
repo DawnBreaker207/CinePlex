@@ -102,7 +102,8 @@ class ReservationServiceImplTest {
     void setUpProxy() {
         AspectJProxyFactory cancelFactory = new AspectJProxyFactory(new ReservationCancellationService(
                 reservationRepository, reservationRedisService, queryService,
-                notificationHelper, ticketRepository, cinemaApi, catalogApi));
+                notificationHelper, ticketRepository, cinemaApi, catalogApi,
+                org.mockito.Mockito.mock(com.dawn.booking.service.WaitlistService.class)));
         cancelFactory.setProxyTargetClass(true);
         cancelFactory.addAspect(new AuditLogAspect(auditLogService,
                 new ObjectMapper(), new AuditMessageBuilder(new ObjectMapper()), null));
@@ -111,7 +112,9 @@ class ReservationServiceImplTest {
         ReservationLifecycleServiceImpl raw = new ReservationLifecycleServiceImpl(
                 reservationRepository, reservationRedisService, notificationHelper,
                 assembler, ticketService, comboRepository, cinemaApi, catalogApi,
-                cancellationService, java.time.Clock.systemUTC());
+                cancellationService,
+                org.mockito.Mockito.mock(com.dawn.booking.service.LoyaltyService.class),
+                java.time.Clock.systemUTC());
         AspectJProxyFactory factory = new AspectJProxyFactory(raw);
         factory.setProxyTargetClass(true);
         factory.addAspect(new AuditLogAspect(auditLogService,

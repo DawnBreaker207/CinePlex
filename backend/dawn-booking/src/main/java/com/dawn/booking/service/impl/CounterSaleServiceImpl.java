@@ -1,5 +1,8 @@
 package com.dawn.booking.service.impl;
 
+import com.dawn.booking.combo.dto.request.CounterComboOrderRequest;
+import com.dawn.booking.combo.dto.response.ComboOrderResponse;
+import com.dawn.booking.combo.service.ComboOrderService;
 import com.dawn.booking.dto.request.CounterSaleRequest;
 import com.dawn.booking.dto.response.ReservationResponse;
 import com.dawn.booking.exception.BookingException;
@@ -11,6 +14,8 @@ import com.dawn.booking.repository.ReservationRepository;
 import com.dawn.booking.service.CounterSaleService;
 import com.dawn.booking.service.ReservationRedisService;
 import com.dawn.booking.service.TicketService;
+import com.dawn.catalog.api.CatalogModuleApi;
+import com.dawn.catalog.dto.response.VoucherCalculation;
 import com.dawn.cinema.api.CinemaModuleApi;
 import com.dawn.cinema.dto.response.SeatResponse;
 import com.dawn.cinema.dto.response.ShowtimeResponse;
@@ -46,6 +51,8 @@ public class CounterSaleServiceImpl implements CounterSaleService {
 
     private final ReservationRepository reservationRepository;
     private final CinemaModuleApi cinemaApi;
+    private final CatalogModuleApi catalogApi;
+    private final ComboOrderService comboOrderService;
     private final CounterSalePaymentRecorder paymentRecorder;
     private final ReservationRedisService reservationRedisService;
     private final TicketService ticketService;
@@ -55,7 +62,7 @@ public class CounterSaleServiceImpl implements CounterSaleService {
 
     @Override
     @Transactional
-    @DistributedIdempotent(prefix = "idemp:counter:", key = "#request.showtimeId + ':' + T(java.lang.String).join(',', #request.seatIds.stream().map(T(java.lang.String)::valueOf).toList())", ttlSeconds = 15, failClosed = true)
+    @DistributedIdempotent(prefix = "idemp:counter:", key = "#request.showtimeId + ':' + #request.seatIds.toString()", ttlSeconds = 15, failClosed = true)
     @AuditLog(action = LogConstant.Action.COUNTER_SALE, entity = LogConstant.Entity.RESERVATION,
             metadata = "'BOX_OFFICE showtimeId=' + #audit['showtimeId'] + ', seats=' + #audit['seats'] + ', total=' + #audit['total']")
     public ReservationResponse sell(CounterSaleRequest request, AuthenticatedUser staff) {
@@ -84,7 +91,16 @@ public class CounterSaleServiceImpl implements CounterSaleService {
         if (seats.stream().anyMatch(s -> s.getPrice() == null)) {
             throw BookingException.permanent(ErrorCode.RESERVATION_INVALID_DATA, HttpStatus.CONFLICT);
         }
-        BigDecimal total = seats.stream().map(SeatResponse::getPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal originalTotal = seats.stream().map(SeatResponse::getPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
+        String voucherCode = blankToNull(request.getVoucherCode());
+        BigDecimal discountAmount = BigDecimal.ZERO;
+        BigDecimal total = originalTotal;
+        if (voucherCode != null) {
+            VoucherCalculation calc = catalogApi.redeemVoucherForCounter(voucherCode, originalTotal);
+            voucherCode = calc.getCode();
+            discountAmount = calc.getDiscountAmount();
+            total = calc.getFinalAmount();
+        }
 
         Reservation reservation = reservationRepository.saveAndFlush(Reservation.builder()
                 .reservationCode(COUNTER_CODE_PREFIX + UUID.randomUUID().toString().substring(0, 8).toUpperCase())
@@ -94,8 +110,9 @@ public class CounterSaleServiceImpl implements CounterSaleService {
                 .customerName(blankToNull(request.getCustomerName()))
                 .customerPhone(blankToNull(request.getCustomerPhone()))
                 .reservationStatus(ReservationStatus.CONFIRMED)
-                .originalAmount(total)
-                .discountAmount(BigDecimal.ZERO)
+                .voucherCode(voucherCode)
+                .originalAmount(originalTotal)
+                .discountAmount(discountAmount)
                 .totalAmount(total)
                 .isPaid(true)
                 .isDeleted(false)
@@ -109,6 +126,18 @@ public class CounterSaleServiceImpl implements CounterSaleService {
         paymentRecorder.recordCounterSalePayment(
                 reservation.getId(), reservation.getReservationCode(), total, request.getPaymentMethod(), seatIds);
 
+        ComboOrderResponse comboOrder = null;
+        if (request.getComboItems() != null && !request.getComboItems().isEmpty()) {
+            String comboPayMethod = normalizeComboPayMethod(request.getPaymentMethod());
+            comboOrder = comboOrderService.counterSell(
+                    new CounterComboOrderRequest(
+                            request.getComboItems(),
+                            comboPayMethod,
+                            blankToNull(request.getCustomerName()),
+                            reservation.getReservationCode()),
+                    staff);
+        }
+
         // Online buyers watching this showtime see the seats disappear.
         notifications.seatsChangedAfterCommit(
                 showtime.getId(), staff.getId(), seatIds, Constants.SSE_SEAT_BOOKED);
@@ -119,7 +148,29 @@ public class CounterSaleServiceImpl implements CounterSaleService {
         AuditLogContext.set("total", total);
         log.info("Staff {} sold {} seats for showtime {} as {}", staff.getUsername(), seatIds.size(),
                 showtime.getId(), reservation.getReservationCode());
-        return assembler.toResponse(reservation, showtime, seats);
+        ReservationResponse response = assembler.toResponse(reservation, showtime, seats);
+        response.setOriginalAmount(originalTotal);
+        response.setDiscountAmount(discountAmount);
+        response.setVoucherCode(voucherCode);
+        if (comboOrder != null) {
+            response.setComboOrder(comboOrder);
+            response.setComboAmount(comboOrder.totalAmount());
+        }
+        return response;
+    }
+
+    private static String normalizeComboPayMethod(String payMethod) {
+        if (payMethod == null || payMethod.isBlank()) {
+            return "CASH";
+        }
+        String upper = payMethod.trim().toUpperCase(java.util.Locale.ROOT);
+        if (upper.startsWith("CARD")) {
+            return "CARD";
+        }
+        if ("BANK_TRANSFER".equals(upper)) {
+            return "TRANSFER";
+        }
+        return upper;
     }
 
     private static String blankToNull(String value) {

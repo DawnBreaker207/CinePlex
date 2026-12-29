@@ -30,7 +30,7 @@ public interface ShowtimeService {
 
     ShowtimeResponse add(ShowtimeRequest showtime);
 
-    ShowtimeResponse cancelShowtime(Long id);
+    ShowtimeResponse cancelShowtime(Long id, String reason);
 
     ShowtimeResponse update(Long id, ShowtimeRequest showtimeDetails);
 

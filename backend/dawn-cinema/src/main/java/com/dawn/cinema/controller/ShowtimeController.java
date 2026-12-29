@@ -2,6 +2,7 @@ package com.dawn.cinema.controller;
 
 import java.time.Clock;
 
+import com.dawn.cinema.dto.request.CancelShowtimeRequest;
 import com.dawn.cinema.dto.request.ShowtimeFilterRequest;
 import com.dawn.cinema.dto.request.ShowtimeRequest;
 import com.dawn.cinema.dto.response.ShowtimeResponse;
@@ -127,9 +128,11 @@ public class ShowtimeController {
 
     @PostMapping("/{id}/cancel")
     @PreAuthorize(AuthorizationExpressions.ROLE_ADMIN_OR_OWNER)
-    @Operation(summary = "Cancel a showtime", description = "Marks the showtime canceled; booked tickets are released and refund-flagged (Admin only)")
-    public ResponseObject<ShowtimeResponse> cancel(@PathVariable Long id) {
-        log.info("Canceling showtime with id: {}", id);
-        return ResponseObject.success(showtimeService.cancelShowtime(id));
+    @Operation(summary = "Cancel a showtime", description = "Marks the showtime canceled due to force majeure; booked tickets are released and refund-flagged (Admin only)")
+    public ResponseObject<ShowtimeResponse> cancel(
+            @PathVariable Long id,
+            @Valid @RequestBody CancelShowtimeRequest request) {
+        log.info("Canceling showtime with id: {} (reason: {})", id, request.reason());
+        return ResponseObject.success(showtimeService.cancelShowtime(id, request.reason()));
     }
 }
