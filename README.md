@@ -1,26 +1,80 @@
-# CinePlex — Cinema Ticketing & Box Office Platform
+# CinePlex
 
-> Single-brand non-SaaS cinema ticketing, box-office POS, and operations platform built with a 10-module **Spring Boot 3.5 / Java 21 Modular Monolith** and an **Angular 20 Zoneless** frontend.
+**Single-brand cinema ticketing, box-office POS, and operations platform** built on a 10-module Java 21 / Spring Boot 3.5 Modular Monolith and an Angular 20 Zoneless frontend.
 
-![CinePlex Modular Monolith & Booking Architecture](./docs/architecture/assets/Diagram.png)
+![Java 21](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot 3.5.3](https://img.shields.io/badge/Spring%20Boot-3.5.3-brightgreen)
+![Angular 20](https://img.shields.io/badge/Angular-20%20Zoneless-dd0031)
+![MySQL 8.4.5](https://img.shields.io/badge/MySQL-8.4.5-4479a1)
 
-## 1. Core Capabilities
+**Status:** Actively maintained (`feat/modular-monolith`, private/proprietary — no open-source `LICENSE` file).
 
-- **3-Phase Online Booking & Realtime Seat Map**: Atomic Redis Lua seat holds (`SeatHold`), server-side `PaymentQuote` pricing, and live SSE seat-map broadcasts (`ShowtimeSseTokenStore`).
-- **Box-Office POS & Gate Check-In**: Unified counter sale (tickets + combos + voucher + phone customer lookup), QR ticket check-in, and shift cashflow ledger.
-- **Dynamic Pricing Engine**: Day-of-week, time-window, and holiday rules with floor guardrails (`max(35k, 50% base)`), automatic upcoming `AVAILABLE` seat sync, and 3-tier client fallback.
-- **Customer Engagement**: Loyalty points-to-voucher redemption, sold-out showtime waitlist with RabbitMQ email alerts, and verified movie reviews.
-- **Analytics & Read-Only AI**: Extended ECharts operations dashboard, real DB-backed K-Means customer demand clustering, anomaly detection, and strictly read-only LangChain4j AI assistant.
-- **Security & Compliance**: RS256 JWKS, TOTP MFA, refresh-token rotation & revocation, SHA-256 chained `audit_log`, and Decree 13/2023/ND-CP PII anonymization.
+> [!NOTE]
+> **Why a Modular Monolith instead of microservices or a flat CRUD app?**
+> CinePlex keeps all 10 `dawn-*` domains in one deployable JAR with **ArchUnit-enforced module boundaries** (`*ModuleApi` + `dawn-common` events) so cross-module calls stay local and refactorable without distributed-transaction overhead, while hot paths still isolate contention via **Redis Lua atomic seat holds**, **Transactional Outbox** (RabbitMQ), and **`JdbcClient` + `daily_revenue_rollup`**.
 
-## 2. Modular Monolith (`backend/dawn-*`)
+**Deliberate Scope (Non-Goals):** CinePlex is **Single-Brand B2C + B2E** only. Multi-tenant SaaS isolation, separate OAuth2 authorization servers, and mutating AI actions are intentionally excluded ([master-plan.md](./docs/architecture/master-plan.md)).
 
-Cross-module calls are strictly enforced by `ModularArchitectureTest` (ArchUnit) via `*ModuleApi` interfaces and `dawn-common` events—no `internal/` or `service.impl/` cross-imports.
+---
+
+## Quickstart (Local)
+
+### Prerequisites
+- **Java 21** (Temurin/JDK 21; Maven Wrapper `./mvnw` / `.\mvnw.cmd` included)
+- **Node.js 20+** & **npm**
+- **Docker & Docker Compose** (MySQL `8.4.5`, Redis `7`, RabbitMQ)
+
+### 1. Start Infrastructure
+```powershell
+Set-Location infra
+Copy-Item .example.env .env   # review ports/credentials before starting
+docker compose up -d
+```
+
+### 2. Run Backend (`:8888`)
+```powershell
+Set-Location backend
+.\mvnw.cmd test -q
+.\mvnw.cmd spring-boot:run -pl dawn-web "-Dspring-boot.run.profiles=dev,local"
+```
+
+Verify the backend is healthy and dynamic pricing rules are active:
+```powershell
+Invoke-RestMethod http://localhost:8888/actuator/health
+# Expected: @{ status = "UP" }
+```
+
+### 3. Run Frontend (`:4200`)
+```powershell
+Set-Location frontend
+npm.cmd install
+npm.cmd run lint
+npx.cmd ng serve --port 4200
+```
+
+- **Client Web:** `http://localhost:4200` · **Admin / POS:** `http://localhost:4200/admin`
+- **Swagger UI:** `http://localhost:8888/api/v1/swagger-ui.html`
+- **Demo Accounts (`dev,local` only):** See [docs/operations/setup.md](./docs/operations/setup.md#6-seeded-demo-accounts-devlocal-only)
+
+---
+
+## Architecture & Core Capabilities
+
+![CinePlex 10-Module Modular Monolith & 3-Phase Booking Architecture](./docs/architecture/assets/Diagram.png)
+
+- **3-Phase Booking & Realtime Seat Map:** Redis Lua atomic seat holds (`SeatHold`), server-side `PaymentQuote` pricing, and live SSE seat-map broadcasts (`ShowtimeSseTokenStore`).
+- **Box-Office POS & Check-In:** Unified counter sale (tickets + combos + voucher + phone customer lookup), QR ticket check-in, and shift cashflow ledger.
+- **Dynamic Pricing Engine:** Day-of-week, time-window, and holiday rules with floor guardrails (`max(35k, 50% base)`), automatic upcoming `AVAILABLE` seat sync, and 3-tier client fallback.
+- **Customer Engagement:** Loyalty points-to-voucher redemption, sold-out showtime waitlist with RabbitMQ email alerts, and verified movie reviews.
+- **Analytics & Read-Only AI:** Extended ECharts dashboard, DB-backed K-Means customer demand clustering, anomaly detection, and strictly read-only LangChain4j AI chat.
+
+<details>
+<summary><strong>10-Module Backend Map (backend/dawn-*)</strong> — enforced by ModularArchitectureTest</summary>
 
 | Module | Responsibility |
 | --- | --- |
-| `dawn-common` | Shared error handling, `ResponseObject`, `AfterCommit`, `ClockConfig`, Outbox, Two-Tier Cache, security/JWT/crypto utilities |
-| `dawn-identity` | Auth, RS256 JWKS, Refresh Tokens, TOTP MFA, RBAC roles/permissions, account privacy anonymization |
+| `dawn-common` | Shared error handling, `ResponseObject`, `AfterCommit`, `ClockConfig`, Outbox, Two-Tier Cache, crypto/JWT utilities |
+| `dawn-identity` | Auth, RS256 JWKS, Refresh Tokens, TOTP MFA, RBAC roles/permissions, Decree 13 account anonymization |
 | `dawn-catalog` | Movies (TMDB proxy), genres, campaigns, articles, vouchers, verified reviews, loyalty |
 | `dawn-cinema` | Theaters, rooms, seat templates/instances, showtimes, dynamic pricing engine, waitlist |
 | `dawn-booking` | 3-phase reservations, tickets, counter POS, gate check-in, combos, cashflow ledger |
@@ -30,47 +84,19 @@ Cross-module calls are strictly enforced by `ModularArchitectureTest` (ArchUnit)
 | `dawn-ai` | Read-only LangChain4j AI chat (`<untrusted_data>` + PII masking), K-Means segmentation, anomaly flags |
 | `dawn-web` | Spring Boot entrypoint, OpenAPI/Swagger, Actuator, ArchUnit & integration test suite |
 
-## 3. Tech Stack
+</details>
 
-| Layer | Technologies & Standards |
-| --- | --- |
-| **Backend** | Java 21 (Virtual Threads, AppCDS), Spring Boot 3.5, ArchUnit, Checkstyle, Flyway (`V1`–`V5` schema + `V100`–`V105` local seeds), `JdbcClient` + JPA |
-| **Frontend** | Angular 20 (Zoneless, `OnPush`, NgRx `signalStore`), Tailwind CSS v4 + Ng-Zorro, ECharts, `ngx-translate` (`vi` / `en` 100% key parity) |
-| **Data & Messaging** | MySQL `8.4.5` (InnoDB, `daily_revenue_rollup`), Redis `7` (Lua atomic hold + Two-Tier Cache + distributed locks), RabbitMQ (Transactional Outbox) |
-| **Observability & Infra** | Prometheus, Grafana, Tempo, Loki/Promtail, Nginx security headers, Docker Compose, k6 load/race scripts |
+---
 
-## 4. Quickstart (Local)
+## Security & Data Posture
 
-### 1) Infrastructure (MySQL, Redis, RabbitMQ)
-```powershell
-Set-Location infra
-Copy-Item .example.env .env   # configure local environment variables before starting
-docker compose up -d
-```
+- **Auth & Ledger:** RS256 JWKS (`/.well-known/jwks.json`), TOTP MFA, refresh-token rotation & revocation, and SHA-256 hash-chained `audit_log`.
+- **RBAC & Privacy:** `AuthorizationExpressions` across `USER | STAFF | MANAGER | ADMIN | OWNER` and Decree 13/2023/ND-CP PII anonymization.
+- **Migrations & Seeds:** Flyway schema `V1`–`V5` (`validate-on-migrate: true`); demo seeds `V100`–`V105` load strictly under the `local` profile.
 
-### 2) Backend (Spring Boot)
-```powershell
-Set-Location backend
-.\mvnw.cmd test
-.\mvnw.cmd spring-boot:run -pl dawn-web "-Dspring-boot.run.profiles=dev,local"
-```
+---
 
-### 3) Frontend (Angular 20)
-```powershell
-Set-Location frontend
-npm.cmd install
-npm.cmd run lint
-npx.cmd ng test --watch=false --browsers=ChromeHeadless
-npx.cmd ng serve --port 4200
-```
-
-### Quick-Access Local URLs
-- **Client Web**: `http://localhost:4200` · **Admin / POS**: `http://localhost:4200/admin`
-- **Backend API**: `http://localhost:8888` · **Swagger UI**: `http://localhost:8888/api/v1/swagger-ui.html`
-- **Actuator Health**: `http://localhost:8888/actuator/health`
-- **Demo Accounts (`dev,local` only)**: See [docs/operations/setup.md](./docs/operations/setup.md#6-seeded-demo-accounts-devlocal-only)
-
-## 5. Documentation Map (`docs/`)
+## Documentation
 
 | Document | Purpose |
 | --- | --- |
