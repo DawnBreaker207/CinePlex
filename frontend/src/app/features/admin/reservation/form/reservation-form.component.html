@@ -24,6 +24,22 @@
         {{ reservation.createdAt | date: "dd/MM/yyyy" }}
       </div>
       <div>{{ "booking.seat" | translate }}: {{ reservation.seats.join(', ') }}</div>
+      <div class="mt-4 pt-3 border-t border-[var(--color-border)] flex justify-end">
+        <app-ticket-print-slip
+          mode="button"
+          [data]="{
+            reservationCode: reservation.reservationCode || reservation.id,
+            theaterName: reservation.showtime.theaterName,
+            movieTitle: reservation.showtime.movieTitle,
+            roomName: reservation.showtime.roomName,
+            showTime: reservation.showtime.showTime,
+            showDate: reservation.showtime.showDate,
+            seats: reservation.seats,
+            customerName: reservation.user.username,
+            totalAmount: reservation.totalAmount
+          }"
+        />
+      </div>
     </div>
   } @else {
     <p>{{ "common.error" | translate }}</p>

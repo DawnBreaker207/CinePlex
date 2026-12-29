@@ -6,6 +6,10 @@ export interface AuditLog {
   actorId: number | null;
   fromState: string | null;
   toState: string | null;
+  oldValue?: string | null;
+  newValue?: string | null;
+  metadata?: string | null;
+  ipAddress?: string | null;
   status: string;
   createdAt: string;
 }

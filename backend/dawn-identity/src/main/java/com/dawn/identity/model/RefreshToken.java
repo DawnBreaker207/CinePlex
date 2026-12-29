@@ -46,6 +46,15 @@ public class RefreshToken extends AbstractMappedEntity {
     @Column(name = "revoked_at")
     private Instant revokedAt;
 
+    @Column(name = "user_agent", length = 512)
+    private String userAgent;
+
+    @Column(name = "ip_address", length = 64)
+    private String ipAddress;
+
+    @Column(name = "last_used_at")
+    private Instant lastUsedAt;
+
     // In-memory only (never persisted) â€” the value to put in the refresh cookie.
     @Transient
     private String rawToken;

@@ -434,67 +434,22 @@
           </p>
         </div>
 
-        <!-- THERMAL TICKET K80 PREVIEW -->
-        <div class="thermal-ticket-container p-5 rounded-2xl bg-[var(--color-surface-elevated)] border border-dashed border-[var(--color-border)] text-left font-mono text-xs space-y-3">
-          <div class="text-center pb-2 border-b border-dashed border-[var(--color-border)]">
-            <h4 class="font-black text-sm uppercase tracking-wider text-[var(--color-surface)] m-0">
-              CINEPLEX CINEMAS
-            </h4>
-            <p class="text-xs text-[var(--color-text-secondary)] m-0 mt-0.5">
-              {{ res.showtime.theaterName }}
-            </p>
-            <p class="text-xs text-[var(--color-text-secondary)] m-0">
-              {{ 'pos.receiptType' | translate }}
-            </p>
-          </div>
-
-          <div class="space-y-1 text-[var(--color-text-secondary)] text-xs">
-            <div class="flex justify-between font-bold">
-              <span>{{ 'pos.receiptCode' | translate }}</span>
-              <span class="text-primary font-mono">{{ res.reservationCode }}</span>
-            </div>
-            <div class="flex justify-between">
-              <span>{{ 'pos.receiptMovie' | translate }}</span>
-              <span class="font-bold text-[var(--color-surface)] truncate max-w-[200px]">{{ res.showtime.movieTitle }}</span>
-            </div>
-            <div class="flex justify-between">
-              <span>{{ 'pos.receiptRoom' | translate }}</span>
-              <span>{{ res.showtime.roomName || ('pos.defaultRoom' | translate) }}</span>
-            </div>
-            <div class="flex justify-between tabular-nums">
-              <span>{{ 'pos.receiptShowtime' | translate }}</span>
-              <span>{{ formatTime(res.showtime.showTime) }} - {{ formatDate(res.showtime.showDate) }}</span>
-            </div>
-            <div class="flex justify-between font-bold">
-              <span>{{ 'pos.receiptSeats' | translate }}</span>
-              <span class="text-primary">{{ res.seats.join(', ') }}</span>
-            </div>
-            <div class="flex justify-between">
-              <span>{{ 'pos.receiptCustomer' | translate }}</span>
-              <span>{{ res.user.username }}</span>
-            </div>
-            <div class="flex justify-between">
-              <span>{{ 'pos.receiptMethod' | translate }}</span>
-              <span>{{ paymentMethod }}</span>
-            </div>
-          </div>
-
-          <div class="pt-2 border-t border-dashed border-[var(--color-border)] flex justify-between font-bold tabular-nums text-sm text-[var(--color-surface)]">
-            <span>{{ 'pos.receiptTotal' | translate }}</span>
-            <span>{{ res.totalAmount | currencyFormat }}</span>
-          </div>
-
-          <!-- BARCODE SECTION -->
-          <div class="pt-3 text-center flex flex-col items-center justify-center">
-            <app-barcode [value]="res.reservationCode" />
-            <span class="text-xs tracking-widest text-[var(--color-muted)] mt-1 font-mono">
-              *{{ res.reservationCode }}*
-            </span>
-            <p class="text-xs text-[var(--color-muted)] mt-2 italic m-0">
-              {{ 'pos.receiptThanks' | translate }}
-            </p>
-          </div>
-        </div>
+        <!-- THERMAL TICKET K80 PREVIEW (shared component) -->
+        <app-ticket-print-slip
+          mode="inline"
+          [data]="{
+            reservationCode: res.reservationCode,
+            theaterName: res.showtime.theaterName,
+            movieTitle: res.showtime.movieTitle,
+            roomName: res.showtime.roomName,
+            showTime: res.showtime.showTime,
+            showDate: res.showtime.showDate,
+            seats: res.seats,
+            customerName: res.user.username,
+            paymentMethod: paymentMethod,
+            totalAmount: res.totalAmount
+          }"
+        />
 
         <!-- ACTION BUTTONS -->
         <div class="flex items-center gap-3 pt-2">

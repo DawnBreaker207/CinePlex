@@ -291,6 +291,7 @@ public class AuthServiceImpl implements AuthService {
         String jwt = jWTUtils.generateToken(userDetails.getId(), userDetails.getUsername(), userDetails.getEmail(), roles);
 
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(userDetails.getId());
+        recordCurrentSessionMeta(refreshToken.getId());
         return JwtResponse
                 .builder()
                 .userId(userDetails.getId())
@@ -322,6 +323,7 @@ public class AuthServiceImpl implements AuthService {
             throw new ResourceNotFoundException(ErrorCode.REFRESH_TOKEN_EXPIRED.format());
         }
         RefreshToken rotated = refreshTokenService.rotateRefreshToken(refreshToken);
+        recordCurrentSessionMeta(rotated.getId());
         User user = rotated.getUser();
         if (Boolean.FALSE.equals(user.getIsActive())) {
             refreshTokenService.revokeAllForUser(user.getId());
@@ -338,5 +340,18 @@ public class AuthServiceImpl implements AuthService {
                 .accessToken(jwtCookie)
                 .refreshToken(rotated.getRawToken())
                 .build();
+    }
+
+    private void recordCurrentSessionMeta(Long tokenId) {
+        if (tokenId == null) {
+            return;
+        }
+        String userAgent = null;
+        var attrs = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (attrs instanceof org.springframework.web.context.request.ServletRequestAttributes sra) {
+            userAgent = sra.getRequest().getHeader("User-Agent");
+        }
+        String ip = com.dawn.common.infra.web.ClientIps.currentRequestIp();
+        refreshTokenService.recordSessionMeta(tokenId, userAgent, ip);
     }
 }

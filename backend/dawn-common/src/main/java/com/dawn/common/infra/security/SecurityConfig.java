@@ -104,7 +104,7 @@ public class SecurityConfig {
 
     private void configAuth(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry config) {
         config
-                .requestMatchers("/api/v1/auth/mfa/setup", "/api/v1/auth/mfa/enable", "/api/v1/auth/mfa/disable", "/api/v1/auth/mfa/backup-codes/**").authenticated()
+                .requestMatchers("/api/v1/auth/mfa/setup", "/api/v1/auth/mfa/enable", "/api/v1/auth/mfa/disable", "/api/v1/auth/mfa/backup-codes/**", "/api/v1/auth/sessions/**").authenticated()
                 .requestMatchers("/api/v1/auth/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/.well-known/jwks.json", "/api/v1/.well-known/jwks.json").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/notification/subscribe/showtime/**").permitAll()

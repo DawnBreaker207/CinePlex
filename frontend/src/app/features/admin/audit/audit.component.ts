@@ -12,6 +12,8 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTagModule } from 'ng-zorro-antd/tag';
+import { NzDrawerModule } from 'ng-zorro-antd/drawer';
+import { NzIconModule } from 'ng-zorro-antd/icon';
 import { LoadingComponent } from '@shared/components/loading/loading.component';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -19,6 +21,7 @@ import { AuditService } from '@domain/audit/data-access/audit.service';
 import { AuditLog } from '@domain/audit/models/audit.model';
 import { Pagination } from '@core/models/common.model';
 import { errorMessage } from '@shared/utils/error.helper';
+import { AuditDiffRow, buildAuditDiff } from './audit-diff.util';
 
 @Component({
   selector: 'app-audit',
@@ -30,6 +33,8 @@ import { errorMessage } from '@shared/utils/error.helper';
     NzButtonModule,
     NzSelectModule,
     NzTagModule,
+    NzDrawerModule,
+    NzIconModule,
     LoadingComponent,
     ErrorStateComponent,
     TranslatePipe,
@@ -48,6 +53,8 @@ export class AuditComponent implements OnInit {
   readonly action = signal('');
   readonly entity = signal('');
   readonly status = signal('');
+  readonly selectedLog = signal<AuditLog | null>(null);
+  readonly diffRows = signal<AuditDiffRow[]>([]);
 
   pageIndex = 1;
   pageSize = 10;
@@ -110,5 +117,15 @@ export class AuditComponent implements OnInit {
     if (status === 'FAILED' || status === 'ERROR') return 'admin.audit.statusFailed';
     if (status === 'PENDING') return 'admin.audit.statusPending';
     return status;
+  }
+
+  openDetail(log: AuditLog) {
+    this.selectedLog.set(log);
+    this.diffRows.set(buildAuditDiff(log.oldValue, log.newValue, log.fromState, log.toState));
+  }
+
+  closeDetail() {
+    this.selectedLog.set(null);
+    this.diffRows.set([]);
   }
 }

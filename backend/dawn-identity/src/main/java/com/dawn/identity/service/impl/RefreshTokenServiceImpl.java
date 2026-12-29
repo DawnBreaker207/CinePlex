@@ -6,6 +6,7 @@ import com.dawn.common.core.exception.wrapper.RefreshTokenNotFoundException;
 import com.dawn.common.core.exception.wrapper.RefreshTokenReuseException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
 import com.dawn.common.core.utils.TokenUtils;
+import com.dawn.identity.dto.response.SessionResponse;
 import com.dawn.identity.model.RefreshToken;
 import com.dawn.identity.model.User;
 import com.dawn.identity.repository.RefreshTokenRepository;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 
 
 @Service
@@ -70,6 +72,42 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     @Transactional
     public void revokeAllForUser(Long userId) {
         refreshTokenRepository.revokeAllForUser(userId, Instant.now(clock));
+    }
+
+    @Override
+    @Transactional
+    public void recordSessionMeta(Long tokenId, String userAgent, String ipAddress) {
+        if (tokenId == null) {
+            return;
+        }
+        String safeUa = userAgent != null && userAgent.length() > 512 ? userAgent.substring(0, 512) : userAgent;
+        String safeIp = ipAddress != null && ipAddress.length() > 64 ? ipAddress.substring(0, 64) : ipAddress;
+        refreshTokenRepository.updateSessionMeta(tokenId, safeUa, safeIp, Instant.now(clock));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SessionResponse> listActiveSessions(Long userId, String currentRawRefreshToken) {
+        String currentHash = currentRawRefreshToken != null && !currentRawRefreshToken.isBlank()
+                ? TokenUtils.hashToken(currentRawRefreshToken)
+                : null;
+        return refreshTokenRepository.findActiveByUserId(userId, Instant.now(clock)).stream()
+                .map(rt -> SessionResponse.builder()
+                        .id(rt.getId())
+                        .userAgent(rt.getUserAgent())
+                        .ipAddress(rt.getIpAddress())
+                        .createdAt(rt.getCreatedAt())
+                        .lastUsedAt(rt.getLastUsedAt())
+                        .expiryDate(rt.getExpiryDate())
+                        .current(currentHash != null && currentHash.equals(rt.getTokenHash()))
+                        .build())
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public boolean revokeSession(Long userId, Long sessionId) {
+        return refreshTokenRepository.revokeByIdAndUserId(sessionId, userId, Instant.now(clock)) > 0;
     }
 
     private RefreshToken issueToken(User user) {

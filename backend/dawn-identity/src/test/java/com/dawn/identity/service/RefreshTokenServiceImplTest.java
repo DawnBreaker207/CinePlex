@@ -138,4 +138,55 @@ class RefreshTokenServiceImplTest {
         assertThatThrownBy(() -> refreshTokenService.rotateRefreshToken("garbage"))
                 .isInstanceOf(RefreshTokenNotFoundException.class);
     }
+
+    @Test
+    @DisplayName("recordSessionMeta truncates overly long user-agent and ip values")
+    void recordSessionMeta_truncates() {
+        refreshTokenService.recordSessionMeta(10L, "A".repeat(600), "1".repeat(80));
+        ArgumentCaptor<String> uaCaptor = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> ipCaptor = ArgumentCaptor.forClass(String.class);
+        verify(refreshTokenRepository).updateSessionMeta(eq(10L), uaCaptor.capture(), ipCaptor.capture(), any(Instant.class));
+        assertThat(uaCaptor.getValue()).hasSize(512);
+        assertThat(ipCaptor.getValue()).hasSize(64);
+    }
+
+    @Test
+    @DisplayName("listActiveSessions marks only matching current refresh token")
+    void listActiveSessions_marksCurrent() {
+        String rawCurrent = TokenUtils.generateRefreshToken();
+        RefreshToken current = RefreshToken.builder()
+                .id(1L)
+                .user(user)
+                .tokenHash(TokenUtils.hashToken(rawCurrent))
+                .userAgent("Chrome")
+                .ipAddress("127.0.0.1")
+                .expiryDate(Instant.now().plusSeconds(3600))
+                .build();
+        RefreshToken other = RefreshToken.builder()
+                .id(2L)
+                .user(user)
+                .tokenHash("other-hash")
+                .userAgent("Firefox")
+                .ipAddress("10.0.0.2")
+                .expiryDate(Instant.now().plusSeconds(3600))
+                .build();
+        when(refreshTokenRepository.findActiveByUserId(eq(1L), any(Instant.class)))
+                .thenReturn(java.util.List.of(current, other));
+
+        var sessions = refreshTokenService.listActiveSessions(1L, rawCurrent);
+
+        assertThat(sessions).hasSize(2);
+        assertThat(sessions.get(0).isCurrent()).isTrue();
+        assertThat(sessions.get(1).isCurrent()).isFalse();
+    }
+
+    @Test
+    @DisplayName("revokeSession returns true only when a row belonging to the user is revoked")
+    void revokeSession_ownershipChecked() {
+        when(refreshTokenRepository.revokeByIdAndUserId(eq(5L), eq(1L), any(Instant.class))).thenReturn(1);
+        when(refreshTokenRepository.revokeByIdAndUserId(eq(9L), eq(1L), any(Instant.class))).thenReturn(0);
+
+        assertThat(refreshTokenService.revokeSession(1L, 5L)).isTrue();
+        assertThat(refreshTokenService.revokeSession(1L, 9L)).isFalse();
+    }
 }

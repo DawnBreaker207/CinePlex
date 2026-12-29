@@ -29,7 +29,7 @@ import { Showtime } from '@domain/showtime/models/showtime.model';
 import { Seat } from '@domain/seat/models/seat.model';
 import { Reservation } from '@domain/reservation/models/reservation.model';
 import { SeatIconComponent } from '@shared/components/seat/seat.component';
-import { BarcodeComponent } from '@shared/components/barcode/barcode.component';
+import { TicketPrintSlipComponent } from '@shared/components/ticket-print-slip/ticket-print-slip.component';
 import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
 import { buildFixedRow, trimOuterEmptyCells } from '@shared/utils/seat-layout';
 import { formatDate } from '@shared/utils/date.helper';
@@ -49,7 +49,7 @@ import { calculatePosTotal } from './counter-sale.helpers';
     NzModalModule,
     NzRadioModule,
     SeatIconComponent,
-    BarcodeComponent,
+    TicketPrintSlipComponent,
     CurrencyFormatPipe,
     TranslatePipe,
   ],
