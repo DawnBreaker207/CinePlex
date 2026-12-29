@@ -50,52 +50,65 @@
       [nzInlineCollapsed]="isCollapsed()"
     >
       <!-- GROUP 1: OVERVIEW -->
-      <li
-        nz-menu-item
-        [nzSelected]="isActive('/admin/dashboard')"
-        [routerLink]="['/admin/dashboard']"
-        class="rounded-xl font-semibold text-slate-700 dark:text-gray-300 hover:text-primary transition-all mb-1"
-      >
-        <nz-icon nzType="dashboard" nzTheme="outline" class="text-lg" />
-        <span>{{ "sidebar.statistics" | translate }}</span>
-      </li>
+      @if (canManage()) {
+        <li
+          nz-menu-item
+          [nzSelected]="isActive('/admin/dashboard')"
+          [routerLink]="['/admin/dashboard']"
+          class="rounded-xl font-semibold text-slate-700 dark:text-gray-300 hover:text-primary transition-all mb-1"
+        >
+          <nz-icon nzType="dashboard" nzTheme="outline" class="text-lg" />
+          <span>{{ "sidebar.statistics" | translate }}</span>
+        </li>
+        <li
+          nz-menu-item
+          [nzSelected]="isActive('/admin/ai-insights')"
+          [routerLink]="['/admin/ai-insights']"
+          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all mb-1"
+        >
+          <nz-icon nzType="radar-chart" nzTheme="outline" class="text-lg" />
+          <span>AI Insights</span>
+        </li>
+      }
 
       <!-- GROUP 2: CINEMA CATALOG -->
-      <li
-        [class]="isCollapsed()
-          ? 'h-px my-2 mx-3 bg-slate-200 dark:bg-white/10 rounded-sm'
-          : 'text-[11px] font-black uppercase tracking-wider text-gray-400 dark:text-gray-400 px-3 pt-3 pb-1'"
-        class="pointer-events-none select-none"
-      >
-        {{ isCollapsed() ? '' : ('sidebar.cinema' | translate) }}
-      </li>
-      <li
-        nz-menu-item
-        [nzSelected]="isActive('/admin/movie')"
-        [routerLink]="['/admin/movie']"
-        class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
-      >
-        <nz-icon nzType="play-square" nzTheme="outline" class="text-lg" />
-        <span>{{ "common.movies" | translate }}</span>
-      </li>
-      <li
-        nz-menu-item
-        [nzSelected]="isActive('/admin/theater')"
-        [routerLink]="['/admin/theater']"
-        class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
-      >
-        <nz-icon nzType="shop" nzTheme="outline" class="text-lg" />
-        <span>{{ "sidebar.theaters" | translate }}</span>
-      </li>
-      <li
-        nz-menu-item
-        [nzSelected]="isActive('/admin/showtime')"
-        [routerLink]="['/admin/showtime']"
-        class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
-      >
-        <nz-icon nzType="calendar" nzTheme="outline" class="text-lg" />
-        <span>{{ "sidebar.showtimes" | translate }}</span>
-      </li>
+      @if (canManage()) {
+        <li
+          [class]="isCollapsed()
+            ? 'h-px my-2 mx-3 bg-slate-200 dark:bg-white/10 rounded-sm'
+            : 'text-[11px] font-black uppercase tracking-wider text-gray-400 dark:text-gray-400 px-3 pt-3 pb-1'"
+          class="pointer-events-none select-none"
+        >
+          {{ isCollapsed() ? '' : ('sidebar.cinema' | translate) }}
+        </li>
+        <li
+          nz-menu-item
+          [nzSelected]="isActive('/admin/movie')"
+          [routerLink]="['/admin/movie']"
+          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+        >
+          <nz-icon nzType="play-square" nzTheme="outline" class="text-lg" />
+          <span>{{ "common.movies" | translate }}</span>
+        </li>
+        <li
+          nz-menu-item
+          [nzSelected]="isActive('/admin/theater')"
+          [routerLink]="['/admin/theater']"
+          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+        >
+          <nz-icon nzType="shop" nzTheme="outline" class="text-lg" />
+          <span>{{ "sidebar.theaters" | translate }}</span>
+        </li>
+        <li
+          nz-menu-item
+          [nzSelected]="isActive('/admin/showtime')"
+          [routerLink]="['/admin/showtime']"
+          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+        >
+          <nz-icon nzType="calendar" nzTheme="outline" class="text-lg" />
+          <span>{{ "sidebar.showtimes" | translate }}</span>
+        </li>
+      }
 
       <!-- GROUP 3: OPERATIONS & BOX OFFICE -->
       <li
@@ -106,15 +119,17 @@
       >
         {{ isCollapsed() ? '' : ('sidebar.operations' | translate) }}
       </li>
-      <li
-        nz-menu-item
-        [nzSelected]="isActive('/admin/reservation')"
-        [routerLink]="['/admin/reservation']"
-        class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
-      >
-        <nz-icon nzType="ordered-list" nzTheme="outline" class="text-lg" />
-        <span>{{ "sidebar.bookings" | translate }}</span>
-      </li>
+      @if (canManage()) {
+        <li
+          nz-menu-item
+          [nzSelected]="isActive('/admin/reservation')"
+          [routerLink]="['/admin/reservation']"
+          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+        >
+          <nz-icon nzType="ordered-list" nzTheme="outline" class="text-lg" />
+          <span>{{ "sidebar.bookings" | translate }}</span>
+        </li>
+      }
       <li
         nz-menu-item
         [nzSelected]="isActive('/admin/pos')"
@@ -133,24 +148,28 @@
         <nz-icon nzType="scan" nzTheme="outline" class="text-lg" />
         <span>{{ "sidebar.checkin" | translate }}</span>
       </li>
-      <li
-        nz-menu-item
-        [nzSelected]="isActive('/admin/refund')"
-        [routerLink]="['/admin/refund']"
-        class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
-      >
-        <nz-icon nzType="transaction" nzTheme="outline" class="text-lg" />
-        <span>{{ "sidebar.refunds" | translate }}</span>
-      </li>
-      <li
-        nz-menu-item
-        [nzSelected]="isActive('/admin/voucher')"
-        [routerLink]="['/admin/voucher']"
-        class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
-      >
-        <nz-icon nzType="tags" nzTheme="outline" class="text-lg" />
-        <span>{{ "profile.voucher" | translate }}</span>
-      </li>
+      @if (isPrivileged()) {
+        <li
+          nz-menu-item
+          [nzSelected]="isActive('/admin/refund')"
+          [routerLink]="['/admin/refund']"
+          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+        >
+          <nz-icon nzType="transaction" nzTheme="outline" class="text-lg" />
+          <span>{{ "sidebar.refunds" | translate }}</span>
+        </li>
+      }
+      @if (canManage()) {
+        <li
+          nz-menu-item
+          [nzSelected]="isActive('/admin/voucher')"
+          [routerLink]="['/admin/voucher']"
+          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+        >
+          <nz-icon nzType="tags" nzTheme="outline" class="text-lg" />
+          <span>{{ "profile.voucher" | translate }}</span>
+        </li>
+      }
 
       <!-- GROUP 4: SYSTEM & SETTINGS -->
       <li
@@ -161,15 +180,17 @@
       >
         {{ isCollapsed() ? '' : ('sidebar.system' | translate) }}
       </li>
-      <li
-        nz-menu-item
-        [nzSelected]="isActive('/admin/user')"
-        [routerLink]="['/admin/user']"
-        class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
-      >
-        <nz-icon nzType="team" nzTheme="outline" class="text-lg" />
-        <span>{{ "sidebar.users" | translate }}</span>
-      </li>
+      @if (isPrivileged()) {
+        <li
+          nz-menu-item
+          [nzSelected]="isActive('/admin/user')"
+          [routerLink]="['/admin/user']"
+          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+        >
+          <nz-icon nzType="team" nzTheme="outline" class="text-lg" />
+          <span>{{ "sidebar.users" | translate }}</span>
+        </li>
+      }
       <li
         nz-menu-item
         [nzSelected]="isActive('/admin/article')"
@@ -179,24 +200,26 @@
         <nz-icon nzType="file-text" nzTheme="outline" class="text-lg" />
         <span>{{ "sidebar.articles" | translate }}</span>
       </li>
-      <li
-        nz-menu-item
-        [nzSelected]="isActive('/admin/audit-logs')"
-        [routerLink]="['/admin/audit-logs']"
-        class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
-      >
-        <nz-icon nzType="audit" nzTheme="outline" class="text-lg" />
-        <span>{{ "sidebar.audit" | translate }}</span>
-      </li>
-      <li
-        nz-menu-item
-        [nzSelected]="isActive('/admin/permission')"
-        [routerLink]="['/admin/permission']"
-        class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
-      >
-        <nz-icon nzType="safety-certificate" nzTheme="outline" class="text-lg" />
-        <span>{{ "sidebar.permissions" | translate }}</span>
-      </li>
+      @if (isPrivileged()) {
+        <li
+          nz-menu-item
+          [nzSelected]="isActive('/admin/audit-logs')"
+          [routerLink]="['/admin/audit-logs']"
+          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+        >
+          <nz-icon nzType="audit" nzTheme="outline" class="text-lg" />
+          <span>{{ "sidebar.audit" | translate }}</span>
+        </li>
+        <li
+          nz-menu-item
+          [nzSelected]="isActive('/admin/permission')"
+          [routerLink]="['/admin/permission']"
+          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+        >
+          <nz-icon nzType="safety-certificate" nzTheme="outline" class="text-lg" />
+          <span>{{ "sidebar.permissions" | translate }}</span>
+        </li>
+      }
     </ul>
   </div>
 </nz-sider>

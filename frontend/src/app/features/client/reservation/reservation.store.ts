@@ -30,6 +30,8 @@ import { errorMessage } from '@shared/utils/error.helper';
 
 function toPaymentMethod(value: string): PaymentMethod {
   switch (value) {
+    case 'vietqr':
+      return 'VIETQR';
     case 'momo':
       return 'MOMO';
     case 'zalopay':
@@ -62,6 +64,9 @@ export interface ReservationState {
   holdingSeats: boolean;
   submittingPayment: boolean;
   paymentError: string | null;
+  onCheckoutStep: boolean;
+  onPaymentStep: boolean;
+  expiredAtCheckout: boolean;
 }
 
 export const initialState: ReservationState = {
@@ -75,6 +80,9 @@ export const initialState: ReservationState = {
   holdingSeats: false,
   submittingPayment: false,
   paymentError: null,
+  onCheckoutStep: false,
+  onPaymentStep: false,
+  expiredAtCheckout: false,
 };
 
 export const ReservationStore = signalStore(
@@ -155,6 +163,16 @@ export const ReservationStore = signalStore(
           const ttl = store.currentTTL()?.ttl;
           if (!ttl || ttl <= 0) {
             stopCountdown();
+            if (store.onPaymentStep()) {
+              // Match D:\Code\Go: never auto-kick away from the payment step because
+              // the user may be scanning VietQR or finishing payment on a gateway tab.
+              patchState(store, {
+                currentTTL: null,
+                expiredAtCheckout: true,
+                error: translate.instant('reservation.expired'),
+              });
+              return;
+            }
             patchState(store, {
               currentTTL: null,
               reservationId: null,
@@ -212,6 +230,20 @@ export const ReservationStore = signalStore(
             if (!silent) patchState(store, { loading: false, saving: false });
           },
           error: (err) => {
+            const status = (err as { status?: number })?.status;
+            // Match D:\Code\Go: never wipe the hold on a transient 409 heartbeat during checkout.
+            if (silent && status === 409 && store.onCheckoutStep()) {
+              return;
+            }
+            if (status === 401) {
+              stopHeartbeat();
+              patchState(store, {
+                loading: false,
+                saving: false,
+                holdingSeats: false,
+              });
+              return;
+            }
             // S1/S4: a silent refresh that finds a dead hold surfaces the
             // expiry instead of looping quietly; the countdown path already
             // navigates home from this state.
@@ -276,9 +308,10 @@ export const ReservationStore = signalStore(
         //
         pay: (radioValue: string, voucherCode?: string, comboAmount = 0) => {
           const resId = store.reservationId();
-          const total = seatStore.totalPrice() + comboAmount;
+          const seatsTotal = seatStore.totalPrice();
+          const payableBase = seatsTotal + Math.max(0, comboAmount);
           const count = seatStore.selectSeatsCount();
-          if (!resId || !total || !count) return;
+          if (!resId || !seatsTotal || !count) return;
 
           patchState(store, { paymentError: null, submittingPayment: true });
           storageService.setItem('lastPayment', {
@@ -287,10 +320,18 @@ export const ReservationStore = signalStore(
           });
 
           const fail = (err: unknown) => {
+            const status = (err as { status?: number })?.status;
+            if (status === 401) {
+              // Keep reservationState intact so user can log back in and resume this booking.
+              patchState(store, {
+                submittingPayment: false,
+                paymentError: translate.instant('reservation.sessionExpiredRetry'),
+              });
+              return;
+            }
             // The payment never started: drop the stale marker so a later
             // reconnect does not nag about a payment that never existed.
             storageService.removeItem('lastPayment');
-            const status = (err as { status?: number })?.status;
             if (status === 409) {
               // S4: hold died between seat select and payment (sleep/expired
               // TTL). Drop the dead session so the next booking starts clean.
@@ -316,11 +357,13 @@ export const ReservationStore = signalStore(
           const doPayment = (paymentUrl: string) => {
             document.defaultView?.open(paymentUrl, '_self');
           };
-          const startPayment = () =>
+          // Always send the server-quoted seat total (after voucher discount);
+          // combos are UI-only until backend persists combo line items.
+          const startPayment = (payableAmount: number) =>
             paymentService
               .createPayment({
                 reservationId: resId,
-                amount: total,
+                amount: payableAmount,
                 paymentType: toPaymentMethod(radioValue),
                 seatIds: seatStore.selectedSeats().map((s) => s.id),
               })
@@ -329,9 +372,13 @@ export const ReservationStore = signalStore(
           if (voucherCode) {
             reservationService
               .applyVoucher(resId, voucherCode)
-              .subscribe({ next: () => startPayment(), error: fail });
+              .subscribe({
+                next: (discount) =>
+                  startPayment(discount?.finalAmount ?? payableBase),
+                error: fail,
+              });
           } else {
-            startPayment();
+            startPayment(payableBase);
           }
         },
         //
@@ -396,6 +443,9 @@ export const ReservationStore = signalStore(
         },
         //
         resetHolding: () => patchState(store, { holdingSeats: false }),
+        //
+        setCheckoutStep: (onCheckoutStep: boolean, onPaymentStep: boolean) =>
+          patchState(store, { onCheckoutStep, onPaymentStep }),
         //
         clearError: () => patchState(store, { error: null }),
       };

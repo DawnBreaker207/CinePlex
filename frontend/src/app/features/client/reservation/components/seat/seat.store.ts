@@ -45,8 +45,13 @@ export const SeatStore = signalStore(
       selectedSeats,
       selectSeatsCount: computed(() => selectedSeats().length),
       totalPrice: computed(() => {
-        const price = showtimeStore.selectedShowtime()?.price ?? 0;
-        return price * selectedSeats().length;
+        const showtime = showtimeStore.selectedShowtime();
+        const base = showtime?.price ?? 0;
+        const vip = showtime?.vipPrice ?? base;
+        return selectedSeats().reduce(
+          (sum, s) => sum + (s.price ?? (s.seatType === 'VIP' ? vip : base)),
+          0,
+        );
       }),
       groupedSeats: computed(() => {
         const seats = store.seats();
@@ -218,16 +223,22 @@ export const SeatStore = signalStore(
                         res.event === 'SEAT_HOLD'
                       ) {
                         const data = res.data as {
-                          seatIds?: { seatId: number; reservationId: string }[];
+                          seatReservations?: {
+                            seatId: number;
+                            reservationId: string;
+                          }[];
+                          actorUserId?: number;
                         };
-                        const holdData = data.seatIds ?? [];
-                        const isMyUpdate =
-                          holdData.length > 0 &&
-                          holdData[0].reservationId === reservationId;
+                        const holdData = data.seatReservations ?? [];
+                        const isMyUpdate = data.actorUserId === userId;
+                        const isMyReservationUpdate = holdData.some(
+                          (hold) => hold.reservationId === reservationId,
+                        );
                         const stolen = store
                           .seats()
                           .filter(
                             (s) =>
+                              !isMyUpdate &&
                               s.status === 'SELECTED' &&
                               holdData.some(
                                 (h) =>
@@ -249,7 +260,19 @@ export const SeatStore = signalStore(
                                   : 'HOLD') as SeatStatus,
                               };
                             }
-                            if (isMyUpdate && s.status === 'SELECTED') {
+                            if (
+                              isMyReservationUpdate &&
+                              s.status === 'SELECTED'
+                            ) {
+                              return {
+                                ...s,
+                                status: 'AVAILABLE' as SeatStatus,
+                              };
+                            }
+                            if (
+                              res.event === 'SEAT_HOLD' &&
+                              s.status === 'HOLD'
+                            ) {
                               return {
                                 ...s,
                                 status: 'AVAILABLE' as SeatStatus,
@@ -285,11 +308,21 @@ export const SeatStore = signalStore(
                               : s,
                           ),
                         }));
+                      } else if (res.event === 'BOOKED') {
+                        const bookedIds = (
+                          res.data as { seatIds?: number[] }
+                        ).seatIds ?? [];
+                        patchState(store, (state) => ({
+                          seats: state.seats.map((s) =>
+                              bookedIds.includes(s.id)
+                                ? { ...s, status: 'BOOKED' as SeatStatus }
+                                : s,
+                          ),
+                        }));
                       }
                     },
                   }),
-                  catchError((err) => {
-                    console.error('SSE Error:', err);
+                  catchError(() => {
                     patchState(store, { error: translate.instant('reservation.sseDisconnected') });
                     return EMPTY;
                   }),

@@ -26,6 +26,9 @@ import { NzIconDirective } from 'ng-zorro-antd/icon';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ChatComponent } from '@shared/components/chat/chat.component';
+import { SocketService } from '@core/services/socket/socket.service';
+import { AuthService } from '@core/auth/auth.service';
+import { ADMIN_ENTRY_ROLES, MANAGER_ROLES, PRIVILEGED_ROLES } from '@core/constants/enum';
 
 export interface Breadcrumb {
   label: string;
@@ -55,8 +58,12 @@ export class AdminLayoutComponent implements OnInit {
   private router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly socketService = inject(SocketService);
+  private readonly authService = inject(AuthService);
 
   ngOnInit() {
+    this.socketService.ensureConnected();
+    this.destroyRef.onDestroy(() => this.socketService.disconnect());
     this.breadcrumbs.set(this.createBreadcrumbs(this.activatedRoute.root));
     this.updateChatVisibility(this.router.url);
 
@@ -78,28 +85,34 @@ export class AdminLayoutComponent implements OnInit {
 
   private updateChatVisibility(url: string) {
     const clean = url.split('?')[0];
+    const canUseAi = this.authService.hasAnyRole([...MANAGER_ROLES]);
     this.showFloatingChat.set(
-      !clean.startsWith('/admin/pos') && !clean.startsWith('/admin/checkin'),
+      canUseAi && !clean.startsWith('/admin/pos') && !clean.startsWith('/admin/checkin'),
     );
   }
   protected readonly date = new Date();
 
   // Mobile fallback: the sider is hidden below md, so the same destinations
   // ride a horizontal strip. Labels/icons mirror sidebar.component.html.
-  readonly mobileNav = [
-    { path: '/admin/dashboard', icon: 'appstore', label: 'sidebar.statistics' },
-    { path: '/admin/movie', icon: 'play-square', label: 'common.movies' },
-    { path: '/admin/theater', icon: 'shop', label: 'sidebar.theaters' },
-    { path: '/admin/showtime', icon: 'calendar', label: 'sidebar.showtimes' },
-    { path: '/admin/reservation', icon: 'ordered-list', label: 'sidebar.bookings' },
-    { path: '/admin/checkin', icon: 'scan', label: 'sidebar.checkin' },
-    { path: '/admin/voucher', icon: 'tags', label: 'profile.voucher' },
-    { path: '/admin/refund', icon: 'transaction', label: 'sidebar.refunds' },
-    { path: '/admin/user', icon: 'team', label: 'sidebar.users' },
-    { path: '/admin/article', icon: 'file-text', label: 'sidebar.articles' },
-    { path: '/admin/audit-logs', icon: 'audit', label: 'sidebar.audit' },
-    { path: '/admin/permission', icon: 'safety-certificate', label: 'sidebar.permissions' },
+  private readonly allMobileNav = [
+    { path: '/admin/dashboard', icon: 'appstore', label: 'sidebar.statistics', roles: MANAGER_ROLES },
+    { path: '/admin/pos', icon: 'shopping-cart', label: 'sidebar.pos', roles: ADMIN_ENTRY_ROLES },
+    { path: '/admin/checkin', icon: 'scan', label: 'sidebar.checkin', roles: ADMIN_ENTRY_ROLES },
+    { path: '/admin/movie', icon: 'play-square', label: 'common.movies', roles: MANAGER_ROLES },
+    { path: '/admin/theater', icon: 'shop', label: 'sidebar.theaters', roles: MANAGER_ROLES },
+    { path: '/admin/showtime', icon: 'calendar', label: 'sidebar.showtimes', roles: MANAGER_ROLES },
+    { path: '/admin/reservation', icon: 'ordered-list', label: 'sidebar.bookings', roles: MANAGER_ROLES },
+    { path: '/admin/voucher', icon: 'tags', label: 'profile.voucher', roles: MANAGER_ROLES },
+    { path: '/admin/article', icon: 'file-text', label: 'sidebar.articles', roles: ADMIN_ENTRY_ROLES },
+    { path: '/admin/refund', icon: 'transaction', label: 'sidebar.refunds', roles: PRIVILEGED_ROLES },
+    { path: '/admin/user', icon: 'team', label: 'sidebar.users', roles: PRIVILEGED_ROLES },
+    { path: '/admin/audit-logs', icon: 'audit', label: 'sidebar.audit', roles: PRIVILEGED_ROLES },
+    { path: '/admin/permission', icon: 'safety-certificate', label: 'sidebar.permissions', roles: PRIVILEGED_ROLES },
   ];
+
+  get mobileNav() {
+    return this.allMobileNav.filter((item) => this.authService.hasAnyRole([...item.roles]));
+  }
 
   toggleCollapse(collapsed: boolean) {
     this.isCollapsed = collapsed;

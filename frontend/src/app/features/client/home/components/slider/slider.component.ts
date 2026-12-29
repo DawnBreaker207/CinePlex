@@ -6,17 +6,17 @@ import {
   signal,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { NzCarouselModule } from 'ng-zorro-antd/carousel';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { Movie } from '@domain/movie/models/movie.model';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { ToastService } from '@core/services/toast/toast.service';
 import dayjs from 'dayjs';
 
 @Component({
   selector: 'app-slider',
-  imports: [NzCarouselModule, NzButtonModule, NzIconModule, TranslatePipe],
+  imports: [RouterLink, NzCarouselModule, NzButtonModule, NzIconModule, TranslatePipe],
   templateUrl: './slider.component.html',
   styleUrl: './slider.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,9 +24,11 @@ import dayjs from 'dayjs';
 export class SliderComponent {
   movies = input<Movie[]>([]);
   selectMovie = output<number>();
-  autoPlay = signal(true);
+  autoPlay = signal(
+    typeof window !== 'undefined' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
   private translate = inject(TranslateService);
-  private toast = inject(ToastService);
 
   private fallbackBanners = [
     {
@@ -75,13 +77,5 @@ export class SliderComponent {
 
   book(banner: { movieId: number | null }): void {
     if (banner.movieId != null) this.selectMovie.emit(banner.movieId);
-  }
-
-  soon(): void {
-    this.toast.createNotification({
-      type: 'info',
-      title: this.translate.instant('common.soon'),
-      message: this.translate.instant('common.soonMessage'),
-    });
   }
 }

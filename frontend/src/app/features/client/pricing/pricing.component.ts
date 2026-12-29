@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { CurrencyPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 
@@ -13,7 +13,7 @@ interface PriceRow {
 
 @Component({
   selector: 'app-pricing',
-  imports: [CurrencyPipe, TranslatePipe, NzIconModule],
+  imports: [RouterLink, TranslatePipe, NzIconModule],
   templateUrl: './pricing.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

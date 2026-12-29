@@ -21,7 +21,9 @@ import { FooterComponent } from './footer/footer.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LoadingComponent } from '@shared/components/loading/loading.component';
 import { NzFloatButtonModule } from 'ng-zorro-antd/float-button';
+import { NzIconModule } from 'ng-zorro-antd/icon';
 import { TranslatePipe } from '@ngx-translate/core';
+import { NetworkService } from '@core/services/network/network.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -34,6 +36,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     NzMenuModule,
     LoadingComponent,
     NzFloatButtonModule,
+    NzIconModule,
     TranslatePipe,
   ],
   templateUrl: './main-layout.component.html',
@@ -41,6 +44,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 })
 export class MainLayoutComponent {
   private router = inject(Router);
+  readonly network = inject(NetworkService);
   loading = signal(false);
 
   constructor() {

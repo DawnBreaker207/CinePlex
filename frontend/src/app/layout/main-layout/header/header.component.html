@@ -1,9 +1,9 @@
 <nz-header
   style="height: auto; line-height: normal; padding: 0"
-  class="sticky top-0 z-50 bg-white/95 dark:bg-[#0b0d10]/95 backdrop-blur-md border-b border-[var(--color-border)] transition-colors duration-200"
+  class="sticky top-0 z-50 bg-surface-card/95 backdrop-blur-md border-b border-[var(--color-border)] transition-colors duration-200"
 >
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
-    <!-- LEFT SIDE: Logo & Quick Theater -->
+    <!-- LEFT: Brand & Theater Picker -->
     <div class="flex items-center gap-2.5 sm:gap-5 min-w-0">
       <a
         routerLink="/"
@@ -14,9 +14,10 @@
             nzType="video-camera"
             nzTheme="fill"
             class="text-base text-white"
+            aria-hidden="true"
           />
         </div>
-        <span class="text-lg sm:text-xl font-bold tracking-tight text-neutral-900 dark:text-white">
+        <span class="text-lg sm:text-xl font-bold tracking-[-0.02em] text-[var(--color-surface)]">
           CINE<span class="text-primary">PLEX</span>
         </span>
       </a>
@@ -28,22 +29,22 @@
       </div>
     </div>
 
-    <!-- MIDDLE: Navigation links -->
-    <nav class="hidden lg:flex items-center gap-1">
+    <!-- MIDDLE: Navigation -->
+    <nav aria-label="Điều hướng chính" class="hidden lg:flex items-center gap-1 h-full">
       @for (header of headers; track header.path) {
         <a
           [routerLink]="header.path"
-          routerLinkActive="text-primary! font-semibold!"
+          routerLinkActive="text-primary! font-semibold! after:scale-x-100!"
           [routerLinkActiveOptions]="{ exact: header.path === '/home' }"
           ariaCurrentWhenActive="page"
-          class="px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:text-neutral-950 hover:bg-neutral-100/70 dark:text-neutral-300 dark:hover:text-white dark:hover:bg-white/5 transition-colors duration-150"
+          class="relative h-full inline-flex items-center px-3.5 text-sm font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-surface)] transition-colors duration-150 after:content-[''] after:absolute after:inset-x-3.5 after:bottom-0 after:h-0.5 after:bg-primary after:scale-x-0 after:transition-transform after:duration-200"
         >
           {{ header.name | translate }}
         </a>
       }
     </nav>
 
-    <!-- RIGHT SIDE: Actions & Auth -->
+    <!-- RIGHT: Actions & Auth -->
     <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
       <div class="hidden sm:block md:hidden">
         <app-theater-select />
@@ -56,12 +57,12 @@
         type="button"
         nz-button
         nzType="text"
-        class="lg:hidden text-neutral-700 dark:text-neutral-300 hover:text-primary dark:hover:text-white flex items-center justify-center p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-white/10"
-        [attr.aria-label]="'layout.quickSearch' | translate"
+        class="lg:hidden text-[var(--color-text-secondary)] hover:text-primary flex items-center justify-center w-9 h-9 rounded-full hover:bg-[var(--color-surface-elevated)]"
+        [attr.aria-label]="mobileOpen() ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'"
         [attr.aria-expanded]="mobileOpen()"
         (click)="mobileOpen.set(!mobileOpen())"
       >
-        <nz-icon [nzType]="mobileOpen() ? 'close' : 'menu'" class="text-xl" />
+        <nz-icon [nzType]="mobileOpen() ? 'close' : 'menu'" class="text-xl" aria-hidden="true" />
       </button>
     </div>
   </div>
@@ -69,16 +70,19 @@
   <!-- MOBILE NAV DRAWER -->
   @if (mobileOpen()) {
     <nav
-      class="lg:hidden border-t border-[var(--color-border)] bg-white/95 dark:bg-[#0b0d10]/95 backdrop-blur-md px-4 py-3 animate-fade-in-up"
-      [attr.aria-label]="'layout.quickSearch' | translate"
+      class="lg:hidden border-t border-[var(--color-border)] bg-surface-card px-4 py-3 animate-fade-in-up"
+      aria-label="Điều hướng trên di động"
     >
-      <ul class="flex flex-col gap-1">
+      <div class="sm:hidden pb-3 mb-2 border-b border-[var(--color-border)]">
+        <app-theater-select />
+      </div>
+      <ul class="flex flex-col gap-1 list-none p-0 m-0">
         @for (header of headers; track header.path) {
           <li>
             <a
-              class="flex items-center px-3.5 py-2.5 rounded-lg text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:text-primary hover:bg-neutral-100 dark:hover:text-white dark:hover:bg-white/5 transition-colors"
+              class="flex items-center px-3.5 py-2.5 rounded-lg text-sm font-medium text-[var(--color-text-secondary)] hover:text-primary hover:bg-[var(--color-surface-elevated)] transition-colors"
               [routerLink]="header.path"
-              routerLinkActive="text-primary! font-semibold! bg-primary/5"
+              routerLinkActive="text-primary! font-semibold! bg-primary/10"
               [routerLinkActiveOptions]="{ exact: header.path === '/home' }"
               (click)="mobileOpen.set(false)"
             >

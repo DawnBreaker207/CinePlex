@@ -55,9 +55,14 @@ export class CheckInComponent implements OnDestroy {
 
   private mediaStream: MediaStream | null = null;
   private scanIntervalId: ReturnType<typeof setInterval> | null = null;
+  private audioCtx: AudioContext | null = null;
 
   ngOnDestroy(): void {
     this.stopCamera();
+    if (this.audioCtx) {
+      void this.audioCtx.close().catch(() => undefined);
+      this.audioCtx = null;
+    }
   }
 
   formatTime(raw: string | Date | undefined | null): string {
@@ -119,10 +124,16 @@ export class CheckInComponent implements OnDestroy {
 
   private playScanBeep(tone: 'scan' | 'success' | 'error' = 'scan') {
     try {
-      const win = window as Window & { webkitAudioContext?: typeof AudioContext };
-      const AudioContextClass = window.AudioContext || win.webkitAudioContext;
-      if (!AudioContextClass) return;
-      const ctx = new AudioContextClass();
+      if (!this.audioCtx) {
+        const win = window as Window & { webkitAudioContext?: typeof AudioContext };
+        const AudioContextClass = window.AudioContext || win.webkitAudioContext;
+        if (!AudioContextClass) return;
+        this.audioCtx = new AudioContextClass();
+      }
+      const ctx = this.audioCtx;
+      if (ctx.state === 'suspended') {
+        void ctx.resume().catch(() => undefined);
+      }
 
       if (tone === 'scan') {
         // High-pitched quick POS scanner chirp (1300Hz -> 1800Hz)
@@ -216,7 +227,7 @@ export class CheckInComponent implements OnDestroy {
     this.reservationService.getReservation(id).subscribe({
       next: (res) => {
         this.reservation.set(res);
-        this.checkedIn.set(res.checkedIn ?? res.reservationStatus === 'CONFIRMED');
+        this.checkedIn.set(res.checkedIn === true);
         this.loading.set(false);
       },
       error: () => {

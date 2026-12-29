@@ -15,6 +15,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { animate, style, transition, trigger } from '@angular/animations';
+import { AuthService } from '@core/auth/auth.service';
+import { MANAGER_ROLES, PRIVILEGED_ROLES } from '@core/constants/enum';
 
 @Component({
   selector: 'app-sidebar',
@@ -43,7 +45,16 @@ export class SidebarComponent {
   isCollapsed = input<boolean>(false);
   triggerCollapsed = output<boolean>();
   private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
   private readonly currentUrl = signal(this.router.url);
+
+  canManage(): boolean {
+    return this.authService.hasAnyRole([...MANAGER_ROLES]);
+  }
+
+  isPrivileged(): boolean {
+    return this.authService.hasAnyRole([...PRIVILEGED_ROLES]);
+  }
 
   constructor() {
     this.router.events

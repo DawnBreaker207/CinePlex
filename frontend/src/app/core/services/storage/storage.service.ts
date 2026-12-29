@@ -21,8 +21,8 @@ export class StorageService extends Dexie {
       } else {
         localStorage.setItem(key, JSON.stringify(value));
       }
-    } catch (error) {
-      console.error(`Failed to store ${key}`, error);
+    } catch {
+      // Storage unavailable (quota / private mode)
     }
   }
 
@@ -35,8 +35,7 @@ export class StorageService extends Dexie {
       } catch {
         return data as T;
       }
-    } catch (error) {
-      console.error(`Failed to parse ${key}`, error);
+    } catch {
       return null;
     }
   }
@@ -45,7 +44,7 @@ export class StorageService extends Dexie {
     try {
       localStorage.setItem(this.SELECTED_THEATER_KEY, theaterId.toString());
     } catch {
-      console.error(`Failed to set selected theater `, theaterId);
+      // Storage unavailable
     }
   }
 
@@ -54,7 +53,6 @@ export class StorageService extends Dexie {
       const id = localStorage.getItem(this.SELECTED_THEATER_KEY);
       return id ? Number(id) : null;
     } catch {
-      console.error(`Failed to get selected theater `);
       return null;
     }
   }

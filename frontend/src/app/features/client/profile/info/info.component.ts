@@ -27,7 +27,7 @@ import { UserProfile } from '@domain/user/models/user.model';
 import { MovieTicket } from '@features/client/profile/booking-history/booking-history.component';
 import { lastValueFrom } from 'rxjs';
 import { UserStore } from '@domain/user/data-access/user.store';
-import { UploadService } from '@core/services/upload/upload.service';
+import { UserService } from '@domain/user/data-access/user.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 @Component({
@@ -55,7 +55,7 @@ export class InfoComponent implements OnInit {
   readonly userStore = inject(UserStore);
   private msg = inject(NzMessageService);
   private cdr = inject(ChangeDetectorRef);
-  private uploadService = inject(UploadService);
+  private userService = inject(UserService);
   private translate = inject(TranslateService);
   selectedFile: File | null = null;
   isSaving: boolean = false;
@@ -93,7 +93,12 @@ export class InfoComponent implements OnInit {
     if (input.files && input.files.length > 0) {
       const file = input.files[0];
 
-      const isImg = file.type === 'image/png' || file.type === 'image/jpeg';
+      const isImg = [
+        'image/png',
+        'image/jpeg',
+        'image/gif',
+        'image/webp',
+      ].includes(file.type);
       if (!isImg) {
         this.msg.error(this.translate.instant('profile.imageTypeError'));
         return;
@@ -131,9 +136,9 @@ export class InfoComponent implements OnInit {
       let finalAvatarUrl = this.user().avatar;
       if (this.selectedFile) {
         const uploadRes = await lastValueFrom(
-          this.uploadService.uploadAssets(this.selectedFile),
+          this.userService.uploadAvatar(this.selectedFile),
         );
-        finalAvatarUrl = uploadRes;
+        finalAvatarUrl = uploadRes.avatar;
       }
 
       const updatedData: UserProfile = {
@@ -146,8 +151,14 @@ export class InfoComponent implements OnInit {
 
       const userId = this.user().userId;
 
-      this.userStore.updateUserProfile({ id: userId, user: updatedData });
-
+      await lastValueFrom(
+        this.userService.updateInfo(userId, {
+          username: updatedData.username,
+          phone: updatedData.phone,
+          address: updatedData.address,
+        }),
+      );
+      this.userStore.loadUser(userId);
       this.msg.success(this.translate.instant('profile.saveSuccess'));
       this.selectedFile = null;
     } catch {

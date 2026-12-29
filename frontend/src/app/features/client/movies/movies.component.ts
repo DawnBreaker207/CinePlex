@@ -103,6 +103,9 @@ export class MoviesComponent implements OnInit {
   );
 
   ngOnInit() {
+    if (this.allMovies().length === 0) {
+      this.movieStore.loadMovies({ page: 0, size: 100 });
+    }
     this.route.queryParams
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {

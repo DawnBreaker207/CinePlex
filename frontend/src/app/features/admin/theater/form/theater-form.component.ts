@@ -86,10 +86,9 @@ export class FormTheaterComponent implements OnInit {
         this.submitting.set(false);
         this.modelRef.close();
       },
-      (error) => {
+      (_error) => {
         if (!this.submitting()) return;
         this.submitting.set(false);
-        console.error('Save theater failed', error);
       },
     );
 

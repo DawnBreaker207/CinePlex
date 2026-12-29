@@ -8,6 +8,7 @@ export interface Seat {
   seatNumber: string;
   seatType: string;
   status: SeatStatus;
+  price?: number;
 }
 
 export interface SeatRequest {

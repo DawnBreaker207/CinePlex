@@ -46,6 +46,7 @@ private translate = inject(TranslateService);
 
   status = signal<'success' | 'error' | 'info'>('info');
   errorMessage = signal<string>('');
+  sessionExpired = signal(false);
   countdown = signal(10);
   reservationCode = signal<string>('');
   autoRedirect = signal(true);
@@ -104,6 +105,12 @@ private translate = inject(TranslateService);
     }
   }
 
+  goToLogin() {
+    this.cancelAutoRedirect();
+    this.stopPoll();
+    this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+  }
+
   goHome() {
     if (this.intervalId) clearInterval(this.intervalId);
     this.router.navigate(['/home']);
@@ -141,7 +148,17 @@ private translate = inject(TranslateService);
             });
           }
         },
-        error: () => this.rechecking.set(false),
+        error: (err: { status?: number }) => {
+          this.rechecking.set(false);
+          if (err?.status === 401 || err?.status === 403) {
+            this.stopPoll();
+            this.sessionExpired.set(true);
+            this.cancelAutoRedirect();
+            this.errorMessage.set(
+              this.translate.instant('reservation.sessionExpiredPaymentNote'),
+            );
+          }
+        },
       });
   }
 

@@ -100,13 +100,13 @@ export class DetailComponent implements OnInit {
     const currentTheaterId = this.selectedTheaterId();
     const date = this.selectedDate();
 
-    if (!movie || !showtimes.length || !currentTheaterId) return [];
+    if (!movie || !showtimes.length) return [];
 
     const filtered = showtimes.filter(
       (st) =>
         st.movieId === movie.id &&
         dayjs(st.showDate).isSame(date, 'day') &&
-        st.theaterId === currentTheaterId,
+        (!currentTheaterId || st.theaterId === currentTheaterId),
     );
     if (filtered.length === 0) return [];
 
@@ -130,7 +130,10 @@ export class DetailComponent implements OnInit {
         });
       }
     });
-    return Array.from(groupTheater.values());
+    return Array.from(groupTheater.values()).map((group) => ({
+      ...group,
+      showtimes: [...group.showtimes].sort((a, b) => a.time.localeCompare(b.time)),
+    }));
   });
 
   private showtimesSection = viewChild('showtimesSection', { read: ElementRef });
@@ -165,7 +168,7 @@ export class DetailComponent implements OnInit {
       this.showtimeStore.loadShowtimesByMovieId({
         movieId: id,
         page: 0,
-        size: 50,
+        size: 100,
       });
       if (this.allTheaters().length === 0) {
         this.theaterStore.loadTheaters({ page: 0, size: 100 });

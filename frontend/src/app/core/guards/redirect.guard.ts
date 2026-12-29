@@ -7,11 +7,11 @@ export const RedirectGuard: CanMatchFn = (_route, _segments) => {
   const router = inject(Router);
   const authService = inject(AuthService);
 
-  if (
-    authService.isAuthenticated() &&
-    authService.hasRole(Role.ADMIN.toString())
-  ) {
-    return router.parseUrl('/admin');
+  if (authService.isAuthenticated()) {
+    if (authService.hasAnyRole([Role.ADMIN.toString(), Role.OWNER.toString()])) {
+      return router.parseUrl('/admin');
+    }
+    return router.parseUrl('/home');
   }
   return true;
 };

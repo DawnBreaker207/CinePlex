@@ -1,49 +1,21 @@
-<div class="min-h-screen bg-transparent pb-16">
+<div class="min-h-screen bg-transparent pb-20">
   <!-- HERO SLIDER SECTION -->
   <app-slider
     [movies]="homeStore.movies()"
     (selectMovie)="onSelectedMovie($event)"
   />
 
-  <!-- MAIN BODY CONTAINER (7xl wide) -->
-  <main class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 mt-5 space-y-12">
+  <!-- MAIN BODY CONTAINER -->
+  <main class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-16 sm:space-y-20">
 
-    <!-- SINGLE-ROW QUICK BOOKING BAR -->
-    <section class="bg-surface-card border border-[var(--color-border)] rounded-xl p-3 sm:p-3.5">
-      <div class="flex flex-col lg:flex-row lg:items-center gap-2.5">
-        <!-- Mode switcher -->
-        <div class="inline-flex rounded-lg p-0.5 bg-[var(--color-surface-elevated)] border border-[var(--color-border)] shrink-0 self-start lg:self-auto">
-          <button
-            type="button"
-            (click)="setQuickMode('movie')"
-            class="px-3 py-1.5 rounded-md text-xs font-semibold border-0 cursor-pointer transition-colors"
-            [class.bg-primary]="quickMode() === 'movie'"
-            [class.text-white]="quickMode() === 'movie'"
-            [class.bg-transparent]="quickMode() !== 'movie'"
-            [class.text-neutral-700]="quickMode() !== 'movie'"
-            [class.dark:text-neutral-300]="quickMode() !== 'movie'"
-          >
-            Theo Phim
-          </button>
-          <button
-            type="button"
-            (click)="setQuickMode('theater')"
-            class="px-3 py-1.5 rounded-md text-xs font-semibold border-0 cursor-pointer transition-colors"
-            [class.bg-primary]="quickMode() === 'theater'"
-            [class.text-white]="quickMode() === 'theater'"
-            [class.bg-transparent]="quickMode() !== 'theater'"
-            [class.text-neutral-700]="quickMode() !== 'theater'"
-            [class.dark:text-neutral-300]="quickMode() !== 'theater'"
-          >
-            Theo Rạp
-          </button>
-        </div>
-
-        <!-- 4 Connected Selects -->
-        <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-          @if (quickMode() === 'movie') {
+    <!-- 1-ROW CLEAN QUICK BOOKING BAR (Movie · Theater · Date · Showtime · Book) -->
+    <section class="relative z-20 -mt-9 sm:-mt-10">
+      <div class="bg-surface-card/95 backdrop-blur-xl rounded-2xl p-3.5 sm:p-4 shadow-[0_18px_48px_rgba(17,17,21,0.12)] dark:shadow-[0_22px_58px_rgba(0,0,0,0.72)]">
+        <div class="flex flex-col lg:flex-row lg:items-center gap-2.5 sm:gap-3">
+          <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             <nz-select
               class="w-full text-sm"
+              nzSize="large"
               nzShowSearch
               aria-label="Chọn phim"
               nzPlaceHolder="Chọn phim"
@@ -57,6 +29,7 @@
 
             <nz-select
               class="w-full text-sm"
+              nzSize="large"
               aria-label="Chọn rạp"
               [nzDisabled]="!quickMovieId()"
               nzPlaceHolder="Chọn rạp"
@@ -67,104 +40,92 @@
                 <nz-option [nzValue]="t.id" [nzLabel]="t.name"></nz-option>
               }
             </nz-select>
-          } @else {
+
             <nz-select
               class="w-full text-sm"
-              nzShowSearch
-              aria-label="Chọn rạp"
-              nzPlaceHolder="Chọn rạp"
-              [ngModel]="quickTheaterId()"
-              (ngModelChange)="onQuickTheaterChange($event)"
+              nzSize="large"
+              aria-label="Chọn ngày"
+              [nzDisabled]="!quickTheaterId() || !quickMovieId() || quickAvailableDates().length === 0"
+              nzPlaceHolder="Chọn ngày"
+              [ngModel]="quickDate()"
+              (ngModelChange)="onQuickDateChange($event)"
             >
-              @for (t of homeStore.theaters(); track t.id) {
-                <nz-option [nzValue]="t.id" [nzLabel]="t.name"></nz-option>
+              @for (d of quickAvailableDates(); track d.iso) {
+                <nz-option [nzValue]="d.iso" [nzLabel]="d.label"></nz-option>
               }
             </nz-select>
 
             <nz-select
               class="w-full text-sm"
-              nzShowSearch
-              aria-label="Chọn phim"
-              [nzDisabled]="!quickTheaterId()"
-              nzPlaceHolder="Chọn phim"
-              [ngModel]="quickMovieId()"
-              (ngModelChange)="onQuickMovieChange($event)"
+              nzSize="large"
+              aria-label="Chọn suất chiếu"
+              [nzDisabled]="!quickDate() || quickAvailableShowtimes().length === 0"
+              nzPlaceHolder="Chọn suất chiếu"
+              [ngModel]="quickShowtimeId()"
+              (ngModelChange)="onQuickShowtimeChange($event)"
             >
-              @for (m of quickAvailableMovies(); track m.id) {
-                <nz-option [nzValue]="m.id" [nzLabel]="m.title"></nz-option>
+              @for (st of quickAvailableShowtimes(); track st.id) {
+                <nz-option [nzValue]="st.id" [nzLabel]="formatShowtimeTime(st.showTime) + ' (' + (st.roomName || 'P.1') + ')'"></nz-option>
               }
             </nz-select>
-          }
+          </div>
 
-          <nz-select
-            class="w-full text-sm"
-            aria-label="Chọn ngày"
-            [nzDisabled]="!quickTheaterId() || !quickMovieId() || quickAvailableDates().length === 0"
-            nzPlaceHolder="Chọn ngày"
-            [ngModel]="quickDate()"
-            (ngModelChange)="onQuickDateChange($event)"
+          <button
+            type="button"
+            (click)="submitQuickBooking()"
+            [disabled]="!quickShowtimeId()"
+            class="h-11 px-7 rounded-full text-sm font-semibold border-0 shrink-0 transition-colors"
+            [class]="
+              quickShowtimeId()
+                ? 'bg-primary hover:bg-primary-dark text-white cursor-pointer'
+                : 'bg-[var(--color-surface-elevated)] text-[var(--color-muted)] cursor-not-allowed'
+            "
           >
-            @for (d of quickAvailableDates(); track d.iso) {
-              <nz-option [nzValue]="d.iso" [nzLabel]="d.label"></nz-option>
-            }
-          </nz-select>
-
-          <nz-select
-            class="w-full text-sm"
-            aria-label="Chọn suất chiếu"
-            [nzDisabled]="!quickDate() || quickAvailableShowtimes().length === 0"
-            nzPlaceHolder="Chọn suất chiếu"
-            [ngModel]="quickShowtimeId()"
-            (ngModelChange)="onQuickShowtimeChange($event)"
-          >
-            @for (st of quickAvailableShowtimes(); track st.id) {
-              <nz-option [nzValue]="st.id" [nzLabel]="formatShowtimeTime(st.showTime) + ' (' + (st.roomName || 'P.1') + ')'"></nz-option>
-            }
-          </nz-select>
+            Đặt vé
+          </button>
         </div>
-
-        <!-- Submit CTA -->
-        <button
-          type="button"
-          (click)="submitQuickBooking()"
-          [disabled]="!quickShowtimeId()"
-          class="h-9 px-5 rounded-lg bg-primary hover:bg-primary-dark text-white text-sm font-semibold border-0 cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-        >
-          Đặt vé
-        </button>
       </div>
     </section>
 
     <!-- LOADING & ERROR STATES -->
     @if (homeStore.loading()) {
-      <div class="bg-surface-card rounded-xl p-8 border border-[var(--color-border)]">
-        <nz-skeleton [nzActive]="true" [nzParagraph]="{ rows: 6 }" class="block" />
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10">
+        @for (_ of [1, 2, 3, 4]; track _) {
+          <div class="space-y-3">
+            <div class="aspect-[2/3] w-full rounded-2xl bg-[var(--color-surface-elevated)] animate-pulse"></div>
+            <div class="h-4 w-3/4 rounded bg-[var(--color-surface-elevated)] animate-pulse"></div>
+            <div class="h-3 w-1/2 rounded bg-[var(--color-surface-elevated)] animate-pulse"></div>
+          </div>
+        }
       </div>
     } @else if (homeStore.error()) {
-      <div class="bg-surface-card rounded-xl p-6 border border-danger/30">
+      <div class="rounded-2xl p-6 bg-danger/5">
         <app-error-state [message]="homeStore.error() ?? ''" (retry)="reload()" class="block" />
       </div>
     } @else {
 
-      <!-- EDITORIAL MOVIE SHOWCASE (Direct on canvas, no outer card wrapper) -->
+      <!-- POSTER-FIRST 2:3 MOVIE GRID (AMC / MUBI style — always vertical posters) -->
       <section>
-        <div class="flex items-end justify-between gap-4 border-b border-[var(--color-border)] pb-3 mb-6">
-          <div class="flex items-center gap-6" role="tablist">
+        <div class="flex items-end justify-between gap-4 border-b border-[var(--color-border)] pb-3 mb-8">
+          <div class="flex items-center gap-7" role="tablist">
             <button
               type="button"
               role="tab"
               [attr.aria-selected]="activeTab() === 'now'"
               (click)="setActiveTab('now')"
-              class="text-lg sm:text-xl font-bold pb-3 -mb-[13px] border-b-2 transition-colors cursor-pointer bg-transparent border-x-0 border-t-0"
+              class="text-xl sm:text-2xl font-bold tracking-[-0.02em] pb-3 -mb-[13px] border-b-2 transition-colors cursor-pointer bg-transparent border-x-0 border-t-0 flex items-center gap-2"
               [class.border-primary]="activeTab() === 'now'"
-              [class.text-neutral-950]="activeTab() === 'now'"
-              [class.dark:text-white]="activeTab() === 'now'"
+              [class.text-[var(--color-surface)]]="activeTab() === 'now'"
               [class.border-transparent]="activeTab() !== 'now'"
-              [class.text-[var(--color-text-secondary)]]="activeTab() !== 'now'"
-              [class.hover:text-neutral-900]="activeTab() !== 'now'"
-              [class.dark:hover:text-white]="activeTab() !== 'now'"
+              [class.text-[var(--color-muted)]]="activeTab() !== 'now'"
+              [class.hover:text-[var(--color-surface)]]="activeTab() !== 'now'"
             >
-              {{ "home.nowShowing" | translate }}
+              <span>{{ "home.nowShowing" | translate }}</span>
+              @if (homeStore.nowShowing().length > 0) {
+                <span class="rounded-full bg-[var(--color-surface-elevated)] px-2.5 py-0.5 text-xs tabular-nums font-semibold text-[var(--color-text-secondary)]">
+                  {{ homeStore.nowShowing().length }}
+                </span>
+              }
             </button>
 
             <button
@@ -172,140 +133,208 @@
               role="tab"
               [attr.aria-selected]="activeTab() === 'soon'"
               (click)="setActiveTab('soon')"
-              class="text-lg sm:text-xl font-bold pb-3 -mb-[13px] border-b-2 transition-colors cursor-pointer bg-transparent border-x-0 border-t-0"
+              class="text-xl sm:text-2xl font-bold tracking-[-0.02em] pb-3 -mb-[13px] border-b-2 transition-colors cursor-pointer bg-transparent border-x-0 border-t-0 flex items-center gap-2"
               [class.border-primary]="activeTab() === 'soon'"
-              [class.text-neutral-950]="activeTab() === 'soon'"
-              [class.dark:text-white]="activeTab() === 'soon'"
+              [class.text-[var(--color-surface)]]="activeTab() === 'soon'"
               [class.border-transparent]="activeTab() !== 'soon'"
-              [class.text-[var(--color-text-secondary)]]="activeTab() !== 'soon'"
-              [class.hover:text-neutral-900]="activeTab() !== 'soon'"
-              [class.dark:hover:text-white]="activeTab() !== 'soon'"
+              [class.text-[var(--color-muted)]]="activeTab() !== 'soon'"
+              [class.hover:text-[var(--color-surface)]]="activeTab() !== 'soon'"
             >
-              {{ "home.comingSoon" | translate }}
+              <span>{{ "home.comingSoon" | translate }}</span>
+              @if (homeStore.comingSoon().length > 0) {
+                <span class="rounded-full bg-[var(--color-surface-elevated)] px-2.5 py-0.5 text-xs tabular-nums font-semibold text-[var(--color-text-secondary)]">
+                  {{ homeStore.comingSoon().length }}
+                </span>
+              }
             </button>
           </div>
 
           <a
-            routerLink="/showtimes"
-            class="text-sm font-medium text-[var(--color-text-secondary)] hover:text-primary transition-colors flex items-center gap-1 shrink-0"
+            routerLink="/movies"
+            class="text-sm font-semibold text-primary hover:text-primary-dark transition-colors flex items-center gap-1 shrink-0"
           >
-            <span class="hidden sm:inline">{{ "nav.showtimes" | translate }} đầy đủ</span>
-            <span class="sm:hidden">Lịch chiếu</span>
-            <nz-icon nzType="right" class="text-xs" />
+            <span>{{ "movies.all" | translate }}</span>
+            <nz-icon nzType="right" class="text-xs" aria-hidden="true" />
           </a>
         </div>
 
-        @if (activeTab() === 'now') {
-          @if (homeStore.nowShowing().length > 0) {
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-5 gap-y-8">
-              @for (movie of homeStore.nowShowing(); track movie.id) {
-                <app-movie-item
-                  [movie]="movie"
-                  (selectMovie)="onSelectedMovie(movie.id)"
-                />
-              }
-            </div>
-          } @else {
-            <div class="text-center text-[var(--color-text-secondary)] py-16">
-              <nz-icon nzType="video-camera" class="text-4xl mb-3 opacity-50" />
-              <p class="m-0">{{ "home.noMovies" | translate }}</p>
-            </div>
-          }
+        @let activeList = activeTab() === 'now' ? homeStore.nowShowing() : homeStore.comingSoon();
+        @let isNow = activeTab() === 'now';
+
+        @if (activeList.length === 0) {
+          <div class="text-center text-[var(--color-text-secondary)] py-16">
+            <nz-icon [nzType]="isNow ? 'video-camera' : 'inbox'" class="text-4xl mb-3 opacity-35" aria-hidden="true" />
+            <p class="m-0 text-sm">{{ "home.noMovies" | translate }}</p>
+          </div>
         } @else {
-          @if (homeStore.comingSoon(); as comingSoon) {
-            @if (comingSoon.length > 0) {
-              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-5 gap-y-8">
-                @for (movie of comingSoon; track movie.id) {
-                  <app-movie-item
-                    [movie]="movie"
-                    [canBook]="false"
-                    (selectMovie)="onSelectedMovie(movie.id)"
-                  />
-                }
-              </div>
-            } @else {
-              <div class="text-center text-[var(--color-text-secondary)] py-16">
-                <nz-icon nzType="inbox" class="text-4xl mb-3 opacity-50" />
-                <p class="m-0">{{ "home.noMovies" | translate }}</p>
-              </div>
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-10">
+            @for (movie of activeList.slice(0, 8); track movie.id) {
+              <app-movie-item
+                class="cv-auto-card"
+                [movie]="movie"
+                [canBook]="isNow"
+                (selectMovie)="onSelectedMovie(movie.id)"
+              />
             }
-          }
+          </div>
         }
       </section>
 
-      <!-- RECOMMENDED MOVIES (Direct on canvas, horizontal snap rail) -->
-      @if (suggestedOrFallback(); as movies) {
-        @if (movies.length > 0) {
-          <section class="pt-2">
-            <div class="flex items-center justify-between border-b border-[var(--color-border)] pb-3 mb-6">
-              <h2 class="text-lg sm:text-xl font-bold text-neutral-950 dark:text-white m-0">
+      <!-- DEDUPLICATED RECOMMENDATIONS (same 2:3 vertical poster language; hidden if empty) -->
+      @if (uniqueSuggested(); as recs) {
+        @if (recs.length > 0) {
+          <section>
+            <div class="flex items-center justify-between border-b border-[var(--color-border)] pb-3 mb-8">
+              <h2 class="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[var(--color-surface)] m-0">
                 {{ "home.recommended" | translate }}
               </h2>
               <a
                 routerLink="/movies"
-                class="text-sm font-medium text-[var(--color-text-secondary)] hover:text-primary transition-colors flex items-center gap-1"
+                class="text-sm font-semibold text-primary hover:text-primary-dark transition-colors flex items-center gap-1"
               >
-                {{ "movies.showMore" | translate }}
-                <nz-icon nzType="right" class="text-xs" />
+                <span>{{ "movies.all" | translate }}</span>
+                <nz-icon nzType="right" class="text-xs" aria-hidden="true" />
               </a>
             </div>
 
-            <div class="flex gap-5 overflow-x-auto pb-2 snap-x scrollbar-thin">
-              @for (movie of movies; track movie.id) {
-                <div class="w-44 sm:w-52 shrink-0 snap-start">
-                  <app-movie-item
-                    [movie]="movie"
-                    (selectMovie)="onSelectedMovie(movie.id)"
-                  />
-                </div>
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-10">
+              @for (movie of recs; track movie.id) {
+                <app-movie-item
+                  class="cv-auto-card"
+                  [movie]="movie"
+                  (selectMovie)="onSelectedMovie(movie.id)"
+                />
               }
             </div>
           </section>
         }
       }
 
-      <!-- FEATURED OFFERS / PROMOTIONS STRIP -->
-      @if (featuredVouchers.value(); as offers) {
-        @if (offers.length > 0) {
-          <section class="pt-2">
-            <div class="flex items-center justify-between border-b border-[var(--color-border)] pb-3 mb-6">
-              <h2 class="text-lg sm:text-xl font-bold text-neutral-950 dark:text-white m-0">
-                {{ "news.offers" | translate }}
-              </h2>
-              <a
-                routerLink="/news"
-                class="text-sm font-medium text-[var(--color-text-secondary)] hover:text-primary transition-colors flex items-center gap-1"
-              >
-                {{ "movies.showMore" | translate }}
-                <nz-icon nzType="right" class="text-xs" />
-              </a>
-            </div>
+      <!-- CLEAN EDITORIAL OFFERS & NEWS CARDS (adaptive 2-column, matching soft tonal cards) -->
+      @let offers = featuredVouchers.value() ?? [];
+      @let articles = latestArticles.value() ?? [];
+      @if (offers.length > 0 || articles.length > 0) {
+        <section>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10">
+            <!-- OFFERS (compact soft tonal cards) -->
+            @if (offers.length > 0) {
+              <div [class]="articles.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12'">
+                <div class="flex items-center justify-between border-b border-[var(--color-border)] pb-3 mb-6">
+                  <h2 class="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[var(--color-surface)] m-0">
+                    {{ "news.offers" | translate }}
+                  </h2>
+                  <a
+                    routerLink="/news"
+                    class="text-sm font-semibold text-primary hover:text-primary-dark transition-colors flex items-center gap-1"
+                  >
+                    <span>Xem tất cả</span>
+                    <nz-icon nzType="right" class="text-xs" aria-hidden="true" />
+                  </a>
+                </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              @for (v of offers; track v.id) {
-                <a
-                  routerLink="/news"
-                  class="group bg-surface-card rounded-xl border border-[var(--color-border)] hover:border-primary/50 p-4 transition-colors block"
+                <div class="space-y-4">
+                  @for (v of offers; track v.id) {
+                    <a
+                      [routerLink]="['/news/offer', v.code]"
+                      class="group rounded-2xl bg-[var(--color-surface-elevated)]/80 hover:bg-[var(--color-surface-elevated)] p-5 transition-colors flex items-center justify-between gap-4"
+                    >
+                      <div class="min-w-0 space-y-1.5">
+                        <div class="flex items-center gap-2">
+                          <span class="px-2.5 py-0.5 rounded-full font-mono text-xs font-bold bg-primary/12 text-primary">
+                            {{ v.code }}
+                          </span>
+                          <span class="text-xs tabular-nums text-[var(--color-muted)]">
+                            HSD {{ v.endAt | date: "dd/MM/yyyy" }}
+                          </span>
+                        </div>
+                        <p class="text-base font-bold text-[var(--color-surface)] group-hover:text-primary transition-colors line-clamp-1 m-0">
+                          {{ v.name }}
+                        </p>
+                      </div>
+                      <div class="shrink-0 text-right">
+                        <span class="block text-xs text-[var(--color-muted)]">Giảm</span>
+                        <span class="text-lg font-bold tabular-nums text-primary">
+                          −{{ v.discountValue | currency: "VND" }}
+                        </span>
+                      </div>
+                    </a>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- LATEST NEWS (vertical editorial 16:10 tonal cards) -->
+            @if (articles.length > 0) {
+              <div [class]="offers.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'">
+                <div class="flex items-center justify-between border-b border-[var(--color-border)] pb-3 mb-6">
+                  <h2 class="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[var(--color-surface)] m-0">
+                    {{ "news.articles" | translate }}
+                  </h2>
+                  <a
+                    routerLink="/news"
+                    class="text-sm font-semibold text-primary hover:text-primary-dark transition-colors flex items-center gap-1"
+                  >
+                    <span>Xem tất cả</span>
+                    <nz-icon nzType="right" class="text-xs" aria-hidden="true" />
+                  </a>
+                </div>
+
+                <div
+                  class="grid gap-5"
+                  [class]="
+                    articles.length === 1
+                      ? offers.length > 0
+                        ? 'grid-cols-1'
+                        : 'grid-cols-1 max-w-2xl'
+                      : articles.length === 2
+                        ? 'grid-cols-1 sm:grid-cols-2'
+                        : offers.length > 0
+                          ? 'grid-cols-1 sm:grid-cols-2'
+                          : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                  "
                 >
-                  <div class="flex items-center justify-between gap-2 mb-2">
-                    <span class="px-2 py-0.5 rounded-md font-mono text-xs font-bold bg-primary/10 text-primary">
-                      {{ v.code }}
-                    </span>
-                    <span class="text-xs font-mono text-[var(--color-text-secondary)]">
-                      HSD: {{ v.endAt | date: "dd/MM" }}
-                    </span>
-                  </div>
-                  <p class="text-sm font-semibold text-neutral-950 dark:text-white group-hover:text-primary transition-colors line-clamp-1 m-0">
-                    {{ v.name }}
-                  </p>
-                  <p class="text-xs text-[var(--color-text-secondary)] mt-1 mb-0">
-                    Giảm <span class="font-semibold text-primary">−{{ v.discountValue | currency: "VND" }}</span>
-                  </p>
-                </a>
-              }
-            </div>
-          </section>
-        }
+                  @for (a of articles; track a.id; let idx = $index) {
+                    <a
+                      [routerLink]="['/news', a.id]"
+                      class="group rounded-2xl bg-[var(--color-surface-elevated)]/80 hover:bg-[var(--color-surface-elevated)] overflow-hidden transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 flex flex-col justify-between"
+                    >
+                      <div>
+                        <div class="relative aspect-[16/10] w-full overflow-hidden bg-[#0a0a0c]">
+                          <img
+                            [src]="articleImage(a, idx)"
+                            [alt]="a.title"
+                            loading="lazy"
+                            class="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                          />
+                          <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-sm text-white text-xs font-bold">
+                            {{ categoryLabel(a.type) }}
+                          </span>
+                        </div>
+                        <div class="p-5 pb-3 space-y-2">
+                          <h3 class="text-base font-bold text-[var(--color-surface)] group-hover:text-primary transition-colors line-clamp-2 m-0 leading-snug">
+                            {{ a.title }}
+                          </h3>
+                          @if (a.summary) {
+                            <p class="text-xs sm:text-sm text-[var(--color-text-secondary)] line-clamp-2 leading-relaxed m-0">
+                              {{ a.summary }}
+                            </p>
+                          }
+                        </div>
+                      </div>
+                      <div class="px-5 pb-4 pt-1 flex items-center justify-between text-xs text-[var(--color-muted)] tabular-nums">
+                        <span>{{ a.createdAt | date: "dd/MM/yyyy" }}</span>
+                        <span class="font-semibold text-primary group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-1">
+                          <span>Đọc thêm</span>
+                          <nz-icon nzType="right" class="text-xs" aria-hidden="true" />
+                        </span>
+                      </div>
+                    </a>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </section>
       }
     }
   </main>

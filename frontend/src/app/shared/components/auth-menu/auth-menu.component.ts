@@ -12,6 +12,7 @@ import { SettingsService } from '@core/services/settings/settings.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AppSwitchComponent } from '@shared/components/app-switch/app-switch.component';
 import { PROFILE_MENU } from '@core/constants/column';
+import { ADMIN_ENTRY_ROLES } from '@core/constants/enum';
 
 interface MenuItem {
   title: string;
@@ -82,7 +83,9 @@ export class AuthMenuComponent {
     this.router.navigate(['/login']);
   }
 
-  readonly isAdmin = computed(() => this.authService.hasRole('ADMIN'));
+  readonly isAdmin = computed(() =>
+    this.authService.hasAnyRole([...ADMIN_ENTRY_ROLES]),
+  );
 
   goAdmin() {
     this.router.navigate(['/admin']);

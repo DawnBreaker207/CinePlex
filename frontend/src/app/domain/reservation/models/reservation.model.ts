@@ -52,7 +52,8 @@ export interface ReservationFilter extends FilterQuery, FilterSort, FilterDate {
 }
 
 export interface ReservationProfile {
-  reservationId: string;
+  reservationCode?: string;
+  reservationId?: string;
   moviePoster: string;
   movieTitle: string;
   room: string;

@@ -14,6 +14,7 @@ export interface Showtime extends DateModel, IsDeleted {
   showTime: Date;
 
   price: number;
+  vipPrice?: number;
 
   totalSeats: number;
   availableSeats: number;
@@ -26,5 +27,6 @@ export interface ShowtimeRequest {
   showDate: Date;
   showtime: Date;
   price: number;
+  vipPrice?: number;
   totalSeats: number;
 }

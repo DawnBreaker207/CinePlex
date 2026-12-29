@@ -34,6 +34,28 @@ export interface CounterSaleRequest {
   customerPhone?: string;
 }
 
+export interface ComboItemDto {
+  id: number;
+  code: string;
+  name: string;
+  description: string | null;
+  price: number;
+  sortOrder: number;
+}
+
+export interface ReservationComboSummaryDto {
+  reservationCode: string;
+  comboAmount: number;
+  items: {
+    comboId: number;
+    code: string;
+    name: string;
+    quantity: number;
+    unitPrice: number;
+    subtotal: number;
+  }[];
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -170,9 +192,52 @@ export class ReservationService {
       );
   }
 
-  private handleError<T>(operation = 'operation') {
+  cancelReservation(reservationCode: string) {
+    return this.http
+      .post<ApiRes<string>>(`${this.URL}/${encodeURIComponent(reservationCode)}/cancel`, {})
+      .pipe(
+        map((res) => res.data),
+        catchError(this.handleError<string>('Cancel reservation')),
+      );
+  }
+
+  getCombos() {
+    return this.http
+      .get<ApiRes<ComboItemDto[]>>(`${environment.apiUrl}/combos`)
+      .pipe(
+        map((res) => res.data ?? []),
+        catchError(this.handleError<ComboItemDto[]>('Get combos')),
+      );
+  }
+
+  getReservationCombos(reservationCode: string) {
+    return this.http
+      .get<ApiRes<ReservationComboSummaryDto>>(
+        `${this.URL}/${encodeURIComponent(reservationCode)}/combos`,
+      )
+      .pipe(
+        map((res) => res.data),
+        catchError(this.handleError<ReservationComboSummaryDto>('Get reservation combos')),
+      );
+  }
+
+  saveReservationCombos(
+    reservationCode: string,
+    items: { comboId: number; quantity: number }[],
+  ) {
+    return this.http
+      .put<ApiRes<ReservationComboSummaryDto>>(
+        `${this.URL}/${encodeURIComponent(reservationCode)}/combos`,
+        { items },
+      )
+      .pipe(
+        map((res) => res.data),
+        catchError(this.handleError<ReservationComboSummaryDto>('Save reservation combos')),
+      );
+  }
+
+  private handleError<T>(_operation = 'operation') {
     return (error: unknown): Observable<T> => {
-      console.error(`${operation} failed: ${error}`);
       return throwError(() => error);
     };
   }

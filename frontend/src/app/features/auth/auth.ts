@@ -1,4 +1,4 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { matchValidator } from '@shared/utils/validators';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
@@ -12,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzCheckboxComponent } from 'ng-zorro-antd/checkbox';
 import { NzStringTemplateOutletDirective } from 'ng-zorro-antd/core/outlet';
 import { AuthStore } from '@core/auth/auth.store';
+import { MovieStore } from '@domain/movie/data-access/movie.store';
 import { ToastService } from '@core/services/toast/toast.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { errorMessage } from '@shared/utils/error.helper';
@@ -41,7 +42,13 @@ export class AuthComponent implements OnInit {
 
   private fb = inject(NonNullableFormBuilder);
   private authStore = inject(AuthStore);
+  private movieStore = inject(MovieStore);
   private router = inject(Router);
+
+  readonly heroBackdrop = computed(() => {
+    const first = this.movieStore.movies().find((m) => Boolean(m.backdrop || m.poster));
+    return first?.backdrop || first?.poster || 'https://image.tmdb.org/t/p/w1280/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg';
+  });
   private translate = inject(TranslateService);
   private toast = inject(ToastService);
   private destroyRef = inject(DestroyRef);

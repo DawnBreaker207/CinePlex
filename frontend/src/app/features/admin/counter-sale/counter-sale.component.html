@@ -19,7 +19,7 @@
     <!-- Rạp & Ngày selector -->
     <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
       <div class="w-full sm:w-60">
-        <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Cụm rạp</span>
+        <span class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Cụm rạp</span>
         <nz-select
           class="w-full"
           [ngModel]="selectedTheaterId()"
@@ -33,7 +33,7 @@
       </div>
 
       <div class="w-full sm:w-52">
-        <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Ngày chiếu</span>
+        <span class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Ngày chiếu</span>
         <nz-select
           class="w-full"
           [ngModel]="selectedDate()"
@@ -93,7 +93,7 @@
                   >
                     <nz-icon nzType="clock-circle" />
                     <span>{{ formatTime(st.showTime) }}</span>
-                    <span class="text-[10px] opacity-75">({{ st.roomName || 'P.1' }})</span>
+                    <span class="text-xs opacity-75">({{ st.roomName || 'P.1' }})</span>
                   </button>
                 }
               </div>
@@ -130,7 +130,7 @@
           <!-- CINEMA SCREEN CURVE -->
           <div class="relative my-6 max-w-lg mx-auto">
             <div class="h-2 rounded-t-full bg-gradient-to-r from-transparent via-primary/80 to-transparent shadow-[0_0_20px_rgba(229,9,20,0.5)]"></div>
-            <p class="text-center text-[10px] tracking-widest uppercase font-black text-slate-400 dark:text-gray-400 mt-2">
+            <p class="text-center text-xs tracking-widest uppercase font-black text-slate-400 dark:text-gray-400 mt-2">
               Màn hình chiếu • Screen
             </p>
           </div>
@@ -167,7 +167,7 @@
                               [variant]="iconVariant(cell, seat)"
                               [size]="26"
                             />
-                            <span class="absolute inset-0 flex items-center justify-center text-[9px] font-black text-white pointer-events-none drop-shadow">
+                            <span class="absolute inset-0 flex items-center justify-center text-xs font-black text-white pointer-events-none drop-shadow">
                               {{ seat.seatNumber }}
                             </span>
                           </div>
@@ -253,7 +253,7 @@
 
         <!-- SELECTED SEATS LIST -->
         <div>
-          <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2">
+          <span class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2">
             Ghế đã chọn ({{ selectedSeats().length }})
           </span>
           @if (selectedSeats().length === 0) {
@@ -263,7 +263,7 @@
               @for (seat of selectedSeats(); track seat.id) {
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/10 border border-primary/20 text-primary text-xs font-bold">
                   <span>{{ seat.seatNumber }}</span>
-                  <span class="text-[10px] opacity-75 font-normal">({{ seat.seatType || 'Thường' }})</span>
+                  <span class="text-xs opacity-75 font-normal">({{ seat.seatType || 'Thường' }})</span>
                   <button
                     type="button"
                     (click)="removeSeat(seat.id)"
@@ -280,7 +280,7 @@
         <!-- CUSTOMER FORM -->
         <div class="space-y-3 pt-3 border-t border-slate-200 dark:border-white/10">
           <div>
-            <label for="counter-customer-name" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
+            <label for="counter-customer-name" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
               Tên khách hàng
             </label>
             <input
@@ -293,7 +293,7 @@
           </div>
 
           <div>
-            <label for="counter-customer-phone" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
+            <label for="counter-customer-phone" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
               Số điện thoại (tùy chọn)
             </label>
             <input
@@ -306,15 +306,13 @@
           </div>
 
           <div>
-            <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2">
+            <span class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2">
               Hình thức thanh toán
             </span>
             <nz-radio-group [(ngModel)]="paymentMethod" class="w-full grid grid-cols-3 gap-2">
-              <!-- eslint-disable @angular-eslint/template/label-has-associated-control -->
-              <label nz-radio-button nzValue="CASH" class="flex! items-center justify-center h-9 px-1.5 text-center text-xs font-semibold whitespace-nowrap">Tiền mặt</label>
-              <label nz-radio-button nzValue="CARD_POS" class="flex! items-center justify-center h-9 px-1.5 text-center text-xs font-semibold whitespace-nowrap">Thẻ POS</label>
-              <label nz-radio-button nzValue="TRANSFER" class="flex! items-center justify-center h-9 px-1.5 text-center text-xs font-semibold whitespace-nowrap">Chuyển khoản</label>
-              <!-- eslint-enable @angular-eslint/template/label-has-associated-control -->
+              <span nz-radio-button nzValue="CASH" class="flex! items-center justify-center h-9 px-1.5 text-center text-xs font-semibold whitespace-nowrap">Tiền mặt</span>
+              <span nz-radio-button nzValue="CARD_POS" class="flex! items-center justify-center h-9 px-1.5 text-center text-xs font-semibold whitespace-nowrap">Thẻ POS</span>
+              <span nz-radio-button nzValue="TRANSFER" class="flex! items-center justify-center h-9 px-1.5 text-center text-xs font-semibold whitespace-nowrap">Chuyển khoản</span>
             </nz-radio-group>
           </div>
 
@@ -337,28 +335,28 @@
                 <button
                   type="button"
                   (click)="setQuickCash('exact')"
-                  class="flex-1 py-1 rounded bg-slate-200 dark:bg-white/10 hover:bg-primary hover:text-white text-[10px] font-bold transition-colors border-0 cursor-pointer text-slate-700 dark:text-gray-200"
+                  class="flex-1 py-1 rounded bg-slate-200 dark:bg-white/10 hover:bg-primary hover:text-white text-xs font-bold transition-colors border-0 cursor-pointer text-slate-700 dark:text-gray-200"
                 >
                   Đúng tiền
                 </button>
                 <button
                   type="button"
                   (click)="setQuickCash(100000)"
-                  class="flex-1 py-1 rounded bg-slate-200 dark:bg-white/10 hover:bg-primary hover:text-white text-[10px] font-bold transition-colors border-0 cursor-pointer text-slate-700 dark:text-gray-200"
+                  class="flex-1 py-1 rounded bg-slate-200 dark:bg-white/10 hover:bg-primary hover:text-white text-xs font-bold transition-colors border-0 cursor-pointer text-slate-700 dark:text-gray-200"
                 >
                   100k
                 </button>
                 <button
                   type="button"
                   (click)="setQuickCash(200000)"
-                  class="flex-1 py-1 rounded bg-slate-200 dark:bg-white/10 hover:bg-primary hover:text-white text-[10px] font-bold transition-colors border-0 cursor-pointer text-slate-700 dark:text-gray-200"
+                  class="flex-1 py-1 rounded bg-slate-200 dark:bg-white/10 hover:bg-primary hover:text-white text-xs font-bold transition-colors border-0 cursor-pointer text-slate-700 dark:text-gray-200"
                 >
                   200k
                 </button>
                 <button
                   type="button"
                   (click)="setQuickCash(500000)"
-                  class="flex-1 py-1 rounded bg-slate-200 dark:bg-white/10 hover:bg-primary hover:text-white text-[10px] font-bold transition-colors border-0 cursor-pointer text-slate-700 dark:text-gray-200"
+                  class="flex-1 py-1 rounded bg-slate-200 dark:bg-white/10 hover:bg-primary hover:text-white text-xs font-bold transition-colors border-0 cursor-pointer text-slate-700 dark:text-gray-200"
                 >
                   500k
                 </button>
@@ -378,7 +376,7 @@
         <div class="pt-3 border-t border-slate-200 dark:border-white/10 flex items-center justify-between">
           <div>
             <span class="block text-xs uppercase font-black text-slate-400 tracking-wider">Tổng cộng:</span>
-            <span class="text-[11px] text-slate-400">Đã gồm VAT & Phí rạp</span>
+            <span class="text-xs text-slate-400">Đã gồm VAT & Phí rạp</span>
           </div>
           <div class="text-2xl font-black text-primary">
             {{ formatCurrency(totalPrice()) }}
@@ -437,15 +435,15 @@
             <h4 class="font-black text-sm uppercase tracking-wider text-slate-900 dark:text-white m-0">
               CINEPLEX CINEMAS
             </h4>
-            <p class="text-[10px] text-slate-500 dark:text-gray-400 m-0 mt-0.5">
+            <p class="text-xs text-slate-500 dark:text-gray-400 m-0 mt-0.5">
               {{ res.showtime.theaterName }}
             </p>
-            <p class="text-[10px] text-slate-500 dark:text-gray-400 m-0">
+            <p class="text-xs text-slate-500 dark:text-gray-400 m-0">
               VÉ XEM PHIM (BOX OFFICE TICKET)
             </p>
           </div>
 
-          <div class="space-y-1 text-slate-700 dark:text-gray-300 text-[11px]">
+          <div class="space-y-1 text-slate-700 dark:text-gray-300 text-xs">
             <div class="flex justify-between font-bold">
               <span>Mã vé:</span>
               <span class="text-primary font-mono">{{ res.reservationCode }}</span>
@@ -484,10 +482,10 @@
           <!-- BARCODE SECTION -->
           <div class="pt-3 text-center flex flex-col items-center justify-center">
             <app-barcode [value]="res.reservationCode" />
-            <span class="text-[10px] tracking-widest text-slate-400 mt-1 font-mono">
+            <span class="text-xs tracking-widest text-slate-400 mt-1 font-mono">
               *{{ res.reservationCode }}*
             </span>
-            <p class="text-[9px] text-slate-400 dark:text-gray-500 mt-2 italic m-0">
+            <p class="text-xs text-slate-400 dark:text-gray-500 mt-2 italic m-0">
               Cảm ơn quý khách và chúc xem phim vui vẻ!
             </p>
           </div>

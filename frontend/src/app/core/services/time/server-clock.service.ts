@@ -1,35 +1,40 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, OnDestroy, signal } from '@angular/core';
 
 /**
  * ServerClock synchronizes client time with server time.
  * Compensates for client device clock drift and laptop wake-from-sleep
- * to guarantee 100% accurate 10-minute seat reservation countdowns.
+ * to guarantee accurate seat reservation countdowns.
  */
 @Injectable({ providedIn: 'root' })
-export class ServerClockService {
+export class ServerClockService implements OnDestroy {
   private offsetMs = 0;
   private samples: number[] = [];
+  private intervalId?: ReturnType<typeof setInterval>;
+  private readonly visibilityHandler = () => {
+    if (typeof document !== 'undefined' && !document.hidden) {
+      this.samples.length = 0;
+    }
+  };
 
   readonly tick = signal(0);
 
   constructor() {
-    // 250ms interval for smooth UI countdown ticks
-    if (typeof window !== 'undefined') {
-      setInterval(() => this.tick.update((t) => t + 1), 250);
-
-      // Laptop sleep/wake skews time: clear samples to re-anchor on next response
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) {
-          this.samples.length = 0;
-        }
-      });
+    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+      this.intervalId = setInterval(() => this.tick.update((t) => t + 1), 250);
+      document.addEventListener('visibilitychange', this.visibilityHandler);
     }
   }
 
-  /**
-   * Samples server time from HTTP headers (Date) or response payload.
-   * Uses rolling median filter over recent samples to discard network latency outliers.
-   */
+  ngOnDestroy(): void {
+    if (this.intervalId !== undefined) {
+      clearInterval(this.intervalId);
+      this.intervalId = undefined;
+    }
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.visibilityHandler);
+    }
+  }
+
   sample(serverTimeIsoOrTimestamp: string | number | Date): void {
     const serverMs =
       serverTimeIsoOrTimestamp instanceof Date
@@ -48,16 +53,10 @@ export class ServerClockService {
     this.offsetMs = sorted[Math.floor(sorted.length / 2)];
   }
 
-  /**
-   * Returns current calibrated server time in milliseconds.
-   */
   now(): number {
     return Date.now() + this.offsetMs;
   }
 
-  /**
-   * Calculates milliseconds remaining until endTime.
-   */
   remainingMs(endTime: string | number | Date): number {
     const targetMs =
       endTime instanceof Date

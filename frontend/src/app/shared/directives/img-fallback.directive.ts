@@ -17,19 +17,18 @@ const DEFAULT_CINEMA_PLACEHOLDER =
  * Automatically displays a cinematic placeholder if image fails to load (404/network error).
  */
 @Directive({
-  // eslint-disable-next-line @angular-eslint/directive-selector
-  selector: 'img[appImgFallback]',
+  selector: 'img[dawnImgFallback]',
   standalone: true,
 })
 export class ImgFallbackDirective {
-  readonly appImgFallback = input<string>('');
+  readonly dawnImgFallback = input<string>('');
 
   @HostListener('error', ['$event'])
   onError(event: Event): void {
     const el = event.target as HTMLImageElement;
     if (!el || el.dataset['fbApplied']) return;
 
-    const fallback = this.appImgFallback() || DEFAULT_CINEMA_PLACEHOLDER;
+    const fallback = this.dawnImgFallback() || DEFAULT_CINEMA_PLACEHOLDER;
     if (el.src === fallback) return;
 
     el.dataset['fbApplied'] = '1';

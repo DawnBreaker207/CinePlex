@@ -154,7 +154,6 @@ export const DashboardStore = signalStore(
             dashboardService.getSummary(store.getFilterPayload()).pipe(
               tap((summary) => {
                 applySummary(summary);
-                patchState(store, { operations: [] });
               }),
               catchError(() => {
                 patchState(store, { error: translate.instant('admin.dashboard.loadFailed') });

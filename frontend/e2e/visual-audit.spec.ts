@@ -283,6 +283,20 @@ async function setupApiMocks(page: Page) {
         { id: 2, name: 'Phòng 02', roomType: '2D' },
       ]);
     }
+    if (/\/article\/\d+/.test(url)) {
+      return json({
+        id: 1,
+        title: 'Tuần lễ phim khoa học viễn tưởng tại CinePlex',
+        summary: 'Trải nghiệm các siêu phẩm điện ảnh với âm thanh vòm và màn hình lớn chuẩn rạp.',
+        type: 'NEWS',
+        author: 'Ban Biên Tập',
+        createdAt: TODAY,
+        views: 1240,
+        status: 'PUBLISHED',
+        content:
+          '<p>CinePlex trân trọng giới thiệu Tuần lễ phim khoa học viễn tưởng với các suất chiếu đặc biệt chuẩn IMAX và Dolby Atmos tại toàn bộ hệ thống rạp.</p><p>Khách hàng đặt vé online trong tuần lễ sẽ được áp dụng ưu đãi giảm trực tiếp khi nhập mã khuyến mãi ở bước xác nhận đơn hàng.</p>',
+      });
+    }
     if (url.includes('/article')) {
       return json({
         content: [
@@ -414,6 +428,21 @@ async function setupApiMocks(page: Page) {
         { name: 'CinePlex Cầu Giấy', revenue: 56500000, tickets: 560 },
       ]);
     }
+    if (url.includes('/api/v1/combos')) {
+      return json([
+        { id: 1, code: 'COMBO-SOLO', name: 'Solo Bắp Nước', description: '1 bắp rang bơ cỡ vừa + 1 nước ngọt cỡ vừa', price: 79000, sortOrder: 1 },
+        { id: 2, code: 'COMBO-DUO', name: 'Duo Couple', description: '1 bắp rang cỡ lớn (2 vị) + 2 nước ngọt cỡ lớn', price: 139000, sortOrder: 2 },
+        { id: 3, code: 'COMBO-FAMILY', name: 'Family Feast', description: '2 bắp rang cỡ lớn + 4 nước ngọt + 2 snack giòn', price: 219000, sortOrder: 3 },
+        { id: 4, code: 'COMBO-DRINK', name: 'Nước Ngọt Lớn', description: '1 ly Coca-Cola / Sprite / Fanta cỡ lớn', price: 35000, sortOrder: 4 },
+      ]);
+    }
+    if (url.includes('/reservation/') && url.includes('/combos')) {
+      return json({
+        reservationCode: 'CP-AUDIT-01',
+        comboAmount: 79000,
+        items: [{ comboId: 1, code: 'COMBO-SOLO', name: 'Solo Bắp Nước', quantity: 1, unitPrice: 79000, subtotal: 79000 }],
+      });
+    }
     if (url.includes('/dashboard/payment-distribution')) {
       return json([
         { method: 'VNPAY', count: 820, amount: 82000000 },
@@ -468,9 +497,8 @@ test.describe('CinePlex 7-Screen Data-Rich Visual Audit', () => {
     await page.screenshot({ path: path.join(OUT_DIR, '01-home-header-dropdown.png'), fullPage: false });
     await page.keyboard.press('Escape');
 
-    // Test 2-way Quick Booking toggle with real data
-    await page.getByRole('button', { name: 'Theo Rạp' }).click();
-    await expect(page.getByRole('button', { name: 'Theo Rạp' })).toHaveClass(/bg-primary/);
+    // Quick Booking is now a clean 1-row bar (Movie · Theater · Date · Showtime · Book)
+    await expect(page.getByRole('button', { name: 'Đặt vé', exact: true }).first()).toBeVisible();
 
     await page.setViewportSize({ width: 375, height: 812 });
     await page.waitForTimeout(400);
@@ -490,16 +518,29 @@ test.describe('CinePlex 7-Screen Data-Rich Visual Audit', () => {
     await captureThemeShots(page, '02c-detail-1440');
 
     await page.goto('/theaters');
-    await expect(page.getByRole('heading', { name: 'CinePlex Quận 1' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'CinePlex Quận 1', exact: true })).toBeVisible();
+    await page.waitForTimeout(800);
     await captureThemeShots(page, '02d-theaters-1440');
+    await page.screenshot({ path: path.join(OUT_DIR, '02d-theaters-full-1440-dark.png'), fullPage: true });
+    await page.evaluate(() => document.documentElement.classList.remove('dark'));
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(OUT_DIR, '02d-theaters-full-1440-light.png'), fullPage: true });
 
     await page.goto('/pricing');
-    await expect(page.locator('table')).toBeVisible();
+    await expect(page.locator('figure svg[role="img"]')).toBeVisible();
     await captureThemeShots(page, '02e-pricing-1440');
 
     await page.goto('/news');
     await expect(page.getByText('CINEWEEKEND').first()).toBeVisible();
     await captureThemeShots(page, '02f-news-1440');
+
+    await page.goto('/news/1');
+    await expect(page.getByRole('heading', { name: 'Tuần lễ phim khoa học viễn tưởng tại CinePlex' })).toBeVisible();
+    await captureThemeShots(page, '02f2-news-detail-1440');
+
+    await page.goto('/news/offer/CINEWEEKEND');
+    await expect(page.getByRole('heading', { name: 'Ưu đãi cuối tuần giảm 30.000đ' })).toBeVisible();
+    await captureThemeShots(page, '02f3-offer-detail-1440');
 
     await page.goto('/favorites');
     await expect(page.locator('h1').first()).toBeVisible();
@@ -519,7 +560,7 @@ test.describe('CinePlex 7-Screen Data-Rich Visual Audit', () => {
     await captureThemeShots(page, '02i-login-1440');
   });
 
-  test('3-4. Reservation Seat Map (Best Seats + Orphan Warning) & Confirm', async ({ page }) => {
+  test('3-4. Reservation 3-Step Flow (Seat Map, Review & Voucher, Payment)', async ({ page }) => {
     await setupApiMocks(page);
     await page.addInitScript(() => {
       localStorage.setItem(
@@ -535,17 +576,39 @@ test.describe('CinePlex 7-Screen Data-Rich Visual Audit', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/reservation/CP-AUDIT-01/513');
 
-    await expect(page.getByRole('button', { name: '2 ghế' })).toBeVisible();
-    await page.getByRole('button', { name: '2 ghế' }).click();
-    await expect(page.getByText('Ghế đã chọn:')).toBeVisible();
+    // Quick-pick bar must be removed; click D5 & D6 directly and verify zero layout shift
+    await expect(page.getByText('Chọn nhanh ghế đẹp')).toHaveCount(0);
+    const seatD5 = page.locator('button', { hasText: 'D5' }).first();
+    const seatD6 = page.locator('button', { hasText: 'D6' }).first();
+    await expect(seatD5).toBeVisible();
+    const beforeBox = await seatD5.boundingBox();
+    // Click D4 then D6 to trigger orphan-seat warning at D5 without shifting grid
+    const seatD4 = page.locator('button', { hasText: 'D4' }).first();
+    await seatD4.click();
+    await seatD6.click();
+    await page.waitForTimeout(150);
+    const afterBox = await seatD5.boundingBox();
+    expect(Math.abs((afterBox?.y ?? 0) - (beforeBox?.y ?? 0))).toBeLessThanOrEqual(1);
+    await seatD4.click();
+    await seatD5.click();
+    await expect(page.getByText('GHẾ NGỒI')).toBeVisible();
     await captureThemeShots(page, '03-reservation-seat-1440');
 
-    // Step 0 -> Step 1 (Combo) -> Step 2 (Confirm)
-    await page.getByRole('button', { name: /Giữ ghế|Tiếp tục|holdSeat/i }).first().click();
+    // Step 1 -> Step 2 (Real Combo catalog)
+    await page.getByRole('button', { name: /Giữ ghế|holdSeat/i }).first().click();
     await expect(page.locator('app-combo')).toBeVisible();
-    await page.waitForTimeout(300);
-    await page.getByRole('button', { name: /Tiếp tục|comboContinue/i }).first().click();
+    await expect(page.getByText('Solo Bắp Nước')).toBeVisible();
+    await page.locator('app-combo button[aria-label]').nth(1).click();
+    await captureThemeShots(page, '03b-reservation-combo-1440');
+
+    // Step 2 -> Step 3 (Review & Voucher) via single primary CTA in summary sidebar
+    await page.locator('app-detail-film').getByRole('button', { name: /Tiếp tục|comboContinue/i }).click();
     await expect(page.locator('app-confirm')).toBeVisible();
+    await captureThemeShots(page, '04a-reservation-review-1440');
+
+    // Step 3 -> Step 4 (Payment methods incl. VietQR)
+    await page.getByRole('button', { name: /Tiếp tục thanh toán|continueToPayment/i }).first().click();
+    await expect(page.getByText('VietQR').first()).toBeVisible();
     await captureThemeShots(page, '04-reservation-confirm-1440');
 
     await page.setViewportSize({ width: 375, height: 812 });

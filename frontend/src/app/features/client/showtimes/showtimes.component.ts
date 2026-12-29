@@ -5,6 +5,7 @@ import {
   inject,
   input,
   OnInit,
+  output,
   signal,
   ChangeDetectionStrategy,
 } from '@angular/core';
@@ -18,12 +19,14 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ShowtimeService } from '@domain/showtime/data-access/showtime.service';
 import { TheaterService } from '@domain/theater/data-access/theater.service';
 import { TheaterStore } from '@domain/theater/data-access/theater.store';
+import { MovieStore } from '@domain/movie/data-access/movie.store';
 import { ReservationStore } from '@features/client/reservation/reservation.store';
 import { AuthStore } from '@core/auth/auth.store';
 import { Showtime } from '@domain/showtime/models/showtime.model';
 import { Theater } from '@domain/theater/models/theater.model';
 import { timeFormat } from '@shared/utils/date.helper';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
+import { ImgFallbackDirective } from '@shared/directives/img-fallback.directive';
 import { finalize } from 'rxjs';
 import dayjs from 'dayjs';
 
@@ -38,6 +41,7 @@ import dayjs from 'dayjs';
     NzIconModule,
     TranslatePipe,
     ErrorStateComponent,
+    ImgFallbackDirective,
   ],
   templateUrl: './showtimes.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,6 +51,7 @@ export class ShowtimesComponent implements OnInit {
   private theaterService = inject(TheaterService);
   private reservationStore = inject(ReservationStore);
   private theaterStore = inject(TheaterStore);
+  private movieStore = inject(MovieStore);
   private authStore = inject(AuthStore);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -56,7 +61,10 @@ export class ShowtimesComponent implements OnInit {
   readonly storedTheaterId = this.theaterStore.selectedTheaterId;
   readonly currentTheater = this.theaterStore.selectedTheater;
   readonly embedded = input(false);
-  readonly presetTheaterId = input<number | null>(null);  readonly dates = signal<Date[]>(
+  readonly presetTheaterId = input<number | null>(null);
+  readonly maxMovies = input<number | null>(null);
+  readonly showtimesCountChange = output<number>();
+  readonly dates = signal<Date[]>(
     Array.from({ length: 7 }).map((_, i) =>
       dayjs().add(i, 'day').toDate(),
     ),
@@ -67,21 +75,45 @@ export class ShowtimesComponent implements OnInit {
   readonly loadError = signal(false);
 
   readonly grouped = computed(() => {
+    const movieCatalog = new Map(this.movieStore.movies().map((m) => [m.id, m]));
     const map = new Map<number, { title: string; items: Showtime[] }>();
     for (const st of this.showtimes()) {
       const g = map.get(st.movieId) ?? { title: st.movieTitle, items: [] };
       g.items.push(st);
       map.set(st.movieId, g);
     }
-    return [...map.entries()].map(([movieId, g]) => ({
-      movieId,
-      title: g.title,
-      poster: g.items[0]?.moviePosterUrl,
-      items: [...g.items].sort((a, b) =>
-        dayjs(a.showTime).diff(dayjs(b.showTime)),
-      ),
-    }));
+    return [...map.entries()].map(([movieId, g]) => {
+      const meta = movieCatalog.get(movieId);
+      return {
+        movieId,
+        title: g.title,
+        poster: g.items[0]?.moviePosterUrl || meta?.poster || '',
+        genres: meta?.genres ?? [],
+        duration: meta?.duration ?? 0,
+        rating: meta?.rating,
+        items: [...g.items].sort((a, b) =>
+          dayjs(a.showTime).diff(dayjs(b.showTime)),
+        ),
+      };
+    });
   });
+
+  readonly visibleGrouped = computed(() => {
+    const limit = this.maxMovies();
+    const list = this.grouped();
+    return limit && limit > 0 ? list.slice(0, limit) : list;
+  });
+
+  readonly allPastToday = computed(() => {
+    const list = this.showtimes();
+    if (list.length === 0) return false;
+    return list.every((st) => this.isPastShowtime(st) || st.availableSeats === 0);
+  });
+
+  jumpToTomorrow(): void {
+    const tomorrow = this.dates()[1];
+    if (tomorrow) this.onDateChange(tomorrow);
+  }
 
   protected readonly timeFormat = timeFormat;
 
@@ -107,6 +139,9 @@ export class ShowtimesComponent implements OnInit {
   }
 
   ngOnInit() {
+    if (this.movieStore.movies().length === 0) {
+      this.movieStore.loadMovies({ page: 0, size: 100 });
+    }
     this.theaterService.getTheaters({ page: 0, size: 100 }).subscribe({
       next: (page) => {
         this.theaters.set(page.content ?? []);
@@ -142,9 +177,14 @@ export class ShowtimesComponent implements OnInit {
       })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (page) => this.showtimes.set(page.content ?? []),
+        next: (page) => {
+          const items = page.content ?? [];
+          this.showtimes.set(items);
+          this.showtimesCountChange.emit(items.length);
+        },
         error: () => {
           this.showtimes.set([]);
+          this.showtimesCountChange.emit(0);
           this.loadError.set(true);
         },
       });

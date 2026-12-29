@@ -11,7 +11,7 @@
               <img
                 [src]="
                   form.get('moviePosterUrl')?.value ||
-                  'https://via.placeholder.com/150x200'
+                  '/assets/images/placeholder-poster.svg'
                 "
                 loading="lazy"
                 class="w-full h-full object-cover block"
@@ -61,7 +61,7 @@
           @if (selectedMovie(); as picked) {
             <div class="mt-2 flex items-center gap-3 rounded-lg border border-primary/40 bg-primary-light/40 p-2">
               <img
-                [src]="picked.poster || 'https://via.placeholder.com/150x200'"
+                [src]="picked.poster || '/assets/images/placeholder-poster.svg'"
                 [alt]="picked.title"
                 loading="lazy"
                 class="w-10 h-14 object-cover rounded bg-gray-200 shrink-0"
@@ -109,7 +109,7 @@
                   >
                     <img
                       [src]="
-                        movie.poster || 'https://via.placeholder.com/150x200'
+                        movie.poster || '/assets/images/placeholder-poster.svg'
                       "
                       [alt]="movie.title"
                       loading="lazy"

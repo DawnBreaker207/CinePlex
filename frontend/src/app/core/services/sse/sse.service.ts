@@ -1,6 +1,6 @@
 import { inject, Injectable, NgZone } from '@angular/core';
 import { Observable } from 'rxjs';
-import { environment } from '@env/environment';
+import { getRuntimeConfig } from '@core/config/runtime-config';
 import { ZombieSocketWatchdog } from './realtime-resilience';
 
 export interface SseEvent {
@@ -12,7 +12,9 @@ export interface SseEvent {
   providedIn: 'root',
 })
 export class SseService {
-  URL = `${environment.apiUrl}/notification/subscribe/showtime`;
+  get URL(): string {
+    return `${getRuntimeConfig().apiUrl}/notification/subscribe/showtime`;
+  }
   private zone = inject(NgZone);
   private readonly WATCHDOG_TIMEOUT_MS = 45_000;
 
@@ -79,10 +81,17 @@ export class SseService {
         source.onmessage = (event) => {
           watchdog.touch();
           this.zone.run(() => {
-            observer.next({
-              event: 'message',
-              data: JSON.parse(event.data),
-            });
+            try {
+              observer.next({
+                event: 'message',
+                data: JSON.parse(event.data),
+              });
+            } catch {
+              observer.next({
+                event: 'message',
+                data: event.data,
+              });
+            }
           });
         };
 

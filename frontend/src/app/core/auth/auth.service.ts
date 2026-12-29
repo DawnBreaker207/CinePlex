@@ -16,7 +16,7 @@ import {
   throwError,
 } from 'rxjs';
 import { jwtDecode } from 'jwt-decode';
-import { environment } from '@env/environment';
+import { getRuntimeConfig } from '@core/config/runtime-config';
 import { LoginRequest, RegisterRequest } from '@domain/user/models/user.model';
 import { UserService } from '@domain/user/data-access/user.service';
 import { CrossTabSyncService } from '@core/services/sync/cross-tab-sync.service';
@@ -34,7 +34,9 @@ export class AuthService {
   private http = inject(HttpClient);
   private userService = inject(UserService);
   private crossTabSync = inject(CrossTabSyncService);
-  URL = `${environment.apiUrl}/auth`;
+  get URL(): string {
+    return `${getRuntimeConfig().apiUrl}/auth`;
+  }
 
   private _accessToken = signal<string | null>(null);
   readonly accessToken = this._accessToken.asReadonly();
@@ -152,7 +154,9 @@ export class AuthService {
             catchError(() => of(token)),
           );
         }),
-        catchError(this.handleError<RefreshToken>('refreshToken')),
+        catchError((error) => {
+          return throwError(() => error);
+        }),
       );
   }
 
@@ -178,8 +182,7 @@ export class AuthService {
     if (!token) return null;
     try {
       return jwtDecode<JWTPayload>(token);
-    } catch (error) {
-      console.error('Invalid token', error);
+    } catch {
       return null;
     }
   }
@@ -224,9 +227,8 @@ export class AuthService {
     return roles.some((role) => user.roles?.includes(role) || false);
   }
 
-  private handleError<T>(operation = 'operation', _result?: T) {
+  private handleError<T>(_operation = 'operation', _result?: T) {
     return (error: unknown): Observable<T> => {
-      console.error(`${operation} failed: ${error}`);
       return throwError(() => error);
     };
   }

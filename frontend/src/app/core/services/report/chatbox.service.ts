@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { environment } from '@env/environment';
 import { HttpClient } from '@angular/common/http';
+import { getRuntimeConfig } from '@core/config/runtime-config';
 import { ApiRes } from '@core/models/common.model';
 import { catchError, map, Observable, throwError } from 'rxjs';
 
@@ -8,19 +8,30 @@ import { catchError, map, Observable, throwError } from 'rxjs';
   providedIn: 'root',
 })
 export class ChatboxService {
-  URL = `${environment.apiUrl}/ai`;
-  private http = inject(HttpClient);
+  private readonly http = inject(HttpClient);
+  private get URL(): string {
+    return `${getRuntimeConfig().apiUrl}/ai`;
+  }
 
-  sendMessage(message: string) {
-    return this.http.post<ApiRes<string>>(`${this.URL}/chat`, { message }).pipe(
+  sendMessage(message: string, conversationId?: string): Observable<string> {
+    const body = conversationId ? { message, conversationId } : { message };
+    return this.http.post<ApiRes<string>>(`${this.URL}/chat`, body).pipe(
       map((res) => res.data),
-      catchError(this.handleError<string>('chatbox')),
+      catchError(this.handleError<string>()),
     );
   }
-  private handleError<T>(operation = 'operation') {
-    return (error: unknown): Observable<T> => {
-      console.error(`${operation} failed: ${error}`);
-      return throwError(() => error);
-    };
+
+  clearConversation(conversationId?: string): Observable<void> {
+    const params = conversationId ? { conversationId } : undefined;
+    return this.http
+      .delete<ApiRes<string>>(`${this.URL}/chat`, { params })
+      .pipe(
+        map(() => undefined),
+        catchError(this.handleError<void>()),
+      );
+  }
+
+  private handleError<T>() {
+    return (error: unknown): Observable<T> => throwError(() => error);
   }
 }

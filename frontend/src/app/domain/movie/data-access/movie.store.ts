@@ -92,8 +92,7 @@ export const MovieStore = signalStore(
               .getMovieLists({ page, size, ...(sort ? { sort } : {}) })
               .pipe(
                 tap(({ content }) => storage.cacheMovie(content)),
-                catchError((err) => {
-                  console.error('Network error ', err);
+                catchError(() => {
                   return EMPTY;
                 }),
               );

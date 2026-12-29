@@ -1,12 +1,23 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject, Injector } from '@angular/core';
+import { Router } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { AuthStore } from '../auth/auth.store';
-import { BehaviorSubject, catchError, filter, switchMap, take, throwError } from 'rxjs';
+import { catchError, switchMap, throwError } from 'rxjs';
 import { SKIP_AUTH, USE_HEADER } from '@core/constants/http-context.tokens';
 
-let isRefreshing = false;
-const refreshTokenSubject = new BehaviorSubject<string | null>(null);
+function redirectIfOnCheckoutFlow(injector: Injector): void {
+  const router = injector.get(Router);
+  const url = router.url || '';
+  const isCheckoutRoute =
+    url.startsWith('/reservation/') ||
+    url.startsWith('/payment/') ||
+    url.startsWith('/paymentResult');
+  if (isCheckoutRoute) {
+    // Keep reservationState/lastPayment in storage so login resumes the exact pending booking.
+    void router.navigate(['/login'], { queryParams: { returnUrl: url } });
+  }
+}
 
 export const AuthInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
@@ -24,7 +35,7 @@ export const AuthInterceptor: HttpInterceptorFn = (req, next) => {
     modifiedReq = req.clone({ withCredentials: true });
   }
 
-  // Refresh-token request uses the httpOnly cookie only, never the access token
+  // Refresh-token request uses the httpOnly cookie only, never the access token.
   if (token && !skipAuth && !isRefresh) {
     modifiedReq = modifiedReq.clone({
       setHeaders: { Authorization: `Bearer ${token}` },
@@ -39,12 +50,14 @@ export const AuthInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((error: HttpErrorResponse) => {
       if (error.status !== 401) return throwError(() => error);
       if (req.url.includes('/refresh-token')) return throwError(() => error);
-      if (req.url.includes('/auth/login') || req.url.includes('/auth/register')) {
+      if (
+        req.url.includes('/auth/login') ||
+        req.url.includes('/auth/register') ||
+        req.url.includes('/auth/logout')
+      ) {
         return throwError(() => error);
       }
 
-      // TOKEN_EXPIRED (or no message) → silent refresh + single retry.
-      // TOKEN_INVALID/revoked → logout immediately, no retry.
       const message =
         typeof error.error?.message === 'string'
           ? error.error.message.toLowerCase()
@@ -55,53 +68,34 @@ export const AuthInterceptor: HttpInterceptorFn = (req, next) => {
         message.includes('revoked');
 
       if (tokenInvalid) {
-        isRefreshing = false;
         authService.setAccessToken(null);
-        injector.get(AuthStore).logout();
+        injector.get(AuthStore).clearSession();
+        redirectIfOnCheckoutFlow(injector);
         return throwError(() => error);
       }
 
-      // Single-flight refresh token queue (inspired by production Cinema project)
-      if (isRefreshing) {
-        return refreshTokenSubject.pipe(
-          filter((t): t is string => t !== null),
-          take(1),
-          switchMap((newToken) => {
-            return next(
-              req.clone({
-                setHeaders: { Authorization: `Bearer ${newToken}` },
-                withCredentials: true,
-              }),
-            );
-          }),
-        );
-      }
-
-      isRefreshing = true;
-      refreshTokenSubject.next(null);
-
+      // AuthService.silentRefresh() is already single-flight via shareReplay(1)
+      // and never throws (returns null on failure), so concurrent callers share
+      // one refresh and always terminate cleanly instead of hanging.
       return authService.silentRefresh().pipe(
         switchMap((newToken) => {
-          isRefreshing = false;
           if (!newToken) {
             authService.setAccessToken(null);
-            injector.get(AuthStore).logout();
-            refreshTokenSubject.next(null);
+            injector.get(AuthStore).clearSession();
+            redirectIfOnCheckoutFlow(injector);
             return throwError(() => error);
           }
-          refreshTokenSubject.next(newToken);
           return next(
-            req.clone({
+            modifiedReq.clone({
               setHeaders: { Authorization: `Bearer ${newToken}` },
               withCredentials: true,
             }),
           );
         }),
         catchError((refreshErr) => {
-          isRefreshing = false;
           authService.setAccessToken(null);
-          injector.get(AuthStore).logout();
-          refreshTokenSubject.next(null);
+          injector.get(AuthStore).clearSession();
+          redirectIfOnCheckoutFlow(injector);
           return throwError(() => refreshErr);
         }),
       );

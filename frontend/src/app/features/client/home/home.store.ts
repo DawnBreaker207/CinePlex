@@ -51,13 +51,17 @@ export const HomeStore = signalStore(
 
       const movies = computed(() => {
         const showtimes = showtimesForTheater();
-        const movies = allMovies();
-        if (!showtimes.length || !movies.length) return [];
-        const movieMap = new Map(movies.map((m) => [m.id, m]));
+        const catalog = allMovies();
+        if (!catalog.length) return [];
+        // Never leave the Home showcase blank while theater showtimes finish
+        // loading or when a theater has none scheduled today: show full catalog.
+        if (!showtimes.length) return catalog;
+        const movieMap = new Map(catalog.map((m) => [m.id, m]));
         const uniqueIds = [...new Set(showtimes.map((st) => st.movieId))];
-        return uniqueIds
+        const filtered = uniqueIds
           .map((id) => movieMap.get(id))
           .filter((m): m is Movie => !!m);
+        return filtered.length > 0 ? filtered : catalog;
       });
 
       const nowShowing = computed(() =>
@@ -67,6 +71,23 @@ export const HomeStore = signalStore(
       const comingSoon = computed(() =>
         movies().filter((m) => dayjs(m.releaseDate).isAfter(dayjs(), 'day')),
       );
+
+      // Auto-select a default theater and load its showtimes once theaters arrive.
+      effect(() => {
+        const list = theaters();
+        if (!list.length || selectedTheaterId()) return;
+        untracked(() => {
+          const saved = storageService.getSelectedTheaterId();
+          const found = list.find((t) => t.id === saved);
+          const id = found ? found.id : list[0].id;
+          theaterStore.setSelectedTheaterId(id);
+          showtimeStore.loadShowtimesByTheaterId({
+            theaterId: id,
+            page: 0,
+            size: 100,
+          });
+        });
+      });
 
       // Failsafe: stop spinning and surface an error after 15s if hung.
       effect((onCleanup) => {
@@ -106,7 +127,8 @@ export const HomeStore = signalStore(
             movieStore.loadMovies({ page: 0, size: 100 });
           }
 
-          if (currentTheaters.length > 0 && !selectedTheaterId()) {
+          const currentTheaterId = selectedTheaterId();
+          if (currentTheaters.length > 0 && !currentTheaterId) {
             const savedTheater = storageService.getSelectedTheaterId();
             const foundTheater = currentTheaters.find(
               (t) => t.id === savedTheater,
@@ -115,6 +137,12 @@ export const HomeStore = signalStore(
             const id = savedTheater && foundTheater ? savedTheater : currentTheaters[0].id;
             theaterStore.setSelectedTheaterId(id);
             showtimeStore.loadShowtimesByTheaterId({ theaterId: id, page: 0, size: 100 });
+          } else if (currentTheaterId && showtimesForTheater().length === 0) {
+            showtimeStore.loadShowtimesByTheaterId({
+              theaterId: currentTheaterId,
+              page: 0,
+              size: 100,
+            });
           }
         },
 

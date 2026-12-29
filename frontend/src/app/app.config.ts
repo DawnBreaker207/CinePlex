@@ -1,5 +1,6 @@
 import {
   ApplicationConfig,
+  ErrorHandler,
   importProvidersFrom,
   inject,
   LOCALE_ID,
@@ -15,14 +16,14 @@ import {
   withInMemoryScrolling,
   withNavigationErrorHandler,
   withPreloading,
+  withRouterConfig,
   withViewTransitions,
 } from '@angular/router';
 import { SelectivePreloadingStrategy } from '@core/config/selective-preloading.strategy';
 import { loadRuntimeConfig } from '@core/config/runtime-config';
 import { routes } from './app.routes';
 import { AuthService } from '@core/auth/auth.service';
-import { MovieStore } from '@domain/movie/data-access/movie.store';
-import { TheaterStore } from '@domain/theater/data-access/theater.store';
+import { AuthStore } from '@core/auth/auth.store';
 import { nzIcons } from './icons-provider';
 import { provideNzIcons } from 'ng-zorro-antd/icon';
 import { vi_VN, provideNzI18n } from 'ng-zorro-antd/i18n';
@@ -33,9 +34,10 @@ import {
 } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { NgxEchartsModule } from 'ngx-echarts';
-import { icons, LucideAngularModule } from 'lucide-angular';
+import { LucideAngularModule } from 'lucide-angular';
+import { LUCIDE_ICONS_MAP } from './lucide-icons';
 import localVi from '@angular/common/locales/vi';
 import { provideNzConfig, NzConfig } from 'ng-zorro-antd/core/config';
 import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
@@ -50,14 +52,18 @@ const nzConfig: NzConfig = {
   },
   notification: {
     nzTop: 72,
+    nzMaxStack: 4,
+    nzPauseOnHover: true,
   },
 };
 import { AuthInterceptor } from '@core/interceptor/auth.interceptor';
 import { CacheInterceptor } from '@core/interceptor/cache.interceptor';
 import { ErrorInterceptor } from '@core/interceptor/error.interceptor';
+import { loadingInterceptor } from '@core/interceptor/loading.interceptor';
+import { retryInterceptor } from '@core/interceptor/retry.interceptor';
+import { GlobalErrorHandler } from '@core/services/error/global-error.handler';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { provideTranslateService } from '@ngx-translate/core';
-import { provideAppSecurity } from '@core/config/app.security';
 import { SettingsService } from '@core/services/settings/settings.service';
 import { AppTitleStrategy } from '@core/config/title-strategy';
 import { provideMarkdown } from 'ngx-markdown';
@@ -70,7 +76,10 @@ export const appConfig: ApplicationConfig = {
     CurrencyFormatPipe,
     provideZonelessChangeDetection(),
     provideHttpClient(
+      withFetch(),
       withInterceptors([
+        loadingInterceptor,
+        retryInterceptor,
         AuthInterceptor,
         CacheInterceptor,
         ErrorInterceptor,
@@ -78,6 +87,7 @@ export const appConfig: ApplicationConfig = {
     ),
     provideRouter(
       routes,
+      withRouterConfig({ paramsInheritanceStrategy: 'always' }),
       withInMemoryScrolling({
         anchorScrolling: 'enabled',
         scrollPositionRestoration: 'enabled',
@@ -85,8 +95,7 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withViewTransitions(),
       withPreloading(SelectivePreloadingStrategy),
-      withNavigationErrorHandler((error) => {
-        console.error('Navigation error:', error);
+      withNavigationErrorHandler(() => {
         inject(Router).navigate(['/errors/500']);
       }),
     ),
@@ -95,13 +104,12 @@ export const appConfig: ApplicationConfig = {
     provideNzConfig(nzConfig),
     importProvidersFrom(NzModalModule),
     provideAppInitializer(async () => {
-      const movieStore = inject(MovieStore);
-      const theaterStore = inject(TheaterStore);
+      // Call all inject() BEFORE the first await to stay inside Angular's injection context (NG0203).
       const authService = inject(AuthService);
+      // Ensure AuthStore subscribes to sessionRestored$ before silentRefresh() emits.
+      inject(AuthStore);
       inject(SettingsService);
       await loadRuntimeConfig();
-      movieStore.loadMovies({ page: 0, size: 100 });
-      theaterStore.loadTheaters({ page: 0, size: 10 });
       // Restore session after F5: valid httpOnly cookie refetches access token.
       // Fire-and-forget, never blocks boot; guests fail silently by design.
       authService.silentRefresh().subscribe({ error: () => {} });
@@ -122,10 +130,10 @@ export const appConfig: ApplicationConfig = {
       CommonModule,
       FormsModule,
       ReactiveFormsModule,
-      LucideAngularModule.pick(icons),
+      LucideAngularModule.pick(LUCIDE_ICONS_MAP),
     ),
     { provide: LOCALE_ID, useValue: 'vi' },
-    provideAppSecurity(),
+    { provide: ErrorHandler, useClass: GlobalErrorHandler },
     { provide: TitleStrategy, useClass: AppTitleStrategy },
     provideMarkdown(),
     provideAnimationsAsync(),

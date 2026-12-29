@@ -31,6 +31,8 @@ import { Reservation } from '@domain/reservation/models/reservation.model';
 import { SeatIconComponent } from '@shared/components/seat/seat.component';
 import { BarcodeComponent } from '@shared/components/barcode/barcode.component';
 import { buildFixedRow, trimOuterEmptyCells } from '@shared/utils/seat-layout';
+import { formatDate } from '@shared/utils/date.helper';
+import { calculatePosTotal } from './counter-sale.helpers';
 
 @Component({
   selector: 'app-counter-sale',
@@ -85,8 +87,20 @@ export class CounterSaleComponent implements OnInit {
   // Checkout form
   customerName = 'Khách mua tại quầy';
   customerPhone = '';
-  paymentMethod = 'CASH'; // CASH, CARD_POS, TRANSFER
-  cashGiven = 0;
+  private readonly _paymentMethod = signal<string>('CASH');
+  get paymentMethod(): string {
+    return this._paymentMethod();
+  }
+  set paymentMethod(val: string) {
+    this._paymentMethod.set(val);
+  }
+  private readonly _cashGiven = signal<number>(0);
+  get cashGiven(): number {
+    return this._cashGiven();
+  }
+  set cashGiven(val: number) {
+    this._cashGiven.set(Number(val) || 0);
+  }
 
   // Completed reservation result modal
   completedReservation = signal<Reservation | null>(null);
@@ -107,7 +121,7 @@ export class CounterSaleComponent implements OnInit {
     for (let i = 0; i < 5; i++) {
       const d = new Date(today);
       d.setDate(today.getDate() + i);
-      const iso = d.toISOString().split('T')[0];
+      const iso = formatDate(d);
       let label = `${d.getDate()}/${d.getMonth() + 1}`;
       if (i === 0) label = `Hôm nay (${label})`;
       else if (i === 1) label = `Ngày mai (${label})`;
@@ -174,7 +188,7 @@ export class CounterSaleComponent implements OnInit {
         // Filter by selected date
         const filtered = all.filter((st) => {
           if (!st.showDate) return false;
-          const stDate = new Date(st.showDate).toISOString().split('T')[0];
+          const stDate = formatDate(new Date(st.showDate));
           return stDate === dateStr;
         });
         this.showtimes.set(filtered);
@@ -302,24 +316,20 @@ export class CounterSaleComponent implements OnInit {
     this.selectedSeats.set([]);
   }
 
-  // Price calculations
+  // Price calculations (delegated to pure helper)
   totalPrice = computed(() => {
     const st = this.selectedShowtime();
     if (!st) return 0;
-    const basePrice = st.price || 85000;
-    return this.selectedSeats().reduce((sum, seat) => {
-      let multiplier = 1;
-      if (seat.seatType === 'VIP') multiplier = 1.2;
-      else if (seat.seatType === 'DOUBLE') multiplier = 2;
-      return sum + Math.round(basePrice * multiplier);
-    }, 0);
+    const basePrice = st.price ?? 0;
+    const vipPrice = st.vipPrice ?? basePrice;
+    return calculatePosTotal(this.selectedSeats(), basePrice, vipPrice);
   });
 
-  // Calculate change for cash payment
+  // Calculate change for cash payment (reactive via signals)
   changeDue = computed(() => {
-    if (this.paymentMethod !== 'CASH') return 0;
+    if (this._paymentMethod() !== 'CASH') return 0;
     const total = this.totalPrice();
-    const given = this.cashGiven || 0;
+    const given = this._cashGiven();
     return Math.max(0, given - total);
   });
 

@@ -5,6 +5,7 @@ export const USE_HEADER = new HttpContextToken<boolean>(() => false);
 export const SKIP_ERROR_NOTIFICATION = new HttpContextToken<boolean>(
   () => false,
 );
+export const BYPASS_CACHE = new HttpContextToken<boolean>(() => false);
 
 export function silent(): HttpContext {
   return new HttpContext().set(SKIP_ERROR_NOTIFICATION, true);

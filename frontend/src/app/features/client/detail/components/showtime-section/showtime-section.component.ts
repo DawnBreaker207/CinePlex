@@ -8,6 +8,7 @@ import { DatePipe, NgClass } from '@angular/common';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { TranslatePipe } from '@ngx-translate/core';
+import dayjs from 'dayjs';
 
 export interface CinemaShowtime {
   id: number;
@@ -39,8 +40,15 @@ export class ShowtimeSectionComponent {
     this.dateChange.emit(date);
   }
 
+  isPastShowtime(time: string): boolean {
+    const dateStr = dayjs(this.selectedDate()).format('YYYY-MM-DD');
+    const cleanTime = time.length === 5 ? `${time}:00` : time;
+    const dt = dayjs(`${dateStr}T${cleanTime}`);
+    return dt.isValid() && dt.isBefore(dayjs());
+  }
+
   selectShowtime(cinemaId: number, show: CinemaShowtime) {
-    if (show.availableSeats === 0) return;
+    if (show.availableSeats === 0 || this.isPastShowtime(show.time)) return;
     this.showtimeSelect.emit({ showtimeId: show.id, theaterId: cinemaId });
   }
 }

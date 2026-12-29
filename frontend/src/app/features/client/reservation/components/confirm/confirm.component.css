@@ -15,32 +15,23 @@
   display: flex;
   align-items: center;
   margin: 0 !important;
-  border: 2px solid var(--color-border);
-  border-radius: 0.75rem;
+  border: 0;
+  border-radius: 1rem;
   padding: 1rem;
-  transition: border-color 0.2s, background-color 0.2s;
+  transition: box-shadow 0.2s, background-color 0.2s;
   cursor: pointer;
 }
 
-.dark :host ::ng-deep .ant-radio-wrapper {
-  border-color: var(--color-border);
-}
-
-:host ::ng-deep .ant-radio-wrapper:hover {
-  border-color: var(--color-text-secondary);
-}
-
-.dark :host ::ng-deep .ant-radio-wrapper:hover {
-  border-color: var(--color-text-secondary);
+:host ::ng-deep .ant-radio-wrapper:focus-within {
+  box-shadow: 0 0 0 2px var(--color-focus);
 }
 
 :host ::ng-deep .ant-radio-wrapper-checked {
-  border-color: var(--color-primary, #e4002b);
-  background-color: var(--color-primary-light, #feecf0);
+  background-color: var(--color-primary-light);
 }
 
 .dark :host ::ng-deep .ant-radio-wrapper-checked {
-  background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  background-color: color-mix(in srgb, var(--color-primary) 14%, transparent);
 }
 
 :host ::ng-deep .ant-radio-wrapper .ant-radio {

@@ -31,10 +31,15 @@ export class GlobalErrorService {
     }
 
     const { title, message, type } = this.parseError(err);
+    const requestId =
+      err.headers?.get('x-request-id') ||
+      err.headers?.get('x-correlation-id') ||
+      (typeof err.error?.requestId === 'string' ? err.error.requestId : undefined);
     this.toast.createNotification({
       type: type as 'error' | 'warning',
       title,
       message,
+      requestId,
     });
   }
 
@@ -68,12 +73,30 @@ export class GlobalErrorService {
         );
         break;
       case 400:
-        title = `${status}: ${t('error.badRequest')}`;
-        if (!serverMessage) message = t('error.badRequestMsg');
+        if (error.error?.code === 'RESERVATION_PAST_SHOWTIME') {
+          title = t('reservation.pastShowtimeTitle', 'Suất chiếu đã qua');
+          message = t(
+            'reservation.pastShowtimeMsg',
+            'Suất chiếu này đã bắt đầu hoặc kết thúc. Vui lòng chọn suất chiếu khác.',
+          );
+        } else if (error.error?.code === 'RESERVATION_NOT_ENOUGH_SEATS') {
+          title = t('reservation.notEnoughSeatsTitle', 'Không đủ ghế trống');
+          message =
+            serverMessage ||
+            t('reservation.notEnoughSeatsMsg', 'Số ghế trống không đủ cho yêu cầu của bạn.');
+        } else {
+          title = `${status}: ${t('error.badRequest')}`;
+          if (!serverMessage) message = t('error.badRequestMsg');
+        }
         break;
       case 401:
-        title = `${status}: ${t('error.unauthorized')}`;
-        if (!serverMessage) message = t('error.unauthorizedMsg');
+        if (error.error?.code === 'INVALID_CREDENTIALS') {
+          title = t('auth.loginFailed', 'Đăng nhập thất bại');
+          message = t('auth.invalidCredentials', 'Sai email/tên đăng nhập hoặc mật khẩu.');
+        } else {
+          title = `${status}: ${t('error.unauthorized')}`;
+          if (!serverMessage) message = t('error.unauthorizedMsg');
+        }
         break;
       case 403:
         type = 'warning';

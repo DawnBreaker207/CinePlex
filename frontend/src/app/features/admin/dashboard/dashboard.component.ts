@@ -6,6 +6,7 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { NzLayoutModule } from 'ng-zorro-antd/layout';
 import { NzSelectModule } from 'ng-zorro-antd/select';
@@ -196,23 +197,33 @@ export class DashboardComponent {
   async exportReport(type: 'pdf' | 'excel') {
     if (this.isExporting) return;
     this.isExporting = true;
-    const { saveAs } = await import('file-saver');
-    this.reportService
-      .downloadReport(type)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (res) => {
-          const ext = type === 'excel' ? 'xlsx' : type;
-          saveAs(res, `report.${ext}`);
-        },
-        error: () => {
-          this.dashboardStore.setError(
-            this.translate.instant('admin.dashboard.exportFailed'),
-          );
-        },
-        complete: () => {
-          this.isExporting = false;
-        },
-      });
+    try {
+      const { saveAs } = await import('file-saver');
+      const { startDate, endDate } = this.dashboardStore.getFilterPayload();
+      this.reportService
+        .downloadReport(type, startDate, endDate)
+        .pipe(
+          takeUntilDestroyed(this.destroyRef),
+          finalize(() => {
+            this.isExporting = false;
+          }),
+        )
+        .subscribe({
+          next: (res) => {
+            const ext = type === 'excel' ? 'xlsx' : type;
+            saveAs(res, `report.${ext}`);
+          },
+          error: () => {
+            this.dashboardStore.setError(
+              this.translate.instant('admin.dashboard.exportFailed'),
+            );
+          },
+        });
+    } catch {
+      this.isExporting = false;
+      this.dashboardStore.setError(
+        this.translate.instant('admin.dashboard.exportFailed'),
+      );
+    }
   }
 }

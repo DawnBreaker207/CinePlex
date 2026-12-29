@@ -2,7 +2,7 @@ import { CanMatchFn, Router, UrlTree } from '@angular/router';
 import { inject } from '@angular/core';
 import { ToastService } from '@core/services/toast/toast.service';
 import { AuthService } from '@core/auth/auth.service';
-import { Role } from '@core/constants/enum';
+import { ADMIN_ENTRY_ROLES } from '@core/constants/enum';
 import { TranslateService } from '@ngx-translate/core';
 import { Observable, map } from 'rxjs';
 
@@ -24,7 +24,7 @@ export const AdminGuard: CanMatchFn = (_route, _segments): Observable<boolean | 
         return router.parseUrl('/login');
       }
 
-      if (!authService.hasAnyRole([Role.ADMIN.toString(), Role.OWNER.toString()])) {
+      if (!authService.hasAnyRole([...ADMIN_ENTRY_ROLES])) {
         toast.createNotification({
           type: 'error',
           title: translate.instant('guard.accessDenied.title'),

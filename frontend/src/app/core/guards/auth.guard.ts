@@ -5,7 +5,7 @@ import { AuthService } from '@core/auth/auth.service';
 import { TranslateService } from '@ngx-translate/core';
 import { Observable, map } from 'rxjs';
 
-export const AuthGuard: CanMatchFn = (_route, _segments): Observable<boolean | UrlTree> => {
+export const AuthGuard: CanMatchFn = (_route, segments): Observable<boolean | UrlTree> => {
   const toast = inject(ToastService);
   const router = inject(Router);
   const authService = inject(AuthService);
@@ -17,8 +17,12 @@ export const AuthGuard: CanMatchFn = (_route, _segments): Observable<boolean | U
       title: translate.instant('guard.authRequired.title'),
       message: translate.instant('guard.authRequired.message'),
     });
+    const navUrl = router.getCurrentNavigation()?.extractedUrl?.toString();
+    const fallbackUrl =
+      segments.length > 0 ? '/' + segments.map((s) => s.path).join('/') : '/home';
+    const returnUrl = navUrl && navUrl !== '/' ? navUrl : fallbackUrl;
     return router.createUrlTree(['/login'], {
-      queryParams: { returnUrl: router.url },
+      queryParams: { returnUrl },
     });
   };
 

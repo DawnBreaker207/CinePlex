@@ -11,7 +11,7 @@ import {
 } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { TranslateService } from '@ngx-translate/core';
-import { catchError, of, pipe, switchMap, tap } from 'rxjs';
+import { catchError, finalize, of, pipe, switchMap, tap } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { Jwt, RefreshToken } from '@core/models/jwt.model';
 import { ToastService } from '@core/services/toast/toast.service';
@@ -109,16 +109,21 @@ export const AuthStore = signalStore(
               authService.login(user).pipe(
                 tap((jwt) => {
                   if (!jwt || !jwt.accessToken) {
-                    console.error(
-                      '[AuthStore.login] invalid jwt from service:',
-                      jwt,
-                    );
                     patchState(store, setError('Invalid JWT response'));
                     return;
                   }
                   showToast('auth.toast.loginSuccess');
                   setSession(jwt);
-                  router.navigate(['/home']);
+                  const rawReturn =
+                    router.routerState.snapshot.root.queryParams['returnUrl'];
+                  const safeReturn =
+                    typeof rawReturn === 'string' &&
+                    rawReturn.startsWith('/') &&
+                    !rawReturn.startsWith('//') &&
+                    !rawReturn.startsWith('/login')
+                      ? rawReturn
+                      : '/home';
+                  router.navigateByUrl(safeReturn);
                 }),
                 catchError((err) => {
                   patchState(store, setError(errorMessage(err)));
@@ -134,14 +139,11 @@ export const AuthStore = signalStore(
             tap(() => patchState(store, setLoading())),
             switchMap(() =>
               authService.logout().pipe(
-                tap(() => {
-                  showToast('auth.toast.logoutSuccess');
+                tap(() => showToast('auth.toast.logoutSuccess')),
+                catchError(() => of(null)),
+                finalize(() => {
                   clearSession();
                   router.navigate(['/home']);
-                }),
-                catchError((err) => {
-                  patchState(store, setError(errorMessage(err)));
-                  return of(null);
                 }),
               ),
             ),
@@ -159,9 +161,15 @@ export const AuthStore = signalStore(
       if (existing) {
         const payload = authService.getFromToken(existing);
         if (payload) {
+          const parsedId =
+            typeof payload.uid === 'number'
+              ? payload.uid
+              : Number.isFinite(Number(payload.sub))
+                ? Number(payload.sub)
+                : 0;
           store.setSession({
-            userId: Number(payload.sub),
-            username: payload.username ?? '',
+            userId: parsedId,
+            username: payload.username ?? payload.sub ?? '',
             email: payload.email ?? '',
             accessToken: existing,
           });

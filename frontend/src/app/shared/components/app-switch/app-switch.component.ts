@@ -13,6 +13,7 @@ import {
 })
 export class AppSwitchComponent {
   readonly checked = input(false);
+  readonly ariaLabel = input<string | null>(null);
   readonly checkedChange = output<boolean>();
 
   toggle() {

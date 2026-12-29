@@ -55,9 +55,8 @@ export class ArticleService {
       catchError(this.handleError<void>('article')),
     );
   }
-  private handleError<T>(operation = 'operation') {
+  private handleError<T>(_operation = 'operation') {
     return (error: unknown): Observable<T> => {
-      console.error(`${operation} failed: ${error}`);
       return throwError(() => error);
     };
   }

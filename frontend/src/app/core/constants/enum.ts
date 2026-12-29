@@ -1,8 +1,8 @@
 export type ReservationStatus = 'CONFIRMED' | 'CANCELED' | 'PENDING' | 'FAILED' | 'EXPIRED' | 'REFUNDED';
 
-export type PaymentMethod = 'MOMO' | 'VNPAY' | 'ZALOPAY' | 'CASH' | 'MOCK';
+export type PaymentMethod = 'MOMO' | 'VNPAY' | 'ZALOPAY' | 'VIETQR' | 'CASH' | 'MOCK' | 'UNKNOWN';
 
-export type PaymentStatus = 'PENDING' | 'PAID' | 'CANCELED' | 'REFUND_PENDING' | 'REFUNDED';
+export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'CANCELED' | 'REFUND_PENDING' | 'REFUNDED';
 
 export type PermissionKey = 'CONTENT' | 'PRICING' | 'FINANCE' | 'ACCOUNTS';
 
@@ -19,7 +19,26 @@ export type Mode = 'add' | 'edit' | 'view';
 
 export enum Role {
   USER = 'USER',
-  MODERATOR = 'MODERATOR',
+  STAFF = 'STAFF',
+  MANAGER = 'MANAGER',
   ADMIN = 'ADMIN',
   OWNER = 'OWNER',
 }
+
+export const ADMIN_ENTRY_ROLES: readonly string[] = [
+  Role.STAFF,
+  Role.MANAGER,
+  Role.ADMIN,
+  Role.OWNER,
+];
+
+export const MANAGER_ROLES: readonly string[] = [
+  Role.MANAGER,
+  Role.ADMIN,
+  Role.OWNER,
+];
+
+export const PRIVILEGED_ROLES: readonly string[] = [
+  Role.ADMIN,
+  Role.OWNER,
+];

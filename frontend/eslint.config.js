@@ -4,6 +4,55 @@ const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
 const unusedImports = require('eslint-plugin-unused-imports');
 
+/** @type {import('eslint').ESLint.Plugin} */
+const designPlugin = {
+  rules: {
+    'no-sub-xs-text': {
+      meta: {
+        type: 'problem',
+        docs: { description: 'Disallow font sizes smaller than 12px (text-[0..11px]) in feature templates.' },
+        messages: {
+          subXs: 'Avoid "{{match}}" (< 12px). Use text-xs (12px) minimum (see DESIGN.md).',
+        },
+      },
+      create(context) {
+        const re = /\btext-\[(?:[0-9]|1[01])px\]/g;
+        return {
+          TextAttribute(node) {
+            if (node.name !== 'class') return;
+            for (const m of node.value.matchAll(re)) {
+              context.report({ node, messageId: 'subXs', data: { match: m[0] } });
+            }
+          },
+        };
+      },
+    },
+    'no-raw-form-elements': {
+      meta: {
+        type: 'problem',
+        docs: { description: 'Disallow raw <select> and bare <textarea> (without nz-input) in feature templates.' },
+        messages: {
+          rawEl: 'Use ng-zorro/shared UI wrapper instead of raw <{{tag}}> (see DESIGN.md).',
+        },
+      },
+      create(context) {
+        return {
+          Element(node) {
+            if (node.name === 'select') {
+              context.report({ node, messageId: 'rawEl', data: { tag: 'select' } });
+            } else if (node.name === 'textarea') {
+              const hasNzInput = (node.attributes || []).some((a) => a.name === 'nz-input');
+              if (!hasNzInput) {
+                context.report({ node, messageId: 'rawEl', data: { tag: 'textarea' } });
+              }
+            }
+          },
+        };
+      },
+    },
+  },
+};
+
 module.exports = tseslint.config(
   {
     ignores: ['dist/**', 'projects/**'],
@@ -47,5 +96,14 @@ module.exports = tseslint.config(
       ...angular.configs.templateRecommended,
       ...angular.configs.templateAccessibility,
     ],
+  },
+  {
+    files: ['src/app/features/**/*.html'],
+    plugins: { design: designPlugin },
+    rules: {
+      // Promote to 'error' in Wave 4 once legacy templates are migrated.
+      'design/no-sub-xs-text': 'warn',
+      'design/no-raw-form-elements': 'warn',
+    },
   },
 );

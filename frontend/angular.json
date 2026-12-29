@@ -34,16 +34,16 @@
               {
                 "glob": "**/*",
                 "input": "public"
-              },
-              {
-                "glob": "**/*",
-                "input": "./node_modules/@ant-design/icons-angular/src/inline-svg/",
-                "output": "/assets/"
               }
             ],
             "styles": [
               "./node_modules/ng-zorro-antd/ng-zorro-antd.min.css",
-              "src/styles.css"
+              "src/styles.css",
+              {
+                "input": "node_modules/quill/dist/quill.snow.css",
+                "inject": false,
+                "bundleName": "quill-snow"
+              }
             ]
           },
           "configurations": {
@@ -57,8 +57,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "3MB",
-                  "maximumError": "5MB"
+                  "maximumWarning": "2.2MB",
+                  "maximumError": "2.8MB"
                 },
                 {
                   "type": "anyComponentStyle",

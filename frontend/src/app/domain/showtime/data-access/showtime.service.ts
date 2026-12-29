@@ -115,9 +115,17 @@ export class ShowtimeService {
       .delete<void>(`${this.URL_SHOWTIME}/${id}`)
       .pipe(catchError(this.handleError<void>('showtime')));
   }
-  private handleError<T>(operation = 'operation') {
+
+  cancelShowtime(id: number) {
+    return this.http
+      .post<ApiRes<string>>(`${this.URL_SHOWTIME}/${id}/cancel`, {})
+      .pipe(
+        map((res) => res.data),
+        catchError(this.handleError<string>('cancelShowtime')),
+      );
+  }
+  private handleError<T>(_operation = 'operation') {
     return (error: unknown): Observable<T> => {
-      console.error(`${operation} failed: ${error}`);
       return throwError(() => error);
     };
   }

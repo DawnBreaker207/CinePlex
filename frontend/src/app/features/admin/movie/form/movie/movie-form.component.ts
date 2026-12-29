@@ -103,7 +103,7 @@ export class FormMovieComponent implements OnInit {
     imdbId: FormControl<string>;
     filmId: FormControl<string | null>;
   }>;
-  imageBase = environment.tmbd.imageUrl;
+  imageBase = environment.tmdbImageUrl;
 
   readonly loading = this.movieStore.loadingDetails;
   readonly saving = this.movieStore.saving;
@@ -133,10 +133,9 @@ export class FormMovieComponent implements OnInit {
         this.submitting.set(false);
         this.modelRef.close();
       },
-      (error) => {
+      (_error) => {
         if (!this.submitting()) return;
         this.submitting.set(false);
-        console.error('Save movie failed: ', error);
       },
     );
 
@@ -285,8 +284,7 @@ export class FormMovieComponent implements OnInit {
             });
             this.form.markAsDirty();
           },
-          error: (error) => {
-            console.error('Failed to fetch movie details', error);
+          error: () => {
           },
         });
     });

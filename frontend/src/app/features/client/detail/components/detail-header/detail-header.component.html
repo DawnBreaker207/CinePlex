@@ -1,121 +1,115 @@
-<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6">
-  <div class="relative min-h-[380px] sm:min-h-[440px] w-full overflow-hidden rounded-2xl bg-[#0b0d10] ring-1 ring-black/10 dark:ring-white/10">
-    <!-- Backdrop Image -->
-    <div
-      class="absolute inset-0 bg-cover bg-center"
-      [style.backgroundImage]="
-        'url(' +
-        (movie().backdrop ||
-          movie().poster ||
-          'https://placehold.co/1400x700/161a20/e4002b?text=CinePlex') +
-        ')'
-      "
-    ></div>
+<div class="relative w-full overflow-hidden bg-[#0a0a0c]">
+  <!-- FULL-BLEED BACKDROP ARTWORK -->
+  <div
+    class="absolute inset-0 bg-cover bg-center scale-[1.02]"
+    [style.backgroundImage]="
+      'url(' +
+      (movie().backdrop ||
+        movie().poster ||
+        'https://placehold.co/1400x700/121216/e11d48?text=CinePlex') +
+      ')'
+    "
+  ></div>
 
-    <!-- Clean Editorial Scrim -->
-    <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/55 to-black/30"></div>
-    <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/85 via-black/45 to-transparent"></div>
+  <!-- SEAMLESS CINEMATIC SCRIMS -->
+  <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0a0a0c] via-[#0a0a0c]/55 to-[#0a0a0c]/30"></div>
+  <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0a0a0c]/90 via-[#0a0a0c]/50 to-transparent"></div>
 
-    <!-- Content Container -->
-    <div class="relative z-10 flex h-full min-h-[380px] sm:min-h-[440px] items-end gap-7 px-6 pb-8 pt-16 sm:px-10 sm:pb-10 lg:px-12">
-      <!-- Vertical 2:3 Movie Poster -->
-      <div class="hidden sm:block w-48 md:w-56 shrink-0 aspect-[2/3] overflow-hidden rounded-xl ring-1 ring-white/15 shadow-lg bg-neutral-900">
-        <img
-          [src]="movie().poster || movie().backdrop"
-          [alt]="movie().title"
-          loading="lazy"
-          class="h-full w-full object-cover"
-        />
-      </div>
-
-      <!-- Metadata & Details -->
-      <div class="flex-1 space-y-3 min-w-0">
-        <!-- Editorial Metadata Line -->
-        <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm font-medium text-white/80 m-0">
-          @if (movie().releaseDate) {
-            <span>{{ movie().releaseDate | date: 'dd/MM/yyyy' }}</span>
-          }
-          @if (movie().duration) {
-            <span>· {{ movie().duration }} {{ 'detail.minutes' | translate }}</span>
-          }
-          @if (movie().country) {
-            <span>· {{ movie().country }}</span>
-          }
-        </p>
-
-        <!-- Movie Title -->
-        <h1 class="text-2xl sm:text-4xl lg:text-[42px] font-bold leading-[1.12] tracking-tight text-white m-0">
-          {{ movie().title }}
-        </h1>
-        @if (movie().originalTitle && movie().originalTitle !== movie().title) {
-          <p class="text-sm sm:text-base text-white/70 m-0">
-            {{ movie().originalTitle }}
-          </p>
-        }
-
-        <!-- Genres Tags -->
-        @if (movie().genres.length > 0) {
-          <div class="flex flex-wrap items-center gap-2 pt-0.5">
-            @for (genre of movie().genres; track genre) {
-              <span class="px-2.5 py-1 rounded-md text-xs font-medium bg-white/10 text-white/85">
-                {{ genre }}
-              </span>
-            }
-          </div>
-        }
-
-        <!-- Action Buttons -->
-        <div class="flex flex-wrap gap-3 pt-2">
-          <button
-            type="button"
-            (click)="bookNow.emit()"
-            class="h-11 px-6 rounded-lg bg-primary hover:bg-primary-dark text-white text-sm font-semibold border-0 cursor-pointer transition-colors"
-          >
-            {{ 'detail.bookNow' | translate }}
-          </button>
-
-          <button
-            type="button"
-            (click)="openTrailer()"
-            class="h-11 px-5 rounded-lg bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-sm text-sm font-medium flex items-center gap-2 cursor-pointer transition-colors"
-          >
-            <nz-icon nzType="play-circle" nzTheme="fill" class="text-base" />
-            <span>{{ 'detail.watchTrailer' | translate }}</span>
-          </button>
-        </div>
-      </div>
+  <!-- CONTENT ALIGNED TO 7XL GRID -->
+  <div class="relative z-10 mx-auto flex min-h-[400px] sm:min-h-[460px] w-full max-w-7xl items-end gap-8 px-4 pb-10 pt-24 sm:px-6 sm:pb-12 lg:px-8">
+    <!-- Floating 2:3 Poster (no harsh border ring) -->
+    <div class="hidden sm:block w-48 md:w-56 shrink-0 aspect-[2/3] overflow-hidden rounded-2xl shadow-[0_20px_48px_rgba(0,0,0,0.6)] bg-neutral-900">
+      <img
+        [src]="movie().poster || movie().backdrop"
+        [alt]="movie().title"
+        loading="eager"
+        fetchpriority="high"
+        class="h-full w-full object-cover"
+      />
     </div>
 
-    <!-- YOUTUBE TRAILER MODAL -->
-    <nz-modal
-      [nzVisible]="isTrailerOpen()"
-      [nzTitle]="trailerTitle"
-      [nzFooter]="null"
-      (nzOnCancel)="closeTrailer()"
-      [nzWidth]="850"
-      [nzCentered]="true"
-      nzWrapClassName="dark cinema-modal"
-    >
-      <ng-template #trailerTitle>
-        <div class="flex items-center gap-2 text-white">
-          <nz-icon nzType="video-camera" class="text-primary" />
-          <span class="font-bold">Trailer: {{ movie().title }}</span>
-        </div>
-      </ng-template>
-
-      <ng-container *nzModalContent>
-        @if (isTrailerOpen()) {
-          <div class="relative w-full aspect-video rounded-xl overflow-hidden bg-black">
-            <iframe
-              [src]="trailerUrl()"
-              class="w-full h-full border-none"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowfullscreen
-              title="Movie Trailer"
-            ></iframe>
-          </div>
+    <div class="flex-1 space-y-3.5 min-w-0 pb-1">
+      <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm font-medium text-white/75 tabular-nums m-0">
+        @if (movie().releaseDate) {
+          <span>{{ movie().releaseDate | date: 'dd/MM/yyyy' }}</span>
         }
-      </ng-container>
-    </nz-modal>
+        @if (movie().duration) {
+          <span>· {{ movie().duration }} {{ 'detail.minutes' | translate }}</span>
+        }
+        @if (movie().country) {
+          <span>· {{ movie().country }}</span>
+        }
+      </p>
+
+      <h1 class="text-3xl sm:text-5xl font-extrabold leading-[1.08] tracking-[-0.03em] text-white m-0">
+        {{ movie().title }}
+      </h1>
+      @if (movie().originalTitle && movie().originalTitle !== movie().title) {
+        <p class="text-sm sm:text-base text-white/65 m-0">
+          {{ movie().originalTitle }}
+        </p>
+      }
+
+      @if (movie().genres.length > 0) {
+        <div class="flex flex-wrap items-center gap-2 pt-0.5">
+          @for (genre of movie().genres; track genre) {
+            <span class="px-3 py-1 rounded-full text-xs font-medium bg-white/12 backdrop-blur-sm text-white/90">
+              {{ genre }}
+            </span>
+          }
+        </div>
+      }
+
+      <div class="flex flex-wrap gap-3 pt-2.5">
+        <button
+          type="button"
+          (click)="bookNow.emit()"
+          class="h-11 px-7 rounded-full bg-primary hover:bg-primary-dark text-white text-sm font-semibold border-0 cursor-pointer shadow-[0_8px_24px_rgba(225,29,72,0.38)] transition-all duration-200"
+        >
+          {{ 'detail.bookNow' | translate }}
+        </button>
+
+        <button
+          type="button"
+          (click)="openTrailer()"
+          class="h-11 px-6 rounded-full bg-white/12 hover:bg-white/22 text-white border-0 backdrop-blur-md text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-colors duration-200"
+        >
+          <nz-icon nzType="play-circle" nzTheme="fill" class="text-base" aria-hidden="true" />
+          <span>{{ 'detail.watchTrailer' | translate }}</span>
+        </button>
+      </div>
+    </div>
   </div>
+
+  <!-- YOUTUBE TRAILER MODAL -->
+  <nz-modal
+    [nzVisible]="isTrailerOpen()"
+    [nzTitle]="trailerTitle"
+    [nzFooter]="null"
+    (nzOnCancel)="closeTrailer()"
+    [nzWidth]="850"
+    [nzCentered]="true"
+    nzWrapClassName="dark cinema-modal"
+  >
+    <ng-template #trailerTitle>
+      <div class="flex items-center gap-2 text-white">
+        <nz-icon nzType="video-camera" class="text-primary" aria-hidden="true" />
+        <span class="font-bold">Trailer: {{ movie().title }}</span>
+      </div>
+    </ng-template>
+
+    <ng-container *nzModalContent>
+      @if (isTrailerOpen()) {
+        <div class="relative w-full aspect-video rounded-xl overflow-hidden bg-black">
+          <iframe
+            [src]="trailerUrl()"
+            class="w-full h-full border-none"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+            title="Movie Trailer"
+          ></iframe>
+        </div>
+      }
+    </ng-container>
+  </nz-modal>
 </div>

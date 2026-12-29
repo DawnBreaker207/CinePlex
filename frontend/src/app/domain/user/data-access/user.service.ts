@@ -42,12 +42,23 @@ export class UserService {
     );
   }
 
-  updateInfo(id: number, info: UserProfile) {
+  updateInfo(id: number, info: Pick<UserProfile, 'username' | 'phone' | 'address'>) {
     return this.http
       .put<ApiRes<User>>(`${this.URL}/update/${id}/profile`, info)
       .pipe(
         map((res) => res.data),
         catchError(this.handleError<User>('Update user status')),
+      );
+  }
+
+  uploadAvatar(image: File) {
+    const formData = new FormData();
+    formData.append('image', image);
+    return this.http
+      .post<ApiRes<User>>(`${this.URL}/me/avatar`, formData)
+      .pipe(
+        map((res) => res.data),
+        catchError(this.handleError<User>('Upload user avatar')),
       );
   }
 
@@ -60,9 +71,8 @@ export class UserService {
       );
   }
 
-  private handleError<T>(operation = 'operation') {
+  private handleError<T>(_operation = 'operation') {
     return (error: unknown): Observable<T> => {
-      console.error(`${operation} failed: ${error}`);
       return throwError(() => error);
     };
   }

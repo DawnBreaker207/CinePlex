@@ -55,6 +55,9 @@ export class ConfirmComponent {
   readonly seatStore = inject(SeatStore);
   user = this.authStore.jwt;
   readonly combos = input<ComboSelection[]>([]);
+  readonly mode = input<'review' | 'payment' | 'all'>('all');
+  readonly showReview = computed(() => this.mode() === 'all' || this.mode() === 'review');
+  readonly showPayment = computed(() => this.mode() === 'all' || this.mode() === 'payment');
   readonly comboTotal = computed(() =>
     this.combos().reduce((sum, c) => sum + c.price * c.qty, 0),
   );
@@ -66,9 +69,9 @@ export class ConfirmComponent {
   }
 
   readonly suggestedVouchers: SuggestedVoucher[] = [
-    { code: 'WELCOME10', desc: 'voucher.suggest.10k' },
-    { code: 'CINEPLEX20', desc: 'voucher.suggest.20k' },
-    { code: 'NEWUSER', desc: 'voucher.suggest.15pct' },
+    { code: 'DAWN10', desc: 'voucher.suggest.10k' },
+    { code: 'WEEKEND20', desc: 'voucher.suggest.20k' },
+    { code: 'SAVE50', desc: 'voucher.suggest.15pct' },
   ];
 
   readonly paymentOptions: PaymentOption[] = [
@@ -77,18 +80,25 @@ export class ConfirmComponent {
       label: 'VNPAY QR',
       desc: 'confirm.pay.vnpayDesc',
       icon: 'assets/payment/vnpay.svg',
-      alt: 'VNPay',
+      alt: 'VNPAY',
+    },
+    {
+      value: 'vietqr',
+      label: 'VietQR (Chuyển khoản NH)',
+      desc: 'Quét mã EMVCo VietQR qua mọi ứng dụng ngân hàng',
+      icon: 'assets/payment/vietqr.svg',
+      alt: 'VietQR',
     },
     {
       value: 'momo',
       label: 'confirm.pay.momo',
-      icon: 'assets/payment/momo.ico',
-      alt: 'Momo',
+      icon: 'assets/payment/momo.svg',
+      alt: 'MoMo',
     },
     {
       value: 'zalopay',
       label: 'confirm.pay.zalopay',
-      icon: 'assets/payment/zalopay.png',
+      icon: 'assets/payment/zalopay.svg',
       alt: 'ZaloPay',
       disabled: true,
     },
@@ -103,8 +113,8 @@ export class ConfirmComponent {
       value: 'visa',
       label: 'confirm.pay.visa',
       desc: 'confirm.pay.visaDesc',
-      icon: 'assets/payment/ic-card-gb.png',
-      alt: 'VISA',
+      icon: 'assets/payment/visa.svg',
+      alt: 'Visa',
     },
     {
       value: 'mock',
@@ -131,12 +141,13 @@ export class ConfirmComponent {
     this.voucherStore.clearError();
     this.voucherStore.calculateDiscount({
       code,
-      total: this.seatStore.totalPrice(),
+      total: this.seatStore.totalPrice() + this.comboTotal(),
     });
   }
 
   removeVoucher() {
     this.voucherCode = '';
     this.voucherStore.clearError();
+    this.voucherStore.clearCalculation();
   }
 }

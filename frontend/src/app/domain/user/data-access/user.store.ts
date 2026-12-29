@@ -113,7 +113,11 @@ export const UserStore = signalStore(
       pipe(
         tap(() => patchState(store, { saving: true, error: null })),
         switchMap(({ id, user }) =>
-          userService.updateInfo(id, user).pipe(
+          userService.updateInfo(id, {
+            username: user.username,
+            phone: user.phone,
+            address: user.address,
+          }).pipe(
             tapResponse({
               next: (updatedUser) => {
                 patchState(store, (state) => ({

@@ -24,23 +24,29 @@ export class SeatComponent {
     return seats.some((s) => s.status === 'BOOKED' || s.status === 'HOLD');
   }
 
-  getSeatClass(seat: Seat): string {
-    const base = 'transition-colors duration-200 ease-in-out';
+  getSeatClass(seat: Seat, span = 1): string {
+    const base = 'transition-colors duration-150 ease-in-out';
     switch (seat.status) {
       case 'BOOKED':
-        return `${base} text-neutral-300 dark:text-neutral-700 opacity-60 cursor-not-allowed`;
+        return `${base} text-neutral-300 dark:text-neutral-800 opacity-75 cursor-not-allowed`;
       case 'HOLD':
         return `${base} text-warning cursor-not-allowed`;
       case 'SELECTED':
-        return `${base} text-primary cursor-pointer scale-110 drop-shadow-sm`;
+        return `${base} text-primary cursor-pointer scale-105 drop-shadow-sm`;
       default:
-        // Color carries status only; the icon shape carries the seat type.
-        return `${base} text-muted cursor-pointer hover:text-success hover:scale-105`;
+        // Custom seat icon shape carries the seat type; tint matches legend 1:1.
+        if (span > 1) {
+          return `${base} text-purple-600 dark:text-purple-600 cursor-pointer hover:text-purple-700 dark:hover:text-purple-500`;
+        }
+        if (seat.seatType === 'VIP') {
+          return `${base} text-amber-500 dark:text-amber-400 cursor-pointer hover:text-amber-600 dark:hover:text-amber-300`;
+        }
+        return `${base} text-neutral-600 dark:text-neutral-600 cursor-pointer hover:text-primary`;
     }
   }
 
   // Shape carries the type in every status: couple units render the
-  // long bench, VIP seats the full chair, everything else pinched single.
+  // long bench, VIP seats the chair with crown, everything else single.
   iconVariant(cell: { span: number }, seat: Seat): 'single' | 'couple' | 'vip' {
     if (cell.span > 1) return 'couple';
     return seat.seatType === 'VIP' ? 'vip' : 'single';
@@ -72,49 +78,6 @@ export class SeatComponent {
     }
     return false;
   });
-
-  selectBestSeats(count: number): void {
-    const rows = this.seatStore.groupedSeats();
-    if (rows.length === 0) return;
-
-    const midRow = (rows.length - 1) / 2;
-    let bestRun: Seat[] | null = null;
-    let bestScore = Number.POSITIVE_INFINITY;
-
-    for (let rowIdx = 0; rowIdx < rows.length; rowIdx++) {
-      const cells = rows[rowIdx].cells;
-      const midCol = (cells.length - 1) / 2;
-      for (let i = 0; i <= cells.length - count; i++) {
-        const run: Seat[] = [];
-        let valid = true;
-        for (let j = 0; j < count; j++) {
-          const cell = cells[i + j];
-          if (
-            cell.seats.length !== 1 ||
-            (cell.seats[0].status !== 'AVAILABLE' &&
-              cell.seats[0].status !== 'SELECTED')
-          ) {
-            valid = false;
-            break;
-          }
-          run.push(cell.seats[0]);
-        }
-        if (!valid) continue;
-        const centerCol = i + (count - 1) / 2;
-        const score = Math.abs(rowIdx - midRow) * 2 + Math.abs(centerCol - midCol);
-        if (score < bestScore) {
-          bestScore = score;
-          bestRun = run;
-        }
-      }
-    }
-
-    if (!bestRun) return;
-    this.clearSelection();
-    for (const seat of bestRun) {
-      this.seatStore.toggleSeats([seat]);
-    }
-  }
 
   get selectedSeatNames(): string {
     return this.seatStore.selectedSeats().map((s) => s.seatNumber).join(', ');

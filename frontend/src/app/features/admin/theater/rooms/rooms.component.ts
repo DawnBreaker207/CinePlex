@@ -164,7 +164,7 @@ export class RoomsComponent implements OnInit {
       groups.set(s.rowLabel, list);
     }
     return [...groups.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
+      .sort(([a], [b]) => (a.length === b.length ? a.localeCompare(b) : a.length - b.length))
       .map(([row, seats]) => ({
         row,
         seats,

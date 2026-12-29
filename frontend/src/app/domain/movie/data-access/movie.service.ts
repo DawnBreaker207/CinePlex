@@ -1,15 +1,12 @@
 import { inject, Injectable } from '@angular/core';
 import {
   HttpClient,
-  HttpContext,
-  HttpHeaders,
   HttpParams,
 } from '@angular/common/http';
 import { catchError, map, Observable, throwError } from 'rxjs';
 import { environment } from '@env/environment';
 import { ApiRes, FilterQuery, FilterSort, ResponsePage } from '@core/models/common.model';
 import { Movie, MovieRequest } from '@domain/movie/models/movie.model';
-import { SKIP_AUTH, USE_HEADER } from '@core/constants/http-context.tokens';
 
 export interface TMDBMovie {
   id: number;
@@ -35,10 +32,7 @@ export interface TMDBMovieDetail extends TMDBMovie {
 })
 export class MovieService {
   URL = `${environment.apiUrl}/movie`;
-  private apiMovie = environment.tmbd.apiUrl;
-  private headers = new HttpHeaders({
-    Authorization: `Bearer ${environment.tmbd.token}`,
-  });
+  private apiMovie = `${this.URL}/tmdb`;
   private http = inject(HttpClient);
 
   getMovieLists(query?: string | FilterSort & FilterQuery) {
@@ -86,29 +80,24 @@ export class MovieService {
   }
 
   searchMovies(query: string, language = 'vi-VN') {
+    const params = new HttpParams()
+      .set('query', query)
+      .set('language', language)
+      .set('page', '1');
     return this.http
-      .get(
-        `${this.apiMovie}/search/movie?query=${encodeURIComponent(query)}&language=${language}&page=1`,
-        {
-          headers: this.headers,
-          context: new HttpContext()
-            .set(SKIP_AUTH, true)
-            .set(USE_HEADER, false),
-        },
-      )
-      .pipe(map((res: { results?: TMDBMovie[] }) => res.results ?? []));
+      .get<ApiRes<{ results?: TMDBMovie[] }>>(`${this.apiMovie}/search`, { params })
+      .pipe(map((res) => res.data.results ?? []));
   }
 
   getMovieDetails(id: number, language = 'vi-VN'): Observable<TMDBMovieDetail> {
-    return this.http.get<TMDBMovieDetail>(`${this.apiMovie}/movie/${id}?language=${language}`, {
-      headers: this.headers,
-      context: new HttpContext().set(SKIP_AUTH, true).set(USE_HEADER, false),
-    });
+    const params = new HttpParams().set('language', language);
+    return this.http
+      .get<ApiRes<TMDBMovieDetail>>(`${this.apiMovie}/${id}`, { params })
+      .pipe(map((res) => res.data));
   }
 
-  private handleError<T>(operation = 'operation') {
+  private handleError<T>(_operation = 'operation') {
     return (error: unknown): Observable<T> => {
-      console.error(`${operation} failed: ${error}`);
       return throwError(() => error);
     };
   }

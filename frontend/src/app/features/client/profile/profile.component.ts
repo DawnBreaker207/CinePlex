@@ -23,6 +23,7 @@ import { NzSkeletonModule } from 'ng-zorro-antd/skeleton';
 import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
 import { BookingHistoryComponent } from '@features/client/profile/booking-history/booking-history.component';
 import { InfoComponent } from '@features/client/profile/info/info.component';
+import { MfaSettingsComponent } from '@features/client/profile/mfa-settings/mfa-settings.component';
 import { UserVouchersComponent } from '@features/client/profile/user-vouchers/user-vouchers.component';
 import { UserStore } from '@domain/user/data-access/user.store';
 import { AuthStore } from '@core/auth/auth.store';
@@ -51,6 +52,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     NzTooltipModule,
     BookingHistoryComponent,
     InfoComponent,
+    MfaSettingsComponent,
     UserVouchersComponent,
     TranslatePipe,
   ],

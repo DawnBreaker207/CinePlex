@@ -43,7 +43,6 @@ export class PermissionService {
 
   private handleError<T>() {
     return (error: unknown): Observable<T> => {
-      console.error(`permission failed:`, error);
       return throwError(() => error);
     };
   }

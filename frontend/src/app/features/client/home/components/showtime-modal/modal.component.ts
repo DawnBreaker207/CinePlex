@@ -91,7 +91,17 @@ export class ShowtimeModalComponent implements OnInit {
     return fallback.isValid() ? fallback.format('HH:mm') : '-';
   }
 
+  isPastShowtime(st: Showtime): boolean {
+    if (!st.showDate || !st.showTime) return false;
+    const dateStr = dayjs(st.showDate).format('YYYY-MM-DD');
+    const timeStr = st.showTime.toString().slice(0, 8);
+    const dt = dayjs(`${dateStr}T${timeStr}`);
+    return dt.isValid() && dt.isBefore(dayjs());
+  }
+
   onSelect(showtimeId: number) {
+    const st = this.showtimes().find((s) => s.id === showtimeId);
+    if (!st || st.availableSeats === 0 || this.isPastShowtime(st)) return;
     this.selectedShowtimeId.set(showtimeId);
   }
 

@@ -1,0 +1,17 @@
+{
+  "name": "CinePlex — Đặt vé xem phim",
+  "short_name": "CinePlex",
+  "description": "Đặt vé xem phim trực tuyến nhanh chóng, chọn ghế trực quan, thanh toán VNPay / MoMo / VietQR.",
+  "theme_color": "#e4002b",
+  "background_color": "#0d1117",
+  "display": "standalone",
+  "start_url": "/home",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    }
+  ]
+}

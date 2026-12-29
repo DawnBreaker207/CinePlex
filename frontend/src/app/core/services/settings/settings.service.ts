@@ -1,6 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { NzI18nService, en_US, vi_VN } from 'ng-zorro-antd/i18n';
+import { NzConfigService } from 'ng-zorro-antd/core/config';
 
 export type AppLang = 'vi' | 'en';
 
@@ -11,6 +12,7 @@ const THEME_KEY = 'cineplex.theme';
 export class SettingsService {
   private translate = inject(TranslateService);
   private nzI18n = inject(NzI18nService);
+  private nzConfig = inject(NzConfigService);
 
   readonly lang = signal<AppLang>('vi');
   readonly theme = signal(false);
@@ -36,8 +38,12 @@ export class SettingsService {
   private apply(): void {
     this.translate.use(this.lang());
     this.nzI18n.setLocale(this.lang() === 'vi' ? vi_VN : en_US);
+    const isDark = this.theme();
     document.documentElement.lang = this.lang();
-    document.documentElement.classList.toggle('dark', this.theme());
+    document.documentElement.classList.toggle('dark', isDark);
+    this.nzConfig.set('theme', {
+      primaryColor: '#e11d48',
+    });
   }
 
   private readLang(): AppLang {

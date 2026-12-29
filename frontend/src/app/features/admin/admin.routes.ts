@@ -1,19 +1,7 @@
 import { Routes } from '@angular/router';
-import { DashboardComponent } from '@features/admin/dashboard/dashboard.component';
-import { MovieComponent } from '@features/admin/movie/movie.component';
-import { TheaterComponent } from '@features/admin/theater/theater.component';
-import { ShowtimeComponent } from '@features/admin/showtime/showtime.component';
-import { ReservationComponent } from '@features/admin/reservation/reservation.component';
-import { UserComponent } from '@features/admin/user/user.component';
-import { ArticleComponent } from '@features/admin/article/article.component';
 import { AdminLayoutComponent } from '../../layout/admin-layout/admin-layout.component';
-import { VoucherListComponent } from '@features/admin/voucher/pages/voucher-list/voucher-list.component';
-import { CheckInComponent } from '@features/admin/check-in/check-in.component';
-import { AuditComponent } from '@features/admin/audit/audit.component';
-import { RoomsComponent } from '@features/admin/theater/rooms/rooms.component';
-import { RefundComponent } from '@features/admin/refund/refund.component';
-import { PermissionComponent } from '@features/admin/permission/permission.component';
-import { CounterSaleComponent } from '@features/admin/counter-sale/counter-sale.component';
+import { roleGuard } from '@core/guards/role.guard';
+import { ADMIN_ENTRY_ROLES, MANAGER_ROLES, PRIVILEGED_ROLES } from '@core/constants/enum';
 
 export const ADMIN_ROUTES: Routes = [
   {
@@ -28,72 +16,152 @@ export const ADMIN_ROUTES: Routes = [
       {
         path: 'dashboard',
         title: 'admin.dashboard',
-        component: DashboardComponent,
+        canActivate: [roleGuard],
+        data: { roles: MANAGER_ROLES },
+        loadComponent: () =>
+          import('@features/admin/dashboard/dashboard.component').then(
+            (m) => m.DashboardComponent,
+          ),
       },
       {
         path: 'movie',
         title: 'admin.movie',
-        component: MovieComponent,
+        canActivate: [roleGuard],
+        data: { roles: MANAGER_ROLES },
+        loadComponent: () =>
+          import('@features/admin/movie/movie.component').then(
+            (m) => m.MovieComponent,
+          ),
       },
       {
         path: 'theater',
         title: 'admin.theater',
-        component: TheaterComponent,
+        canActivate: [roleGuard],
+        data: { roles: MANAGER_ROLES },
+        loadComponent: () =>
+          import('@features/admin/theater/theater.component').then(
+            (m) => m.TheaterComponent,
+          ),
       },
       {
         path: 'theater/:theaterId/rooms',
         title: 'admin.room.title',
-        component: RoomsComponent,
+        canActivate: [roleGuard],
+        data: { roles: MANAGER_ROLES },
+        loadComponent: () =>
+          import('@features/admin/theater/rooms/rooms.component').then(
+            (m) => m.RoomsComponent,
+          ),
       },
       {
         path: 'showtime',
         title: 'admin.showtime',
-        component: ShowtimeComponent,
+        canActivate: [roleGuard],
+        data: { roles: MANAGER_ROLES },
+        loadComponent: () =>
+          import('@features/admin/showtime/showtime.component').then(
+            (m) => m.ShowtimeComponent,
+          ),
       },
       {
         path: 'reservation',
         title: 'admin.reservation',
-        component: ReservationComponent,
+        canActivate: [roleGuard],
+        data: { roles: MANAGER_ROLES },
+        loadComponent: () =>
+          import('@features/admin/reservation/reservation.component').then(
+            (m) => m.ReservationComponent,
+          ),
       },
       {
         path: 'pos',
-        title: 'Quầy Bán Vé (POS)',
-        component: CounterSaleComponent,
+        title: 'sidebar.pos',
+        canActivate: [roleGuard],
+        data: { roles: ADMIN_ENTRY_ROLES },
+        loadComponent: () =>
+          import('@features/admin/counter-sale/counter-sale.component').then(
+            (m) => m.CounterSaleComponent,
+          ),
       },
       {
         path: 'checkin',
         title: 'admin.checkin',
-        component: CheckInComponent,
+        canActivate: [roleGuard],
+        data: { roles: ADMIN_ENTRY_ROLES },
+        loadComponent: () =>
+          import('@features/admin/check-in/check-in.component').then(
+            (m) => m.CheckInComponent,
+          ),
       },
       {
         path: 'user',
         title: 'admin.user',
-        component: UserComponent,
+        canActivate: [roleGuard],
+        data: { roles: PRIVILEGED_ROLES },
+        loadComponent: () =>
+          import('@features/admin/user/user.component').then(
+            (m) => m.UserComponent,
+          ),
       },
       {
         path: 'article',
         title: 'admin.article',
-        component: ArticleComponent,
+        canActivate: [roleGuard],
+        data: { roles: ADMIN_ENTRY_ROLES },
+        loadComponent: () =>
+          import('@features/admin/article/article.component').then(
+            (m) => m.ArticleComponent,
+          ),
       },
       {
         path: 'voucher',
         title: 'admin.voucher',
-        component: VoucherListComponent,
+        canActivate: [roleGuard],
+        data: { roles: MANAGER_ROLES },
+        loadComponent: () =>
+          import(
+            '@features/admin/voucher/pages/voucher-list/voucher-list.component'
+          ).then((m) => m.VoucherListComponent),
       },
       {
         path: 'audit-logs',
         title: 'admin.audit.title',
-        component: AuditComponent,
+        canActivate: [roleGuard],
+        data: { roles: PRIVILEGED_ROLES },
+        loadComponent: () =>
+          import('@features/admin/audit/audit.component').then(
+            (m) => m.AuditComponent,
+          ),
       },
       {
         path: 'refund',
         title: 'admin.refund',
-        component: RefundComponent,
+        canActivate: [roleGuard],
+        data: { roles: PRIVILEGED_ROLES },
+        loadComponent: () =>
+          import('@features/admin/refund/refund.component').then(
+            (m) => m.RefundComponent,
+          ),
       },
       {
         path: 'permission',
         title: 'admin.permission',
-        component: PermissionComponent,
+        canActivate: [roleGuard],
+        data: { roles: PRIVILEGED_ROLES },
+        loadComponent: () =>
+          import('@features/admin/permission/permission.component').then(
+            (m) => m.PermissionComponent,
+          ),
+      },
+      {
+        path: 'ai-insights',
+        title: 'sidebar.aiInsights',
+        canActivate: [roleGuard],
+        data: { roles: MANAGER_ROLES },
+        loadComponent: () =>
+          import('@features/admin/ai-insights/ai-insights.component').then(
+            (m) => m.AiInsightsComponent,
+          ),
       },
     ],
   },

@@ -19,6 +19,7 @@ import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
 import { timeFormat } from '@shared/utils/date.helper';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SeatStore } from '@features/client/reservation/components/seat/seat.store';
+import { VoucherStore } from '@domain/voucher/data-access/voucher.store';
 
 @Component({
   selector: 'app-detail-film',
@@ -39,9 +40,11 @@ export class DetailFilmComponent {
   private theaterStore = inject(TheaterStore);
   private showtimeStore = inject(ShowtimeStore);
   readonly seatStore = inject(SeatStore);
+  readonly voucherStore = inject(VoucherStore);
 
   index = input<number>(0);
   steps = input<number[]>([]);
+  comboTotal = input<number>(0);
   paymentLoading = input(false);
   holdingSeats = input(false);
   stepChange = output<number>();
@@ -51,6 +54,14 @@ export class DetailFilmComponent {
   readonly movie = this.movieStore.selectedMovie;
   readonly theater = this.theaterStore.selectedTheater;
   readonly showtime = this.showtimeStore.selectedShowtime;
+
+  readonly discountAmount = computed(() =>
+    this.index() > 0 ? (this.voucherStore.calculateResult()?.discountAmount ?? 0) : 0,
+  );
+
+  readonly grandTotal = computed(() =>
+    Math.max(0, this.seatStore.totalPrice() + this.comboTotal() - this.discountAmount()),
+  );
 
   readonly selectedSeatNumbers = computed(() =>
     this.seatStore.selectedSeats().map((s) => s.seatNumber.replace(/\s+/g, '')),
@@ -79,6 +90,12 @@ export class DetailFilmComponent {
 
   emitPay() {
     this.pay.emit();
+  }
+
+  clearSelectedSeats() {
+    for (const seat of [...this.seatStore.selectedSeats()]) {
+      this.seatStore.toggleSeats([seat]);
+    }
   }
 
   protected readonly timeFormat = timeFormat;

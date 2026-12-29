@@ -1,4 +1,4 @@
-<div class="mx-auto flex min-h-[60vh] w-full max-w-md flex-col items-center justify-center px-4 py-12">
+<div class="mx-auto flex min-h-[calc(100vh-12rem)] w-full max-w-md flex-col items-center justify-center px-4 py-16">
   @if (checking()) {
     <nz-spin nzSize="large" [nzTip]="'common.loading' | translate" />
   } @else if (verified()) {
@@ -8,7 +8,7 @@
       [nzSubTitle]="'auth.emailVerifiedSub' | translate"
     >
       <div nz-result-extra>
-        <button nz-button nzType="primary" routerLink="/login">
+        <button nz-button nzType="primary" class="h-11 px-7 rounded-full font-semibold" routerLink="/login">
           {{ "header.login" | translate }}
         </button>
       </div>
@@ -20,7 +20,7 @@
       [nzSubTitle]="'auth.emailVerifyFailedSub' | translate"
     >
       <div nz-result-extra>
-        <button nz-button nzType="primary" routerLink="/login">
+        <button nz-button nzType="primary" class="h-11 px-7 rounded-full font-semibold" routerLink="/login">
           {{ "header.login" | translate }}
         </button>
       </div>

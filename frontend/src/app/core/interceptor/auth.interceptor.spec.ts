@@ -114,10 +114,10 @@ describe('AuthInterceptor', () => {
     expect(authService.accessToken()).toBe(newToken);
   });
 
-  it('on 401 with invalid/not-found message → logout immediately, no refresh, no retry', () => {
+  it('on 401 with invalid/not-found message → clearSession immediately, no refresh, no retry', () => {
     authService.setAccessToken(makeToken(600));
     const http = TestBed.inject(HttpClient);
-    const logoutSpy = spyOn(authStore, 'logout');
+    const clearSpy = spyOn(authStore, 'clearSession');
 
     let errored = false;
     http.get('/api/v1/movie').subscribe({ error: () => (errored = true) });
@@ -126,27 +126,31 @@ describe('AuthInterceptor', () => {
 
     expect(errored).toBeTrue();
     ctrl.expectNone(`${environment.apiUrl}/auth/refresh-token`);
-    expect(logoutSpy).toHaveBeenCalled();
+    expect(clearSpy).toHaveBeenCalled();
     expect(authService.accessToken()).toBeNull();
   });
 
-  it('on refresh failure → logout and propagate the original error', () => {
+  it('on refresh failure → clearSession and propagate the original error without hanging concurrent callers', () => {
     authService.setAccessToken(makeToken(-10));
     const http = TestBed.inject(HttpClient);
-    const logoutSpy = spyOn(authStore, 'logout');
+    const clearSpy = spyOn(authStore, 'clearSession');
 
-    let status = 0;
+    const statuses: number[] = [];
     http
       .get('/api/v1/movie')
-      .subscribe({ error: (e: HttpErrorResponse) => (status = e.status) });
+      .subscribe({ error: (e: HttpErrorResponse) => statuses.push(e.status) });
+    http
+      .get('/api/v1/theater')
+      .subscribe({ error: (e: HttpErrorResponse) => statuses.push(e.status) });
 
     ctrl.expectOne('/api/v1/movie').flush(error401('Access token expired').body, { status: 401, statusText: 'Unauthorized' });
+    ctrl.expectOne('/api/v1/theater').flush(error401('Access token expired').body, { status: 401, statusText: 'Unauthorized' });
     ctrl
       .expectOne(`${environment.apiUrl}/auth/refresh-token`)
       .flush(error401('Refresh token expired').body, { status: 401, statusText: 'Unauthorized' });
 
-    expect(status).toBe(401);
-    expect(logoutSpy).toHaveBeenCalled();
+    expect(statuses).toEqual([401, 401]);
+    expect(clearSpy).toHaveBeenCalled();
     expect(authService.accessToken()).toBeNull();
   });
 

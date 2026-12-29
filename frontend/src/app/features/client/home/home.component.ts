@@ -29,11 +29,15 @@ import { MovieItemComponent } from '@shared/components/movie-item/movie-item.com
 
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { ShowtimeService } from '@domain/showtime/data-access/showtime.service';
+import { timeFormat } from '@shared/utils/date.helper';
 import { Showtime } from '@domain/showtime/models/showtime.model';
 import { VoucherService } from '@domain/voucher/data-access/voucher.service';
 import { Voucher } from '@domain/voucher/model/voucher.model';
+import { ArticleService } from '@domain/article/data-access/article.service';
+import { Article, ArticleStatus } from '@domain/article/models/article.model';
 import { catchError, map, of } from 'rxjs';
 import { signal } from '@angular/core';
+import dayjs from 'dayjs';
 
 @Component({
   selector: 'app-client',
@@ -65,9 +69,10 @@ export class HomeComponent implements OnInit {
   private recommendations = inject(RecommendationService);
   private showtimeService = inject(ShowtimeService);
   private voucherService = inject(VoucherService);
+  private articleService = inject(ArticleService);
 
   readonly suggested = rxResource<Movie[], []>({
-    stream: () => this.recommendations.recommend(6),
+    stream: () => this.recommendations.recommend(8).pipe(catchError(() => of([]))),
   });
 
   readonly featuredVouchers = rxResource<Voucher[], []>({
@@ -78,10 +83,22 @@ export class HomeComponent implements OnInit {
       ),
   });
 
-  readonly suggestedOrFallback = computed(() => {
-    const suggested = this.suggested.value() ?? [];
-    if (suggested.length > 0) return suggested;
-    return (this.homeStore.nowShowing() ?? []).slice(0, 6);
+  readonly latestArticles = rxResource<Article[], []>({
+    stream: () =>
+      this.articleService.getAll({ page: 0, size: 6 }).pipe(
+        map((page) =>
+          (page?.content ?? [])
+            .filter((a) => a.status === ArticleStatus.PUBLISHED)
+            .slice(0, 3),
+        ),
+        catchError(() => of([])),
+      ),
+  });
+
+  /** Deduplicated recommendations: never repeat movies already visible in Now Showing */
+  readonly uniqueSuggested = computed(() => {
+    const shownIds = new Set(this.homeStore.nowShowing().map((m) => m.id));
+    return (this.suggested.value() ?? []).filter((m) => !shownIds.has(m.id)).slice(0, 4);
   });
 
   // TAB & 4-STEP QUICK BOOKING RIBBON SIGNALS
@@ -120,6 +137,14 @@ export class HomeComponent implements OnInit {
     return allTheaters.filter((t) => theaterIds.has(t.id));
   });
 
+  private isUpcomingShowtime(st: Showtime): boolean {
+    if (!st.showDate || !st.showTime || st.availableSeats === 0) return false;
+    const iso = dayjs(st.showDate).format('YYYY-MM-DD');
+    const timeStr = st.showTime.toString().slice(0, 8);
+    const dt = dayjs(`${iso}T${timeStr}`);
+    return !dt.isValid() || !dt.isBefore(dayjs());
+  }
+
   // Available dates for selected movie + theater
   quickAvailableDates = computed(() => {
     const sts = this.activeQuickShowtimes();
@@ -128,9 +153,9 @@ export class HomeComponent implements OnInit {
     if (!theaterId || !movieId) return [];
     const dateMap = new Map<string, string>();
     for (const st of sts) {
-      if (st.theaterId === theaterId && st.movieId === movieId && st.showDate) {
+      if (st.theaterId === theaterId && st.movieId === movieId && this.isUpcomingShowtime(st)) {
         const d = new Date(st.showDate);
-        const iso = d.toISOString().split('T')[0];
+        const iso = dayjs(d).format('YYYY-MM-DD');
         if (!dateMap.has(iso)) {
           const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
           const label = `${dayNames[d.getDay()]} - ${d.getDate()}/${d.getMonth() + 1}`;
@@ -149,9 +174,10 @@ export class HomeComponent implements OnInit {
     const dateStr = this.quickDate();
     if (!theaterId || !movieId || !dateStr) return [];
     return sts.filter((st) => {
-      if (st.theaterId !== theaterId || st.movieId !== movieId || !st.showDate) return false;
-      const iso = new Date(st.showDate).toISOString().split('T')[0];
-      return iso === dateStr;
+      if (st.theaterId !== theaterId || st.movieId !== movieId || !this.isUpcomingShowtime(st)) {
+        return false;
+      }
+      return dayjs(st.showDate).format('YYYY-MM-DD') === dateStr;
     });
   });
 
@@ -297,6 +323,24 @@ export class HomeComponent implements OnInit {
 
   formatShowtimeTime(date: Date | string | undefined): string {
     if (!date) return '--:--';
-    return new Date(date).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    const formatted = timeFormat(date);
+    if (formatted !== '-') return formatted;
+    const parsed = dayjs(date);
+    return parsed.isValid() ? parsed.format('HH:mm') : '--:--';
+  }
+
+  articleImage(article: Article, idx = 0): string {
+    const fallbacks = [
+      'assets/posters/backdrop-1.jpg',
+      'assets/posters/backdrop-2.jpg',
+      'assets/posters/backdrop-3.jpg',
+    ];
+    return article.thumbnail || fallbacks[idx % fallbacks.length];
+  }
+
+  categoryLabel(type: Article['type'] | string): string {
+    if (type === 'PROMOTION') return 'Khuyến mãi';
+    if (type === 'NEWS') return 'Tin tức';
+    return 'Cập nhật';
   }
 }

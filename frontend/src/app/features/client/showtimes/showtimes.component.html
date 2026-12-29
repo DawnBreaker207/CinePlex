@@ -1,53 +1,89 @@
-<div [class]="embedded() ? '' : 'mx-auto w-full max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8'">
+<div [class]="embedded() ? '' : 'mx-auto w-full max-w-7xl px-4 pb-20 pt-8 sm:px-6 lg:px-8'">
   @if (!embedded()) {
-    <div class="border-b border-[var(--color-border)] pb-6 mb-8">
+    <div class="border-b border-[var(--color-border)] pb-6 mb-4">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-950 dark:text-white m-0">
+          <h1 class="text-2xl sm:text-4xl font-bold tracking-[-0.03em] text-[var(--color-surface)] m-0">
             {{ "nav.showtimes" | translate }}
           </h1>
-          <p class="text-sm text-[var(--color-text-secondary)] mt-1.5 mb-0">
-            Tra cứu lịch chiếu phim theo cụm rạp và khung giờ chiếu
+          <p class="text-sm text-[var(--color-muted)] mt-2 mb-0">
+            Chọn ngày và suất chiếu phù hợp tại cụm rạp gần bạn
           </p>
         </div>
 
         @if (currentTheater(); as ct) {
-          <div class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-[var(--color-border)] bg-surface-card px-3.5 py-2 self-start sm:self-auto">
+          <div class="inline-flex shrink-0 items-center gap-2 rounded-full bg-[var(--color-surface-elevated)] px-4 py-2 self-start sm:self-auto">
             <nz-icon nzType="environment" nzTheme="fill" class="text-primary text-sm" aria-hidden="true" />
-            <span class="text-xs sm:text-sm font-semibold text-neutral-900 dark:text-white">{{ ct.name }}</span>
+            <span class="text-sm font-semibold text-[var(--color-surface)]">{{ ct.name }}</span>
           </div>
         }
       </div>
 
-      <!-- DATE PILLS -->
+      <!-- 7-DAY INLINE DATE STRIP (matches Detail page) -->
       <div class="mt-6 flex gap-2 overflow-x-auto pb-1 scrollbar-thin touch-manipulation">
         @for (d of dates(); track d) {
+          @let active = (d | date: 'ddMMyy') === (selectedDate() | date: 'ddMMyy');
           <button
             type="button"
-            class="shrink-0 h-10 font-mono text-xs sm:text-sm font-semibold tabular-nums rounded-lg px-4 border cursor-pointer transition-colors"
+            class="min-w-[82px] shrink-0 rounded-xl py-2.5 px-3.5 text-center border-0 cursor-pointer transition-all duration-200"
             [class]="
-              (d | date: 'ddMMyy') === (selectedDate() | date: 'ddMMyy')
-                ? 'bg-primary text-white border-primary'
-                : 'bg-surface-card border-[var(--color-border)] text-neutral-700 dark:text-neutral-200 hover:border-primary/50 hover:text-primary dark:hover:text-white'
+              active
+                ? 'bg-primary text-white font-semibold shadow-[0_6px_18px_rgba(225,29,72,0.28)]'
+                : 'bg-[var(--color-surface-elevated)] text-[var(--color-text-secondary)] hover:bg-[var(--color-card-hover)] hover:text-[var(--color-surface)]'
             "
-            [attr.aria-pressed]="(d | date: 'ddMMyy') === (selectedDate() | date: 'ddMMyy')"
+            [attr.aria-pressed]="active"
             [attr.aria-label]="d | date: 'dd/MM/yyyy'"
             (click)="onDateChange(d)"
           >
-            {{ d | date: "EEE dd/MM" }}
+            <span class="block text-xs uppercase tracking-wide opacity-80">
+              {{ d | date: "EEE" }}
+            </span>
+            <span class="block mt-0.5 text-base font-bold tabular-nums leading-tight">
+              {{ d | date: "dd/MM" }}
+            </span>
           </button>
         }
       </div>
     </div>
   }
 
-  <!-- SHOWTIME LIST -->
+  <!-- Late-night jump helper when today's screenings have all passed -->
+  @if (!loading() && !loadError() && allPastToday()) {
+    <div class="my-4 rounded-xl bg-[var(--color-surface-elevated)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
+        <nz-icon nzType="clock-circle" class="text-primary" aria-hidden="true" />
+        <span>Các suất chiếu hôm nay đã kết thúc hoặc hết ghế.</span>
+      </div>
+      <button
+        type="button"
+        (click)="jumpToTomorrow()"
+        class="h-9 px-5 rounded-full bg-primary hover:bg-primary-dark text-white text-xs font-semibold border-0 cursor-pointer transition-colors inline-flex items-center gap-1.5"
+      >
+        <span>Xem lịch ngày mai</span>
+        <nz-icon nzType="arrow-right" aria-hidden="true" />
+      </button>
+    </div>
+  }
+
+  <!-- SHOWTIME LIST (borderless editorial rows separated by hairline dividers) -->
   @if (loading()) {
-    <div class="bg-surface-card rounded-xl p-8 border border-[var(--color-border)]">
-      <nz-skeleton [nzActive]="true" [nzParagraph]="{ rows: 4 }" class="block" />
+    <div class="divide-y divide-[var(--color-border)]">
+      @for (_ of [1, 2, 3]; track _) {
+        <div class="py-6 flex gap-5">
+          <div class="w-20 sm:w-24 aspect-[2/3] rounded-xl bg-[var(--color-surface-elevated)] animate-pulse shrink-0"></div>
+          <div class="flex-1 space-y-3 py-1">
+            <div class="h-5 w-1/3 rounded bg-[var(--color-surface-elevated)] animate-pulse"></div>
+            <div class="h-4 w-1/4 rounded bg-[var(--color-surface-elevated)] animate-pulse"></div>
+            <div class="flex gap-2 pt-2">
+              <div class="h-14 w-28 rounded-xl bg-[var(--color-surface-elevated)] animate-pulse"></div>
+              <div class="h-14 w-28 rounded-xl bg-[var(--color-surface-elevated)] animate-pulse"></div>
+            </div>
+          </div>
+        </div>
+      }
     </div>
   } @else if (loadError()) {
-    <div class="bg-surface-card rounded-xl p-6 border border-danger/30">
+    <div class="bg-surface-card rounded-xl p-6 border border-danger/30 my-6">
       <app-error-state
         [message]="'home.loadFailed' | translate"
         (retry)="load()"
@@ -55,69 +91,106 @@
       />
     </div>
   } @else if (grouped().length === 0) {
-    <div class="bg-surface-card rounded-xl border border-[var(--color-border)] p-16 text-center">
+    <div class="py-16 text-center">
       <nz-empty [nzNotFoundContent]="'detail.noShowtimeToday' | translate" />
     </div>
   } @else {
-    <div class="space-y-4">
-      @for (g of grouped(); track g.movieId) {
-        <section class="bg-surface-card rounded-xl border border-[var(--color-border)] p-5 sm:p-6 transition-colors hover:border-primary/40">
-          <div class="mb-4 flex items-center gap-4">
-            @if (g.poster) {
-              <img
-                [src]="g.poster"
-                [alt]="g.title"
-                loading="lazy"
-                class="h-20 w-14 rounded-lg object-cover ring-1 ring-black/10 dark:ring-white/10 shrink-0"
-              />
-            }
-            <div class="min-w-0">
-              <a
-                class="text-base sm:text-lg font-bold text-neutral-950 dark:text-white hover:text-primary transition-colors block truncate"
-                [routerLink]="['/movie/detail', g.movieId]"
-              >
-                {{ g.title }}
-              </a>
-              <span class="text-xs text-[var(--color-text-secondary)] mt-1 inline-block">Tiếng Việt / Phụ đề</span>
-            </div>
-          </div>
+    <div class="divide-y divide-[var(--color-border)]">
+      @for (g of visibleGrouped(); track g.movieId) {
+        <section class="py-6 flex flex-col sm:flex-row gap-5">
+          <!-- Compact Movie Poster -->
+          <a
+            [routerLink]="['/movie/detail', g.movieId]"
+            class="block w-20 sm:w-24 md:w-28 aspect-[2/3] rounded-xl overflow-hidden bg-[var(--color-surface-elevated)] shrink-0 group shadow-[0_4px_12px_rgba(15,23,42,0.08)] dark:shadow-[0_4px_12px_rgba(0,0,0,0.4)]"
+          >
+            <img
+              [src]="g.poster"
+              [alt]="g.title"
+              dawnImgFallback
+              loading="lazy"
+              class="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+            />
+          </a>
 
-          <div class="flex flex-wrap gap-2.5 touch-manipulation pt-3 border-t border-[var(--color-border)]">
-            @for (st of g.items; track st.id) {
-              @let past = isPastShowtime(st);
-              @let low = isLowSeats(st);
-              <button
-                type="button"
-                class="w-28 sm:w-32 rounded-lg border px-3 py-2.5 text-center transition-colors"
-                [class]="
-                  st.availableSeats === 0 || past
-                    ? 'cursor-not-allowed border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-neutral-400 dark:text-neutral-600 opacity-50'
-                    : low
-                      ? 'cursor-pointer border-warning/60 bg-warning/10 hover:border-warning hover:bg-warning/15'
-                      : 'cursor-pointer border-[var(--color-border)] bg-[var(--color-surface-elevated)] hover:border-primary hover:bg-primary/10'
-                "
-                [disabled]="st.availableSeats === 0 || past"
-                [attr.aria-label]="timeFormat(st.showTime)"
-                (click)="book(st)"
-              >
-                <div class="text-base font-bold font-mono tabular-nums text-neutral-950 dark:text-white">
-                  {{ timeFormat(st.showTime) }}
+          <!-- Movie Info + Showtimes -->
+          <div class="flex-1 min-w-0 space-y-3.5">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <div class="min-w-0">
+                <a
+                  class="text-lg sm:text-xl font-bold tracking-[-0.02em] text-[var(--color-surface)] hover:text-primary transition-colors block truncate"
+                  [routerLink]="['/movie/detail', g.movieId]"
+                >
+                  {{ g.title }}
+                </a>
+                <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-[var(--color-muted)]">
+                  <span class="rounded bg-primary/10 px-1.5 py-0.5 font-semibold text-primary">2D Phụ đề</span>
+                  @if (g.genres.length > 0) {
+                    <span>{{ g.genres.join(" · ") }}</span>
+                  }
+                  @if (g.duration) {
+                    <span class="tabular-nums">· {{ g.duration }} phút</span>
+                  }
                 </div>
-                @if (st.availableSeats !== null && st.availableSeats !== undefined && st.availableSeats >= 0) {
-                  <div
-                    class="mt-0.5 text-[11px] font-mono font-medium"
-                    [class.text-warning]="low && !past"
-                    [class.text-[var(--color-text-secondary)]]="!low || past"
-                  >
-                    {{
-                      st.availableSeats > 0
-                        ? st.availableSeats + " " + ("detail.seatsAvailable" | translate)
-                        : ("detail.soldOut" | translate)
-                    }}
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5 touch-manipulation">
+              @for (st of g.items; track st.id) {
+                @let past = isPastShowtime(st);
+                @let low = isLowSeats(st);
+                <button
+                  type="button"
+                  class="group/slot min-w-[112px] rounded-xl px-3.5 py-2 text-left transition-colors border-0"
+                  [class]="
+                    st.availableSeats === 0 || past
+                      ? 'cursor-not-allowed bg-[var(--color-surface-elevated)] text-[var(--color-muted)] opacity-55'
+                      : low
+                        ? 'cursor-pointer bg-warning/15 hover:bg-warning text-[var(--color-surface)] hover:text-neutral-950'
+                        : 'cursor-pointer bg-surface-card shadow-[0_2px_10px_rgba(17,17,21,0.06)] dark:shadow-none dark:bg-[var(--color-surface-elevated)] hover:bg-primary hover:text-white'
+                  "
+                  [disabled]="st.availableSeats === 0 || past"
+                  [attr.aria-label]="timeFormat(st.showTime) + (st.roomName ? ' ' + st.roomName : '')"
+                  (click)="book(st)"
+                >
+                  <div class="flex items-baseline justify-between gap-2">
+                    <span
+                      class="text-base font-bold tabular-nums"
+                      [class]="low && !past ? 'text-[var(--color-surface)] group-hover/slot:text-neutral-950' : 'text-[var(--color-surface)] group-hover/slot:text-white'"
+                    >
+                      {{ timeFormat(st.showTime) }}
+                    </span>
+                    <span
+                      class="text-xs font-medium"
+                      [class]="
+                        low && !past
+                          ? 'text-[var(--color-text-secondary)] group-hover/slot:text-neutral-900'
+                          : 'text-[var(--color-muted)] group-hover/slot:text-white/85'
+                      "
+                    >
+                      {{ st.roomName || 'Rạp 1' }}
+                    </span>
                   </div>
-                }
-              </button>
-            }
+                  @if (st.availableSeats !== null && st.availableSeats !== undefined && st.availableSeats >= 0) {
+                    <div
+                      class="mt-0.5 text-xs font-medium whitespace-nowrap"
+                      [class]="
+                        low && !past
+                          ? 'text-warning group-hover/slot:text-neutral-900'
+                          : !low && !past && st.availableSeats > 0
+                            ? 'text-[var(--color-muted)] group-hover/slot:text-white/90'
+                            : 'text-[var(--color-muted)]'
+                      "
+                    >
+                      {{
+                        st.availableSeats > 0
+                          ? st.availableSeats + " ghế trống"
+                          : ("detail.soldOut" | translate)
+                      }}
+                    </div>
+                  }
+                </button>
+              }
+            </div>
           </div>
         </section>
       }

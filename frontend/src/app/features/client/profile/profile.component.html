@@ -1,16 +1,16 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 text-neutral-900 dark:text-neutral-100">
   <!-- HEADER -->
   <div class="border-b border-[var(--color-border)] pb-6 mb-8">
-    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-950 dark:text-white m-0">
+    <h1 class="text-2xl sm:text-4xl font-bold tracking-[-0.03em] text-[var(--color-surface)] m-0">
       {{ "profile.myAccount" | translate }}
     </h1>
-    <p class="text-sm text-[var(--color-text-secondary)] mt-1.5 mb-0">
+    <p class="text-sm text-[var(--color-muted)] mt-2 mb-0">
       {{ "profile.subtitle" | translate }}
     </p>
   </div>
 
-  <!-- CONTAINER -->
-  <div class="bg-surface-card rounded-xl border border-[var(--color-border)] overflow-hidden min-h-[560px]">
+  <!-- OPEN CANVAS TABS (no giant outer box border) -->
+  <div>
     <nz-tabs
       [nzTabPosition]="tabPosition"
       nzType="line"
@@ -81,6 +81,19 @@
           </div>
         </ng-template>
         <app-user-vouchers />
+      </nz-tab>
+
+      <!-- SECURITY (2FA TOTP) -->
+      <nz-tab [nzTitle]="securityTitle">
+        <ng-template #securityTitle>
+          <div class="flex items-center gap-2 px-2">
+            <nz-icon nzType="safety-certificate" nzTheme="outline" />
+            Bảo mật (2FA)
+          </div>
+        </ng-template>
+        <div class="p-6 sm:p-8">
+          <app-mfa-settings />
+        </div>
       </nz-tab>
     </nz-tabs>
   </div>

@@ -35,8 +35,8 @@ export class VoucherService {
       );
   }
 
-  getOne(id: number) {
-    return this.http.get<ApiRes<Voucher>>(`${this.URL}/${id}`).pipe(
+  getOne(code: string | number) {
+    return this.http.get<ApiRes<Voucher>>(`${this.URL}/${encodeURIComponent(String(code))}`).pipe(
       map((res) => res.data),
       catchError(this.handleError<Voucher>('voucher')),
     );
@@ -100,9 +100,8 @@ export class VoucherService {
       catchError(this.handleError<UserVoucher[]>('voucher')),
     );
   }
-  private handleError<T>(operation = 'operation') {
+  private handleError<T>(_operation = 'operation') {
     return (error: unknown): Observable<T> => {
-      console.error(`${operation} failed:`, error);
       return throwError(() => ({ message: errorMessage(error) }));
     };
   }

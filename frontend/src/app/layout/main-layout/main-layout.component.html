@@ -2,6 +2,25 @@
   {{ "common.skipToContent" | translate }}
 </a>
 <nz-layout data-theme="client" class="min-h-screen flex flex-col">
+  @if (!network.isOnline()) {
+    <div
+      role="status"
+      aria-live="polite"
+      class="sticky top-0 z-[60] flex items-center justify-center gap-2 bg-warning text-neutral-950 px-4 py-2 text-xs font-semibold"
+    >
+      <nz-icon nzType="wifi" aria-hidden="true" />
+      <span>{{ "network.offlineMsg" | translate }}</span>
+    </div>
+  } @else if (network.showRestored()) {
+    <div
+      role="status"
+      aria-live="polite"
+      class="sticky top-0 z-[60] flex items-center justify-center gap-2 bg-success text-white px-4 py-2 text-xs font-semibold"
+    >
+      <nz-icon nzType="check-circle" nzTheme="fill" aria-hidden="true" />
+      <span>{{ "network.onlineMsg" | translate }}</span>
+    </div>
+  }
   <app-header />
   <nz-content id="main-content" class="flex-1">
     <div class="relative">
@@ -13,5 +32,9 @@
       }
     </div>
   </nz-content>
-  <app-footer />
+  @defer (on idle) {
+    <app-footer />
+  } @placeholder {
+    <div class="h-40" aria-hidden="true"></div>
+  }
 </nz-layout>

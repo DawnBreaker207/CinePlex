@@ -73,6 +73,7 @@ export class ArticleFormComponent implements OnInit {
   private fb = inject(NonNullableFormBuilder);
 
   ngOnInit() {
+    this.ensureQuillStyles();
     this.initForm(this.nzData.article);
     if (!this.nzData.isEditMode) {
       const draft = this.formDraftService.restore<Partial<Article>>('admin_article_new');
@@ -139,5 +140,15 @@ export class ArticleFormComponent implements OnInit {
       this.formDraftService.clear('admin_article_new');
     }
     this.close();
+  }
+
+  private ensureQuillStyles(): void {
+    if (typeof document === 'undefined') return;
+    if (document.getElementById('cp-quill-css')) return;
+    const link = document.createElement('link');
+    link.id = 'cp-quill-css';
+    link.rel = 'stylesheet';
+    link.href = 'quill-snow.css';
+    document.head.appendChild(link);
   }
 }

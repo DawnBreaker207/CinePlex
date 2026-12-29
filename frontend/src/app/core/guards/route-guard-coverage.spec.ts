@@ -1,6 +1,7 @@
 import type { Route } from '@angular/router';
 import { AdminGuard } from '@core/guards/admin.guard';
 import { AuthGuard } from '@core/guards/auth.guard';
+import { roleGuard } from '@core/guards/role.guard';
 import { canDeactivateReservation } from '@core/guards/can-deactivate-reservation.guard';
 import { RedirectGuard } from '@core/guards/redirect.guard';
 import { ADMIN_ROUTES } from '@features/admin/admin.routes';
@@ -11,6 +12,7 @@ describe('route guard coverage', () => {
   const KNOWN = new Set<unknown>([
     AdminGuard,
     AuthGuard,
+    roleGuard,
     RedirectGuard,
     canDeactivateReservation,
   ]);
@@ -36,6 +38,20 @@ describe('route guard coverage', () => {
     const adminRoute = routes.find((r) => r.path === 'admin');
     expect(adminRoute).toBeDefined();
     expect(adminRoute?.canMatch).toContain(AdminGuard);
+  });
+
+  it('protects every admin child route with roleGuard and explicit roles data', () => {
+    const children = ADMIN_ROUTES[0]?.children ?? [];
+    const leafRoutes = children.filter((r) => !r.redirectTo && r.path !== '');
+    expect(leafRoutes.length).toBeGreaterThan(10);
+    for (const r of leafRoutes) {
+      expect(r.canActivate)
+        .withContext(`Admin route '${r.path}' missing roleGuard`)
+        .toContain(roleGuard);
+      expect(Array.isArray(r.data?.['roles']) && r.data!['roles'].length > 0)
+        .withContext(`Admin route '${r.path}' missing data.roles`)
+        .toBeTrue();
+    }
   });
 
   it('protects client authenticated routes (profile/reservation) with AuthGuard', () => {
