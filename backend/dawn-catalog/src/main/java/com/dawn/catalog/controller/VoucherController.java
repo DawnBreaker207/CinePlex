@@ -5,7 +5,7 @@ import com.dawn.catalog.dto.response.UserVoucherResponse;
 import com.dawn.catalog.dto.response.VoucherCalculation;
 import com.dawn.catalog.dto.response.VoucherResponse;
 import com.dawn.catalog.service.VoucherService;
-import com.dawn.common.core.constant.security.AuthorizationExpressions;
+import com.dawn.common.core.constant.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import com.dawn.common.core.dto.response.ResponsePage;
 import com.dawn.common.infra.security.SecurityPolicy;

@@ -8,7 +8,7 @@ import com.dawn.booking.helper.ReservationNotificationHelper;
 import com.dawn.booking.helper.ReservationViewAssembler;
 import com.dawn.booking.model.Reservation;
 import com.dawn.booking.model.ReservationChannel;
-import com.dawn.booking.repository.ReservationComboRepository;
+import com.dawn.booking.combo.repository.ReservationComboRepository;
 import com.dawn.booking.repository.ReservationRepository;
 import com.dawn.booking.service.ReservationLifecycleService;
 import com.dawn.booking.service.ReservationRedisService;

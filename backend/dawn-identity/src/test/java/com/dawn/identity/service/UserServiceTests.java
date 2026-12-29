@@ -10,7 +10,6 @@ import com.dawn.identity.model.Role;
 import com.dawn.identity.model.User;
 import com.dawn.identity.repository.UserRepository;
 import com.dawn.identity.service.impl.UserServiceImpl;
-import com.dawn.identity.service.RefreshTokenService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

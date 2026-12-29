@@ -1,7 +1,7 @@
 package com.dawn.payment.handler;
 
 import com.dawn.common.core.constant.PaymentMethod;
-import com.dawn.payment.config.payment.VNPayConfig;
+import com.dawn.payment.config.VNPayConfig;
 import com.dawn.payment.dto.response.CallbackResult;
 import com.dawn.payment.utils.VNPayUtils;
 import lombok.RequiredArgsConstructor;

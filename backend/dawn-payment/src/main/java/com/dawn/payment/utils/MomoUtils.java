@@ -1,6 +1,6 @@
 package com.dawn.payment.utils;
 
-import com.dawn.payment.config.payment.MomoConfig;
+import com.dawn.payment.config.MomoConfig;
 import com.dawn.common.core.exception.wrapper.InternalServiceException;
 import lombok.extern.slf4j.Slf4j;
 

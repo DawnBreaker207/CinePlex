@@ -5,7 +5,7 @@ import com.dawn.cinema.dto.response.SeatResponse;import com.dawn.common.core.con
 import com.dawn.common.core.exception.wrapper.RedisStorageException;
 import com.dawn.common.core.exception.wrapper.ReservationExpiredException;
 import com.dawn.common.core.exception.wrapper.SeatUnavailableException;
-import com.dawn.common.core.helper.RedisKeyHelper;
+import com.dawn.common.infra.redis.RedisKeyHelper;
 import com.dawn.common.infra.redis.service.RedisPublisher;
 import com.dawn.common.infra.redis.service.RedisService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -40,7 +40,8 @@ class ReservationRedisServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ReservationRedisService(redisService, redisPublisher, objectMapper);
+        SeatLockRedisService seatLockRedisService = new SeatLockRedisService(redisService, redisPublisher);
+        service = new ReservationRedisService(redisService, objectMapper, seatLockRedisService);
     }
 
 

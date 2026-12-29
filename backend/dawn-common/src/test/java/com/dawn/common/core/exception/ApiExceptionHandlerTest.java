@@ -1,6 +1,5 @@
 package com.dawn.common.core.exception;
 
-import com.dawn.common.core.exception.payload.ExceptionMessage;
 import com.dawn.common.core.exception.wrapper.PermissionDeniedException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
 import com.dawn.common.core.exception.wrapper.SeatUnavailableException;

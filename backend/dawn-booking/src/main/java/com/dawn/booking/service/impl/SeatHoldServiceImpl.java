@@ -21,7 +21,7 @@ import com.dawn.common.core.exception.wrapper.InvalidRequestException;
 import com.dawn.common.core.exception.wrapper.PermissionDeniedException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
 import com.dawn.common.core.exception.wrapper.SeatUnavailableException;
-import com.dawn.common.core.helper.RedisKeyHelper;
+import com.dawn.common.infra.redis.RedisKeyHelper;
 import com.dawn.common.infra.redis.service.VelocityGuard;
 import com.dawn.common.core.exception.ApiException;
 import com.dawn.identity.api.IdentityModuleApi;

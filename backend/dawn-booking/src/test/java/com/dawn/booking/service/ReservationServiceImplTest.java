@@ -62,7 +62,7 @@ class ReservationServiceImplTest {
     @Mock
     TicketRepository ticketRepository;
     @Mock
-    com.dawn.booking.repository.ReservationComboRepository comboRepository;
+    com.dawn.booking.combo.repository.ReservationComboRepository comboRepository;
     @Mock
     CinemaModuleApi cinemaApi;
     @Mock

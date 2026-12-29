@@ -3,7 +3,7 @@ package com.dawn.cinema.controller;
 import com.dawn.cinema.dto.request.RoomRequest;
 import com.dawn.cinema.dto.response.RoomResponse;
 import com.dawn.cinema.service.RoomService;
-import com.dawn.common.core.constant.security.AuthorizationExpressions;
+import com.dawn.common.core.constant.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

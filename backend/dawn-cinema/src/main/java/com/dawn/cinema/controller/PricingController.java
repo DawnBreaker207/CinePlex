@@ -4,7 +4,7 @@ import com.dawn.cinema.dto.request.BasePricesRequest;
 import com.dawn.cinema.dto.request.PricingRuleRequest;
 import com.dawn.cinema.dto.response.PricingQuoteResponse;
 import com.dawn.cinema.service.PricingService;
-import com.dawn.common.core.constant.security.AuthorizationExpressions;
+import com.dawn.common.core.constant.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

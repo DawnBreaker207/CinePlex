@@ -1,7 +1,7 @@
 package com.dawn.notification.controller;
 
 import com.dawn.common.core.dto.response.ResponseObject;
-import com.dawn.common.core.helper.RedisKeyHelper;
+import com.dawn.common.infra.redis.RedisKeyHelper;
 import com.dawn.common.core.utils.SecurityUtils;
 import com.dawn.notification.service.ShowtimeSseTokenStore;
 import com.dawn.notification.service.SseService;

@@ -1,6 +1,6 @@
 package com.dawn.booking.service;
 
-import com.dawn.booking.repository.ComboOrderRepository;
+import com.dawn.booking.combo.repository.ComboOrderRepository;
 import com.dawn.booking.repository.ReservationRepository;
 import com.dawn.common.core.dto.event.UserAnonymizedEvent;
 import org.junit.jupiter.api.Test;

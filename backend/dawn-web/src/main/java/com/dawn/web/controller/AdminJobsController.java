@@ -1,6 +1,6 @@
 package com.dawn.web.controller;
 
-import com.dawn.common.core.constant.security.AuthorizationExpressions;
+import com.dawn.common.core.constant.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import com.dawn.web.job.DataRetentionScheduler;
 import com.dawn.web.job.InvariantAuditJob;

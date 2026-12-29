@@ -1,6 +1,6 @@
 package com.dawn.payment.handler;
 
-import com.dawn.payment.config.payment.MomoConfig;
+import com.dawn.payment.config.MomoConfig;
 import com.dawn.payment.utils.MomoUtils;
 import com.dawn.common.core.exception.wrapper.InternalServiceException;
 import org.junit.jupiter.api.BeforeEach;

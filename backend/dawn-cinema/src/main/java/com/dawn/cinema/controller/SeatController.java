@@ -5,7 +5,7 @@ import com.dawn.cinema.dto.response.SeatResponse;
 import com.dawn.cinema.service.SeatReadQueryService;
 import com.dawn.cinema.service.SeatService;
 import com.dawn.cinema.policy.SeatSuggestionEngine;
-import com.dawn.common.core.constant.security.AuthorizationExpressions;
+import com.dawn.common.core.constant.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

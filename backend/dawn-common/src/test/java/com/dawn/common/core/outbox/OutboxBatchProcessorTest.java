@@ -1,8 +1,5 @@
 package com.dawn.common.core.outbox;
 
-import com.dawn.common.core.outbox.Outbox;
-import com.dawn.common.core.outbox.OutboxBatchProcessor;
-import com.dawn.common.core.outbox.OutboxRepository;
 import com.dawn.common.core.service.AuditLogService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

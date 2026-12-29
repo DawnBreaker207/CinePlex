@@ -1,7 +1,7 @@
 package com.dawn.catalog.controller;
 
 import com.dawn.catalog.service.CloudinaryService;
-import com.dawn.common.core.constant.security.AuthorizationExpressions;
+import com.dawn.common.core.constant.AuthorizationExpressions;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

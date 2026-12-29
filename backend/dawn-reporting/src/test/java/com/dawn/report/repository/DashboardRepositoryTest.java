@@ -35,7 +35,9 @@ class DashboardRepositoryTest {
         Clock clock = Clock.fixed(
                 Instant.parse("2026-01-02T12:00:00Z"),
                 ZoneId.of("Asia/Ho_Chi_Minh"));
-        DashboardRepository repository = new DashboardRepository(JdbcClient.create(jdbcTemplate), clock);
+        JdbcClient client = JdbcClient.create(jdbcTemplate);
+        DashboardRepository repository = new DashboardRepository(
+                client, clock, new DashboardRankingRepository(client, clock));
         when(jdbcTemplate.query(anyString(), any(SqlParameterSource.class), any(RowMapper.class)))
                 .thenReturn(List.of(250.0));
 
@@ -57,7 +59,9 @@ class DashboardRepositoryTest {
         Clock clock = Clock.fixed(
                 Instant.parse("2026-01-02T12:00:00Z"),
                 ZoneId.of("Asia/Ho_Chi_Minh"));
-        DashboardRepository repository = new DashboardRepository(JdbcClient.create(jdbcTemplate), clock);
+        JdbcClient client = JdbcClient.create(jdbcTemplate);
+        DashboardRepository repository = new DashboardRepository(
+                client, clock, new DashboardRankingRepository(client, clock));
         when(jdbcTemplate.query(anyString(), any(SqlParameterSource.class), any(RowMapper.class)))
                 .thenReturn(List.of(75.0));
 

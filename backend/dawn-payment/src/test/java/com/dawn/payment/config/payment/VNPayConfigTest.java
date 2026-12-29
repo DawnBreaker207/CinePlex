@@ -1,4 +1,4 @@
-package com.dawn.payment.config.payment;
+package com.dawn.payment.config;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

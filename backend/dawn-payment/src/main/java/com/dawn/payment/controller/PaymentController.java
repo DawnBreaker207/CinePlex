@@ -1,7 +1,7 @@
 package com.dawn.payment.controller;
 
 import com.dawn.common.core.annotation.DistributedIdempotent;
-import com.dawn.common.core.constant.security.AuthorizationExpressions;
+import com.dawn.common.core.constant.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import com.dawn.common.infra.security.SecurityPolicy;
 import com.dawn.payment.dto.request.PaymentRequest;

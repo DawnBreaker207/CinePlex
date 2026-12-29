@@ -1,6 +1,5 @@
 package com.dawn.common.core.exception;
 
-import com.dawn.common.core.exception.payload.ExceptionMessage;
 import com.dawn.common.infra.web.RequestIdFilter;
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import jakarta.persistence.OptimisticLockException;

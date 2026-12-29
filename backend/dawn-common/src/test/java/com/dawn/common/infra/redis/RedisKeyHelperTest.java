@@ -1,6 +1,5 @@
 package com.dawn.common.infra.redis;
 
-import com.dawn.common.core.helper.RedisKeyHelper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

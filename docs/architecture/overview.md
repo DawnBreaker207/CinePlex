@@ -56,3 +56,17 @@ The frontend is built with **Angular 20 (Zoneless Change Detection)** organized 
 - **Database Migration**: Schema managed by Flyway (`db/migration/schema/V1..V18`); demo seeds live separately in `db/seed/` and load only under the `local` profile.
 - **Observability & SRE**: Prometheus (with alert rules in `infra/prometheus/alerts.yml`), Grafana, Tempo (distributed tracing), Loki + Promtail (log aggregation).
 - **Media CDN**: Movie posters and article thumbnails are stored on Cloudinary; the database stores URLs only after magic-byte validation via `FileSignatureValidator`.
+
+## 6. Package & Folder Grouping Standard
+
+CinePlex follows a **Hybrid Grouping Standard** combining clear module boundaries with pragmatic folder sizing (Rule of Three — avoid 1–2 file micro-folders):
+
+- **Backend (Hybrid Modular Monolith):**
+  - **Level 1 — Maven Module per Bounded Context:** `dawn-*` modules communicate exclusively via `*ModuleApi` interfaces or `dawn-common` (enforced by `ModularArchitectureTest`).
+  - **Level 2 — Package-by-Layer (default for `<= ~60` files):** `api/`, `internal/`, `controller/`, `service/`, `service/impl/`, `repository/`, `model/`, `dto/{request,response}/`, `config/`, `policy/`, `helper/`. Keep single-file constants, exceptions, and configs flat inside their parent layer rather than creating 1-file sub-packages.
+  - **Level 3 — Vertical Sub-Feature Slice:** Extract a dedicated sub-package (e.g., `com.dawn.booking.combo.*`) only when a module grows beyond ~60 files and contains a distinct aggregate with `>= 4–5` cohesive files across layers.
+- **Frontend (Feature-Sliced Angular 20):**
+  - `core/`: application-wide singletons (`auth/`, `config/`, `guards/`, `interceptors/`, `stores/`, and 5 semantic `core/services/` groups: `realtime/`, `browser/`, `ui/`, `error/`, `io/`).
+  - `domain/<entity>/{data-access,models}/`: stateless HTTP services, SignalStores, and domain/DTO models.
+  - `features/{client,admin,auth}/<feature>/`: routed page components at the feature root + `components/` for extracted modals/sub-views (keeping components `<= ~150` lines TS).
+  - `shared/{components,directives,pipes,utils}/`: reusable presentation primitives with zero business logic.

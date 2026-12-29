@@ -1,6 +1,6 @@
 package com.dawn.payment.handler;
 
-import com.dawn.payment.config.payment.VietQrConfig;
+import com.dawn.payment.config.VietQrConfig;
 import com.dawn.payment.utils.VietQrUtils;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

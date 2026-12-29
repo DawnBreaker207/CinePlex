@@ -3,7 +3,7 @@ package com.dawn.ai.controller;
 import com.dawn.ai.ml.CinemaAnomalyFlag;
 import com.dawn.ai.ml.CustomerDemandClusterer;
 import com.dawn.ai.service.CinemaAnalyticsService;
-import com.dawn.common.core.constant.security.AuthorizationExpressions;
+import com.dawn.common.core.constant.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import com.dawn.common.core.dto.response.ResponsePage;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;

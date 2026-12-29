@@ -3,7 +3,7 @@ package com.dawn.payment.handler;
 import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.PaymentMethod;
 import com.dawn.common.core.exception.wrapper.InvalidRequestException;
-import com.dawn.payment.config.payment.VietQrConfig;
+import com.dawn.payment.config.VietQrConfig;
 import com.dawn.payment.dto.response.CallbackResult;
 import com.dawn.payment.utils.VietQrUtils;
 import com.google.zxing.BarcodeFormat;

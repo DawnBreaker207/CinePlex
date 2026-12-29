@@ -4,7 +4,7 @@ import com.dawn.ai.dto.DailyForecast;
 import com.dawn.ai.dto.InsightResponse;
 import com.dawn.ai.service.ForecastService;
 import com.dawn.ai.service.InsightService;
-import com.dawn.common.core.constant.security.AuthorizationExpressions;
+import com.dawn.common.core.constant.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import lombok.RequiredArgsConstructor;
