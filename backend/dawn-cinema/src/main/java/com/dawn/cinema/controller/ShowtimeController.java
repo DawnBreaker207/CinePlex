@@ -13,11 +13,14 @@ import com.dawn.common.core.dto.response.ResponsePage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -25,6 +28,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/showtime")
+@Validated
 @Tag(name = "Showtime", description = "Operations related to showtime")
 @RequiredArgsConstructor
 @Slf4j
@@ -43,7 +47,8 @@ public class ShowtimeController {
 
     @PostMapping("/batch")
     @PreAuthorize("isAuthenticated()")
-    public ResponseObject<List<ShowtimeResponse>> findAllByIds(@RequestBody List<Long> ids) {
+    public ResponseObject<List<ShowtimeResponse>> findAllByIds(
+            @RequestBody @NotEmpty @Size(max = 100) List<Long> ids) {
         return ResponseObject.success(showtimeService.findAllByIds(ids));
     }
 

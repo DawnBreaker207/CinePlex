@@ -28,8 +28,8 @@ public class InvariantAuditJob {
 
     @Scheduled(cron = "${app.invariant-audit.cron:0 45 3 * * *}", zone = "${app.timezone:Asia/Ho_Chi_Minh}")
     @Observed(name = "cineplex.audit.invariant")
-    public void runAudit() {
-        schedulerLock.executeIfAcquired("invariant-audit-job", () -> {
+    public boolean runAudit() {
+        return schedulerLock.executeIfAcquired("invariant-audit-job", () -> {
             long confirmedWithoutPayment = count(
                     """
                     SELECT COUNT(*) FROM reservation r

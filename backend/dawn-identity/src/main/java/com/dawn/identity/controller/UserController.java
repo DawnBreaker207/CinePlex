@@ -18,10 +18,14 @@ import com.dawn.identity.service.UserService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -30,6 +34,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/user")
+@Validated
 @Tag(name = "User", description = "Operations related to user")
 @RequiredArgsConstructor
 public class UserController {
@@ -62,13 +67,14 @@ public class UserController {
 
     @PostMapping("/batch")
     @PreAuthorize(AuthorizationExpressions.CAN_MANAGE_SYSTEM)
-    public ResponseObject<List<UserResponse>> findAllByIds(@RequestBody List<Long> ids) {
+    public ResponseObject<List<UserResponse>> findAllByIds(
+            @RequestBody @NotEmpty @Size(max = 100) List<Long> ids) {
         return ResponseObject.success(userService.findAllByIds(ids));
     }
 
     @PutMapping("/update/{id}/status")
     @PreAuthorize("@roleSecurity.canUpdate(#id, authentication)")
-    public ResponseObject<UserResponse> updateStatus(@PathVariable Long id, @RequestBody Boolean status) {
+    public ResponseObject<UserResponse> updateStatus(@PathVariable Long id, @RequestBody @NotNull Boolean status) {
         return ResponseObject.success(userService.updateStatus(id, status));
     }
 
@@ -106,7 +112,7 @@ public class UserController {
     @PutMapping("/me/notification-preferences")
     @PreAuthorize("isAuthenticated()")
     public ResponseObject<NotificationPreferenceDto> updateNotificationPreferences(
-            @RequestBody NotificationPreferenceDto dto) {
+            @Valid @NotNull @RequestBody NotificationPreferenceDto dto) {
         return ResponseObject.success(
                 accountPrivacyService.updateNotificationPreferences(securityPolicy.requireAuthenticated(), dto));
     }
