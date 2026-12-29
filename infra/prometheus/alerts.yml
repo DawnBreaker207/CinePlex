@@ -59,3 +59,39 @@ groups:
         annotations:
           summary: "Payment idempotency Redis fail-closed triggered"
           description: "Redis error caused 503 on payment creation."
+
+      - alert: Resilience4jCircuitBreakerOpen
+        expr: resilience4j_circuitbreaker_state{state="open"} == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "CircuitBreaker {{ $labels.name }} is OPEN"
+          description: "External dependency {{ $labels.name }} triggered an open circuit breaker."
+
+      - alert: BulkheadSaturated
+        expr: resilience4j_bulkhead_available_concurrent_calls == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Bulkhead {{ $labels.name }} saturated"
+          description: "No available concurrent call permits for {{ $labels.name }}."
+
+      - alert: OutboxDeadLetters
+        expr: increase(cineplex_outbox_dead_total[10m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Outbox dead-letter events detected"
+          description: "One or more outbox events failed all delivery retries."
+
+      - alert: RedisVelocityFailOpen
+        expr: increase(cineplex_redis_velocity_fail_open_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "VelocityGuard failed open due to Redis error"
+          description: "Redis anti-abuse guard failed open within the last 5 minutes."

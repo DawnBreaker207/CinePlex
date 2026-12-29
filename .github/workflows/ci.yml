@@ -3,13 +3,28 @@ name: CinePlex CI
 on:
   push:
     branches: [main, feat/modular-monolith]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   pull_request:
     branches: [main, feat/modular-monolith]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   backend-test:
-    name: Backend Unit & ArchUnit Tests
+    name: Backend Unit, JaCoCo & ArchUnit
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: backend
@@ -20,12 +35,21 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Run Checkstyle
+        run: chmod +x mvnw && ./mvnw checkstyle:check -pl dawn-web -am
       - name: Run Maven unit & ArchUnit tests
-        run: chmod +x mvnw && ./mvnw test
+        run: ./mvnw test -Duser.timezone=UTC
+      - name: Upload JaCoCo reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-reports
+          path: backend/*/target/site/jacoco/
 
   frontend-test:
-    name: Frontend Lint, Build & Unit Tests
+    name: Frontend Typecheck, Lint, Build & Unit Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: frontend
@@ -38,9 +62,26 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
         run: npm ci
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
       - name: Lint
         run: npm run lint
       - name: Production Build
         run: npm run build
       - name: Unit Tests (ChromeHeadless)
         run: npm test -- --watch=false --browsers=ChromeHeadless
+
+  security-scan:
+    name: Security Scan (Trivy FS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '0'
