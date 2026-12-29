@@ -1,7 +1,7 @@
 param(
   [string]$BaseUrl = "http://127.0.0.1:8888",
   [string]$OutDir = "$PSScriptRoot\results",
-  [string[]]$Scenarios = @("load-test-seathold", "seat_hold_storm", "sse_fanout_load", "soak_and_race")
+  [string[]]$Scenarios = @("cineplex-load", "seat-hold-race", "sse-fanout-load", "soak-and-race")
 )
 
 $ErrorActionPreference = "Stop"
@@ -11,11 +11,11 @@ if (-not (Get-Command k6 -ErrorAction SilentlyContinue)) {
 }
 
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-$scriptsRoot = Split-Path -Parent $PSScriptRoot
+$k6Root = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) "k6"
 $stamp = Get-Date -Format "yyyyMMdd-HHmm"
 
 foreach ($name in $Scenarios) {
-  $scriptPath = Join-Path $scriptsRoot "$name.js"
+  $scriptPath = Join-Path $k6Root "$name.js"
   if (-not (Test-Path $scriptPath)) {
     Write-Warning "Skipping missing scenario: $scriptPath"
     continue

@@ -32,7 +32,6 @@ Behavioral guardrails, forbidden patterns, and execution rules for AI agents and
 | [box-office-and-operations.md](./business/box-office-and-operations.md) | Operations, QA, AI | `UC-09`, `UC-10`, `UC-15`, `UC-16`: counter sale, check-in, combo pickup, paper collect |
 | [catalog-and-pricing.md](./business/catalog-and-pricing.md) | Owner, Manager, AI | `UC-01`..`UC-03`, `UC-11`..`UC-13`, `UC-17`, `UC-18`: catalog, rooms, showtimes, pricing |
 | [identity-and-non-functional.md](./business/identity-and-non-functional.md) | Security, SRE, AI | `UC-04`, `UC-14`, `UC-19`, `UC-20`: auth, Decree 13 privacy, reporting, read-only AI, NFRs |
-| [ui-spec.md](./design/ui-spec.md) | Frontend, Design | UI specification, design system, and screen flows |
 | [design-system.md](./design/design-system.md) | Frontend, Design | Design tokens, Light/Dark Canvas, typography, and layout standards |
 | [product-principles.md](./design/product-principles.md) | Product, Design | User personas, brand personality, and UX principles |
 

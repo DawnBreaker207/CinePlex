@@ -9,7 +9,7 @@ Chạy tập trung các kịch bản k6 trong `infra/scripts/` và xuất bảng
 .\infra\scripts\load\run-all.ps1 -BaseUrl http://127.0.0.1:8888
 
 # Chạy lẻ 1 kịch bản
-.\infra\scripts\load\run-all.ps1 -BaseUrl http://127.0.0.1:8888 -Scenarios seat_hold_storm
+.\infra\scripts\load\run-all.ps1 -BaseUrl http://127.0.0.1:8888 -Scenarios seat-hold-race
 
 # Tổng hợp lại từ thư mục results có sẵn
 python .\infra\scripts\load\summary.py .\infra\scripts\load\results\
