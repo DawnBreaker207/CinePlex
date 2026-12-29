@@ -8,7 +8,7 @@ import {
   numberAttribute,
   OnInit,
   signal,
-  ViewChild,
+  viewChild,
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -129,8 +129,8 @@ export class RoomsComponent implements OnInit {
   readonly lastSelectedId = signal<number | null>(null);
   private scrollTimer: ReturnType<typeof setTimeout> | null = null;
 
-  @ViewChild('layoutPanel') layoutPanel?: ElementRef<HTMLElement>;
-  @ViewChild('seatScroll') seatScroll?: ElementRef<HTMLElement>;
+  readonly layoutPanel = viewChild<ElementRef<HTMLElement>>('layoutPanel');
+  readonly seatScroll = viewChild<ElementRef<HTMLElement>>('seatScroll');
   readonly roomName = signal('');
   readonly roomType = signal('2D');
   readonly copySourceId = signal<number | null>(null);
@@ -601,7 +601,7 @@ export class RoomsComponent implements OnInit {
       return;
     }
     requestAnimationFrame(() => {
-      const panel = this.layoutPanel?.nativeElement;
+      const panel = this.layoutPanel()?.nativeElement;
       const id = this.lastSelectedId();
       const seatEl = id
         ? panel?.querySelector(`[data-seat-id="${id}"]`)
