@@ -28,7 +28,10 @@ public class PricingController {
 
     @GetMapping("/pricing")
     @Operation(summary = "Public base seat prices")
-    public ResponseObject<Map<String, BigDecimal>> publicBasePrices() {
+    public ResponseObject<Map<String, BigDecimal>> publicBasePrices(
+            jakarta.servlet.http.HttpServletResponse response) {
+        response.setHeader(org.springframework.http.HttpHeaders.CACHE_CONTROL,
+                "public, max-age=30, stale-while-revalidate=60");
         return ResponseObject.success(pricingService.getBasePrices());
     }
 

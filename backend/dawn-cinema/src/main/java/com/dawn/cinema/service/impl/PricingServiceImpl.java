@@ -12,6 +12,7 @@ import com.dawn.cinema.repository.ShowtimeRepository;
 import com.dawn.cinema.service.PricingPolicyEngine;
 import com.dawn.cinema.service.PricingService;
 import com.dawn.common.core.utils.AfterCommit;
+import com.dawn.common.infra.redis.service.TwoTierCache;
 import com.dawn.common.core.annotation.AuditLog;
 import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.LogConstant;
@@ -45,28 +46,29 @@ public class PricingServiceImpl implements PricingService {
     private final SeatBasePriceRepository basePriceRepository;
     private final PricingRuleRepository ruleRepository;
     private final ShowtimeRepository showtimeRepository;
+    private final TwoTierCache twoTierCache;
     private final Clock clock;
 
-    private record CachedBasePrices(Map<String, BigDecimal> prices, Instant expiresAt) {
-    }
+    private static final String BASE_PRICES_CACHE_KEY = "cineplex:pricing:base";
+    private static final java.time.Duration BASE_PRICE_L2_TTL = java.time.Duration.ofMinutes(5);
 
-    private static final java.time.Duration BASE_PRICE_CACHE_TTL = java.time.Duration.ofSeconds(60);
-    private volatile CachedBasePrices basePriceCache;
+    public record BasePriceEntry(String seatType, BigDecimal price) {}
 
     @Override
     public Map<String, BigDecimal> getBasePrices() {
-        Instant now = clock.instant();
-        CachedBasePrices cached = this.basePriceCache;
-        if (cached != null && now.isBefore(cached.expiresAt())) {
-            return cached.prices();
-        }
+        BasePriceEntry[] entries = twoTierCache.getOrLoad(
+                BASE_PRICES_CACHE_KEY,
+                BasePriceEntry[].class,
+                BASE_PRICE_L2_TTL,
+                () -> basePriceRepository.findAllByOrderBySeatTypeAsc().stream()
+                        .map(row -> new BasePriceEntry(row.getSeatType(), row.getPrice()))
+                        .toArray(BasePriceEntry[]::new)
+        ).orElseGet(() -> new BasePriceEntry[0]);
         Map<String, BigDecimal> map = new LinkedHashMap<>();
-        for (SeatBasePrice row : basePriceRepository.findAllByOrderBySeatTypeAsc()) {
-            map.put(row.getSeatType(), row.getPrice());
+        for (BasePriceEntry entry : entries) {
+            map.put(entry.seatType(), entry.price());
         }
-        Map<String, BigDecimal> immutable = java.util.Collections.unmodifiableMap(map);
-        this.basePriceCache = new CachedBasePrices(immutable, now.plus(BASE_PRICE_CACHE_TTL));
-        return immutable;
+        return java.util.Collections.unmodifiableMap(map);
     }
 
     @Override
@@ -85,9 +87,12 @@ public class PricingServiceImpl implements PricingService {
             }
             basePriceRepository.save(new SeatBasePrice(type, entry.getValue(), now));
         }
-        this.basePriceCache = null;
-        AfterCommit.run("evict-base-prices", () -> this.basePriceCache = null);
-        return getBasePrices();
+        AfterCommit.run("evict-base-prices", () -> twoTierCache.evict(BASE_PRICES_CACHE_KEY));
+        Map<String, BigDecimal> fresh = new LinkedHashMap<>();
+        for (SeatBasePrice row : basePriceRepository.findAllByOrderBySeatTypeAsc()) {
+            fresh.put(row.getSeatType(), row.getPrice());
+        }
+        return java.util.Collections.unmodifiableMap(fresh);
     }
 
     @Override

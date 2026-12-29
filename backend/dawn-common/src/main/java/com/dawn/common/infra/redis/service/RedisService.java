@@ -79,6 +79,10 @@ public class RedisService {
         return redisTemplate.delete(key);
     }
 
+    public void publish(String channel, String message) {
+        stringRedisTemplate.convertAndSend(channel, message);
+    }
+
     public Long getTimeToLive(String key) {
         return redisTemplate.getExpire(key, TimeUnit.SECONDS);
     }

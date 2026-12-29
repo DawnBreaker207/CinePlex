@@ -25,7 +25,10 @@ public class CampaignController {
 
     @GetMapping("/campaigns")
     @Operation(summary = "List active campaigns within their live window")
-    public ResponseObject<List<CampaignResponse>> listPublic() {
+    public ResponseObject<List<CampaignResponse>> listPublic(
+            jakarta.servlet.http.HttpServletResponse response) {
+        response.setHeader(org.springframework.http.HttpHeaders.CACHE_CONTROL,
+                "public, max-age=30, stale-while-revalidate=60");
         return ResponseObject.success(campaignService.listPublicActive());
     }
 

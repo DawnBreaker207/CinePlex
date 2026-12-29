@@ -16,6 +16,7 @@ import com.dawn.common.core.constant.LogConstant;
 import com.dawn.common.core.exception.ApiException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
 import com.dawn.common.core.utils.AfterCommit;
+import com.dawn.common.infra.redis.service.TwoTierCache;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -33,33 +34,31 @@ public class CampaignServiceImpl implements CampaignService {
     private final CampaignArticleRepository campaignArticleRepository;
     private final ArticleRepository articleRepository;
     private final VoucherRepository voucherRepository;
+    private final TwoTierCache twoTierCache;
     private final Clock clock;
 
-    private record CachedCampaigns(List<CampaignResponse> items, Instant expiresAt) {
-    }
-
-    private static final java.time.Duration PUBLIC_CACHE_TTL = java.time.Duration.ofSeconds(30);
-    private volatile CachedCampaigns publicCampaignCache;
+    private static final String PUBLIC_CAMPAIGNS_CACHE_KEY = "cineplex:campaigns:public";
+    private static final java.time.Duration PUBLIC_CAMPAIGNS_L2_TTL = java.time.Duration.ofSeconds(60);
 
     private void invalidatePublicCache() {
-        this.publicCampaignCache = null;
-        AfterCommit.run("evict-public-campaigns", () -> this.publicCampaignCache = null);
+        AfterCommit.run("evict-public-campaigns", () -> twoTierCache.evict(PUBLIC_CAMPAIGNS_CACHE_KEY));
     }
 
     @Override
     public List<CampaignResponse> listPublicActive() {
-        Instant now = clock.instant();
-        CachedCampaigns cached = this.publicCampaignCache;
-        if (cached != null && now.isBefore(cached.expiresAt())) {
-            return cached.items();
-        }
-        List<CampaignResponse> items = campaignRepository
-                .findByActiveTrueAndStartsAtLessThanEqualAndEndsAtGreaterThanEqualOrderByEndsAtAsc(now, now)
-                .stream()
-                .map(c -> toResponse(c, now))
-                .toList();
-        this.publicCampaignCache = new CachedCampaigns(items, now.plus(PUBLIC_CACHE_TTL));
-        return items;
+        return twoTierCache.getOrLoad(
+                PUBLIC_CAMPAIGNS_CACHE_KEY,
+                CampaignResponse[].class,
+                PUBLIC_CAMPAIGNS_L2_TTL,
+                () -> {
+                    Instant now = clock.instant();
+                    return campaignRepository
+                            .findByActiveTrueAndStartsAtLessThanEqualAndEndsAtGreaterThanEqualOrderByEndsAtAsc(now, now)
+                            .stream()
+                            .map(c -> toResponse(c, now))
+                            .toArray(CampaignResponse[]::new);
+                }
+        ).map(List::of).orElseGet(List::of);
     }
 
     @Override
