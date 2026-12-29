@@ -17,3 +17,9 @@
 - When touching DB/Redis/Lua/retention/hot queries: also run `.\mvnw.cmd test-compile failsafe:integration-test failsafe:verify -Pintegration -pl dawn-web`.
 - When touching Frontend: `npm.cmd run lint`, `npm.cmd run build`, and `npx.cmd ng test --watch=false --browsers=ChromeHeadless` all pass.
 - Full strategy and invariant matrix (`I1`–`I4`, groups A–F): see [testing-strategy.md](../../testing/testing-strategy.md).
+
+## 4. Performance & Release Verification Gates
+- Always verify backend changes with `.\mvnw.cmd clean install -pl dawn-web -am` (plus `.\mvnw.cmd checkstyle:check -pl dawn-web -am`) after stopping any running backend JAR daemon.
+- Always verify frontend changes with `npx.cmd tsc --noEmit`, `npm.cmd run lint`, `npm.cmd run build`, and `npx.cmd ng test --watch=false --browsers=ChromeHeadless`.
+- Verify live endpoints via `infra/scripts/smoke-test.sh` and k6 suites (`seat-hold-race.js`, `soak-and-race.js`, `sse-fanout-load.js`).
+- Never mark a Master Plan phase `[x] Complete` until all listed gates actually pass in terminal output, and never commit UI changes without visual approval on Light & Dark mode Playwright screenshots.

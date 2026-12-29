@@ -13,8 +13,7 @@ Behavioral guardrails, forbidden patterns, and execution rules for AI agents and
 | [backend.md](./agent/rules/backend.md) | Backend | Modular Monolith, `*ModuleApi`, Flyway, Outbox, `AfterCommit`, `Clock` |
 | [frontend.md](./agent/rules/frontend.md) | Frontend | Angular 20 Zoneless, SignalStore + `withCallState()`, SSE resilience |
 | [design.md](./agent/rules/design.md) | Frontend, Design | Modern Cinema Crimson UI rules (palette, typography, anti box-soup) |
-| [testing.md](./agent/rules/testing.md) | QA & Developer | Unit tests, ArchUnit (`ModularArchitectureTest`), OpenAPI, E2E |
-| [performance-verification.md](./agent/rules/performance-verification.md) | Backend, SRE | Performance verification gates and regression prevention |
+| [testing.md](./agent/rules/testing.md) | QA & Developer | Unit tests, ArchUnit (`ModularArchitectureTest`), OpenAPI, performance & release gates |
 | [docs.md](./agent/rules/docs.md) | Owner, AI | 5 anti-rot documentation rules and traceability IDs (`UC-xx`, `BR-xx`, `I1`–`I4`) |
 | [BACKLOG.md](./BACKLOG.md) | Owner, AI | Out-of-scope bug, feature, and tech-debt compliance backlog |
 
@@ -33,8 +32,7 @@ Behavioral guardrails, forbidden patterns, and execution rules for AI agents and
 | [box-office-and-operations.md](./business/box-office-and-operations.md) | Operations, QA, AI | `UC-09`, `UC-10`, `UC-15`, `UC-16`: counter sale, check-in, combo pickup, paper collect |
 | [catalog-and-pricing.md](./business/catalog-and-pricing.md) | Owner, Manager, AI | `UC-01`..`UC-03`, `UC-11`..`UC-13`, `UC-17`, `UC-18`: catalog, rooms, showtimes, pricing |
 | [identity-and-non-functional.md](./business/identity-and-non-functional.md) | Security, SRE, AI | `UC-04`, `UC-14`, `UC-19`, `UC-20`: auth, Decree 13 privacy, reporting, read-only AI, NFRs |
-| [design-system.md](./design/design-system.md) | Frontend, Design | Design tokens, Light/Dark Canvas, typography, and layout standards |
-| [product-principles.md](./design/product-principles.md) | Product, Design | User personas, brand personality, and UX principles |
+| [design-system.md](./design/design-system.md) | Frontend, Design | Product principles, design tokens, Light/Dark Canvas, typography, and layout standards |
 
 ### 2. Architecture, Data & ADRs (`docs/architecture/`)
 
@@ -60,12 +58,8 @@ Behavioral guardrails, forbidden patterns, and execution rules for AI agents and
 
 | Document | Audience | Summary |
 | --- | --- | --- |
-| [setup.md](./operations/setup.md) | DevOps, Developer | Environment variables, Docker Compose, Flyway `db/seed/`, monitoring, and scripts |
-| [dev-accounts.md](./operations/dev-accounts.md) | Developer, QA | Demo seed accounts (`V100`) and local quick-access URLs |
-| [migration-cutover-runbook.md](./operations/migration-cutover-runbook.md) | Backend, DBA, SRE | Zero-downtime Flyway Expand-and-Contract cutover and rollback runbook |
-| [production-readiness.md](./operations/production-readiness.md) | SRE, Tech Lead | Production readiness checklist |
-| [backup-restore-runbook.md](./operations/backup-restore-runbook.md) | SRE, DBA | Backup and restore procedures |
-| [incident-response-playbook.md](./operations/incident-response-playbook.md) | SRE, On-call | Operational incident response playbook |
+| [setup.md](./operations/setup.md) | DevOps, Developer | Environment variables, Docker Compose, Flyway `db/seed/`, demo accounts (`V100`), and scripts |
+| [runbooks.md](./operations/runbooks.md) | Backend, DBA, SRE | Production readiness checklist, incident playbook, backup/restore, and Flyway cutover runbooks |
 | [scale-10m-100m-benchmark-and-partitioning.md](./operations/scale-10m-100m-benchmark-and-partitioning.md) | Backend, DBA | 3M+ row MySQL benchmarks, keyset cursor, rollup, and partitioning strategy |
 
 ### 5. Security & SRE (`docs/security/`)
@@ -73,5 +67,4 @@ Behavioral guardrails, forbidden patterns, and execution rules for AI agents and
 | Document | Audience | Summary |
 | --- | --- | --- |
 | [INVARIANTS.md](./security/INVARIANTS.md) | Security, SRE, AI | 4 groups of mandatory security and SRE invariants (`I1`–`I4`) |
-| [rbac-pii-matrix.md](./security/rbac-pii-matrix.md) | Security, Backend | RBAC role matrix and PII handling policy |
-| [audit-checklist.md](./security/audit-checklist.md) | Security, Tech Lead | Pre-release security and compliance audit checklist |
+| [compliance-and-rbac.md](./security/compliance-and-rbac.md) | Security, Backend | RBAC role matrix, Decree 13 PII policy, and pre-release security audit checklist |

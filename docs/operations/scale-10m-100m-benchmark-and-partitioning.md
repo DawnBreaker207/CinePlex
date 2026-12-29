@@ -33,7 +33,7 @@
 
 ## 3. Applied Code Optimizations (`V17`)
 
-- **[V17__scale_10m_100m_indexes_and_rollup.sql](../../backend/dawn-web/src/main/resources/db/migration/schema/V17__scale_10m_100m_indexes_and_rollup.sql)**: covering indexes on `payment`, `audit_log(created_at, id)`, `reservation(is_deleted, created_at, id)`, plus `daily_revenue_rollup`.
+- **[V4__ai_analytics.sql](../../backend/dawn-web/src/main/resources/db/migration/schema/V4__ai_analytics.sql)** (squashed from legacy `V17`): covering indexes on `payment`, `audit_log(created_at, id)`, `reservation(is_deleted, created_at, id)`, plus `daily_revenue_rollup`.
 - **`GET /api/v1/audit-logs/cursor`**: O(1) keyset pagination without `OFFSET` or `COUNT(*)` (wired into `/admin/audit`).
 - **`ReservationRepository.findAllWithFilter`**: switched leading `%` to prefix `LIKE '...%'` and removed `CASE WHEN` `ORDER BY`.
 - **`InvariantAuditJob`**: added 7-day rolling lookback (`app.invariant-audit.lookback-days=7`, `0` for quarterly full scans).

@@ -1,6 +1,22 @@
 # CinePlex Design System (`docs/design/design-system.md`)
 
-> Single source of truth for design tokens, Light/Dark Canvas themes, typography, geometry, and layout guardrails; synced with [design.md](../agent/rules/design.md) and [styles.css](../../frontend/src/styles.css).
+> Single source of truth for product principles, design tokens, Light/Dark Canvas themes, typography, geometry, and layout guardrails; synced with [design.md](../agent/rules/design.md) and [styles.css](../../frontend/src/styles.css).
+
+## Product Principles & Brand Personality
+
+### Users & Purpose
+- **Cinema staff & admins** — Box-office managers, theater operators, and administrators handling movie scheduling, showtimes, rooms, pricing, vouchers, articles, users, and revenue reporting under operational pressure.
+- **End customers** — Movie-goers browsing now-showing films, selecting seats, applying vouchers, paying via VNPay/MoMo/VietQR, and managing bookings in under 2 minutes.
+
+### Brand Personality: Modern Cinema Crimson · Confident · Warm
+- **Modern Cinema:** Soft light default (`#f4f4f7`) for daylight operational clarity, paired with a first-class matte OLED dark theme (`#0a0a0c`) for cinema immersion.
+- **Confident & Warm:** Cinema Crimson (`#e11d48`) signals primary CTAs and active states cleanly without generic SaaS box-soup or metric overload.
+
+### Core UX Principles
+1. **Tool that disappears** — Follow Ant Design conventions predictably across every screen.
+2. **Restrained color commitment** — Cinema Crimson (`#e11d48`) is the single brand accent; neutrals carry the surface.
+3. **Vietnamese-first, globally-ready** — Full `@ngx-translate` i18n (`vi.json` and `en.json` with 100% key parity); every static string uses the translate pipe.
+4. **Density with clarity & mobile-conscious admin** — Rich operational tables without noise; responsive layouts with `>= 44px` touch targets, `aria-label` on icon-only controls, `prefers-reduced-motion`, and `>= 4.5:1` contrast.
 
 ## Design Tokens
 

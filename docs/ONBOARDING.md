@@ -41,7 +41,7 @@ npx.cmd ng serve --port 4200
 ```
 
 ### Step 4 — Verify Login & Demo Accounts
-See seeded demo accounts and local URLs in [dev-accounts.md](./operations/dev-accounts.md).
+See seeded demo accounts and local URLs in [setup.md](./operations/setup.md#6-seeded-demo-accounts-devlocal-only).
 
 ## 4. Verification Commands Before Committing
 

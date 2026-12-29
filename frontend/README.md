@@ -22,10 +22,10 @@ npx playwright test                                 # Playwright E2E suite
 6. Zero business logic inside components (delegate to `signalStore`, services, or pure helpers).
 7. Every event handler is concise (`<= 3` lines: validate -> `store.method()` / `output.emit()`).
 8. `ngOnInit` is `<= 2` lines (store initialization / param reading only).
-9. Component TypeScript file stays concise (`<= ~150` lines).
+9. Component TypeScript file stays concise (`<= 350` lines).
 10. Clear input -> display -> output flow without inspecting store internals.
 
 ## References
 
-- [AGENTS.md](./AGENTS.md) — Frontend agent architecture & coding rules
+- [../docs/agent/rules/frontend.md](../docs/agent/rules/frontend.md) — Frontend agent architecture & coding rules
 - [../docs/design/design-system.md](../docs/design/design-system.md) — Design tokens, typography, and component specs
