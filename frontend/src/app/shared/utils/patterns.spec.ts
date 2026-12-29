@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
-import { SafeStorageService } from '@core/services/safe-storage.service';
+import { SafeStorageService } from '@core/services/browser/safe-storage.service';
 import { parseListQueryParams } from '@shared/utils/typed-query-params';
 import { filterNil } from '@shared/utils/rxjs-operators';
 import { TimeAgoPipe } from '@shared/pipes/time-ago.pipe';

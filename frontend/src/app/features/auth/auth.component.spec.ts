@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { AuthComponent } from './auth';
+import { AuthComponent } from './auth.component';
 
 import { testProviders } from '@shared/testing/test-providers';
 

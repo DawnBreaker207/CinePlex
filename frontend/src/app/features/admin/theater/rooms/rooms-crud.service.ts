@@ -5,7 +5,7 @@ import { NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
 import { RoomService } from '@domain/theater/data-access/room.service';
 import { SeatLayoutService } from '@domain/theater/data-access/seat-layout.service';
 import { Room } from '@domain/theater/models/room.model';
-import { ToastService } from '@core/services/toast/toast.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import { errorMessage } from '@shared/utils/error.helper';
 import { CountdownConfirmComponent } from '@shared/components/countdown-confirm/countdown-confirm.component';
 import { RoomsEditorService } from './rooms-editor.service';

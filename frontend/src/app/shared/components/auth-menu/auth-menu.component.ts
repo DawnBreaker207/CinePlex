@@ -8,7 +8,7 @@ import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { AuthStore } from '@core/auth/auth.store';
 import { AuthService } from '@core/auth/auth.service';
 import { UserStore } from '@domain/user/data-access/user.store';
-import { SettingsService } from '@core/services/settings/settings.service';
+import { SettingsService } from '@core/services/ui/settings.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AppSwitchComponent } from '@shared/components/app-switch/app-switch.component';
 import { PROFILE_MENU } from '@core/constants/column';

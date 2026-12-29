@@ -64,7 +64,7 @@ import { retryInterceptor } from '@core/interceptors/retry.interceptor';
 import { GlobalErrorHandler } from '@core/services/error/global-error.handler';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { provideTranslateService } from '@ngx-translate/core';
-import { SettingsService } from '@core/services/settings/settings.service';
+import { SettingsService } from '@core/services/ui/settings.service';
 import { AppTitleStrategy } from '@core/config/title-strategy';
 import { provideMarkdown } from 'ngx-markdown';
 

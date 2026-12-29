@@ -14,7 +14,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { catchError, finalize, of, pipe, switchMap, tap } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { Jwt, RefreshToken } from '@core/models/jwt.model';
-import { ToastService } from '@core/services/toast/toast.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import {
   setError,
   setLoaded,

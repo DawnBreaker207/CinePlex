@@ -19,7 +19,7 @@ import { jwtDecode } from 'jwt-decode';
 import { getRuntimeConfig } from '@core/config/runtime-config';
 import { LoginRequest, RegisterRequest } from '@domain/user/models/user.model';
 import { UserService } from '@domain/user/data-access/user.service';
-import { CrossTabSyncService } from '@core/services/sync/cross-tab-sync.service';
+import { CrossTabSyncService } from '@core/services/realtime/cross-tab-sync.service';
 
 @Injectable({
   providedIn: 'root',

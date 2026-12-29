@@ -5,7 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import dayjs from 'dayjs';
 import { NzModalService } from 'ng-zorro-antd/modal';
-import { StorageService } from '@core/services/storage/storage.service';
+import { StorageService } from '@core/services/browser/storage.service';
 import { TheaterStore } from '@domain/theater/data-access/theater.store';
 import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
 import { MovieStore } from '@domain/movie/data-access/movie.store';

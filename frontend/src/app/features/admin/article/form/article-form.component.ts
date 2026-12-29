@@ -27,10 +27,10 @@ import {
 } from '@domain/article/models/article.model';
 import { TranslatePipe } from '@ngx-translate/core';
 import { quillConfig } from '@core/config/quill.config';
-import { UploadService } from '@core/services/upload/upload.service';
+import { UploadService } from '@core/services/io/upload.service';
 import { NZ_DRAWER_DATA, NzDrawerRef } from 'ng-zorro-antd/drawer';
 import { ArticleStore } from '@domain/article/data-access/article.store';
-import { FormDraftService } from '@core/services/form-draft/form-draft.service';
+import { FormDraftService } from '@core/services/browser/form-draft.service';
 
 @Component({
   selector: 'app-form',

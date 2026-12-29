@@ -25,7 +25,7 @@ import { NavbarComponent } from './navbar/navbar.component';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
-import { SocketService } from '@core/services/socket/socket.service';
+import { SocketService } from '@core/services/realtime/socket.service';
 import { AuthService } from '@core/auth/auth.service';
 import { ADMIN_ENTRY_ROLES, MANAGER_ROLES, PRIVILEGED_ROLES } from '@core/constants/enum';
 

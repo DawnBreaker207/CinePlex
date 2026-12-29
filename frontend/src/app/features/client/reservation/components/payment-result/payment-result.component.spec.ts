@@ -10,8 +10,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { PaymentResultComponent } from './payment-result.component';
 
 import { testProviders } from '@shared/testing/test-providers';
-import { ToastService } from '@core/services/toast/toast.service';
-import { StorageService } from '@core/services/storage/storage.service';
+import { ToastService } from '@core/services/ui/toast.service';
+import { StorageService } from '@core/services/browser/storage.service';
 import { environment } from '@env/environment';
 
 describe('PaymentResultComponent', () => {

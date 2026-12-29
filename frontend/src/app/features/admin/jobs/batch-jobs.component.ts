@@ -8,7 +8,7 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
-import { ToastService } from '@core/services/toast/toast.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import { errorMessage } from '@shared/utils/error.helper';
 
 export interface BatchJobStatus {

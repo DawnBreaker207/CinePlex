@@ -1,0 +1,77 @@
+<section class="relative z-20 -mt-9 sm:-mt-10">
+  <div class="bg-surface-card/95 backdrop-blur-xl rounded-2xl p-3.5 sm:p-4 shadow-[0_18px_48px_rgba(17,17,21,0.12)] dark:shadow-[0_22px_58px_rgba(0,0,0,0.72)]">
+    <div class="flex flex-col lg:flex-row lg:items-center gap-2.5 sm:gap-3">
+      <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <nz-select
+          class="w-full text-sm"
+          nzSize="large"
+          nzShowSearch
+          aria-label="Chọn phim"
+          nzPlaceHolder="Chọn phim"
+          [ngModel]="quickMovieId()"
+          (ngModelChange)="onQuickMovieChange($event)"
+        >
+          @for (m of movies(); track m.id) {
+            <nz-option [nzValue]="m.id" [nzLabel]="m.title"></nz-option>
+          }
+        </nz-select>
+
+        <nz-select
+          class="w-full text-sm"
+          nzSize="large"
+          aria-label="Chọn rạp"
+          [nzDisabled]="!quickMovieId()"
+          nzPlaceHolder="Chọn rạp"
+          [ngModel]="quickTheaterId()"
+          (ngModelChange)="onQuickTheaterChange($event)"
+        >
+          @for (t of quickAvailableTheaters(); track t.id) {
+            <nz-option [nzValue]="t.id" [nzLabel]="t.name"></nz-option>
+          }
+        </nz-select>
+
+        <nz-select
+          class="w-full text-sm"
+          nzSize="large"
+          aria-label="Chọn ngày"
+          [nzDisabled]="!quickTheaterId() || !quickMovieId() || quickAvailableDates().length === 0"
+          nzPlaceHolder="Chọn ngày"
+          [ngModel]="quickDate()"
+          (ngModelChange)="onQuickDateChange($event)"
+        >
+          @for (d of quickAvailableDates(); track d.iso) {
+            <nz-option [nzValue]="d.iso" [nzLabel]="d.label"></nz-option>
+          }
+        </nz-select>
+
+        <nz-select
+          class="w-full text-sm"
+          nzSize="large"
+          aria-label="Chọn suất chiếu"
+          [nzDisabled]="!quickDate() || quickAvailableShowtimes().length === 0"
+          nzPlaceHolder="Chọn suất chiếu"
+          [ngModel]="quickShowtimeId()"
+          (ngModelChange)="onQuickShowtimeChange($event)"
+        >
+          @for (st of quickAvailableShowtimes(); track st.id) {
+            <nz-option [nzValue]="st.id" [nzLabel]="formatShowtimeTime(st.showTime) + ' (' + (st.roomName || 'P.1') + ')'"></nz-option>
+          }
+        </nz-select>
+      </div>
+
+      <button
+        type="button"
+        (click)="submitQuickBooking()"
+        [disabled]="!quickShowtimeId()"
+        class="h-11 px-7 rounded-full text-sm font-semibold border-0 shrink-0 transition-colors"
+        [class]="
+          quickShowtimeId()
+            ? 'bg-primary hover:bg-primary-dark text-white cursor-pointer'
+            : 'bg-[var(--color-surface-elevated)] text-[var(--color-muted)] cursor-not-allowed'
+        "
+      >
+        Đặt vé
+      </button>
+    </div>
+  </div>
+</section>

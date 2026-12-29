@@ -26,7 +26,7 @@ import { NzAlertComponent } from 'ng-zorro-antd/alert';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { IsDeletedPipe } from '@shared/pipes/is-deleted.pipe';
 import { MovieStore } from '@domain/movie/data-access/movie.store';
-import { FormMovieComponent } from '@features/admin/movie/form/movie/movie-form.component';
+import { FormMovieComponent } from '@features/admin/movie/form/manual/movie-form.component';
 import { LoadingComponent } from '@shared/components/loading/loading.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';

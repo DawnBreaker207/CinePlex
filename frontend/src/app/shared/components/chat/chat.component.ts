@@ -19,7 +19,7 @@ import { NzAvatarModule } from 'ng-zorro-antd/avatar';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzFloatButtonModule } from 'ng-zorro-antd/float-button';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
-import { ChatboxService } from '@core/services/report/chatbox.service';
+import { ChatboxService } from '@core/services/realtime/chatbox.service';
 import { MarkdownComponent } from 'ngx-markdown';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 

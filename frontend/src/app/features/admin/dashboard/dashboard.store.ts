@@ -19,7 +19,7 @@ import { computed, inject } from '@angular/core';
 import { Operation } from '@domain/dashboard/models/dashboard.model';
 import { DashboardService } from '@domain/dashboard/data-access/dashboard.service';
 import { PaymentService } from '@domain/payment/data-access/payment.service';
-import { SocketService } from '@core/services/socket/socket.service';
+import { SocketService } from '@core/services/realtime/socket.service';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { catchError, finalize, forkJoin, of, pipe, switchMap, tap } from 'rxjs';
 import { formatDate } from '@shared/utils/date.helper';

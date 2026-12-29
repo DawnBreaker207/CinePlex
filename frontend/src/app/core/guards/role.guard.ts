@@ -1,6 +1,6 @@
 import { CanActivateFn, Router, UrlTree } from '@angular/router';
 import { inject } from '@angular/core';
-import { ToastService } from '@core/services/toast/toast.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import { AuthService } from '@core/auth/auth.service';
 import { TranslateService } from '@ngx-translate/core';
 import { Observable, map } from 'rxjs';

@@ -26,7 +26,7 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { InsightService } from '@domain/ai/data-access/insight.service';
 import { Insight } from '@domain/ai/models/insight.model';
-import { SocketService } from '@core/services/socket/socket.service';
+import { SocketService } from '@core/services/realtime/socket.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MovieService } from '@domain/movie/data-access/movie.service';
 import { TheaterService } from '@domain/theater/data-access/theater.service';

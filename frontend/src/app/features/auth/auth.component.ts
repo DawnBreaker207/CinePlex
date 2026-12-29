@@ -13,7 +13,7 @@ import { NzCheckboxComponent } from 'ng-zorro-antd/checkbox';
 import { NzStringTemplateOutletDirective } from 'ng-zorro-antd/core/outlet';
 import { AuthStore } from '@core/auth/auth.store';
 import { MovieStore } from '@domain/movie/data-access/movie.store';
-import { ToastService } from '@core/services/toast/toast.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { errorMessage } from '@shared/utils/error.helper';
 import { watchSaveState } from '@shared/utils/form-utils';
@@ -28,7 +28,7 @@ import { watchSaveState } from '@shared/utils/form-utils';
     NzFormControlComponent, NzFormDirective, NzFormItemComponent, NzFormLabelComponent,
     NzCheckboxComponent, NzStringTemplateOutletDirective,
   ],
-  templateUrl: './auth.html',
+  templateUrl: './auth.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuthComponent implements OnInit {

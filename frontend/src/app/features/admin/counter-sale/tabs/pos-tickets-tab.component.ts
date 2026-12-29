@@ -19,7 +19,7 @@ import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzRadioModule } from 'ng-zorro-antd/radio';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { ToastService } from '@core/services/toast/toast.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import { ShowtimeService } from '@domain/showtime/data-access/showtime.service';
 import { SeatService } from '@domain/seat/data-access/seat.service';
 import {

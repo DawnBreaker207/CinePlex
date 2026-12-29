@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ToastService } from '@core/services/toast/toast.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import { GlobalErrorHandler } from './global-error.handler';
 
 describe('GlobalErrorHandler', () => {

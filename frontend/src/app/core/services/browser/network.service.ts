@@ -3,8 +3,8 @@ import { DestroyRef, inject, Injectable, NgZone, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { PaymentService } from '@domain/payment/data-access/payment.service';
-import { StorageService } from '@core/services/storage/storage.service';
-import { ToastService } from '@core/services/toast/toast.service';
+import { StorageService } from '@core/services/browser/storage.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import { TranslateService } from '@ngx-translate/core';
 
 @Injectable({

@@ -43,7 +43,7 @@ import { MovieStore } from '@domain/movie/data-access/movie.store';
 import { Movie, MovieRequest } from '@domain/movie/models/movie.model';
 import { FormMovieAPIComponent } from '@features/admin/movie/form/api/api-form.component';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
-import { UploadService } from '@core/services/upload/upload.service';
+import { UploadService } from '@core/services/io/upload.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
   disableForm,

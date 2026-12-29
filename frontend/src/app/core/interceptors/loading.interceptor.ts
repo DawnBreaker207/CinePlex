@@ -1,7 +1,7 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { finalize } from 'rxjs';
-import { LoadingService } from '@core/services/loading/loading.service';
+import { LoadingService } from '@core/services/ui/loading.service';
 import { SKIP_ERROR_NOTIFICATION } from '@core/constants/http-context.tokens';
 
 const GRACE_MS = 300;

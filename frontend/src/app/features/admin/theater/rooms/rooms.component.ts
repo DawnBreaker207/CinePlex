@@ -31,7 +31,7 @@ import { canMerge, seatTypeClass } from '@shared/utils/seat-layout';
 import { LoadingComponent } from '@shared/components/loading/loading.component';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
 import { confirmDelete } from '@shared/utils/confirm-delete';
-import { ToastService } from '@core/services/toast/toast.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import { RoomsTourService } from './rooms-tour.service';
 import { SeatHoldGestureService } from './seat-hold-gesture.service';
 import { RoomsEditorService } from './rooms-editor.service';

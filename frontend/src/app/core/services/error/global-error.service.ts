@@ -1,6 +1,6 @@
 import { inject, Injectable, Injector } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ToastService } from '@core/services/toast/toast.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import { TranslateService } from '@ngx-translate/core';
 
 @Injectable({

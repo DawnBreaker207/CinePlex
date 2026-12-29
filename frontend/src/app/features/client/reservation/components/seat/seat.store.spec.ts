@@ -3,9 +3,9 @@ import { of } from 'rxjs';
 import { SeatStore } from './seat.store';
 import { SeatService } from '@domain/seat/data-access/seat.service';
 import { ReservationService } from '@domain/reservation/data-access/reservation.service';
-import { SseService } from '@core/services/sse/sse.service';
+import { SseService } from '@core/services/realtime/sse.service';
 import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
-import { ToastService } from '@core/services/toast/toast.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import { TranslateService } from '@ngx-translate/core';
 import { Seat } from '@domain/seat/models/seat.model';
 

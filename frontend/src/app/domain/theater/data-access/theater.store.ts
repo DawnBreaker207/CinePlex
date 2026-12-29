@@ -9,7 +9,7 @@ import {
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { catchError, of, pipe, switchMap, tap } from 'rxjs';
 import { Pagination } from '@core/models/common.model';
-import { StorageService } from '@core/services/storage/storage.service';
+import { StorageService } from '@core/services/browser/storage.service';
 import {
   setError,
   setLoaded,

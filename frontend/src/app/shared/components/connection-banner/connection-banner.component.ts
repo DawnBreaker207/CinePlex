@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { NetworkService } from '@core/services/network/network.service';
+import { NetworkService } from '@core/services/browser/network.service';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 
 @Component({

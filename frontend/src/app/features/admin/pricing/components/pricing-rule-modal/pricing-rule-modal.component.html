@@ -1,0 +1,85 @@
+<nz-modal
+  [nzVisible]="visible()"
+  [nzTitle]="(editingRule() ? 'admin.pricing.editRule' : 'admin.pricing.addRule') | translate"
+  [nzFooter]="footer"
+  (nzOnCancel)="closed.emit()"
+>
+  <ng-container *nzModalContent>
+    <form [formGroup]="form" class="space-y-3">
+      <div>
+        <label for="pr-name" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">
+          {{ 'common.name' | translate }} *
+        </label>
+        <input id="pr-name" nz-input class="w-full rounded-xl" formControlName="name" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="pr-kind" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">
+            {{ 'common.type' | translate }}
+          </label>
+          <nz-select id="pr-kind" class="w-full" formControlName="adjustKind">
+            <nz-option nzValue="FIXED" nzLabel="FIXED (₫)" />
+            <nz-option nzValue="PERCENT" nzLabel="PERCENT (%)" />
+          </nz-select>
+        </div>
+        <div>
+          <label for="pr-val" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">
+            {{ 'admin.pricing.adjustment' | translate }} *
+          </label>
+          <nz-input-number id="pr-val" class="w-full rounded-xl" formControlName="adjustValue" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="pr-dow" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">
+            Day of week (1–7)
+          </label>
+          <nz-input-number id="pr-dow" class="w-full rounded-xl" [nzMin]="1" [nzMax]="7" formControlName="dayOfWeek" />
+        </div>
+        <div>
+          <label for="pr-date" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">
+            Specific date
+          </label>
+          <input id="pr-date" type="date" nz-input class="w-full rounded-xl" formControlName="specificDate" />
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label for="pr-st" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">Start</label>
+          <input id="pr-st" type="time" nz-input class="w-full rounded-xl" formControlName="startTime" />
+        </div>
+        <div>
+          <label for="pr-et" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">End</label>
+          <input id="pr-et" type="time" nz-input class="w-full rounded-xl" formControlName="endTime" />
+        </div>
+        <div>
+          <label for="pr-prio" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">
+            {{ 'admin.pricing.priority' | translate }}
+          </label>
+          <nz-input-number id="pr-prio" class="w-full rounded-xl" [nzMin]="0" formControlName="priority" />
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-1">
+        <span class="text-xs font-semibold text-[var(--color-text-secondary)]">
+          {{ 'admin.customers.active' | translate }}
+        </span>
+        <nz-switch formControlName="active" />
+      </div>
+    </form>
+  </ng-container>
+  <ng-template #footer>
+    <button nz-button nzType="default" class="rounded-full" (click)="closed.emit()">
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button
+      nz-button
+      nzType="primary"
+      class="rounded-full"
+      dawnPreventDoubleClick
+      [nzLoading]="submitting()"
+      (click)="submit()"
+    >
+      {{ 'common.save' | translate }}
+    </button>
+  </ng-template>
+</nz-modal>

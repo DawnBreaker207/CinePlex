@@ -12,7 +12,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { ToastService } from '@core/services/toast/toast.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import { TheaterService } from '@domain/theater/data-access/theater.service';
 import { Theater } from '@domain/theater/models/theater.model';
 import { buildPosDates } from './counter-sale.helpers';

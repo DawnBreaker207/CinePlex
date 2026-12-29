@@ -18,7 +18,7 @@ import {
 } from '@domain/voucher/models/voucher.model';
 import { VoucherService } from '@domain/voucher/data-access/voucher.service';
 import { TranslateService } from '@ngx-translate/core';
-import { ToastService } from '@core/services/toast/toast.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import { errorMessage } from '@shared/utils/error.helper';
 
 export interface VoucherState {

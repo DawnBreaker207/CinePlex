@@ -150,7 +150,7 @@ export const ADMIN_ROUTES: Routes = [
         data: { roles: MANAGER_ROLES },
         loadComponent: () =>
           import(
-            '@features/admin/voucher/pages/voucher-list/voucher-list.component'
+            '@features/admin/voucher/voucher-list.component'
           ).then((m) => m.VoucherListComponent),
       },
       {

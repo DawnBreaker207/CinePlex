@@ -17,7 +17,7 @@ import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
 import { AsyncViewComponent } from '@shared/components/async-view/async-view.component';
 import { PreventDoubleClickDirective } from '@shared/directives/prevent-double-click.directive';
-import { ToastService } from '@core/services/toast/toast.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import {
   ComboItemDto,
   ReservationService,

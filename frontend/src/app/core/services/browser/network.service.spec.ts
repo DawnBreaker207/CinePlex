@@ -8,8 +8,8 @@ import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 
 import { NetworkService } from './network.service';
-import { StorageService } from '@core/services/storage/storage.service';
-import { ToastService } from '@core/services/toast/toast.service';
+import { StorageService } from '@core/services/browser/storage.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import { environment } from '@env/environment';
 
 describe('NetworkService (S2 pending-payment survival)', () => {

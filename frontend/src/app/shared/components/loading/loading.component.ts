@@ -7,7 +7,7 @@ import {
   input,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { LoadingService } from '@core/services/loading/loading.service';
+import { LoadingService } from '@core/services/ui/loading.service';
 import { SpinnerComponent } from '@shared/components/spinner/spinner.component';
 import { TranslatePipe } from '@ngx-translate/core';
 

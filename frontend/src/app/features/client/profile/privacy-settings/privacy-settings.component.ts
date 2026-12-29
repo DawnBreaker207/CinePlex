@@ -13,7 +13,7 @@ import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { map } from 'rxjs';
 import { AuthStore } from '@core/auth/auth.store';
-import { ToastService } from '@core/services/toast/toast.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import { PreventDoubleClickDirective } from '@shared/directives/prevent-double-click.directive';
 import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
 import { errorMessage } from '@shared/utils/error.helper';

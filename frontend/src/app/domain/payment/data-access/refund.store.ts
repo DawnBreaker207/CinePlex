@@ -11,7 +11,7 @@ import { pipe, switchMap, tap } from 'rxjs';
 import { tapResponse } from '@ngrx/operators';
 import { PaymentRefund } from '@domain/payment/models/payment.model';
 import { PaymentService } from '@domain/payment/data-access/payment.service';
-import { ToastService } from '@core/services/toast/toast.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import { TranslateService } from '@ngx-translate/core';
 import { errorMessage } from '@shared/utils/error.helper';
 

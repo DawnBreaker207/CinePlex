@@ -15,7 +15,7 @@ import { NzLayoutModule } from 'ng-zorro-antd/layout';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { Router } from '@angular/router';
-import { StorageService } from '@core/services/storage/storage.service';
+import { StorageService } from '@core/services/browser/storage.service';
 import { AuthStore } from '@core/auth/auth.store';
 import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
 import { TheaterStore } from '@domain/theater/data-access/theater.store';
@@ -30,7 +30,7 @@ import { ReservationStore } from '@features/client/reservation/reservation.store
 import { ReservationService } from '@domain/reservation/data-access/reservation.service';
 import { ReservationRequest } from '@domain/reservation/models/reservation.model';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { ToastService } from '@core/services/toast/toast.service';
+import { ToastService } from '@core/services/ui/toast.service';
 
 @Component({
   selector: 'app-reservation',

@@ -12,7 +12,7 @@ import { NzMenuModule } from 'ng-zorro-antd/menu';
 import { TranslateService } from '@ngx-translate/core';
 import { TheaterStore } from '@domain/theater/data-access/theater.store';
 import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
-import { StorageService } from '@core/services/storage/storage.service';
+import { StorageService } from '@core/services/browser/storage.service';
 import { Theater } from '@domain/theater/models/theater.model';
 
 @Component({

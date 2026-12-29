@@ -15,7 +15,7 @@ import { ReservationService } from '@domain/reservation/data-access/reservation.
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { pipe, switchMap, tap } from 'rxjs';
 import { tapResponse } from '@ngrx/operators';
-import { StorageService } from '@core/services/storage/storage.service';
+import { StorageService } from '@core/services/browser/storage.service';
 import { Router } from '@angular/router';
 import { DOCUMENT } from '@angular/common';
 import { PaymentService } from '@domain/payment/data-access/payment.service';

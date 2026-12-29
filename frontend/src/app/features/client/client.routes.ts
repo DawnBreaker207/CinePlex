@@ -89,7 +89,7 @@ export const CLIENT_ROUTES: Routes = [
         title: 'client.login',
         canMatch: [RedirectGuard],
         loadComponent: () =>
-          import('@features/auth/auth').then((m) => m.AuthComponent),
+          import('@features/auth/auth.component').then((m) => m.AuthComponent),
       },
       {
         path: 'verify-email',

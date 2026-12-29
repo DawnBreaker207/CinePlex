@@ -9,7 +9,7 @@ import {
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NzIconModule } from 'ng-zorro-antd/icon';
-import { StorageService } from '@core/services/storage/storage.service';
+import { StorageService } from '@core/services/browser/storage.service';
 import { ReservationRequest } from '@domain/reservation/models/reservation.model';
 import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -17,7 +17,7 @@ import { ReservationStore } from '@features/client/reservation/reservation.store
 import { TicketStubComponent } from '@shared/components/ticket-stub/ticket-stub.component';
 import { formatDate } from '@angular/common';
 import { PaymentService } from '@domain/payment/data-access/payment.service';
-import { ToastService } from '@core/services/toast/toast.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import { timeFormat } from '@shared/utils/date.helper';
 
 @Component({

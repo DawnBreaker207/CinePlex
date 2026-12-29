@@ -23,7 +23,7 @@ import { LoadingComponent } from '@shared/components/loading/loading.component';
 import { NzFloatButtonModule } from 'ng-zorro-antd/float-button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { TranslatePipe } from '@ngx-translate/core';
-import { NetworkService } from '@core/services/network/network.service';
+import { NetworkService } from '@core/services/browser/network.service';
 
 @Component({
   selector: 'app-main-layout',

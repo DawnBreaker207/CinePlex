@@ -33,10 +33,10 @@ import { TheaterChartComponent } from '@features/admin/dashboard/components/thea
 import { MovieChartComponent } from '@features/admin/dashboard/components/movie-chart/movie-chart.component';
 import { RevenueChartComponent } from '@features/admin/dashboard/components/revenue-chart/revenue-chart.component';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
-import { SettingsService } from '@core/services/settings/settings.service';
+import { SettingsService } from '@core/services/ui/settings.service';
 import { NzModalService } from 'ng-zorro-antd/modal';
-import { ToastService } from '@core/services/toast/toast.service';
-import { ReportService } from '@core/services/report/report.service';
+import { ToastService } from '@core/services/ui/toast.service';
+import { ReportService } from '@core/services/io/report.service';
 import { PaymentService } from '@domain/payment/data-access/payment.service';
 import {
   DashboardMetrics,

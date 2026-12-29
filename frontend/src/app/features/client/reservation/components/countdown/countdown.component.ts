@@ -8,9 +8,9 @@ import {
   computed,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { StorageService } from '@core/services/storage/storage.service';
+import { StorageService } from '@core/services/browser/storage.service';
 import { ReservationStore } from '@features/client/reservation/reservation.store';
-import { TabAlertService } from '@core/services/tab-alert/tab-alert.service';
+import { TabAlertService } from '@core/services/ui/tab-alert.service';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NgClass } from '@angular/common';

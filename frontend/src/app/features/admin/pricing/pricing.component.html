@@ -1,0 +1,100 @@
+<div class="min-h-dvh bg-[var(--color-bg-admin)] py-5 px-4 sm:px-6 lg:px-8 space-y-4">
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <div>
+      <h1 class="text-xl font-bold text-[var(--color-surface)] m-0">{{ 'admin.pricing.manage' | translate }}</h1>
+      <p class="mt-0.5 mb-0 text-xs text-[var(--color-muted)]">{{ 'admin.pricing.subtitle' | translate }}</p>
+    </div>
+    <button nz-button nzType="primary" class="h-8 px-4 rounded-full text-xs font-semibold inline-flex items-center gap-1.5" (click)="openCreateRule()">
+      <nz-icon nzType="plus" aria-hidden="true" /> {{ 'admin.pricing.addRule' | translate }}
+    </button>
+  </div>
+
+  <app-async-view [loading]="loading()" [error]="loadError()" [empty]="false" (retry)="load()">
+    <!-- BASE PRICES -->
+    <div class="bg-surface-card rounded-2xl border border-[var(--color-border)] p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-[var(--color-surface)] m-0">{{ 'admin.pricing.baseTitle' | translate }}</h2>
+        <button nz-button nzType="primary" nzSize="small" class="rounded-full px-4" dawnPreventDoubleClick [nzLoading]="savingBase()" (click)="saveBase()">
+          {{ 'common.save' | translate }}
+        </button>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        @for (type of seatTypes; track type) {
+          <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-3">
+            <span class="block text-xs font-semibold text-[var(--color-muted)] mb-1">{{ type }}</span>
+            <nz-input-number class="w-full" [nzMin]="1000" [nzStep]="5000" [(ngModel)]="basePrices[type]" />
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- RULES TABLE -->
+    <div class="bg-surface-card rounded-2xl border border-[var(--color-border)] overflow-hidden px-4 pb-4 pt-3 mt-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-bold text-[var(--color-surface)] m-0">{{ 'admin.pricing.rulesTitle' | translate }}</h2>
+        <div class="flex items-center gap-2">
+          <nz-input-number class="w-36" [(ngModel)]="previewShowtimeId" [nzPlaceHolder]="'Showtime ID'" [nzMin]="1" />
+          <button nz-button nzType="default" nzSize="small" class="rounded-full px-3" (click)="preview()">{{ 'admin.pricing.preview' | translate }}</button>
+        </div>
+      </div>
+
+      @if (quote(); as q) {
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 p-3 rounded-xl bg-primary/5 border border-primary/20">
+          @for (item of q.quotes; track item.seatType) {
+            <div class="text-xs">
+              <div class="font-semibold text-[var(--color-muted)]">{{ item.seatType }}</div>
+              <div class="text-base font-bold tabular-nums text-primary">{{ item.finalPrice | currencyFormat }}</div>
+            </div>
+          }
+        </div>
+      }
+
+      <nz-table class="admin-dense-table" [nzData]="rules()" [nzFrontPagination]="true" [nzPageSize]="10" [nzNoResult]="'admin.pricing.emptyRules' | translate">
+        <thead>
+          <tr>
+            <th>{{ 'common.name' | translate }}</th>
+            <th>{{ 'admin.pricing.condition' | translate }}</th>
+            <th class="text-right">{{ 'admin.pricing.adjustment' | translate }}</th>
+            <th class="text-right">{{ 'admin.pricing.priority' | translate }}</th>
+            <th>{{ 'common.status' | translate }}</th>
+            <th class="text-right">{{ 'common.actions' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rules(); track r.id) {
+            <tr>
+              <td class="font-semibold text-sm text-[var(--color-surface)]">{{ r.name }}</td>
+              <td class="text-xs tabular-nums text-[var(--color-text-secondary)]">
+                {{ r.specificDate || (r.dayOfWeek ? 'DOW ' + r.dayOfWeek : 'Mọi ngày') }}
+                @if (r.startTime || r.endTime) { · {{ r.startTime || '00:00' }}–{{ r.endTime || '23:59' }} }
+              </td>
+              <td class="text-right font-mono font-semibold text-xs whitespace-nowrap" [class]="r.adjustValue >= 0 ? 'text-primary' : 'text-success'">
+                {{ r.adjustValue >= 0 ? '+' : '' }}{{ r.adjustKind === 'PERCENT' ? r.adjustValue + '%' : (r.adjustValue | currencyFormat) }}
+              </td>
+              <td class="text-right tabular-nums text-xs">{{ r.priority }}</td>
+              <td>
+                <nz-tag [nzColor]="r.active ? 'success' : 'default'" class="m-0 rounded-full text-xs">
+                  {{ (r.active ? 'admin.customers.active' : 'admin.customers.inactive') | translate }}
+                </nz-tag>
+              </td>
+              <td class="text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" class="admin-action-btn" (click)="openEditRule(r)"><nz-icon nzType="edit" aria-hidden="true" /></button>
+                  <button type="button" class="admin-action-btn admin-action-btn-danger" dawnPreventDoubleClick (click)="deleteRule(r.id)"><nz-icon nzType="delete" aria-hidden="true" /></button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </nz-table>
+    </div>
+  </app-async-view>
+
+  <app-pricing-rule-modal
+    [visible]="modalVisible()"
+    [editingRule]="editingRule()"
+    [submitting]="savingRule()"
+    (closed)="modalVisible.set(false)"
+    (saved)="saveRule($event)"
+  />
+</div>
