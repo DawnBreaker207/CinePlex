@@ -2,209 +2,257 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>CinePlex — Modular Monolith</title>
+  <title>CinePlex — Modular Monolith Architecture</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background: #ffffff;
-      font-family: 'Segoe Print', 'Comic Sans MS', 'Bradley Hand', cursive, sans-serif;
-      width: 1480px;
-      height: 860px;
+      width: 1560px;
+      height: 900px;
       overflow: hidden;
+      font-family: 'Architects Daughter', 'Segoe Print', 'Comic Sans MS', cursive;
     }
-    svg { width: 1480px; height: 860px; display: block; }
-    .sketch { filter: url(#rough); }
-    .h1 { font-size: 26px; font-weight: 700; fill: #1e293b; }
-    .h2 { font-size: 21px; font-weight: 700; fill: #1e293b; }
-    .label { font-size: 16px; font-weight: 600; fill: #1e293b; }
-    .sub { font-size: 13px; fill: #475569; }
-    .mod { font-size: 14px; font-weight: 600; fill: #0f172a; }
+    .canvas {
+      position: relative;
+      width: 1560px;
+      height: 900px;
+      background: #ffffff;
+    }
+    svg#rough-layer {
+      position: absolute;
+      inset: 0;
+      width: 1560px;
+      height: 900px;
+      pointer-events: none;
+    }
+    .text-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .title {
+      position: absolute;
+      left: 500px;
+      width: 1020px;
+      top: 42px;
+      text-align: center;
+      font-size: 27px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .group-title {
+      position: absolute;
+      text-align: center;
+      font-size: 21px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .box-label {
+      position: absolute;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 600;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .sub {
+      position: absolute;
+      text-align: center;
+      font-size: 13px;
+      color: #475569;
+    }
+    .flow-pill {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1.5px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #1e293b;
+      white-space: nowrap;
+      transform: translate(-50%, -50%);
+    }
+    .icon {
+      position: absolute;
+      object-fit: contain;
+    }
   </style>
 </head>
 <body>
-<svg viewBox="0 0 1480 860" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <!-- Excalidraw hand-drawn stroke feel -->
-    <filter id="rough" x="-3%" y="-3%" width="106%" height="106%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="11" result="noise" />
-      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.4" xChannelSelector="R" yChannelSelector="G" />
-    </filter>
-    <!-- Pastel diagonal hatch for Modules container -->
-    <pattern id="hatch-green" width="10" height="10" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
-      <line x1="0" y1="0" x2="0" y2="10" stroke="#8ce99a" stroke-width="1.3" opacity="0.55" />
-    </pattern>
-    <pattern id="hatch-blue" width="10" height="10" patternTransform="rotate(-45 0 0)" patternUnits="userSpaceOnUse">
-      <line x1="0" y1="0" x2="0" y2="10" stroke="#a5d8ff" stroke-width="1.2" opacity="0.55" />
-    </pattern>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M 1 1 L 9 5 L 1 9 z" fill="#1e293b" />
-    </marker>
-    <marker id="arrow-sm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 1 1 L 9 5 L 1 9 z" fill="#475569" />
-    </marker>
-  </defs>
+<div class="canvas">
+  <svg id="rough-layer" viewBox="0 0 1560 900"></svg>
 
-  <!-- White Canvas -->
-  <rect width="1480" height="860" fill="#ffffff" />
+  <div class="text-layer">
+    <!-- Outer Title -->
+    <div class="title">Modular Monolith</div>
 
-  <!-- Outer System Box: Modular Monolith -->
-  <g class="sketch">
-    <rect x="470" y="25" width="975" height="810" rx="22" fill="#f3fcf4" stroke="#2f9e44" stroke-width="2.4" stroke-dasharray="12 7" />
-  </g>
-  <text x="957" y="68" text-anchor="middle" class="h1">Modular Monolith</text>
+    <!-- Client (Angular + Docker) -->
+    <img class="icon" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/angular/angular-original.svg" style="left: 112px; top: 325px; width: 64px; height: 64px;" alt="Angular" />
+    <div class="group-title" style="left: 42px; top: 398px; width: 204px;">Client</div>
+    <div class="sub" style="left: 42px; top: 428px; width: 204px;">localhost:4200</div>
+    <img class="icon" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg" style="left: 202px; top: 446px; width: 34px; height: 34px;" alt="Docker" />
 
-  <!-- ================= 1. CLIENT (Angular + Docker) ================= -->
-  <g class="sketch">
-    <rect x="35" y="305" width="215" height="190" rx="18" fill="#ffc9c9" stroke="#e03131" stroke-width="2.2" />
-  </g>
-  <!-- Angular Shield Logo -->
-  <g transform="translate(110, 326) scale(0.9)">
-    <polygon points="36,4 68,15 63,56 36,70 9,56 4,15" fill="#dd0031" />
-    <polygon points="36,4 68,15 63,56 36,70" fill="#c3002f" />
-    <path d="M36 14 L17 55 L24 55 L28 45 L44 45 L48 55 L55 55 Z M36 27 L41.5 40 L30.5 40 Z" fill="#ffffff" />
-  </g>
-  <text x="142" y="424" text-anchor="middle" class="h2">Client</text>
-  <text x="142" y="448" text-anchor="middle" class="sub">localhost:4200</text>
-  <!-- Mini Docker Whale in Client bottom-right -->
-  <g transform="translate(204, 456) scale(0.45)">
-    <path d="M52 24h8v7h-8zm-10 0h8v7h-8zm-10 0h8v7h-8zm-10 0h8v7h-8zm10-9h8v7h-8zm10 0h8v7h-8zm10 0h8v7h-8zm-20-9h8v7h-8z" fill="#0db7ed"/>
-    <path d="M77 32c-2-1.5-6-2-9-1-1-5-4-8-4-8s-4 4-3 10c-2 1-5 2-8 2H7c-1 11 4 21 14 26 9 4 22 4 32 0 11-5 19-14 23-25 4 0 8-1 10-4 0 0-4-2-9 0z" fill="#0db7ed"/>
-  </g>
+    <!-- Nginx -->
+    <img class="icon" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nginx/nginx-original.svg" style="left: 342px; top: 350px; width: 58px; height: 58px;" alt="Nginx" />
+    <div class="group-title" style="left: 312px; top: 420px; width: 118px;">Nginx</div>
 
-  <!-- Arrow Client -> Nginx -->
-  <path d="M 252 400 L 302 400" stroke="#1e293b" stroke-width="2.4" fill="none" marker-end="url(#arrow)" class="sketch" />
+    <!-- Modules Header -->
+    <div class="group-title" style="left: 530px; top: 108px; width: 615px;">Modules</div>
 
-  <!-- ================= 2. NGINX GATEWAY ================= -->
-  <g class="sketch">
-    <rect x="308" y="130" width="115" height="580" rx="18" fill="#ffec99" stroke="#f08c00" stroke-width="2.2" />
-  </g>
-  <!-- Nginx Hexagon N Logo -->
-  <g transform="translate(333, 355) scale(0.95)">
-    <polygon points="34,2 64,19 64,53 34,70 4,53 4,19" fill="#009639" />
-    <path d="M22 50 V22 L28 22 L42 41 V22 H48 V50 H42 L28 31 V50 Z" fill="#ffffff" />
-  </g>
-  <text x="365" y="454" text-anchor="middle" class="h2">Nginx</text>
-  <text x="365" y="480" text-anchor="middle" class="sub">REST · SSE</text>
+    <!-- 10 Modules -->
+    <div class="box-label" style="left: 558px; top: 162px; width: 165px; height: 68px;">Catalog</div>
+    <div class="box-label" style="left: 755px; top: 162px; width: 165px; height: 68px;">Cinema</div>
+    <div class="box-label" style="left: 952px; top: 162px; width: 165px; height: 68px;">Booking</div>
 
-  <!-- Arrow Nginx -> Modules -->
-  <path d="M 426 400 L 495 400" stroke="#1e293b" stroke-width="2.4" fill="none" marker-end="url(#arrow)" class="sketch" />
+    <div class="box-label" style="left: 558px; top: 268px; width: 165px; height: 68px;">Web</div>
+    <div class="box-label" style="left: 755px; top: 268px; width: 165px; height: 68px;">Identity</div>
+    <div class="box-label" style="left: 952px; top: 268px; width: 165px; height: 68px;">Payment</div>
 
-  <!-- ================= 3. MODULES CONTAINER (10 Modules) ================= -->
-  <g class="sketch">
-    <rect x="502" y="95" width="585" height="495" rx="18" fill="#ebfbee" stroke="#2f9e44" stroke-width="2" stroke-dasharray="9 5" />
-    <rect x="502" y="95" width="585" height="495" rx="18" fill="url(#hatch-green)" />
-  </g>
-  <text x="794" y="132" text-anchor="middle" class="h2">Modules</text>
+    <div class="box-label" style="left: 558px; top: 374px; width: 165px; height: 68px;">Notification</div>
+    <div class="box-label" style="left: 755px; top: 374px; width: 165px; height: 68px;">Reporting</div>
+    <div class="box-label" style="left: 952px; top: 374px; width: 165px; height: 68px; color: #5b21b6;">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z" fill="#7048e8" />
+        <path d="M20 3 L21 6 L24 7 L21 8 L20 11 L19 8 L16 7 L19 6 Z" fill="#9775fa" />
+      </svg>
+      <span>AI</span>
+    </div>
 
-  <!-- Row 1: Catalog, Cinema, Booking -->
-  <g class="sketch">
-    <rect x="530" y="158" width="156" height="72" rx="12" fill="#b2f2bb" stroke="#2b8a3e" stroke-width="1.8" />
-    <rect x="716" y="158" width="156" height="72" rx="12" fill="#b2f2bb" stroke="#2b8a3e" stroke-width="1.8" />
-    <rect x="902" y="158" width="156" height="72" rx="12" fill="#b2f2bb" stroke="#2b8a3e" stroke-width="1.8" />
-  </g>
-  <text x="608" y="200" text-anchor="middle" class="mod">Catalog</text>
-  <text x="794" y="200" text-anchor="middle" class="mod">Cinema</text>
-  <text x="980" y="200" text-anchor="middle" class="mod">Booking</text>
+    <div class="group-title" style="left: 558px; top: 515px; width: 559px;">Common</div>
 
-  <!-- Row 2: Web, Identity, Payment -->
-  <g class="sketch">
-    <rect x="530" y="256" width="156" height="72" rx="12" fill="#b2f2bb" stroke="#2b8a3e" stroke-width="1.8" />
-    <rect x="716" y="256" width="156" height="72" rx="12" fill="#b2f2bb" stroke="#2b8a3e" stroke-width="1.8" />
-    <rect x="902" y="256" width="156" height="72" rx="12" fill="#b2f2bb" stroke="#2b8a3e" stroke-width="1.8" />
-  </g>
-  <text x="608" y="298" text-anchor="middle" class="mod">Web</text>
-  <text x="794" y="298" text-anchor="middle" class="mod">Identity</text>
-  <text x="980" y="298" text-anchor="middle" class="mod">Payment</text>
+    <!-- Message Broker (RabbitMQ) -->
+    <div class="group-title" style="left: 585px; top: 722px; width: 320px;">Message Broker</div>
+    <img class="icon" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/rabbitmq/rabbitmq-original.svg" style="left: 920px; top: 696px; width: 72px; height: 72px;" alt="RabbitMQ" />
 
-  <!-- Row 3: Notification, Reporting, AI -->
-  <g class="sketch">
-    <rect x="530" y="354" width="156" height="72" rx="12" fill="#b2f2bb" stroke="#2b8a3e" stroke-width="1.8" />
-    <rect x="716" y="354" width="156" height="72" rx="12" fill="#b2f2bb" stroke="#2b8a3e" stroke-width="1.8" />
-    <rect x="902" y="354" width="156" height="72" rx="12" fill="#e5dbff" stroke="#7048e8" stroke-width="2" />
-  </g>
-  <text x="608" y="396" text-anchor="middle" class="mod">Notification</text>
-  <text x="794" y="396" text-anchor="middle" class="mod">Reporting</text>
-  <!-- AI Sparkle Icon + Label -->
-  <g transform="translate(940, 376) scale(0.85)">
-    <path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z" fill="#7048e8" />
-    <path d="M23 3 L24 6 L27 7 L24 8 L23 11 L22 8 L19 7 L22 6 Z" fill="#9775fa" />
-  </g>
-  <text x="994" y="396" text-anchor="middle" class="mod" fill="#5f3dc4">AI</text>
+    <!-- Backing Services (MySQL + Redis) -->
+    <div class="group-title" style="left: 1235px; top: 108px; width: 250px;">Backing Services</div>
+    <img class="icon" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/mysql/mysql-original-wordmark.svg" style="left: 1280px; top: 175px; width: 160px; height: 120px;" alt="MySQL" />
+    <img class="icon" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/redis/redis-original-wordmark.svg" style="left: 1285px; top: 388px; width: 150px; height: 110px;" alt="Redis" />
 
-  <!-- Dashed arrows into Common -->
-  <path d="M 608 428 L 608 480" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-sm)" />
-  <path d="M 794 428 L 794 480" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-sm)" />
-  <path d="M 980 428 L 980 480" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-sm)" />
+    <!-- Spring Boot & Docker Corner Logos -->
+    <img class="icon" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/spring/spring-original.svg" style="left: 525px; top: 765px; width: 70px; height: 70px;" alt="Spring Boot" />
+    <img class="icon" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg" style="left: 1405px; top: 765px; width: 74px; height: 74px;" alt="Docker" />
 
-  <!-- Row 4: Common Shared Hub -->
-  <g class="sketch">
-    <rect x="530" y="486" width="528" height="72" rx="14" fill="#d3f9d8" stroke="#2f9e44" stroke-width="2" />
-  </g>
-  <text x="794" y="528" text-anchor="middle" class="h2">Common</text>
+    <!-- Data-Flow Labels -->
+    <div class="flow-pill" style="left: 277px; top: 368px;">HTTPS / SSE</div>
+    <div class="flow-pill" style="left: 478px; top: 368px;">REST / WS</div>
+    <div class="flow-pill" style="left: 1190px; top: 215px;">JPA / Flyway</div>
+    <div class="flow-pill" style="left: 1190px; top: 432px;">Lua Hold / Cache</div>
+    <div class="flow-pill" style="left: 605px; top: 642px;">Outbox Events</div>
+    <div class="flow-pill" style="left: 1095px; top: 642px;">Async / DLQ</div>
+  </div>
+</div>
 
-  <!-- ================= 4. MESSAGE BROKER (RabbitMQ) ================= -->
-  <g class="sketch">
-    <rect x="530" y="655" width="530" height="120" rx="56" fill="#ffd8a8" stroke="#e8590c" stroke-width="2.2" />
-    <ellipse cx="1032" cy="715" rx="28" ry="60" fill="#ffc078" stroke="#e8590c" stroke-width="2" />
-  </g>
-  <text x="750" y="722" text-anchor="middle" class="h1">Message Broker</text>
-  <!-- RabbitMQ Orange Logo -->
-  <g transform="translate(895, 678) scale(1.15)">
-    <rect x="0" y="0" width="64" height="64" rx="8" fill="#ff6600" />
-    <path d="M16 14 h7 v17 h5 V14 h7 v17 h13 c2 0 4 2 4 4 v13 c0 2 -2 4 -4 4 H16 c-2 0 -4 -2 -4 -4 V18 c0 -2 2 -4 4 -4 z" fill="#ffffff" />
-    <rect x="38" y="36" width="7" height="7" rx="1.5" fill="#ff6600" />
-  </g>
+<script>
+  const svg = document.getElementById('rough-layer');
+  const rc = rough.svg(svg);
 
-  <!-- Arrows Modules <-> Message Broker -->
-  <path d="M 520 590 L 580 652" stroke="#1e293b" stroke-width="2.2" fill="none" marker-end="url(#arrow)" class="sketch" />
-  <path d="M 1015 652 L 1080 590" stroke="#1e293b" stroke-width="2.2" fill="none" marker-end="url(#arrow)" class="sketch" />
+  function add(node) { svg.appendChild(node); }
 
-  <!-- ================= 5. BACKING SERVICES (MySQL + Redis) ================= -->
-  <g class="sketch">
-    <rect x="1155" y="95" width="255" height="495" rx="18" fill="#e7f5ff" stroke="#1971c2" stroke-width="2" stroke-dasharray="9 5" />
-    <rect x="1155" y="95" width="255" height="495" rx="18" fill="url(#hatch-blue)" />
-  </g>
-  <text x="1282" y="132" text-anchor="middle" class="h2">Backing Service</text>
+  function arrowHead(x, y, angleDeg, color = '#1e293b') {
+    const rad = (angleDeg * Math.PI) / 180;
+    const len = 13;
+    const p1x = x - len * Math.cos(rad - 0.45);
+    const p1y = y - len * Math.sin(rad - 0.45);
+    const p2x = x - len * Math.cos(rad + 0.45);
+    const p2y = y - len * Math.sin(rad + 0.45);
+    add(rc.line(x, y, p1x, p1y, { stroke: color, strokeWidth: 2.2, roughness: 0.9 }));
+    add(rc.line(x, y, p2x, p2y, { stroke: color, strokeWidth: 2.2, roughness: 0.9 }));
+  }
 
-  <!-- MySQL Logo + Label -->
-  <g transform="translate(1205, 175)">
-    <!-- Dolphin silhouette -->
-    <path d="M98 34c-8-14-26-22-44-20-11 1-20 6-26 13-6 7-8 16-4 24 2-6 7-12 14-15 8-4 17-3 24 2 4 3 8 8 10 13 3-3 6-6 10-7 6-2 12 0 16 4 0-5-1-10 0-14z" fill="#00758f" />
-    <text x="56" y="78" text-anchor="middle" font-family="'Segoe UI', sans-serif" font-size="30" font-weight="800">
-      <tspan fill="#00758f">My</tspan><tspan fill="#f29111">SQL</tspan>
-    </text>
-  </g>
+  function curvedArrow(points, color = '#1e293b', dashed = false, headAngle = 0) {
+    const opts = { stroke: color, strokeWidth: dashed ? 1.7 : 2.2, roughness: 1.2 };
+    if (dashed) opts.strokeLineDash = [6, 5];
+    add(rc.curve(points, opts));
+    const last = points[points.length - 1];
+    arrowHead(last[0], last[1], headAngle, color);
+  }
 
-  <!-- Redis Logo + Label -->
-  <g transform="translate(1222, 385)">
-    <!-- 3 stacked isometric layers -->
-    <polygon points="60,84 114,62 60,40 6,62" fill="#a41e11" />
-    <polygon points="60,72 114,50 60,28 6,50" fill="#d82c20" />
-    <polygon points="60,60 114,38 60,16 6,38" fill="#e14137" />
-    <polygon points="60,24 72,33 58,36" fill="#ffffff" />
-    <circle cx="42" cy="37" r="6" fill="#ffffff" />
-    <rect x="64" y="40" width="11" height="9" fill="#ffffff" />
-    <text x="60" y="114" text-anchor="middle" font-family="'Segoe UI', sans-serif" font-size="24" font-weight="800" fill="#a41e11">Redis</text>
-  </g>
+  // 1. Outer Modular Monolith Box
+  add(rc.rectangle(495, 25, 1025, 845, {
+    stroke: '#2f9e44', strokeWidth: 2.4, strokeLineDash: [10, 6],
+    fill: '#f3fcf4', fillStyle: 'solid', roughness: 1.3
+  }));
 
-  <!-- Arrows Modules -> MySQL & Redis -->
-  <path d="M 1090 245 L 1152 245" stroke="#1e293b" stroke-width="2.4" fill="none" marker-end="url(#arrow)" class="sketch" />
-  <path d="M 1090 445 L 1152 445" stroke="#1e293b" stroke-width="2.4" fill="none" marker-end="url(#arrow)" class="sketch" />
+  // 2. Client Box
+  add(rc.rectangle(40, 305, 208, 190, {
+    stroke: '#e03131', strokeWidth: 2.2, fill: '#ffc9c9', fillStyle: 'solid', roughness: 1.4
+  }));
 
-  <!-- ================= 6. SPRING BOOT & DOCKER LOGOS ================= -->
-  <!-- Spring Boot Logo (bottom-left inside Modular Monolith) -->
-  <g transform="translate(495, 738) scale(1.05)">
-    <polygon points="36,2 68,20 68,56 36,74 4,56 4,20" fill="#6db33f" />
-    <circle cx="36" cy="38" r="18" fill="#ffffff" />
-    <path d="M36 24 V38 M27 29 A13 13 0 1 0 45 29" stroke="#6db33f" stroke-width="4" fill="none" stroke-linecap="round" />
-  </g>
+  // 3. Nginx Box
+  add(rc.rectangle(312, 130, 118, 560, {
+    stroke: '#f08c00', strokeWidth: 2.2, fill: '#ffec99', fillStyle: 'solid', roughness: 1.4
+  }));
 
-  <!-- Docker Whale Logo (bottom-right inside Modular Monolith) -->
-  <g transform="translate(1320, 735) scale(1.05)">
-    <path d="M44 20h7v6h-7zm-9 0h7v6h-7zm-9 0h7v6h-7zm-9 0h7v6h-7zm9-8h7v6h-7zm9 0h7v6h-7zm9 0h7v6h-7zm-18-8h7v6h-7z" fill="#0db7ed"/>
-    <path d="M68 27c-2-1.5-5-2-8-1-1-4-3-7-3-7s-3 3-3 9c-2 1-4 2-7 2H6c-1 10 4 18 12 23 8 4 19 4 28 0 10-4 17-12 20-22 4 0 7-1 9-4 0 0-3-1-7 0z" fill="#0db7ed"/>
-    <circle cx="53" cy="40" r="2" fill="#ffffff"/>
-  </g>
-</svg>
+  // 4. Modules Container (hachure fill like Excalidraw!)
+  add(rc.rectangle(530, 95, 615, 515, {
+    stroke: '#2f9e44', strokeWidth: 2, strokeLineDash: [8, 5],
+    fill: '#d3f9d8', fillStyle: 'hachure', fillWeight: 0.8, hachureGap: 10, roughness: 1.3
+  }));
+
+  // 5. 9 Domain Modules + Common Hub
+  const mods = [
+    [558, 162, '#b2f2bb', '#2b8a3e'], [755, 162, '#b2f2bb', '#2b8a3e'], [952, 162, '#b2f2bb', '#2b8a3e'],
+    [558, 268, '#b2f2bb', '#2b8a3e'], [755, 268, '#b2f2bb', '#2b8a3e'], [952, 268, '#b2f2bb', '#2b8a3e'],
+    [558, 374, '#b2f2bb', '#2b8a3e'], [755, 374, '#b2f2bb', '#2b8a3e'], [952, 374, '#e5dbff', '#7048e8']
+  ];
+  for (const [x, y, fill, stroke] of mods) {
+    add(rc.rectangle(x, y, 165, 68, {
+      stroke, strokeWidth: 1.8, fill, fillStyle: 'solid', roughness: 1.3
+    }));
+  }
+  add(rc.rectangle(558, 498, 559, 68, {
+    stroke: '#2f9e44', strokeWidth: 2, fill: '#d3f9d8', fillStyle: 'solid', roughness: 1.3
+  }));
+
+  // 6. Core Booking Data Flow (dashed subtle arrows inside Modules)
+  curvedArrow([[952, 196], [915, 196], [875, 196]], '#475569', true, 180); // Booking -> Cinema
+  curvedArrow([[1035, 232], [1035, 250], [1035, 266]], '#475569', true, 90); // Booking -> Payment
+  // Module -> Common dashed connectors
+  curvedArrow([[640, 444], [640, 470], [640, 496]], '#64748b', true, 90);
+  curvedArrow([[837, 444], [837, 470], [837, 496]], '#64748b', true, 90);
+  curvedArrow([[1035, 444], [1035, 470], [1035, 496]], '#64748b', true, 90);
+
+  // 7. Message Broker Cylinder (RabbitMQ)
+  add(rc.rectangle(560, 675, 555, 118, {
+    stroke: '#e8590c', strokeWidth: 2.2, fill: '#ffd8a8', fillStyle: 'solid', roughness: 1.3
+  }));
+  add(rc.ellipse(1115, 734, 42, 118, {
+    stroke: '#e8590c', strokeWidth: 2, fill: '#ffc078', fillStyle: 'solid', roughness: 1.2
+  }));
+
+  // 8. Backing Services Container (MySQL + Redis)
+  add(rc.rectangle(1235, 95, 250, 515, {
+    stroke: '#1971c2', strokeWidth: 2, strokeLineDash: [8, 5],
+    fill: '#d0ebff', fillStyle: 'hachure', fillWeight: 0.8, hachureGap: 10, roughness: 1.3
+  }));
+
+  // 9. Main Data-Flow Arrows (Curved Excalidraw style)
+  // Client <-> Nginx (HTTPS / SSE)
+  curvedArrow([[250, 392], [280, 388], [310, 392]], '#e03131', false, 0);
+  curvedArrow([[310, 412], [280, 416], [250, 412]], '#1e293b', true, 180);
+
+  // Nginx -> Modular Monolith (REST / WS)
+  curvedArrow([[432, 398], [480, 394], [526, 398]], '#1e293b', false, 0);
+
+  // Modules -> MySQL (JPA / Flyway)
+  curvedArrow([[1147, 236], [1190, 228], [1232, 236]], '#1971c2', false, 0);
+
+  // Modules <-> Redis (Lua Hold / Cache)
+  curvedArrow([[1147, 448], [1190, 442], [1232, 448]], '#dc2626', false, 0);
+  curvedArrow([[1232, 466], [1190, 472], [1147, 466]], '#dc2626', true, 180);
+
+  // Modules -> RabbitMQ (Outbox Events) & RabbitMQ -> Modules (Async / DLQ)
+  curvedArrow([[660, 612], [650, 642], [670, 672]], '#e8590c', false, 90);
+  curvedArrow([[1015, 672], [1035, 642], [1015, 612]], '#2f9e44', false, -90);
+</script>
 </body>
 </html>
