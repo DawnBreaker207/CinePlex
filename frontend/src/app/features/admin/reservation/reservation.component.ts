@@ -1,15 +1,15 @@
 import {
   Component,
-  computed,
   inject,
+  input,
   OnInit,
+  signal,
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { NzTableModule, NzTableQueryParams } from 'ng-zorro-antd/table';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import { NzIconModule } from 'ng-zorro-antd/icon';
 import { CommonModule } from '@angular/common';
 import {
   FormControl,
@@ -18,15 +18,16 @@ import {
   ReactiveFormsModule,
 } from '@angular/forms';
 import { NzTagModule } from 'ng-zorro-antd/tag';
-import { NzModalService } from 'ng-zorro-antd/modal';
 import { NzAlertComponent } from 'ng-zorro-antd/alert';
 import { NzTooltipDirective } from 'ng-zorro-antd/tooltip';
 import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
+import { LucideAngularModule } from 'lucide-angular';
 import { StatusTagsPipe } from '@shared/pipes/status-tags.pipe';
 import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
 import { formatDate } from '@shared/utils/date.helper';
 import { ReservationStatus } from '@core/constants/enum';
 import { FormReservationComponent } from '@features/admin/reservation/form/reservation-form.component';
+import { AdminDrawerShellComponent } from '@shared/components/admin-drawer-shell/admin-drawer-shell.component';
 import { LoadingComponent } from '@shared/components/loading/loading.component';
 import { ReservationStore } from '@domain/reservation/data-access/reservation.store';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -39,7 +40,7 @@ import { HEADER_COLUMNS, RESERVATION_STATUS } from '@core/constants/column';
     NzButtonModule,
     NzInputModule,
     NzSelectModule,
-    NzIconModule,
+    LucideAngularModule,
     CommonModule,
     NzDatePickerModule,
     ReactiveFormsModule,
@@ -49,13 +50,15 @@ import { HEADER_COLUMNS, RESERVATION_STATUS } from '@core/constants/column';
     NzAlertComponent,
     NzTooltipDirective,
     LoadingComponent,
+    AdminDrawerShellComponent,
+    FormReservationComponent,
     TranslatePipe,
   ],
   templateUrl: './reservation.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [NzModalService],
 })
 export class ReservationComponent implements OnInit {
+  readonly embedded = input(false);
   form!: FormGroup<{
     query: FormControl<string>;
     userId: FormControl<string>;
@@ -66,18 +69,13 @@ export class ReservationComponent implements OnInit {
   }>;
 
   private fb = inject(NonNullableFormBuilder);
-  private modalService = inject(NzModalService);
   readonly reservationStore = inject(ReservationStore);
 
   headerColumn = HEADER_COLUMNS.RESEVATION;
   reservationStatus = RESERVATION_STATUS;
 
-  readonly pageRevenue = computed(() =>
-    (this.reservationStore.reservations() ?? []).reduce((s, r) => s + (r.totalAmount || 0), 0),
-  );
-  readonly confirmedCount = computed(() =>
-    (this.reservationStore.reservations() ?? []).filter((r) => r.reservationStatus === 'CONFIRMED').length,
-  );
+  readonly drawerVisible = signal(false);
+  readonly selectedReservationId = signal<string | null>(null);
 
   ngOnInit() {
     this.initialForm();
@@ -105,7 +103,7 @@ export class ReservationComponent implements OnInit {
       startDate: dateRange?.[0] ? formatDate(dateRange[0]) : undefined,
       endDate: dateRange?.[1] ? formatDate(dateRange[1]) : undefined,
       totalAmount: totalAmount ? Number(totalAmount) : undefined,
-      sortBy: sortBy,
+      sortBy,
       page: pageIndex - 1,
       size: pageSize,
     };
@@ -117,22 +115,12 @@ export class ReservationComponent implements OnInit {
   }
 
   private loadData(page: number, size: number) {
-    const filter = this.getFilter(page, size);
-    this.reservationStore.loadReservations({ filter: filter });
+    this.reservationStore.loadReservations({ filter: this.getFilter(page, size) });
   }
 
   openModal(reservationId: string) {
-    this.modalService.create({
-      nzContent: FormReservationComponent,
-      nzTitle: undefined,
-      nzClosable: true,
-      nzData: {
-        reservationId: reservationId,
-      },
-      nzWidth: 900,
-      nzKeyboard: true,
-      nzFooter: undefined,
-    });
+    this.selectedReservationId.set(reservationId);
+    this.drawerVisible.set(true);
   }
 
   clearFilter() {
@@ -141,7 +129,6 @@ export class ReservationComponent implements OnInit {
   }
 
   onQueryParamsChange(params: NzTableQueryParams) {
-    const { pageIndex, pageSize } = params;
-    this.loadData(pageIndex, pageSize);
+    this.loadData(params.pageIndex, params.pageSize);
   }
 }

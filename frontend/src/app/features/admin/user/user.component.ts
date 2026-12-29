@@ -2,6 +2,7 @@ import {
   Component,
   computed,
   inject,
+  input,
   OnInit,
   signal,
   ChangeDetectionStrategy,
@@ -42,6 +43,7 @@ import { NzModalService } from 'ng-zorro-antd/modal';
   providers: [NzModalService],
 })
 export class UserComponent implements OnInit {
+  readonly embedded = input(false);
   readonly userStore = inject(UserStore);
   private modalService = inject(NzModalService);
   private translate = inject(TranslateService);

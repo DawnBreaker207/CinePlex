@@ -9,6 +9,7 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   NonNullableFormBuilder,
   FormControl,
@@ -16,78 +17,74 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { NzModalModule, NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
+import { NzModalService } from 'ng-zorro-antd/modal';
 import { map, take } from 'rxjs';
 import { NzAutosizeDirective, NzInputDirective } from 'ng-zorro-antd/input';
-import {
-  NzFormControlComponent,
-  NzFormDirective,
-  NzFormLabelComponent,
-} from 'ng-zorro-antd/form';
-import { NzGridModule } from 'ng-zorro-antd/grid';
+import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzOptionComponent, NzSelectComponent } from 'ng-zorro-antd/select';
 import { NzDatePickerComponent } from 'ng-zorro-antd/date-picker';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
-import { NzSpaceModule } from 'ng-zorro-antd/space';
 import { NzAlertComponent } from 'ng-zorro-antd/alert';
-import { NzIconModule } from 'ng-zorro-antd/icon';
+import { NzSpinModule } from 'ng-zorro-antd/spin';
+import { LucideAngularModule } from 'lucide-angular';
 import { MovieService, TMDBMovie, TMDBMovieDetail } from '@domain/movie/data-access/movie.service';
+import { environment } from '@env/environment';
+import { MovieStore } from '@domain/movie/data-access/movie.store';
+import { Movie, MovieRequest } from '@domain/movie/models/movie.model';
+import { FormMovieAPIComponent } from '@features/admin/movie/form/api/api-form.component';
+import { UploadService } from '@core/services/io/upload.service';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import {
+  disableForm,
+  markFormTouched,
+  watchSaveState,
+} from '@shared/utils/form-utils';
+import { confirmDiscardChanges } from '@shared/utils/confirm-discard';
 
 type TMDBFormMovie = Omit<TMDBMovieDetail, 'genres' | 'poster_path' | 'backdrop_path'> & {
   poster_path: string;
   backdrop_path: string;
   genres: string[];
 };
-import { environment } from '@env/environment';
-import { MovieStore } from '@domain/movie/data-access/movie.store';
-import { Movie, MovieRequest } from '@domain/movie/models/movie.model';
-import { FormMovieAPIComponent } from '@features/admin/movie/form/api/api-form.component';
-import { NzSpinModule } from 'ng-zorro-antd/spin';
-import { UploadService } from '@core/services/io/upload.service';
-import { TranslatePipe } from '@ngx-translate/core';
-import {
-  disableForm,
-  markFormTouched,
-  watchSaveState,
-} from '@shared/utils/form-utils';
 
 @Component({
   selector: 'app-movie-form',
   imports: [
-    NzModalModule,
     NzInputDirective,
     ReactiveFormsModule,
-    NzFormDirective,
-    NzGridModule,
-    NzFormControlComponent,
+    NzFormModule,
     NzSelectComponent,
     NzOptionComponent,
     NzDatePickerComponent,
-    NzFormLabelComponent,
     NzButtonComponent,
-    NzSpaceModule,
     NzAutosizeDirective,
     NzAlertComponent,
-    NzIconModule,
     NzSpinModule,
+    LucideAngularModule,
+    FormMovieAPIComponent,
     TranslatePipe,
   ],
+  providers: [NzModalService],
   templateUrl: './movie-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(keydown)': 'onKeyDown($event)',
+  },
 })
 export class FormMovieComponent implements OnInit {
   private fb = inject(NonNullableFormBuilder);
   private movieStore = inject(MovieStore);
   private injector = inject(Injector);
-  private modelRef = inject(NzModalRef);
   private movieService = inject(MovieService);
   private uploadService = inject(UploadService);
   private modalService = inject(NzModalService);
+  private translate = inject(TranslateService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private destroyRef = inject(DestroyRef);
 
-  // Props
   mode: 'add' | 'edit' | 'view' = 'add';
-  movieId!: number;
+  movieId: number | null = null;
   form!: FormGroup<{
     id: FormControl<string>;
     title: FormControl<string>;
@@ -112,6 +109,7 @@ export class FormMovieComponent implements OnInit {
   readonly submitting = signal(false);
   readonly uploading = signal(false);
   readonly posterBroken = signal(false);
+  readonly showTmdbPanel = signal(false);
   private initialFormValue: MovieRequest | null = null;
   private patched = false;
 
@@ -120,9 +118,17 @@ export class FormMovieComponent implements OnInit {
     this.form.controls.poster.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.posterBroken.set(false));
-    const { mode, movieId } = this.modelRef.getConfig().nzData;
-    this.mode = mode;
-    this.movieId = movieId;
+
+    const idParam = this.route.snapshot.paramMap.get('id');
+    const queryMode = this.route.snapshot.queryParamMap.get('mode');
+    if (idParam) {
+      const parsed = Number(idParam);
+      this.movieId = Number.isFinite(parsed) ? parsed : null;
+      this.mode = queryMode === 'view' ? 'view' : 'edit';
+    } else {
+      this.mode = 'add';
+      this.showTmdbPanel.set(true);
+    }
 
     watchSaveState(
       this.injector,
@@ -131,9 +137,10 @@ export class FormMovieComponent implements OnInit {
       () => {
         if (!this.submitting()) return;
         this.submitting.set(false);
-        this.modelRef.close();
+        this.form.markAsPristine();
+        void this.router.navigate(['/admin/movie']);
       },
-      (_error) => {
+      () => {
         if (!this.submitting()) return;
         this.submitting.set(false);
       },
@@ -155,17 +162,47 @@ export class FormMovieComponent implements OnInit {
         },
         { injector: this.injector },
       );
+    } else {
+      this.initialFormValue = this.form.getRawValue() as MovieRequest;
+    }
+  }
+
+  onKeyDown(event: KeyboardEvent): void {
+    if (this.mode === 'view') return;
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      event.preventDefault();
+      this.submit();
     }
   }
 
   hasData(): boolean {
     if (this.mode === 'view') return false;
-
-    if (!this.initialFormValue) return false;
-
+    if (!this.initialFormValue) return this.form.dirty;
     return (
-      JSON.stringify(this.initialFormValue) !== JSON.stringify(this.form.value)
+      this.form.dirty ||
+      JSON.stringify(this.initialFormValue) !== JSON.stringify(this.form.getRawValue())
     );
+  }
+
+  goBack(): void {
+    if (this.hasData()) {
+      confirmDiscardChanges(this.modalService, this.translate, () => {
+        void this.router.navigate(['/admin/movie']);
+      });
+      return;
+    }
+    void this.router.navigate(['/admin/movie']);
+  }
+
+  switchToEdit(): void {
+    this.mode = 'edit';
+    this.form.enable();
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { mode: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   initForm() {
@@ -213,6 +250,7 @@ export class FormMovieComponent implements OnInit {
     this.uploadService.uploadAssets(file).subscribe({
       next: (url) => {
         this.form.controls.poster.setValue(url);
+        this.form.markAsDirty();
         this.uploading.set(false);
       },
       error: () => this.uploading.set(false),
@@ -220,6 +258,7 @@ export class FormMovieComponent implements OnInit {
   }
 
   submit() {
+    if (this.mode === 'view') return;
     if (!this.form.valid || this.submitting()) {
       markFormTouched(this.form);
       return;
@@ -228,65 +267,54 @@ export class FormMovieComponent implements OnInit {
     this.submitting.set(true);
     const movieData = this.form.getRawValue() as MovieRequest;
 
-    if (this.mode === 'edit') {
+    if (this.mode === 'edit' && this.movieId) {
       this.movieStore.updateMovie({ id: this.movieId, movie: movieData });
     } else if (this.mode === 'add') {
       this.movieStore.createMovie(movieData);
     }
   }
 
-  openMovieModal() {
-    const modal = this.modalService.create({
-      nzContent: FormMovieAPIComponent,
-      nzTitle: 'Search Movie',
-      nzClosable: true,
-      nzWidth: 800,
-      nzKeyboard: true,
-      nzFooter: null,
-    });
-
-    modal.afterClose.subscribe((selectMovie: TMDBMovie | undefined) => {
-      if (!selectMovie) return;
-
-      this.movieService
-        .getMovieDetails(selectMovie.id)
-        .pipe(
-          map((movie: TMDBMovieDetail) => ({
-            ...movie,
-            poster_path: movie.poster_path
-              ? `${this.imageBase}/${movie.poster_path}`
-              : '',
-            backdrop_path: movie.backdrop_path
-              ? `${this.imageBase}/${movie.backdrop_path}`
-              : '',
-            genres: movie.genres
-              ? movie.genres.map((g) => g.name.replace(/^Phim\s/i, ''))
-              : [],
-          })),
-          take(1),
-          takeUntilDestroyed(this.destroyRef),
-        )
-        .subscribe({
-          next: (result: TMDBFormMovie) => {
-            this.form.patchValue({
-              title: result.title,
-              originalTitle: result.original_title,
-              poster: result.poster_path,
-              backdrop: result.backdrop_path,
-              overview: result.overview,
-              duration: result.runtime,
-              language: result.original_language,
-              country: result.origin_country[0],
-              genres: result.genres,
-              releaseDate: new Date(result.release_date),
-              imdbId: result.imdb_id,
-              filmId: String(result.id),
-            });
-            this.form.markAsDirty();
-          },
-          error: () => {
-          },
-        });
-    });
+  onTmdbMovieSelected(selectMovie: TMDBMovie) {
+    this.showTmdbPanel.set(false);
+    this.movieService
+      .getMovieDetails(selectMovie.id)
+      .pipe(
+        map((movie: TMDBMovieDetail) => ({
+          ...movie,
+          poster_path: movie.poster_path
+            ? `${this.imageBase}/${movie.poster_path}`
+            : '',
+          backdrop_path: movie.backdrop_path
+            ? `${this.imageBase}/${movie.backdrop_path}`
+            : '',
+          genres: movie.genres
+            ? movie.genres.map((g) => g.name.replace(/^Phim\s/i, ''))
+            : [],
+        })),
+        take(1),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (result: TMDBFormMovie) => {
+          this.form.patchValue({
+            title: result.title,
+            originalTitle: result.original_title,
+            poster: result.poster_path,
+            backdrop: result.backdrop_path,
+            overview: result.overview,
+            duration: result.runtime,
+            language: result.original_language,
+            country: result.origin_country[0],
+            genres: result.genres,
+            releaseDate: new Date(result.release_date),
+            imdbId: result.imdb_id,
+            filmId: String(result.id),
+          });
+          this.form.markAsDirty();
+        },
+        error: () => {
+          // Handled by global HTTP error interceptor.
+        },
+      });
   }
 }

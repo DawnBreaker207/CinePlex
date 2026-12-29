@@ -1,101 +1,69 @@
-<form nz-form [formGroup]="form" class="w-full">
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:mt-10">
-    <!--  Poster-->
-    <div class="lg:col-span-4">
-      <nz-form-item>
-        <nz-form-control>
-          <div
-            class="w-full aspect-[2/3] bg-gray-50 dark:bg-gray-800 rounded-xl border-2 border-dashed border-gray-300 overflow-hidden relative group flex items-center justify-center"
-          >
-            @if (form.get("moviePosterUrl")?.value) {
-              <img
-                [src]="
-                  form.get('moviePosterUrl')?.value ||
-                  '/assets/images/placeholder-poster.svg'
-                "
-                loading="lazy"
-                class="w-full h-full object-cover block"
-                [alt]="selectedMovie()?.title || ('common.noImage' | translate)"
-              />
-            } @else {
-              <div
-                class="flex flex-col items-center justify-center text-gray-500 dark:text-gray-400"
-              >
-                <nz-icon nzType="picture" class="text-4xl mb-2 opacity-50" />
-                <span
-                  class="text-sm font-medium text-gray-500 dark:text-gray-400"
-                  >{{ "common.noImage" | translate }}</span
-                >
-              </div>
-            }
-          </div>
-        </nz-form-control>
-      </nz-form-item>
+<form nz-form nzLayout="vertical" [formGroup]="form" class="w-full space-y-4">
+  <!-- Compact Poster + Movie Search Header -->
+  <div class="flex gap-3.5 items-start">
+    <div class="w-20 aspect-[2/3] bg-[var(--color-surface-elevated)] rounded-[4px] border border-dashed border-[var(--color-border)] overflow-hidden shrink-0 flex items-center justify-center">
+      @if (form.get("moviePosterUrl")?.value) {
+        <img
+          [src]="form.get('moviePosterUrl')?.value || '/assets/images/placeholder-poster.svg'"
+          loading="lazy"
+          class="w-full h-full object-cover block"
+          [alt]="selectedMovie()?.title || ('common.noImage' | translate)"
+        />
+      } @else {
+        <i-lucide name="image" [size]="20" [strokeWidth]="1.5" class="text-[var(--color-muted)] opacity-60" aria-hidden="true" />
+      }
     </div>
 
-    <div class="lg:col-span-8 flex flex-col gap-4">
-      <!--  Search Movie    -->
-      @if (mode !== "view") {
+    <div class="flex-1 min-w-0">
+      @if (mode() !== "view") {
         <div class="relative">
           <nz-form-item class="mb-0">
-            <nz-form-label
-              nzRequired
-              class="font-bold text-gray-700 dark:text-gray-300"
-              >{{ "admin.showtime.selectMovie" | translate }}
-            </nz-form-label>
+            <nz-form-label nzRequired>{{ "admin.showtime.selectMovie" | translate }}</nz-form-label>
             <nz-form-control>
-              <nz-input-group
-                nzPrefixIcon="search"
-                class="rounded-lg h-10 shadow-sm"
-              >
+              <ng-template #searchIconTpl>
+                <i-lucide name="search" [size]="14" [strokeWidth]="1.75" class="text-[var(--color-muted)]" aria-hidden="true" />
+              </ng-template>
+              <nz-input-group [nzPrefix]="searchIconTpl" class="w-full">
                 <input
                   nz-input
                   [placeholder]="'common.search' | translate"
-                  class="h-full border-none focus:shadow-none w-full"
+                  class="w-full"
                   [formControl]="searchCtrl"
                   maxlength="255"
                 />
               </nz-input-group>
             </nz-form-control>
           </nz-form-item>
+
           @if (selectedMovie(); as picked) {
-            <div class="mt-2 flex items-center gap-3 rounded-lg border border-primary/40 bg-primary-light/40 p-2">
-              <img
-                [src]="picked.poster || '/assets/images/placeholder-poster.svg'"
-                [alt]="picked.title"
-                loading="lazy"
-                class="w-10 h-14 object-cover rounded bg-gray-200 shrink-0"
-              />
+            <div class="mt-2 flex items-center gap-2.5 rounded-[4px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2.5 py-1.5">
               <div class="min-w-0 flex-1">
-                <p class="font-bold text-gray-800 dark:text-gray-100 text-sm truncate">
+                <p class="font-semibold text-[var(--color-surface)] text-xs truncate m-0">
                   {{ picked.title }}
                 </p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">
+                <p class="text-xs text-[var(--color-muted)] tabular-nums m-0">
                   {{ picked.releaseDate | date: "yyyy" }}
                 </p>
               </div>
               <button
                 type="button"
-                nz-button
-                nzType="text"
-                nzSize="small"
+                class="admin-action-btn"
                 [attr.aria-label]="'common.delete' | translate"
                 (click)="clearSelectedMovie()"
               >
-                <nz-icon nzType="close" />
+                <i-lucide name="x" [size]="13" [strokeWidth]="1.75" aria-hidden="true" />
               </button>
             </div>
           } @else if (form.get("movieId")?.dirty && form.get("movieId")?.invalid) {
-            <p class="mt-2 text-xs text-danger">
+            <p class="mt-1.5 text-xs text-danger m-0">
               {{ "admin.showtime.selectMovie" | translate }}
             </p>
           }
+
           @let results = searchResults();
           @if (results.length > 0) {
-            <div
-              class="absolute z-[1000] top-12 left-0 w-full bg-white dark:bg-surface-card border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl max-h-80 overflow-y-auto animate-fade-in"
-            >
-              <ul class="py-2 m-0 list-none">
+            <div class="absolute z-[1000] top-full mt-1 left-0 w-full bg-surface-card border border-[var(--color-border)] rounded-[6px] shadow-sm max-h-64 overflow-y-auto">
+              <ul class="py-1 m-0 list-none">
                 @for (movie of searchResults(); track movie.id) {
                   <li
                     (click)="selectMovie(movie)"
@@ -104,27 +72,21 @@
                     tabindex="0"
                     role="option"
                     [attr.aria-selected]="selectedMovie()?.id === movie.id"
-                    class="px-4 py-3 hover:bg-primary-light dark:hover:bg-primary/10 cursor-pointer flex gap-4 items-center border-b border-gray-50 dark:border-gray-700 last:border-0 transition-colors min-h-11"
-                    [class.bg-primary-light]="selectedMovie()?.id === movie.id"
+                    class="px-3 py-2 hover:bg-[var(--color-surface-elevated)] cursor-pointer flex gap-3 items-center border-b border-[var(--color-border)] last:border-0 transition-colors"
+                    [class.bg-[var(--color-surface-elevated)]]="selectedMovie()?.id === movie.id"
                   >
                     <img
-                      [src]="
-                        movie.poster || '/assets/images/placeholder-poster.svg'
-                      "
+                      [src]="movie.poster || '/assets/images/placeholder-poster.svg'"
                       [alt]="movie.title"
                       loading="lazy"
-                      class="w-10 h-14 object-cover rounded bg-gray-200 shrink-0"
+                      class="w-8 h-12 object-cover rounded-[3px] bg-[var(--color-surface-elevated)] shrink-0"
                     />
-                    <!--  Info   -->
-                    <div class="">
-                      <p
-                        class="font-bold text-gray-800 dark:text-gray-100 text-sm mb-0.5"
-                      >
+                    <div class="min-w-0">
+                      <p class="font-semibold text-[var(--color-surface)] text-xs mb-0.5 truncate">
                         {{ movie.title }}
                       </p>
-                      <p class="text-xs text-gray-500 dark:text-gray-400">
-                        {{ movie.releaseDate | date: "yyyy" }} •
-                        {{ movie.overview | slice: 0 : 50 }}
+                      <p class="text-xs text-[var(--color-muted)] m-0 truncate">
+                        {{ movie.releaseDate | date: "yyyy" }} • {{ movie.overview | slice: 0 : 48 }}
                       </p>
                     </div>
                   </li>
@@ -133,133 +95,112 @@
             </div>
           }
         </div>
+      } @else {
+        <div class="text-xs text-[var(--color-muted)]">{{ "common.movies" | translate }}</div>
+        <div class="text-sm font-semibold text-[var(--color-surface)] mt-0.5">
+          {{ selectedMovie()?.title || ('#' + form.get('movieId')?.value) }}
+        </div>
       }
-      <!--   DATE & TIME   -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <nz-form-item class="mb-0">
-          <nz-form-label nzRequired class="font-semibold"
-            >{{ "booking.showDate" | translate }}
-          </nz-form-label>
-          <nz-form-control
-            [nzErrorTip]="'admin.showtime.requiredDate' | translate"
-          >
-            <nz-date-picker
-              nzSize="default"
-              class="w-full rounded-lg h-10"
-              nzFormat="dd-MM-yyyy"
-              formControlName="showDate"
-              [nzDisabled]="mode === 'view'"
-            ></nz-date-picker>
-          </nz-form-control>
-        </nz-form-item>
-
-        <nz-form-item class="mb-0">
-          <nz-form-label nzRequired class="font-semibold"
-            >{{ "booking.showtime" | translate }}
-          </nz-form-label>
-          <nz-form-control
-            [nzErrorTip]="'admin.showtime.requiredTime' | translate"
-          >
-            <nz-time-picker
-              nzSize="default"
-              class="w-full rounded-lg h-10"
-              nzFormat="HH:mm"
-              formControlName="showTime"
-              [nzDisabled]="mode === 'view'"
-            >
-            </nz-time-picker>
-          </nz-form-control>
-        </nz-form-item>
-      </div>
-
-      <nz-form-item>
-        <nz-form-label nzRequired class="font-semibold"
-          >{{ "common.theaters" | translate }}
-        </nz-form-label>
-        <nz-form-control
-          [nzErrorTip]="'showtime.form.requiredTheater' | translate"
-        >
-          <nz-select
-            formControlName="theaterId"
-            [nzDisabled]="mode === 'view'"
-            [nzPlaceHolder]="'admin.reservation.selectTheater' | translate"
-            class="rounded-lg h-10 w-full"
-          >
-            @for (theater of theaters(); track theater.id) {
-              <nz-option [nzLabel]="theater.name" [nzValue]="theater.id">
-              </nz-option>
-            }
-          </nz-select>
-        </nz-form-control>
-      </nz-form-item>
-
-      <nz-form-item>
-        <nz-form-label class="font-semibold"
-          >{{ "common.room" | translate }}
-        </nz-form-label>
-        <nz-form-control>
-          <nz-select
-            formControlName="roomId"
-            [nzDisabled]="mode === 'view' || rooms().length === 0"
-            [nzPlaceHolder]="
-              rooms().length === 0
-                ? ('showtime.form.selectTheaterFirst' | translate)
-                : ('common.room' | translate)
-            "
-            class="rounded-lg h-10 w-full"
-            (ngModelChange)="onRoomChange($event)"
-          >
-            @for (room of rooms(); track room.id) {
-              <nz-option
-                [nzLabel]="room.name + ' • ' + room.roomType"
-                [nzValue]="room.id"
-              >
-              </nz-option>
-            }
-          </nz-select>
-        </nz-form-control>
-      </nz-form-item>
-
-      <!--   PRICE & SEATS   -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <nz-form-item class="mb-0">
-          <nz-form-label nzRequired class="font-semibold">{{
-            "common.ticketPrice" | translate
-          }}</nz-form-label>
-          <nz-form-control
-            [nzErrorTip]="'admin.showtime.selectPrice' | translate"
-          >
-            <nz-select
-              formControlName="price"
-              [nzDisabled]="mode === 'view'"
-              [nzPlaceHolder]="'admin.reservation.selectValue' | translate"
-              class="rounded-lg"
-            >
-              <nz-option [nzLabel]="(50000 | currencyFormat) ?? ''" [nzValue]="50000"></nz-option>
-              <nz-option [nzLabel]="(100000 | currencyFormat) ?? ''" [nzValue]="100000"></nz-option>
-              <nz-option [nzLabel]="(150000 | currencyFormat) ?? ''" [nzValue]="150000"></nz-option>
-            </nz-select>
-          </nz-form-control>
-        </nz-form-item>
-
-        <nz-form-item class="mb-0">
-          <nz-form-label nzRequired class="font-semibold"
-            >{{ "admin.showtime.totalSeats" | translate }}
-          </nz-form-label>
-          <nz-form-control
-            [nzErrorTip]="'admin.showtime.selectSeats' | translate"
-          >
-            <nz-input-number
-              formControlName="totalSeats"
-              [nzDisabled]="mode === 'view'"
-              [nzMin]="1"
-              [nzMax]="1000"
-              [nzPlaceHolder]="'admin.reservation.selectQuantity' | translate"
-              class="rounded-lg w-full"
-            ></nz-input-number>
-          </nz-form-control>
-        </nz-form-item>
-      </div>
     </div>
+  </div>
+
+  <!-- DATE & TIME -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[var(--color-border)]">
+    <nz-form-item class="mb-0">
+      <nz-form-label nzRequired>{{ "booking.showDate" | translate }}</nz-form-label>
+      <nz-form-control [nzErrorTip]="'admin.showtime.requiredDate' | translate">
+        <nz-date-picker
+          class="w-full"
+          nzFormat="dd-MM-yyyy"
+          formControlName="showDate"
+          [nzDisabled]="mode() === 'view'"
+        ></nz-date-picker>
+      </nz-form-control>
+    </nz-form-item>
+
+    <nz-form-item class="mb-0">
+      <nz-form-label nzRequired>{{ "booking.showtime" | translate }}</nz-form-label>
+      <nz-form-control [nzErrorTip]="'admin.showtime.requiredTime' | translate">
+        <nz-time-picker
+          class="w-full"
+          nzFormat="HH:mm"
+          formControlName="showTime"
+          [nzDisabled]="mode() === 'view'"
+        ></nz-time-picker>
+      </nz-form-control>
+    </nz-form-item>
+  </div>
+
+  <nz-form-item class="mb-0">
+    <nz-form-label nzRequired>{{ "common.theaters" | translate }}</nz-form-label>
+    <nz-form-control [nzErrorTip]="'showtime.form.requiredTheater' | translate">
+      <nz-select
+        formControlName="theaterId"
+        [nzDisabled]="mode() === 'view'"
+        [nzPlaceHolder]="'admin.reservation.selectTheater' | translate"
+        class="w-full"
+      >
+        @for (theater of theaters(); track theater.id) {
+          <nz-option [nzLabel]="theater.name" [nzValue]="theater.id"></nz-option>
+        }
+      </nz-select>
+    </nz-form-control>
+  </nz-form-item>
+
+  <nz-form-item class="mb-0">
+    <nz-form-label>{{ "common.room" | translate }}</nz-form-label>
+    <nz-form-control>
+      <nz-select
+        formControlName="roomId"
+        [nzDisabled]="mode() === 'view' || rooms().length === 0"
+        [nzPlaceHolder]="
+          rooms().length === 0
+            ? ('showtime.form.selectTheaterFirst' | translate)
+            : ('common.room' | translate)
+        "
+        class="w-full"
+        (ngModelChange)="onRoomChange($event)"
+      >
+        @for (room of rooms(); track room.id) {
+          <nz-option
+            [nzLabel]="room.name + ' • ' + room.roomType"
+            [nzValue]="room.id"
+          ></nz-option>
+        }
+      </nz-select>
+    </nz-form-control>
+  </nz-form-item>
+
+  <!-- PRICE & SEATS -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <nz-form-item class="mb-0">
+      <nz-form-label nzRequired>{{ "common.ticketPrice" | translate }}</nz-form-label>
+      <nz-form-control [nzErrorTip]="'admin.showtime.selectPrice' | translate">
+        <nz-select
+          formControlName="price"
+          [nzDisabled]="mode() === 'view'"
+          [nzPlaceHolder]="'admin.reservation.selectValue' | translate"
+          class="w-full"
+        >
+          <nz-option [nzLabel]="(50000 | currencyFormat) ?? ''" [nzValue]="50000"></nz-option>
+          <nz-option [nzLabel]="(100000 | currencyFormat) ?? ''" [nzValue]="100000"></nz-option>
+          <nz-option [nzLabel]="(150000 | currencyFormat) ?? ''" [nzValue]="150000"></nz-option>
+        </nz-select>
+      </nz-form-control>
+    </nz-form-item>
+
+    <nz-form-item class="mb-0">
+      <nz-form-label nzRequired>{{ "admin.showtime.totalSeats" | translate }}</nz-form-label>
+      <nz-form-control [nzErrorTip]="'admin.showtime.selectSeats' | translate">
+        <nz-input-number
+          formControlName="totalSeats"
+          [nzDisabled]="mode() === 'view'"
+          [nzMin]="1"
+          [nzMax]="1000"
+          [nzPlaceHolder]="'admin.reservation.selectQuantity' | translate"
+          class="w-full"
+        ></nz-input-number>
+      </nz-form-control>
+    </nz-form-item>
   </div>
 </form>

@@ -18,6 +18,7 @@ import {
   pipe,
   switchMap,
   tap,
+  throwError,
 } from 'rxjs';
 import { Pagination } from '@core/models/common.model';
 import { StorageService } from '@core/services/browser/storage.service';
@@ -84,16 +85,21 @@ export const MovieStore = signalStore(
         pipe(
           tap(() => patchState(store, setLoading())),
           switchMap(({ page, size, sort }) => {
+            let hasCache = false;
             const cache$ = from(storage.getMovies(page, size)).pipe(
               filter((res) => res.content.length > 0),
+              tap(() => {
+                hasCache = true;
+              }),
             );
 
             const network$ = movieService
               .getMovieLists({ page, size, ...(sort ? { sort } : {}) })
               .pipe(
                 tap(({ content }) => storage.cacheMovie(content)),
-                catchError(() => {
-                  return EMPTY;
+                catchError((err) => {
+                  if (hasCache) return EMPTY;
+                  return throwError(() => err);
                 }),
               );
 

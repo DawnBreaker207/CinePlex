@@ -145,6 +145,10 @@ export class AuthService {
           }
           this._accessToken.set(token.accessToken);
           this.emitRestoredFromToken(token.accessToken);
+          this.crossTabSync.broadcast({
+            type: 'AUTH_LOGIN',
+            payload: { accessToken: token.accessToken },
+          });
           const email = this.getFromToken(token.accessToken)?.email;
           if (!email) return of(token);
           return this.userService.getByEmail(email).pipe(
@@ -188,8 +192,9 @@ export class AuthService {
   }
 
   /**
-   * Silent refresh deduped by shareReplay(1): concurrent callers share ONE refresh request.
-   * Never throws — returns null on failure and lets the caller decide (logout).
+   * Silent refresh deduped in-tab by shareReplay(1). Combined with the backend's
+   * short rotation grace window and CrossTabSyncService broadcast, rapid reloads
+   * and simultaneous multi-tab boots never trigger false reuse revocation.
    */
   silentRefresh(): Observable<string | null> {
     if (!this.refreshInFlight$) {

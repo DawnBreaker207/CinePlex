@@ -112,10 +112,10 @@ export const appConfig: ApplicationConfig = {
       inject(SettingsService);
       await loadRuntimeConfig();
       // Restore session after F5: valid httpOnly cookie refetches access token.
-      // Bounded by 3s timeout so offline/guest boot never hangs.
+      // Bounded by 8s timeout so slow dev reloads never cancel an in-flight rotation mid-way.
       await firstValueFrom(
         authService.silentRefresh().pipe(
-          timeout(3000),
+          timeout(8000),
           catchError(() => of(null)),
         ),
       );

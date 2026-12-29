@@ -1,11 +1,15 @@
 import {
+  ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
+  effect,
+  HostListener,
   inject,
   OnInit,
   signal,
-  ChangeDetectionStrategy,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ActivatedRoute,
   NavigationEnd,
@@ -14,20 +18,31 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
-import { filter } from 'rxjs';
+import { AuthService } from '@core/auth/auth.service';
+import { MANAGER_ROLES } from '@core/constants/enum';
+import { SocketService } from '@core/services/realtime/socket.service';
+import { AdminDisplaySettingsService } from '@core/services/ui/admin-display-settings.service';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { ChatComponent } from '@shared/components/chat/chat.component';
+import {
+  CommandItem,
+  CommandPaletteComponent,
+} from '@shared/components/command-palette/command-palette.component';
+import { LucideAngularModule } from 'lucide-angular';
+import { NzDrawerModule } from 'ng-zorro-antd/drawer';
 import {
   NzContentComponent,
-  NzFooterComponent,
   NzLayoutModule,
 } from 'ng-zorro-antd/layout';
-import { SidebarComponent } from './sidebar/sidebar.component';
+import { filter } from 'rxjs';
+import {
+  ADMIN_NAV_GROUPS,
+  COMMAND_PALETTE_EXTRA_ITEMS,
+  AdminNavGroup,
+  FOCUS_MODE_PREFIXES,
+} from './admin-nav.config';
 import { NavbarComponent } from './navbar/navbar.component';
-import { NzIconDirective } from 'ng-zorro-antd/icon';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { TranslatePipe } from '@ngx-translate/core';
-import { SocketService } from '@core/services/realtime/socket.service';
-import { AuthService } from '@core/auth/auth.service';
-import { ADMIN_ENTRY_ROLES, MANAGER_ROLES, PRIVILEGED_ROLES } from '@core/constants/enum';
+import { SidebarComponent } from './sidebar/sidebar.component';
 
 export interface Breadcrumb {
   label: string;
@@ -37,15 +52,17 @@ export interface Breadcrumb {
 @Component({
   selector: 'app-admin-layout',
   imports: [
+    ChatComponent,
+    CommandPaletteComponent,
+    LucideAngularModule,
+    NavbarComponent,
     NzContentComponent,
+    NzDrawerModule,
     NzLayoutModule,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
-    NzFooterComponent,
-    NzIconDirective,
     SidebarComponent,
-    NavbarComponent,
     TranslatePipe,
   ],
   templateUrl: './admin-layout.component.html',
@@ -53,81 +70,104 @@ export interface Breadcrumb {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminLayoutComponent implements OnInit {
-  private router = inject(Router);
+  private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly socketService = inject(SocketService);
   private readonly authService = inject(AuthService);
+  private readonly translate = inject(TranslateService);
+  readonly displaySettings = inject(AdminDisplaySettingsService);
 
-  ngOnInit() {
+  readonly breadcrumbs = signal<Breadcrumb[]>([]);
+  readonly showFloatingChat = signal(true);
+  readonly isCollapsed = signal(this.displaySettings.sidebarDefaultCollapsed());
+  readonly mobileMenuOpen = signal(false);
+  readonly commandPaletteOpen = signal(false);
+
+  readonly visibleGroups = computed<AdminNavGroup[]>(() =>
+    ADMIN_NAV_GROUPS.map((group) => ({
+      ...group,
+      items: group.items.filter((item) =>
+        this.authService.hasAnyRole([...item.roles]),
+      ),
+    })).filter((group) => group.items.length > 0),
+  );
+
+  readonly commandItems = computed<CommandItem[]>(() => {
+    // Re-evaluate when language changes
+    this.displaySettings.lang();
+    const primary = this.visibleGroups().flatMap((group) => {
+      const groupLabel = this.translate.instant(group.labelKey);
+      return group.items.map((item) => ({
+        label: this.translate.instant(item.labelKey),
+        route: item.path,
+        icon: item.icon,
+        group: groupLabel,
+      }));
+    });
+    const extras = COMMAND_PALETTE_EXTRA_ITEMS.filter((item) =>
+      this.authService.hasAnyRole([...item.roles]),
+    ).map((item) => ({
+      label: this.translate.instant(item.labelKey),
+      route: item.path,
+      icon: item.icon,
+      group: this.translate.instant(item.groupKey),
+    }));
+    return [...primary, ...extras];
+  });
+
+  constructor() {
+    effect(() => {
+      this.isCollapsed.set(this.displaySettings.sidebarDefaultCollapsed());
+    });
+  }
+
+  ngOnInit(): void {
     this.socketService.ensureConnected();
     this.destroyRef.onDestroy(() => this.socketService.disconnect());
     this.breadcrumbs.set(this.createBreadcrumbs(this.activatedRoute.root));
-    this.updateChatVisibility(this.router.url);
+    this.applyRouteMode(this.router.url);
 
-    // Rebuild breadcrumbs on route change
     this.router.events
       .pipe(
-        filter((event) => event instanceof NavigationEnd),
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((event) => {
         this.breadcrumbs.set(this.createBreadcrumbs(this.activatedRoute.root));
-        this.updateChatVisibility(event.urlAfterRedirects);
+        this.applyRouteMode(event.urlAfterRedirects);
+        this.mobileMenuOpen.set(false);
       });
   }
 
-  breadcrumbs = signal<Breadcrumb[]>([]);
-  showFloatingChat = signal(true);
-  isCollapsed = false;
+  @HostListener('window:keydown', ['$event'])
+  onGlobalKeydown(event: KeyboardEvent): void {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      this.commandPaletteOpen.update((v) => !v);
+    }
+  }
 
-  private updateChatVisibility(url: string) {
+  toggleCollapse(collapsed: boolean): void {
+    this.isCollapsed.set(collapsed);
+    this.displaySettings.setSidebarDefaultCollapsed(collapsed);
+  }
+
+  private applyRouteMode(url: string): void {
     const clean = url.split('?')[0];
-    const canUseAi = this.authService.hasAnyRole([...MANAGER_ROLES]);
-    this.showFloatingChat.set(
-      canUseAi && !clean.startsWith('/admin/pos') && !clean.startsWith('/admin/checkin'),
+    const isFocus = FOCUS_MODE_PREFIXES.some((prefix) =>
+      clean.startsWith(prefix),
     );
-  }
-  protected readonly date = new Date();
-
-  // Mobile fallback: the sider is hidden below md, so the same destinations
-  // ride a horizontal strip. Labels/icons mirror sidebar.component.html.
-  private readonly allMobileNav = [
-    { path: '/admin/dashboard', icon: 'dashboard', label: 'sidebar.statistics', roles: MANAGER_ROLES },
-    { path: '/admin/ai-insights', icon: 'radar-chart', label: 'sidebar.aiInsights', roles: MANAGER_ROLES },
-    { path: '/admin/pos', icon: 'shopping-cart', label: 'sidebar.pos', roles: ADMIN_ENTRY_ROLES },
-    { path: '/admin/checkin', icon: 'scan', label: 'sidebar.checkin', roles: ADMIN_ENTRY_ROLES },
-    { path: '/admin/movie', icon: 'play-square', label: 'common.movies', roles: MANAGER_ROLES },
-    { path: '/admin/theater', icon: 'shop', label: 'sidebar.theaters', roles: MANAGER_ROLES },
-    { path: '/admin/showtime', icon: 'calendar', label: 'sidebar.showtimes', roles: MANAGER_ROLES },
-    { path: '/admin/combos', icon: 'gift', label: 'sidebar.combos', roles: MANAGER_ROLES },
-    { path: '/admin/campaigns', icon: 'fire', label: 'sidebar.campaigns', roles: MANAGER_ROLES },
-    { path: '/admin/pricing', icon: 'dollar', label: 'sidebar.pricing', roles: MANAGER_ROLES },
-    { path: '/admin/reservation', icon: 'ordered-list', label: 'sidebar.bookings', roles: MANAGER_ROLES },
-    { path: '/admin/voucher', icon: 'tags', label: 'profile.voucher', roles: MANAGER_ROLES },
-    { path: '/admin/article', icon: 'file-text', label: 'sidebar.articles', roles: ADMIN_ENTRY_ROLES },
-    { path: '/admin/refund', icon: 'transaction', label: 'sidebar.refunds', roles: PRIVILEGED_ROLES },
-    { path: '/admin/user', icon: 'team', label: 'sidebar.users', roles: PRIVILEGED_ROLES },
-    { path: '/admin/audit-logs', icon: 'audit', label: 'sidebar.audit', roles: PRIVILEGED_ROLES },
-    { path: '/admin/permission', icon: 'safety-certificate', label: 'sidebar.permissions', roles: PRIVILEGED_ROLES },
-  ];
-
-  get mobileNav() {
-    return this.allMobileNav.filter((item) => this.authService.hasAnyRole([...item.roles]));
+    const canUseAi = this.authService.hasAnyRole([...MANAGER_ROLES]);
+    this.showFloatingChat.set(canUseAi && !isFocus);
   }
 
-  toggleCollapse(collapsed: boolean) {
-    this.isCollapsed = collapsed;
-  }
-
-  // Walk the Router tree collecting data.breadcrumb
   private createBreadcrumbs(
     route: ActivatedRoute,
-    url: string = '',
+    url = '',
     breadcrumbs: Breadcrumb[] = [],
   ): Breadcrumb[] {
     const children: ActivatedRoute[] = route.children;
-
     if (children.length === 0) {
       return breadcrumbs;
     }
@@ -141,7 +181,6 @@ export class AdminLayoutComponent implements OnInit {
         url += `/${routeURL}`;
       }
 
-      // Only routes carrying data.breadcrumb
       const label = child.snapshot.data['breadcrumb'];
       if (label) {
         breadcrumbs.push({ label, url });

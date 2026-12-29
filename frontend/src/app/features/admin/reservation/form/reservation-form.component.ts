@@ -1,10 +1,10 @@
 import {
   Component,
+  effect,
   inject,
-  OnInit,
+  input,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { NzModalRef } from 'ng-zorro-antd/modal';
 import { DatePipe } from '@angular/common';
 import { NzTagComponent } from 'ng-zorro-antd/tag';
 import { StatusTagsPipe } from '@shared/pipes/status-tags.pipe';
@@ -28,12 +28,16 @@ import { TranslatePipe } from '@ngx-translate/core';
   templateUrl: './reservation-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class FormReservationComponent implements OnInit {
-  private modelRef = inject(NzModalRef);
+export class FormReservationComponent {
   readonly reservationStore = inject(ReservationStore);
+  readonly reservationId = input<string | null>(null);
 
-  ngOnInit() {
-    const { reservationId } = this.modelRef.getConfig().nzData;
-    this.reservationStore.loadReservation({ id: reservationId });
+  constructor() {
+    effect(() => {
+      const id = this.reservationId();
+      if (id) {
+        this.reservationStore.loadReservation({ id });
+      }
+    });
   }
 }

@@ -1,72 +1,54 @@
-<div class="min-h-dvh bg-[var(--color-bg-admin)] py-5 px-4 sm:px-6 lg:px-8 space-y-4">
+<div [class]="embedded() ? 'space-y-4' : 'admin-page space-y-4'">
   <!-- HEADER -->
-  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-    <div class="flex items-baseline gap-3 flex-wrap">
-      <h1 class="text-xl font-bold text-[var(--color-surface)] m-0">
-        {{ "admin.user.manage" | translate }}
-      </h1>
-      <span class="text-xs font-medium text-[var(--color-muted)] tabular-nums">
-        {{ userStore.pagination()?.totalElements ?? userStore.users().length }} {{ "sidebar.users" | translate }}
-      </span>
+  @if (!embedded()) {
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+      <div class="flex items-baseline gap-2.5 flex-wrap">
+        <h1 class="text-xl font-semibold text-[var(--color-surface)] m-0">
+          {{ "admin.user.manage" | translate }}
+        </h1>
+        <span class="text-xs font-medium text-[var(--color-muted)] tabular-nums">
+          {{ userStore.pagination()?.totalElements ?? userStore.users().length }} {{ "sidebar.users" | translate }}
+        </span>
+      </div>
     </div>
-  </div>
-
-  <!-- MINI KPI STRIP -->
-  <div class="admin-kpi-strip">
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.total" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-[var(--color-surface)]">{{ userStore.pagination()?.totalElements ?? 0 }}</span>
-    </div>
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.active" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-success">{{ activeCount() }}</span>
-    </div>
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.inactive" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-danger">{{ lockedCount() }}</span>
-    </div>
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.pageTotal" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-primary">{{ userStore.users().length }}</span>
-    </div>
-  </div>
+  }
 
   @if (userStore.error(); as error) {
     <nz-alert nzType="error" [nzMessage]="error" nzShowIcon nzCloseable (nzOnClose)="userStore.clearError()"></nz-alert>
   }
 
   <app-loading [isLoading]="userStore.loading()">
-    <div class="bg-surface-card rounded-2xl border border-[var(--color-border)] overflow-hidden">
+    <div class="bg-surface-card rounded-[6px] border border-[var(--color-border)] overflow-hidden">
       <!-- DENSE TOOLBAR -->
       <div class="px-4 py-3 border-b border-[var(--color-border)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div class="flex items-center gap-1.5 flex-wrap">
+        <div class="admin-segmented" role="tablist">
           <button
             type="button"
-            class="h-7 px-3 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
-            [class]="statusFilter() === 'ALL' ? 'bg-primary text-white border-primary' : 'bg-transparent text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-primary/40'"
+            class="admin-segmented-btn"
+            [attr.data-active]="statusFilter() === 'ALL'"
             (click)="statusFilter.set('ALL')"
           >
-            {{ "admin.user.all" | translate }} ({{ userStore.users().length }})
+            {{ "admin.user.all" | translate }} <span class="tabular-nums opacity-70 ml-1">{{ userStore.users().length }}</span>
           </button>
           <button
             type="button"
-            class="h-7 px-3 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
-            [class]="statusFilter() === 'ACTIVE' ? 'bg-primary text-white border-primary' : 'bg-transparent text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-primary/40'"
+            class="admin-segmented-btn"
+            [attr.data-active]="statusFilter() === 'ACTIVE'"
             (click)="statusFilter.set('ACTIVE')"
           >
-            {{ "admin.kpi.active" | translate }} ({{ activeCount() }})
+            {{ "admin.kpi.active" | translate }} <span class="tabular-nums opacity-70 ml-1">{{ activeCount() }}</span>
           </button>
           <button
             type="button"
-            class="h-7 px-3 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
-            [class]="statusFilter() === 'INACTIVE' ? 'bg-primary text-white border-primary' : 'bg-transparent text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-primary/40'"
+            class="admin-segmented-btn"
+            [attr.data-active]="statusFilter() === 'INACTIVE'"
             (click)="statusFilter.set('INACTIVE')"
           >
-            {{ "admin.kpi.inactive" | translate }} ({{ lockedCount() }})
+            {{ "admin.kpi.inactive" | translate }} <span class="tabular-nums opacity-70 ml-1">{{ lockedCount() }}</span>
           </button>
         </div>
 
-        <nz-input-group nzPrefixIcon="search" class="w-full lg:w-72 rounded-xl">
+        <nz-input-group nzPrefixIcon="search" class="w-full lg:w-72">
           <input
             nz-input
             [placeholder]="'admin.user.searchPlaceholder' | translate"
@@ -105,7 +87,7 @@
               <tr class="transition-colors">
                 <td>
                   <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-8 h-8 rounded-full bg-primary/12 text-primary text-xs font-bold flex items-center justify-center shrink-0">
+                    <span class="w-7 h-7 rounded-md bg-[var(--color-surface-elevated)] border border-[var(--color-border)] text-[var(--color-text-secondary)] text-xs font-semibold flex items-center justify-center shrink-0">
                       {{ initials(item.username) }}
                     </span>
                     <div class="min-w-0">
@@ -114,17 +96,15 @@
                     </div>
                   </div>
                 </td>
-                <td class="whitespace-nowrap">
-                  <nz-tag [nzColor]="roleColor(item.role)" class="m-0 rounded-full text-xs font-semibold font-mono">
-                    {{ item.role || 'USER' }}
-                  </nz-tag>
+                <td class="whitespace-nowrap font-mono text-xs font-medium text-[var(--color-text-secondary)]">
+                  {{ item.role || 'USER' }}
                 </td>
                 <td class="tabular-nums text-xs text-[var(--color-muted)] whitespace-nowrap">
                   {{ item.createdAt ? (item.createdAt | date: "dd/MM/yyyy") : "—" }}
                 </td>
                 <td class="whitespace-nowrap">
                   @let tag = !item.isActive | isDeleted;
-                  <nz-tag [nzColor]="tag.color" class="m-0 rounded-full text-xs font-semibold">
+                  <nz-tag [nzColor]="tag.color" class="m-0 text-xs font-semibold">
                     {{ tag.label | translate }}
                   </nz-tag>
                 </td>

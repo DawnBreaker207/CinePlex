@@ -8,7 +8,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzIconDirective } from 'ng-zorro-antd/icon';
+import { LucideAngularModule } from 'lucide-angular';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzTableModule } from 'ng-zorro-antd/table';
@@ -29,7 +29,7 @@ import { ComboFormModalComponent } from './components/combo-form-modal/combo-for
     FormsModule,
     TranslatePipe,
     NzButtonModule,
-    NzIconDirective,
+    LucideAngularModule,
     NzInputModule,
     NzSwitchModule,
     NzTableModule,

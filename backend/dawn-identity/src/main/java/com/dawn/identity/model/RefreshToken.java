@@ -55,7 +55,7 @@ public class RefreshToken extends AbstractMappedEntity {
     @Column(name = "last_used_at")
     private Instant lastUsedAt;
 
-    // In-memory only (never persisted) â€” the value to put in the refresh cookie.
+    // In-memory only (never persisted) — the value to put in the refresh cookie.
     @Transient
     private String rawToken;
 

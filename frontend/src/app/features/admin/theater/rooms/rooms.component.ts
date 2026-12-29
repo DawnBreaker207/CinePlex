@@ -15,7 +15,7 @@ import { FormsModule } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import { NzIconModule } from 'ng-zorro-antd/icon';
+import { LucideAngularModule } from 'lucide-angular';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { NzDrawerModule, NzDrawerService } from 'ng-zorro-antd/drawer';
@@ -45,7 +45,7 @@ import { computePillPosition, PillPosition } from './rooms-pill.helper';
     NzButtonModule,
     NzInputModule,
     NzSelectModule,
-    NzIconModule,
+    LucideAngularModule,
     NzTagModule,
     NzToolTipModule,
     NzDrawerModule,

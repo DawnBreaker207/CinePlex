@@ -14,7 +14,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
-import { NzIconModule } from 'ng-zorro-antd/icon';
+import { LucideAngularModule } from 'lucide-angular';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzRadioModule } from 'ng-zorro-antd/radio';
@@ -23,6 +23,7 @@ import { ToastService } from '@core/services/ui/toast.service';
 import { ShowtimeService } from '@domain/showtime/data-access/showtime.service';
 import { SeatService } from '@domain/seat/data-access/seat.service';
 import {
+  ComboItemDto,
   CounterSaleRequest,
   ReservationService,
 } from '@domain/reservation/data-access/reservation.service';
@@ -47,7 +48,7 @@ import {
     FormsModule,
     NzButtonModule,
     NzInputModule,
-    NzIconModule,
+    LucideAngularModule,
     NzSpinModule,
     NzModalModule,
     NzRadioModule,
@@ -77,13 +78,32 @@ export class PosTicketsTabComponent {
   readonly selectedShowtime = signal<Showtime | null>(null);
   readonly loadingShowtimes = signal(false);
   readonly loadingSeats = signal(false);
+  readonly showtimesError = signal(false);
+  readonly seatsError = signal(false);
   readonly submitting = signal(false);
 
   readonly seats = signal<Seat[]>([]);
   readonly selectedSeats = signal<Seat[]>([]);
 
+  readonly combos = signal<ComboItemDto[]>([]);
+  private readonly comboQtyMap = signal<Record<number, number>>({});
+  readonly selectedCombos = computed(() =>
+    this.combos()
+      .map((c) => {
+        const quantity = this.comboQtyMap()[c.id] ?? 0;
+        return { comboId: c.id, name: c.name, quantity, subtotal: c.price * quantity };
+      })
+      .filter((i) => i.quantity > 0),
+  );
+  readonly comboTotal = computed(() =>
+    this.selectedCombos().reduce((sum, i) => sum + i.subtotal, 0),
+  );
+  readonly lastComboLines = signal<string[]>([]);
+  readonly lastCombinedTotal = signal<number | null>(null);
+
   customerName = '';
   customerPhone = '';
+  voucherCode = '';
   private readonly _paymentMethod = signal<string>('CASH');
   get paymentMethod(): string {
     return this._paymentMethod();
@@ -105,13 +125,15 @@ export class PosTicketsTabComponent {
   readonly groupedSeats = computed(() => groupCounterSeats(this.seats()));
   readonly movieGroups = computed(() => groupShowtimesByMovie(this.showtimes()));
 
-  readonly totalPrice = computed(() => {
+  readonly ticketTotal = computed(() => {
     const st = this.selectedShowtime();
     if (!st) return 0;
     const basePrice = st.price ?? 0;
     const vipPrice = st.vipPrice ?? basePrice;
     return calculatePosTotal(this.selectedSeats(), basePrice, vipPrice);
   });
+
+  readonly totalPrice = computed(() => this.ticketTotal() + this.comboTotal());
 
   readonly changeDue = computed(() => {
     if (this._paymentMethod() !== 'CASH') return 0;
@@ -122,6 +144,14 @@ export class PosTicketsTabComponent {
   formatDate = formatCounterDate;
 
   constructor() {
+    this.reservationService
+      .getCombos()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) => this.combos.set(list ?? []),
+        error: () => this.combos.set([]),
+      });
+
     effect(() => {
       const theaterId = this.theaterId();
       const dateStr = this.selectedDate();
@@ -140,8 +170,15 @@ export class PosTicketsTabComponent {
     this.selectedSeats.set([]);
   }
 
+  retryShowtimes(): void {
+    const tId = this.theaterId();
+    const dStr = this.selectedDate();
+    if (tId && dStr) this.loadShowtimes(tId, dStr);
+  }
+
   private loadShowtimes(theaterId: number, dateStr: string): void {
     this.loadingShowtimes.set(true);
+    this.showtimesError.set(false);
     this.showtimeService
       .getShowtimeByTheater(theaterId)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -157,6 +194,7 @@ export class PosTicketsTabComponent {
         },
         error: () => {
           this.loadingShowtimes.set(false);
+          this.showtimesError.set(true);
         },
       });
   }
@@ -169,6 +207,7 @@ export class PosTicketsTabComponent {
 
   loadSeats(showtimeId: number): void {
     this.loadingSeats.set(true);
+    this.seatsError.set(false);
     this.seatService
       .getSeatByShowtime(showtimeId)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -179,6 +218,7 @@ export class PosTicketsTabComponent {
         },
         error: () => {
           this.loadingSeats.set(false);
+          this.seatsError.set(true);
           this.toast.createNotification({
             type: 'error',
             title: this.translate.instant('pos.errLoadSeatsTitle'),
@@ -226,8 +266,21 @@ export class PosTicketsTabComponent {
     this.selectedSeats.set(this.selectedSeats().filter((s) => s.id !== seatId));
   }
 
+  comboQty(comboId: number): number {
+    return this.comboQtyMap()[comboId] ?? 0;
+  }
+
+  changeComboQty(comboId: number, delta: number): void {
+    this.comboQtyMap.update((m) => ({
+      ...m,
+      [comboId]: Math.max(0, Math.min(20, (m[comboId] ?? 0) + delta)),
+    }));
+  }
+
   clearSelection(): void {
     this.selectedSeats.set([]);
+    this.comboQtyMap.set({});
+    this.voucherCode = '';
   }
 
   setQuickCash(amount: number | 'exact'): void {
@@ -256,30 +309,51 @@ export class PosTicketsTabComponent {
       return;
     }
 
+    const combosToSell = this.selectedCombos();
+    const trimmedVoucher = this.voucherCode.trim().toUpperCase();
     const payload: CounterSaleRequest = {
       showtimeId: st.id,
       seatIds: selected.map((s) => s.id),
       paymentMethod: this.paymentMethod,
       customerName: this.customerName.trim() || this.translate.instant('pos.walkInCustomer'),
       customerPhone: this.customerPhone.trim() || undefined,
+      voucherCode: trimmedVoucher || undefined,
+      comboItems:
+        combosToSell.length > 0
+          ? combosToSell.map((i) => ({ comboId: i.comboId, quantity: i.quantity }))
+          : undefined,
     };
 
     this.submitting.set(true);
+
     this.reservationService
       .counterSale(payload)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (reservation) => {
+          const comboLines =
+            reservation.comboOrder?.items.map((i) => `${i.name} × ${i.quantity}`) ?? [];
+          const combinedTotal =
+            (reservation.totalAmount ?? 0) +
+            (reservation.comboOrder?.totalAmount ?? reservation.comboAmount ?? 0);
+          const discountNote =
+            reservation.discountAmount && reservation.discountAmount > 0
+              ? ` (đã giảm ${reservation.discountAmount.toLocaleString('vi-VN')} đ)`
+              : '';
           this.submitting.set(false);
+          this.lastComboLines.set(comboLines);
+          this.lastCombinedTotal.set(combinedTotal);
           this.completedReservation.set(reservation);
           this.showSuccessModal.set(true);
           this.toast.createNotification({
             type: 'success',
             title: this.translate.instant('pos.successTitle'),
-            message: `${this.translate.instant('pos.successCode')}: ${reservation.reservationCode}`,
+            message: `${this.translate.instant('pos.successCode')}: ${reservation.reservationCode}${comboLines.length > 0 ? ' (+ Combo)' : ''}${discountNote}`,
           });
           this.loadSeats(st.id);
           this.selectedSeats.set([]);
+          this.comboQtyMap.set({});
+          this.voucherCode = '';
         },
         error: (err) => {
           this.submitting.set(false);
@@ -299,7 +373,11 @@ export class PosTicketsTabComponent {
   startNewSale(): void {
     this.showSuccessModal.set(false);
     this.completedReservation.set(null);
+    this.lastComboLines.set([]);
+    this.lastCombinedTotal.set(null);
     this.selectedSeats.set([]);
+    this.comboQtyMap.set({});
+    this.voucherCode = '';
     this.cashGiven = 0;
   }
 }

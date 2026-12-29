@@ -8,12 +8,11 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { LoadingService } from '@core/services/ui/loading.service';
-import { SpinnerComponent } from '@shared/components/spinner/spinner.component';
 import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-loading',
-  imports: [SpinnerComponent, TranslatePipe],
+  imports: [TranslatePipe],
   templateUrl: './loading.component.html',
   styleUrl: './loading.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

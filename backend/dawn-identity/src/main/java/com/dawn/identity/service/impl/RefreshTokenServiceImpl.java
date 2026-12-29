@@ -26,6 +26,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class RefreshTokenServiceImpl implements RefreshTokenService {
 
+    private static final long ROTATION_GRACE_SECONDS = 15L;
+
     @Value("${dawn.app.jwtRefreshExpirationsMs}")
     private Long refreshTokenDurations;
 
@@ -41,7 +43,8 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         User user = userRepository
                 .findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.USER_NOT_FOUND.format()));
-        revokeAllForUser(userId);
+        // Allow concurrent sessions across tabs/devices; explicit logout, password changes,
+        // user lock, and out-of-window reuse detection still revoke sessions.
         return issueToken(user);
     }
 
@@ -53,16 +56,24 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
                 .findByTokenHash(presentedHash)
                 .orElseThrow(() -> new RefreshTokenNotFoundException(ErrorCode.REFRESH_TOKEN_NOT_FOUND.format()));
 
-        if (presented.isRevoked()) {
-            revokeAllForUser(presented.getUser().getId());
-            throw new RefreshTokenReuseException(ErrorCode.REFRESH_TOKEN_REUSE_DETECTED.format());
-        }
-
         if (presented.isExpired(clock)) {
             throw new RefreshTokenExpiredException(ErrorCode.REFRESH_TOKEN_EXPIRED.format());
         }
 
-        presented.setRevokedAt(Instant.now(clock));
+        Instant now = Instant.now(clock);
+        if (presented.isRevoked()) {
+            // Short grace window tolerates rapid reloads / HMR / simultaneous tab boots
+            // while still detecting real token replay attacks outside the window.
+            boolean withinGrace = presented.getRevokedAt() != null
+                    && presented.getRevokedAt().plusSeconds(ROTATION_GRACE_SECONDS).isAfter(now);
+            if (!withinGrace) {
+                revokeAllForUser(presented.getUser().getId());
+                throw new RefreshTokenReuseException(ErrorCode.REFRESH_TOKEN_REUSE_DETECTED.format());
+            }
+            return issueToken(presented.getUser());
+        }
+
+        presented.setRevokedAt(now);
         refreshTokenRepository.save(presented);
 
         return issueToken(presented.getUser());

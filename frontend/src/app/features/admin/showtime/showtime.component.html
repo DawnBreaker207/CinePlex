@@ -1,10 +1,15 @@
-<div class="min-h-dvh bg-[var(--color-bg-admin)] py-5 px-4 sm:px-6 lg:px-8 space-y-4">
+<div class="admin-page space-y-4">
   <!-- HEADER -->
   <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
     <div>
-      <h1 class="text-xl font-bold text-[var(--color-surface)] m-0">
-        {{ "admin.showtime.manage" | translate }}
-      </h1>
+      <div class="flex items-baseline gap-2.5 flex-wrap">
+        <h1 class="text-xl font-semibold text-[var(--color-surface)] m-0">
+          {{ "admin.showtime.manage" | translate }}
+        </h1>
+        <span class="text-xs font-medium text-[var(--color-muted)] tabular-nums">
+          {{ pagination()?.totalElements ?? showtimes().length }}
+        </span>
+      </div>
       <p class="text-[var(--color-muted)] text-xs mt-0.5 mb-0">
         {{ "admin.showtime.subtitle" | translate }}
       </p>
@@ -12,32 +17,12 @@
     <button
       nz-button
       nzType="primary"
-      class="h-8 px-4 rounded-full font-semibold text-xs inline-flex items-center gap-1.5"
+      class="h-8 px-3.5 font-semibold text-xs inline-flex items-center gap-1.5"
       (click)="openModal('add')"
     >
-      <nz-icon nzType="plus" nzTheme="outline" aria-hidden="true" />
+      <i-lucide name="plus" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
       <span>{{ "common.add" | translate }}</span>
     </button>
-  </div>
-
-  <!-- MINI KPI STRIP -->
-  <div class="admin-kpi-strip">
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.total" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-[var(--color-surface)]">{{ pagination()?.totalElements ?? 0 }}</span>
-    </div>
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.available" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-success">{{ availableCount() }}</span>
-    </div>
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.soldOut" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-danger">{{ soldOutCount() }}</span>
-    </div>
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.pageTotal" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-primary">{{ showtimes().length }}</span>
-    </div>
   </div>
 
   @let errorMsg = error();
@@ -47,9 +32,9 @@
 
   @let pag = pagination();
   <app-loading [isLoading]="loading()">
-    <div class="bg-surface-card rounded-2xl border border-[var(--color-border)] overflow-hidden">
-      <!-- DENSE TOOLBAR INSIDE CARD -->
-      <div class="px-4 py-3 border-b border-[var(--color-border)]">
+    <div class="admin-surface overflow-hidden">
+      <!-- UNIFIED TOOLBAR -->
+      <div class="px-4 py-3.5 border-b border-[var(--color-border)]">
         <form [formGroup]="form" class="flex flex-col md:flex-row gap-2.5 items-stretch md:items-center">
           <nz-select
             class="w-full md:w-72"
@@ -64,7 +49,7 @@
             }
           </nz-select>
           <nz-range-picker
-            class="w-full md:w-72 rounded-xl"
+            class="w-full md:w-72"
             formControlName="dateRange"
             [nzPlaceHolder]="['admin.showtime.fromDate' | translate, 'admin.showtime.toDate' | translate]"
           ></nz-range-picker>
@@ -72,17 +57,17 @@
             nz-button
             nzType="default"
             type="button"
-            class="rounded-full h-8 px-3 shrink-0"
+            class="h-8 px-3 shrink-0 inline-flex items-center justify-center"
             [attr.aria-label]="'admin.dashboard.resetFilter' | translate"
             (click)="resetForm()"
           >
-            <nz-icon nzType="reload" aria-hidden="true" />
+            <i-lucide name="refresh-cw" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
           </button>
         </form>
       </div>
 
-      <!-- DENSE TABLE -->
-      <div class="overflow-x-auto px-4 pb-4">
+      <!-- FULL-BLEED TABLE -->
+      <div class="overflow-x-auto">
         <nz-table
           class="admin-dense-table"
           [nzData]="showtimes()"
@@ -107,12 +92,18 @@
               <tr class="transition-colors">
                 <td>
                   <div class="flex items-center gap-3 min-w-0">
-                    <img
-                      class="w-9 h-12 rounded-md object-cover bg-[var(--color-surface-elevated)] shrink-0"
-                      [src]="item.moviePosterUrl"
-                      [alt]="item.movieTitle"
-                      loading="lazy"
-                    />
+                    @if (item.moviePosterUrl) {
+                      <img
+                        class="w-9 h-12 rounded-[6px] object-cover border border-[var(--color-border)] bg-[var(--color-surface-elevated)] shrink-0"
+                        [src]="item.moviePosterUrl"
+                        [alt]="item.movieTitle"
+                        loading="lazy"
+                      />
+                    } @else {
+                      <div class="w-9 h-12 rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] shrink-0 flex items-center justify-center text-[var(--color-muted)]">
+                        <i-lucide name="film" [size]="14" [strokeWidth]="1.5" aria-hidden="true" />
+                      </div>
+                    }
                     <span class="font-semibold text-[var(--color-surface)] text-sm line-clamp-2 max-w-[220px]" [title]="item.movieTitle">
                       {{ item.movieTitle }}
                     </span>
@@ -158,7 +149,7 @@
                       [nzTooltipTitle]="'common.viewDetail' | translate"
                       (click)="openModal('view', item.id)"
                     >
-                      <nz-icon nzType="eye" nzTheme="outline" aria-hidden="true" />
+                      <i-lucide name="eye" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
@@ -168,7 +159,17 @@
                       [nzTooltipTitle]="'common.edit' | translate"
                       (click)="openModal('edit', item.id)"
                     >
-                      <nz-icon nzType="edit" nzTheme="outline" aria-hidden="true" />
+                      <i-lucide name="pencil" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      class="admin-action-btn admin-action-btn-danger"
+                      aria-label="Hủy suất chiếu"
+                      nz-tooltip
+                      nzTooltipTitle="Hủy suất & hoàn tiền hàng loạt"
+                      (click)="onCancelShowtime(item.id)"
+                    >
+                      <i-lucide name="x-circle" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
@@ -178,7 +179,7 @@
                       [nzTooltipTitle]="'common.delete' | translate"
                       (click)="onDelete(item.id)"
                     >
-                      <nz-icon nzType="delete" nzTheme="outline" aria-hidden="true" />
+                      <i-lucide name="trash-2" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
                     </button>
                   </div>
                 </td>
@@ -189,4 +190,105 @@
       </div>
     </div>
   </app-loading>
+
+  <app-admin-drawer-shell
+    [(visible)]="drawerVisible"
+    [title]="drawerTitle()"
+    [width]="600"
+    [saving]="saving()"
+    [readOnly]="drawerMode() === 'view'"
+    [dirty]="drawerDirty()"
+    (closed)="drawerDirty.set(false)"
+    (submitted)="submitDrawerForm()"
+  >
+    <app-form
+      [mode]="drawerMode()"
+      [showtimeId]="drawerShowtimeId()"
+      [active]="drawerVisible()"
+      (dirtyChange)="drawerDirty.set($event)"
+      (saved)="onDrawerSaved()"
+    />
+  </app-admin-drawer-shell>
+
+  <!-- MODAL HỦY SUẤT CHIẾU (CHỈ ÁP DỤNG BẤT KHẢ KHÁNG) -->
+  <nz-modal
+    [nzVisible]="cancelModalVisible()"
+    nzTitle="Hủy suất chiếu do sự cố bất khả kháng"
+    [nzWidth]="520"
+    (nzOnCancel)="closeCancelModal()"
+  >
+    <ng-container *nzModalContent>
+      <div class="space-y-4">
+        <nz-alert
+          nzType="warning"
+          nzShowIcon
+          nzMessage="Chính sách: Vé hủy thông thường KHÔNG hoàn tiền. Hoàn tiền hàng loạt chỉ áp dụng cho sự cố bất khả kháng từ rạp."
+        />
+
+        @if (cancelImpact(); as imp) {
+          <div class="rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-3.5 text-sm space-y-1 tabular-nums">
+            <div>
+              Đơn đã thanh toán sẽ hoàn tiền:
+              <strong class="text-danger">{{ imp.confirmedOrders }}</strong> đơn
+              (tổng <strong>{{ imp.totalPaidAmount | number: '1.0-0' }} đ</strong>)
+            </div>
+            <div class="text-xs text-[var(--color-muted)]">
+              Đơn đang giữ ghế sẽ giải phóng: <strong>{{ imp.pendingOrders }}</strong> đơn · Khách mua online sẽ nhận email thông báo.
+            </div>
+          </div>
+        }
+
+        <div>
+          <label for="cancel-reason-preset" class="block text-xs font-medium text-[var(--color-text-secondary)] mb-1.5">
+            Lý do bất khả kháng <span class="text-danger">*</span>
+          </label>
+          <nz-select
+            id="cancel-reason-preset"
+            class="w-full"
+            [ngModel]="cancelReasonPreset()"
+            (ngModelChange)="cancelReasonPreset.set($event)"
+          >
+            @for (p of cancelPresets; track p) {
+              <nz-option [nzValue]="p" [nzLabel]="p" />
+            }
+            <nz-option nzValue="OTHER" nzLabel="Lý do bất khả kháng khác..." />
+          </nz-select>
+        </div>
+
+        @if (cancelReasonPreset() === 'OTHER') {
+          <div>
+            <label for="cancel-reason-detail" class="block text-xs font-medium text-[var(--color-text-secondary)] mb-1.5">
+              Mô tả chi tiết lý do (tối thiểu 3 ký tự) <span class="text-danger">*</span>
+            </label>
+            <textarea
+              id="cancel-reason-detail"
+              nz-input
+              rows="2"
+              maxlength="255"
+              [ngModel]="cancelReasonDetail()"
+              (ngModelChange)="cancelReasonDetail.set($event)"
+              placeholder="Ví dụ: Sự cố điều hòa phòng chiếu số 2..."
+            ></textarea>
+          </div>
+        }
+      </div>
+    </ng-container>
+
+    <div *nzModalFooter>
+      <button nz-button nzType="default" type="button" [disabled]="canceling()" (click)="closeCancelModal()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button
+        nz-button
+        nzType="primary"
+        nzDanger
+        type="button"
+        [nzLoading]="canceling()"
+        [disabled]="effectiveCancelReason().length < 3 || canceling()"
+        (click)="confirmCancelShowtime()"
+      >
+        Xác nhận hủy suất &amp; hoàn tiền
+      </button>
+    </div>
+  </nz-modal>
 </div>

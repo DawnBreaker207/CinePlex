@@ -2,53 +2,81 @@
   {{ "common.skipToContent" | translate }}
 </a>
 <nz-layout
+  data-theme="admin"
+  [attr.data-density]="displaySettings.density()"
   class="ant-layout-has-sider h-dvh w-full overflow-hidden font-sans text-[var(--color-surface)]"
 >
   <!-- SIDER -->
   <app-sidebar
-    [isCollapsed]="isCollapsed"
+    [isCollapsed]="isCollapsed()"
     (triggerCollapsed)="toggleCollapse($event)"
   />
 
   <!-- LAYOUT RIGHT -->
   <nz-layout class="flex flex-col overflow-hidden">
-    <!-- NAVBAR -->
-    <nz-header class="shrink-0 z-40">
-      <app-navbar [breadcrumbs]="breadcrumbs()" />
-    </nz-header>
+    <!-- SINGLE 56px TOPBAR -->
+    <app-navbar
+      [breadcrumbs]="breadcrumbs()"
+      (openCommandPalette)="commandPaletteOpen.set(true)"
+      (openMobileMenu)="mobileMenuOpen.set(true)"
+    />
 
-    <!-- MOBILE NAV: sider is hidden below md -->
-    <nav
-      class="md:hidden shrink-0 border-b border-[var(--color-border)] bg-surface-card overflow-x-auto"
-      [attr.aria-label]="'adminLayout.title' | translate"
-    >
-      <ul class="flex gap-1 px-3 py-2 min-w-max list-none m-0">
-        @for (item of mobileNav; track item.path) {
-          <li>
-            <a
-              [routerLink]="item.path"
-              routerLinkActive="text-primary! bg-primary/12"
-              [routerLinkActiveOptions]="{ exact: item.path === '/admin/dashboard' }"
-              class="flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium text-[var(--color-text-secondary)] whitespace-nowrap"
-            >
-              <nz-icon [nzType]="item.icon" nzTheme="outline" aria-hidden="true" />
-              {{ item.label | translate }}
-            </a>
-          </li>
-        }
-      </ul>
-    </nav>
-
-    <!-- CONTENT AREA -->
+    <!-- CONTENT AREA (no footer clutter — clean app canvas) -->
     <nz-content
       id="main-content"
-      class="flex-1 overflow-y-auto overflow-x-hidden bg-[var(--color-bg)]"
+      class="flex-1 flex flex-col overflow-y-auto overflow-x-hidden bg-[var(--color-bg-admin)]"
     >
       <router-outlet />
-      <nz-footer class="text-center text-[var(--color-muted)] bg-transparent py-6">
-        {{ "adminLayout.title" | translate }} &copy;
-        {{ date.getFullYear() }}
-      </nz-footer>
     </nz-content>
   </nz-layout>
 </nz-layout>
+
+<!-- MOBILE NAV DRAWER (< md) -->
+<nz-drawer
+  [nzVisible]="mobileMenuOpen()"
+  nzPlacement="left"
+  [nzWidth]="272"
+  [nzClosable]="true"
+  [nzTitle]="'CinePlex Console'"
+  (nzOnClose)="mobileMenuOpen.set(false)"
+>
+  <ng-container *nzDrawerContent>
+    <nav class="space-y-4" [attr.aria-label]="'adminLayout.title' | translate">
+      @for (group of visibleGroups(); track group.id) {
+        <div>
+          <div class="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-[var(--color-text-faint)]">
+            {{ group.labelKey | translate }}
+          </div>
+          <ul class="list-none m-0 p-0 space-y-0.5">
+            @for (item of group.items; track item.path) {
+              <li>
+                <a
+                  [routerLink]="item.path"
+                  (click)="mobileMenuOpen.set(false)"
+                  routerLinkActive="bg-primary/10 text-primary font-semibold"
+                  [routerLinkActiveOptions]="{ exact: !!item.exact }"
+                  class="flex items-center gap-2.5 h-10 px-3 rounded-lg text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-surface)] no-underline transition-colors"
+                >
+                  <i-lucide [name]="item.icon" [size]="16" [strokeWidth]="1.75" aria-hidden="true" />
+                  <span>{{ item.labelKey | translate }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </nav>
+  </ng-container>
+</nz-drawer>
+
+<!-- COMMAND PALETTE (Ctrl+K / Cmd+K) -->
+<app-command-palette
+  [visible]="commandPaletteOpen()"
+  [items]="commandItems()"
+  (closed)="commandPaletteOpen.set(false)"
+/>
+
+<!-- FLOATING AI ASSISTANT (MANAGER/ADMIN/OWNER, hidden on /admin/pos) -->
+@if (showFloatingChat()) {
+  <app-chat />
+}

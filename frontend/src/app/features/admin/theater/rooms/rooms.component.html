@@ -1,97 +1,88 @@
-<div class="min-h-screen py-10 px-4 sm:px-6 lg:px-8">
-  <div
-    class="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
-  >
+<div class="admin-page space-y-4">
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-[var(--color-border)]">
     <div>
-      <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">
+      <h1 class="text-lg font-semibold text-[var(--color-surface)] m-0">
         {{ "admin.room.title" | translate }}
       </h1>
-      <p class="text-gray-500">{{ "admin.room.subtitle" | translate }}</p>
+      <p class="text-xs text-[var(--color-muted)] mt-0.5 mb-0">{{ "admin.room.subtitle" | translate }}</p>
     </div>
-    <button nz-button nzType="primary" class="rounded-lg" (click)="openAdd()">
-      <nz-icon nzType="plus" />
-      {{ "common.add" | translate }}
+    <button nz-button nzType="primary" class="h-8 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5" (click)="openAdd()">
+      <i-lucide name="plus" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+      <span>{{ "common.add" | translate }}</span>
     </button>
   </div>
 
   @if (error(); as err) {
-    <app-error-state
-      [message]="err"
-      (retry)="loadRooms()"
-      class="mb-4 block"
-    />
+    <app-error-state [message]="err" (retry)="loadRooms()" class="block" />
   }
 
   <app-loading [isLoading]="loading()">
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+    <div class="grid grid-cols-1 gap-2 md:grid-cols-3">
       @for (room of rooms(); track room.id) {
         <div
-          class="rounded-2xl border p-6 transition-colors"
+          class="rounded-[6px] border px-3.5 py-2.5 transition-colors"
           [class]="
             selectedRoom()?.id === room.id
-              ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)]/30'
-              : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-surface-card'
+              ? 'border-primary bg-[var(--color-surface-elevated)]'
+              : 'border-[var(--color-border)] bg-surface-card hover:bg-[var(--color-surface-elevated)]/60'
           "
         >
           <div class="flex items-center justify-between gap-2">
             <button
               type="button"
-              class="min-w-0 flex-1 cursor-pointer rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              class="min-w-0 flex-1 cursor-pointer bg-transparent border-0 p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-[4px]"
               (click)="selectRoom(room)"
               [attr.aria-label]="room.name"
               [attr.aria-pressed]="selectedRoom()?.id === room.id"
             >
-              <span class="block truncate text-lg font-bold text-gray-900 dark:text-gray-100">
-                {{ room.name }} · {{ room.roomType }}
+              <span class="block truncate text-sm font-semibold text-[var(--color-surface)]">
+                {{ room.name }} <span class="font-mono text-xs font-normal text-[var(--color-muted)]">· {{ room.roomType }}</span>
               </span>
-              <span class="block text-sm text-gray-500">
-                {{ room.seatCount || room.totalSeats }}
-                {{ "admin.showtime.totalSeats" | translate }}
+              <span class="block text-xs tabular-nums text-[var(--color-muted)] mt-0.5">
+                {{ room.seatCount || room.totalSeats }} {{ "admin.showtime.totalSeats" | translate }}
               </span>
             </button>
-            <div class="flex shrink-0 gap-1">
+            <div class="flex shrink-0 items-center gap-0.5">
               <button
-                nz-button
-                nzType="text"
-                nzShape="circle"
+                type="button"
+                class="admin-action-btn"
                 [attr.aria-label]="'Nhân bản phòng'"
                 [title]="'Nhân bản phòng'"
                 (click)="cloneRoom(room)"
               >
-                <nz-icon nzType="copy" />
+                <i-lucide name="copy" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
               </button>
               <button
-                nz-button
-                nzType="text"
-                nzShape="circle"
+                type="button"
+                class="admin-action-btn"
                 [attr.aria-label]="'common.edit' | translate"
+                [title]="'common.edit' | translate"
                 (click)="openEdit(room)"
               >
-                <nz-icon nzType="edit" />
+                <i-lucide name="pencil" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
               </button>
               <button
-                nz-button
-                nzType="text"
-                nzShape="circle"
+                type="button"
+                class="admin-action-btn admin-action-btn-danger"
                 [attr.aria-label]="'common.delete' | translate"
+                [title]="'common.delete' | translate"
                 (click)="deleteRoom(room)"
               >
-                <nz-icon nzType="delete" class="text-danger" />
+                <i-lucide name="trash-2" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
               </button>
             </div>
           </div>
         </div>
       } @empty {
-        <p class="text-gray-500">{{ "admin.room.empty" | translate }}</p>
+        <p class="text-xs text-[var(--color-muted)] m-0">{{ "admin.room.empty" | translate }}</p>
       }
     </div>
 
     @if (showRoomForm()) {
-      <div class="mt-6 rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-surface-card">
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div class="mt-3 rounded-[6px] border border-[var(--color-border)] bg-surface-card p-4">
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
           <input
             nz-input
-            class="rounded-lg"
             [placeholder]="'admin.room.name' | translate"
             [ngModel]="roomName()"
             (ngModelChange)="roomName.set($event)"
@@ -119,16 +110,11 @@
             </nz-select>
           }
         </div>
-        <div class="mt-4 flex justify-end gap-2">
-          <button nz-button nzType="default" (click)="showRoomForm.set(false)">
+        <div class="mt-3 flex justify-end gap-2">
+          <button nz-button nzType="default" nzSize="small" (click)="showRoomForm.set(false)">
             {{ "common.cancel" | translate }}
           </button>
-          <button
-            nz-button
-            nzType="primary"
-            [nzLoading]="saving()"
-            (click)="saveRoom()"
-          >
+          <button nz-button nzType="primary" nzSize="small" [nzLoading]="saving()" (click)="saveRoom()">
             {{ "common.save" | translate }}
           </button>
         </div>
@@ -138,32 +124,29 @@
     @if (selectedRoom(); as room) {
       <div
         #layoutPanel
-        class="relative mt-6 rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-surface-card"
+        class="relative mt-3 rounded-[6px] border border-[var(--color-border)] bg-surface-card p-4"
         (click)="onPanelClick($event)"
         tabindex="-1"
         (keydown.escape)="clearSelection()"
       >
-        <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 class="flex items-center gap-2 text-xl font-bold text-gray-900 dark:text-gray-100">
+        <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <h2 class="flex items-center gap-2 text-sm font-semibold text-[var(--color-surface)] m-0">
             {{ "admin.room.layout" | translate }} — {{ room.name }}
             @if (dirty()) {
-              <nz-tag nzColor="warning">{{ "admin.room.unsaved" | translate }}</nz-tag>
+              <nz-tag nzColor="warning" class="m-0">{{ "admin.room.unsaved" | translate }}</nz-tag>
             }
           </h2>
-          <div class="flex gap-2">
+          <div class="flex items-center gap-1.5">
             @if (editing()) {
               <span
-                [nzTooltipTitle]="
-                  totalSeats() === 0
-                    ? ('admin.room.saveEmptyHint' | translate)
-                    : ''
-                "
+                [nzTooltipTitle]="totalSeats() === 0 ? ('admin.room.saveEmptyHint' | translate) : ''"
                 nzTooltipPlacement="bottom"
                 nz-tooltip
               >
                 <button
                   nz-button
                   nzType="primary"
+                  nzSize="small"
                   [disabled]="!dirty() || totalSeats() === 0"
                   [nzLoading]="saving()"
                   (click)="saveLayout()"
@@ -171,24 +154,22 @@
                   {{ "common.save" | translate }}
                 </button>
               </span>
-              <button nz-button nzType="default" (click)="toggleEditing()">
+              <button nz-button nzType="default" nzSize="small" (click)="toggleEditing()">
                 {{ "common.cancel" | translate }}
               </button>
               <button
-                nz-button
-                nzType="text"
-                nzShape="circle"
+                type="button"
+                class="admin-action-btn"
                 [attr.aria-label]="'admin.room.replayTour' | translate"
-                nz-tooltip
-                [nzTooltipTitle]="'admin.room.replayTour' | translate"
+                [title]="'admin.room.replayTour' | translate"
                 (click)="tour.startTour()"
               >
-                <nz-icon nzType="question-circle" />
+                <i-lucide name="help-circle" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
               </button>
             } @else {
-              <button nz-button nzType="primary" (click)="toggleEditing()">
-                <nz-icon nzType="edit" />
-                {{ "admin.room.editLayout" | translate }}
+              <button nz-button nzType="primary" nzSize="small" class="inline-flex items-center gap-1.5" (click)="toggleEditing()">
+                <i-lucide name="pencil" [size]="13" [strokeWidth]="1.75" aria-hidden="true" />
+                <span>{{ "admin.room.editLayout" | translate }}</span>
               </button>
             }
           </div>
@@ -203,34 +184,29 @@
         />
 
         <!-- LEGEND -->
-        <div class="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg bg-gray-50 px-4 py-3 dark:bg-gray-800">
+        <div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[4px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-2">
           @for (entry of typeCounts(); track entry.type) {
             <span
-              class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300"
+              class="flex items-center gap-1.5 text-xs text-[var(--color-text-secondary)]"
               [nzTooltipTitle]="'admin.room.typeHint.' + entry.type | translate"
               nzTooltipPlacement="top"
               nz-tooltip
               [nzTooltipTrigger]="isCoarsePointer() ? 'click' : 'hover'"
             >
-              <span
-                class="inline-block h-4 w-4 rounded border"
-                [class]="seatClass(entry.type)"
-              ></span>
+              <span class="inline-block h-3.5 w-3.5 rounded-[3px] border" [class]="seatClass(entry.type)"></span>
               @if (entry.type === 'COUPLE') {
-                {{ "admin.room.type.COUPLE" | translate }} × {{ entry.count }}
-                ({{ entry.count / 2 }} {{ "admin.room.pairs" | translate }})
+                {{ "admin.room.type.COUPLE" | translate }} × {{ entry.count }} ({{ entry.count / 2 }} {{ "admin.room.pairs" | translate }})
               } @else {
                 {{ "admin.room.type." + entry.type | translate }} × {{ entry.count }}
               }
             </span>
           }
-          <span class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-            <span class="inline-block h-4 w-9 rounded border border-dashed border-gray-400"></span>
+          <span class="flex items-center gap-1.5 text-xs text-[var(--color-text-secondary)]">
+            <span class="inline-block h-3.5 w-8 rounded-[3px] border border-dashed border-[var(--color-border)]"></span>
             {{ "admin.room.aisle" | translate }}
           </span>
         </div>
 
-        <!-- Floating selection pill (spec 5.4). Positioned by the parent. -->
         @if (editing() && selectedCount() > 0 && pillPos(); as pos) {
           <app-selection-pill
             [count]="selectedCount()"

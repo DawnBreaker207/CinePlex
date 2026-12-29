@@ -17,6 +17,7 @@ export interface PrintableTicketData {
   customerName: string;
   paymentMethod?: string | null;
   totalAmount: number;
+  comboLines?: string[] | null;
   qrBase64?: string | null;
 }
 
@@ -32,7 +33,7 @@ export interface PrintableTicketData {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (mode() === 'inline') {
-      <div class="thermal-ticket-container p-5 rounded-2xl bg-[var(--color-surface-elevated)] border border-dashed border-[var(--color-border)] text-left font-mono text-xs space-y-3">
+      <div class="thermal-ticket-container p-5 rounded-[8px] bg-[var(--color-surface-elevated)] border border-dashed border-[var(--color-border)] text-left font-mono text-xs space-y-3">
         <div class="text-center pb-2 border-b border-dashed border-[var(--color-border)]">
           <h4 class="font-bold text-sm uppercase text-[var(--color-surface)] m-0">CINEPLEX CINEMAS</h4>
           <p class="text-xs text-[var(--color-text-secondary)] m-0 mt-0.5">{{ data().theaterName }}</p>
@@ -64,6 +65,14 @@ export interface PrintableTicketData {
             <span>{{ 'pos.receiptCustomer' | translate }}</span>
             <span>{{ data().customerName }}</span>
           </div>
+          @if (data().comboLines?.length) {
+            <div class="pt-1.5 border-t border-dashed border-[var(--color-border)] space-y-0.5">
+              <div class="font-bold text-[var(--color-surface)]">Combo bắp nước:</div>
+              @for (line of data().comboLines!; track line) {
+                <div class="text-[var(--color-text-secondary)]">• {{ line }}</div>
+              }
+            </div>
+          }
           @if (data().paymentMethod) {
             <div class="flex justify-between gap-2">
               <span>{{ 'pos.receiptMethod' | translate }}</span>
@@ -96,7 +105,6 @@ export interface PrintableTicketData {
         nz-button
         nzType="default"
         type="button"
-        class="rounded-full"
         (click)="previewOpen.set(true)"
       >
         <nz-icon nzType="printer" aria-hidden="true" />
@@ -114,10 +122,10 @@ export interface PrintableTicketData {
           <app-ticket-print-slip [data]="data()" mode="inline" />
         </ng-container>
         <ng-template #modalFooter>
-          <button nz-button type="button" class="rounded-full" (click)="previewOpen.set(false)">
+          <button nz-button type="button" (click)="previewOpen.set(false)">
             {{ 'common.cancel' | translate }}
           </button>
-          <button nz-button nzType="primary" type="button" class="rounded-full" (click)="print()">
+          <button nz-button nzType="primary" type="button" (click)="print()">
             <nz-icon nzType="printer" aria-hidden="true" />
             {{ 'pos.printBtn' | translate }}
           </button>

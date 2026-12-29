@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, OnInit } from '@angular/core';
 import { LoadingComponent } from '@shared/components/loading/loading.component';
 import { NzAlertComponent } from 'ng-zorro-antd/alert';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzSwitchModule } from 'ng-zorro-antd/switch';
-import { NzIconDirective } from 'ng-zorro-antd/icon';
+import { LucideAngularModule } from 'lucide-angular';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { NzAvatarModule } from 'ng-zorro-antd/avatar';
 import { NzTableModule } from 'ng-zorro-antd/table';
@@ -14,10 +14,10 @@ import { PERMISSION_KEY_LABELS, PermissionKey } from '@core/constants/enum';
 import { User } from '@domain/user/models/user.model';
 
 const KEY_ICONS: Record<PermissionKey, string> = {
-  CONTENT: 'read',
-  PRICING: 'tags',
-  FINANCE: 'account-book',
-  ACCOUNTS: 'security-scan',
+  CONTENT: 'file-text',
+  PRICING: 'tag',
+  FINANCE: 'dollar-sign',
+  ACCOUNTS: 'shield-check',
 };
 
 @Component({
@@ -28,7 +28,7 @@ const KEY_ICONS: Record<PermissionKey, string> = {
     NzTagModule,
     NzTableModule,
     NzSwitchModule,
-    NzIconDirective,
+    LucideAngularModule,
     NzAvatarModule,
     FormsModule,
     TranslatePipe,
@@ -38,6 +38,7 @@ const KEY_ICONS: Record<PermissionKey, string> = {
   providers: [NzModalService],
 })
 export class PermissionComponent implements OnInit {
+  readonly embedded = input(false);
   readonly store = inject(PermissionStore);
   private modalService = inject(NzModalService);
   private translate = inject(TranslateService);

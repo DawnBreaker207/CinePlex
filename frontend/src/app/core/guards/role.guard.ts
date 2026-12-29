@@ -5,7 +5,7 @@ import { AuthService } from '@core/auth/auth.service';
 import { TranslateService } from '@ngx-translate/core';
 import { Observable, map } from 'rxjs';
 
-export const roleGuard: CanActivateFn = (route): Observable<boolean | UrlTree> => {
+export const roleGuard: CanActivateFn = (route, state): Observable<boolean | UrlTree> => {
   const toast = inject(ToastService);
   const router = inject(Router);
   const authService = inject(AuthService);
@@ -21,7 +21,9 @@ export const roleGuard: CanActivateFn = (route): Observable<boolean | UrlTree> =
           message: translate.instant('guard.authRequired.message'),
           position: 'topRight',
         });
-        return router.parseUrl('/login');
+        return router.createUrlTree(['/login'], {
+          queryParams: state.url ? { returnUrl: state.url } : undefined,
+        });
       }
 
       if (requiredRoles.length === 0 || authService.hasAnyRole([...requiredRoles])) {
@@ -34,7 +36,7 @@ export const roleGuard: CanActivateFn = (route): Observable<boolean | UrlTree> =
         message: translate.instant('guard.accessDenied.message'),
         position: 'topRight',
       });
-      return router.parseUrl(authService.hasRole('STAFF') ? '/admin/checkin' : '/home');
+      return router.parseUrl(authService.hasRole('STAFF') ? '/admin/pos' : '/home');
     }),
   );
 };

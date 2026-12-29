@@ -17,10 +17,14 @@
   border-radius: 9999px;
 }
 
-/* Radio button customized for modern dark/light look */
+/* Radio button customized for utilitarian admin flat look */
 ::ng-deep .ant-radio-button-wrapper {
-  border-radius: 8px !important;
-  border-color: rgba(156, 163, 175, 0.2) !important;
+  border-radius: 4px !important;
+  border-color: var(--color-border) !important;
+}
+
+::ng-deep .ant-radio-button-wrapper::before {
+  display: none !important;
 }
 
 ::ng-deep .ant-radio-button-wrapper-checked {

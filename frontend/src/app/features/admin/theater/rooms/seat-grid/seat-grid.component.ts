@@ -6,7 +6,7 @@ import {
   output,
 } from '@angular/core';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzIconModule } from 'ng-zorro-antd/icon';
+import { LucideAngularModule } from 'lucide-angular';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import type { SeatTemplate } from '@domain/theater/models/seat-template.model';
@@ -25,7 +25,7 @@ export interface SeatRow {
 // All state lives in the parent; this component only renders and emits.
 @Component({
   selector: 'app-seat-grid',
-  imports: [NzButtonModule, NzIconModule, NzToolTipModule, TranslatePipe],
+  imports: [NzButtonModule, LucideAngularModule, NzToolTipModule, TranslatePipe],
   templateUrl: './seat-grid.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -27,6 +27,7 @@ import { MfaSettingsComponent } from '@features/client/profile/mfa-settings/mfa-
 import { SessionsComponent } from '@features/client/profile/sessions/sessions.component';
 import { PrivacySettingsComponent } from '@features/client/profile/privacy-settings/privacy-settings.component';
 import { UserVouchersComponent } from '@features/client/profile/user-vouchers/user-vouchers.component';
+import { LoyaltyPanelComponent } from '@features/client/profile/loyalty-panel/loyalty-panel.component';
 import { UserStore } from '@domain/user/data-access/user.store';
 import { AuthStore } from '@core/auth/auth.store';
 import { ReservationStore } from '@domain/reservation/data-access/reservation.store';
@@ -58,6 +59,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     SessionsComponent,
     PrivacySettingsComponent,
     UserVouchersComponent,
+    LoyaltyPanelComponent,
     TranslatePipe,
   ],
   templateUrl: './profile.component.html',

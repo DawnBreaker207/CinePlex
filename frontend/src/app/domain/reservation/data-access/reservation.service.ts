@@ -32,6 +32,8 @@ export interface CounterSaleRequest {
   paymentMethod: string;
   customerName?: string;
   customerPhone?: string;
+  voucherCode?: string;
+  comboItems?: { comboId: number; quantity: number }[];
 }
 
 export interface ComboItemDto {

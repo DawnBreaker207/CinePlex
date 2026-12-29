@@ -1,40 +1,37 @@
 import {
   Component,
-  DestroyRef,
   computed,
   inject,
+  input,
   OnInit,
   signal,
+  viewChild,
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HEADER_COLUMNS } from '@core/constants/column';
-import {
-  NzTableModule,
-  NzTableQueryParams,
-  NzTbodyComponent,
-} from 'ng-zorro-antd/table';
+import { NzTableModule, NzTableQueryParams } from 'ng-zorro-antd/table';
 import { VoucherStore } from '@domain/voucher/data-access/voucher.store';
 import { DatePipe } from '@angular/common';
 import { LoadingComponent } from '@shared/components/loading/loading.component';
 import { NzAlertComponent } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzIconDirective } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzOptionComponent, NzSelectModule } from 'ng-zorro-antd/select';
-import { NzWaveDirective } from 'ng-zorro-antd/core/wave';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NzModalService } from 'ng-zorro-antd/modal';
+import { LucideAngularModule } from 'lucide-angular';
 import { FormVoucherComponent } from '@features/admin/voucher/components/voucher-form/voucher-form.component';
+import { AdminDrawerShellComponent } from '@shared/components/admin-drawer-shell/admin-drawer-shell.component';
 import { NzProgressComponent } from 'ng-zorro-antd/progress';
-import { ICON_COLORS, CHART_COLORS } from '@shared/utils/colors';
+import { CHART_COLORS } from '@shared/utils/colors';
 import { confirmDelete } from '@shared/utils/confirm-delete';
 import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
 import { VoucherStatusPipe } from '@shared/pipes/voucher-status.pipe';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
-import { Mode } from '@core/constants/enum';
+import { Mode, PRIVILEGED_ROLES } from '@core/constants/enum';
+import { AuthService } from '@core/auth/auth.service';
 
 @Component({
   selector: 'app-voucher-list',
@@ -44,31 +41,47 @@ import { Mode } from '@core/constants/enum';
     LoadingComponent,
     NzAlertComponent,
     NzButtonModule,
-    NzIconDirective,
     NzInputModule,
     NzOptionComponent,
     NzSelectModule,
     NzTableModule,
-    NzTbodyComponent,
-    NzWaveDirective,
+    LucideAngularModule,
     TranslatePipe,
     NzProgressComponent,
     CurrencyFormatPipe,
     VoucherStatusPipe,
     NzTagModule,
     NzToolTipModule,
+    AdminDrawerShellComponent,
+    FormVoucherComponent,
   ],
   templateUrl: './voucher-list.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [NzModalService],
 })
 export class VoucherListComponent implements OnInit {
+  readonly embedded = input(false);
   readonly voucherStore = inject(VoucherStore);
+  private authService = inject(AuthService);
   private modalService = inject(NzModalService);
-  private destroyRef = inject(DestroyRef);
-private translate = inject(TranslateService);
+  private translate = inject(TranslateService);
+
+  readonly canApprove = computed(() => this.authService.hasAnyRole([...PRIVILEGED_ROLES]));
+
+  readonly voucherFormRef = viewChild(FormVoucherComponent);
+  readonly drawerVisible = signal(false);
+  readonly drawerMode = signal<Mode>('add');
+  readonly drawerVoucherId = signal<number | null>(null);
+  readonly drawerDirty = signal(false);
+
+  readonly drawerTitle = computed(() => {
+    const m = this.drawerMode();
+    if (m === 'add') return this.translate.instant('common.add') + ' voucher';
+    if (m === 'edit') return this.translate.instant('common.edit') + ' voucher';
+    return this.translate.instant('common.viewDetail');
+  });
+
   headerColumn = HEADER_COLUMNS.VOUCHER;
-  readonly ICON_COLORS = ICON_COLORS;
   readonly chartColors = CHART_COLORS;
   pageSize = 10;
 
@@ -76,19 +89,13 @@ private translate = inject(TranslateService);
   readonly statusFilter = signal<string | null>(null);
   readonly sortOrder = signal<'newest' | 'oldest'>('newest');
 
-  readonly activeCount = computed(() => this.voucherStore.vouchers().filter((v) => v.isActive && v.status === 'ACTIVE').length);
-  readonly pendingCount = computed(() => this.voucherStore.vouchers().filter((v) => v.status === 'PENDING_APPROVAL').length);
-  readonly totalUsed = computed(() => this.voucherStore.vouchers().reduce((s, v) => s + (v.quantityUsed || 0), 0));
-
-  // Voucher catalog is small (admin-created campaigns): load once, filter locally.
   readonly filteredVouchers = computed(() => {
     const q = this.searchText().toLowerCase().trim();
     const status = this.statusFilter();
     let list = this.voucherStore.vouchers();
     if (q) {
       list = list.filter(
-        (v) =>
-          v.name.toLowerCase().includes(q) || v.code.toLowerCase().includes(q),
+        (v) => v.name.toLowerCase().includes(q) || v.code.toLowerCase().includes(q),
       );
     }
     if (status === 'PENDING') {
@@ -111,32 +118,24 @@ private translate = inject(TranslateService);
   }
 
   openModal(mode: Mode, id?: number) {
-    const modal = this.modalService.create({
-      nzContent: FormVoucherComponent,
-      nzTitle: undefined,
-      nzClosable: true,
-      nzWidth: 900,
-      nzKeyboard: true,
-      nzData: {
-        mode: mode,
-        id: id,
-      },
-      nzFooter: undefined,
-    });
+    this.drawerMode.set(mode);
+    this.drawerVoucherId.set(id ?? null);
+    this.drawerDirty.set(false);
+    this.drawerVisible.set(true);
+  }
 
-    modal.afterClose.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => {
-      if (result) {
-        this.loadVouchers();
-      }
-    });
+  onDrawerSaved(): void {
+    this.drawerVisible.set(false);
+    this.drawerDirty.set(false);
+    this.loadVouchers();
+  }
+
+  submitDrawer(): void {
+    this.voucherFormRef()?.submit();
   }
 
   onQueryParamsChange(params: NzTableQueryParams) {
     this.pageSize = params.pageSize;
-  }
-
-  isExpired(endDate: Date | string) {
-    return new Date(endDate).getTime() < new Date().getTime();
   }
 
   onApprove(id: number) {
@@ -145,11 +144,10 @@ private translate = inject(TranslateService);
       nzContent: this.translate.instant('voucher.approveConfirm'),
       nzOkText: this.translate.instant('common.confirm'),
       nzCancelText: this.translate.instant('common.cancel'),
-      nzOnOk: () => {
-        this.voucherStore.approveVoucher(id);
-      },
+      nzOnOk: () => this.voucherStore.approveVoucher(id),
     });
   }
+
   onDelete(id: number) {
     confirmDelete(this.modalService, this.translate, 'voucher.deleteTitle', () =>
       this.voucherStore.deleteVoucher(id),

@@ -4,7 +4,7 @@ import {
   input,
   output,
 } from '@angular/core';
-import { NzIconModule } from 'ng-zorro-antd/icon';
+import { LucideAngularModule } from 'lucide-angular';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { NzPopconfirmModule } from 'ng-zorro-antd/popconfirm';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -14,7 +14,7 @@ import type { SeatTemplateType } from '@domain/theater/models/seat-template.mode
 // Positioned by the parent next to the last selected seat.
 @Component({
   selector: 'app-selection-pill',
-  imports: [NzIconModule, NzToolTipModule, NzPopconfirmModule, TranslatePipe],
+  imports: [LucideAngularModule, NzToolTipModule, NzPopconfirmModule, TranslatePipe],
   templateUrl: './selection-pill.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

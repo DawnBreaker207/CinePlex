@@ -2,6 +2,7 @@ import type { Route } from '@angular/router';
 import { AdminGuard } from '@core/guards/admin.guard';
 import { AuthGuard } from '@core/guards/auth.guard';
 import { roleGuard } from '@core/guards/role.guard';
+import { adminHomeGuard } from '@core/guards/admin-home.guard';
 import { canDeactivateReservation } from '@core/guards/can-deactivate-reservation.guard';
 import { RedirectGuard } from '@core/guards/redirect.guard';
 import { ADMIN_ROUTES } from '@features/admin/admin.routes';
@@ -13,6 +14,7 @@ describe('route guard coverage', () => {
     AdminGuard,
     AuthGuard,
     roleGuard,
+    adminHomeGuard,
     RedirectGuard,
     canDeactivateReservation,
   ]);

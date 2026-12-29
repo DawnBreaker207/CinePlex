@@ -1,43 +1,21 @@
-<div class="min-h-dvh bg-[var(--color-bg-admin)] py-5 px-4 sm:px-6 lg:px-8 space-y-4">
+<div class="admin-page space-y-5">
   <!-- HEADER -->
   <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
     <div>
-      <h1 class="text-xl font-bold text-[var(--color-surface)] m-0">
-        {{ "admin.article.manage" | translate }}
-      </h1>
-      <p class="text-xs text-[var(--color-muted)] mt-0.5 mb-0">
+      <div class="flex items-baseline gap-2.5 flex-wrap">
+        <h1 class="m-0">{{ "admin.article.manage" | translate }}</h1>
+        <span class="text-sm font-medium text-[var(--color-muted)] tabular-nums">
+          {{ articleStore.pagination()?.totalElements ?? articleStore.articles().length }}
+        </span>
+      </div>
+      <p class="text-sm text-[var(--color-muted)] mt-1 mb-0">
         {{ "admin.article.subtitle" | translate }}
       </p>
     </div>
-    <button
-      nz-button
-      nzType="primary"
-      class="h-8 px-4 rounded-full font-semibold text-xs inline-flex items-center gap-1.5"
-      (click)="openDrawer()"
-    >
-      <nz-icon nzType="plus" nzTheme="outline" aria-hidden="true" />
+    <button nz-button nzType="primary" class="inline-flex items-center gap-1.5 shrink-0" (click)="openEditor()">
+      <i-lucide name="plus" [size]="15" [strokeWidth]="2" aria-hidden="true" />
       <span>{{ "common.add" | translate }}</span>
     </button>
-  </div>
-
-  <!-- MINI KPI STRIP -->
-  <div class="admin-kpi-strip">
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.total" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-[var(--color-surface)]">{{ articleStore.pagination()?.totalElements ?? 0 }}</span>
-    </div>
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "status.published" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-success">{{ publishedCount() }}</span>
-    </div>
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "status.draft" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-[var(--color-text-secondary)]">{{ draftCount() }}</span>
-    </div>
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.pageTotal" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-primary">{{ articleStore.articles().length }}</span>
-    </div>
   </div>
 
   @if (articleStore.error(); as error) {
@@ -45,37 +23,24 @@
   }
 
   <app-loading [isLoading]="articleStore.loading()">
-    <div class="bg-surface-card rounded-2xl border border-[var(--color-border)] overflow-hidden">
-      <!-- STATUS PILLS TOOLBAR -->
-      <div class="px-4 py-3 border-b border-[var(--color-border)] flex items-center gap-1.5 flex-wrap">
-        <button
-          type="button"
-          class="h-7 px-3 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
-          [class]="statusFilter() === 'ALL' ? 'bg-primary text-white border-primary' : 'bg-transparent text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-primary/40'"
-          (click)="statusFilter.set('ALL')"
-        >
-          {{ "admin.user.all" | translate }} ({{ articleStore.articles().length }})
-        </button>
-        <button
-          type="button"
-          class="h-7 px-3 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
-          [class]="statusFilter() === 'PUBLISHED' ? 'bg-primary text-white border-primary' : 'bg-transparent text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-primary/40'"
-          (click)="statusFilter.set('PUBLISHED')"
-        >
-          {{ "status.published" | translate }} ({{ publishedCount() }})
-        </button>
-        <button
-          type="button"
-          class="h-7 px-3 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
-          [class]="statusFilter() === 'DRAFT' ? 'bg-primary text-white border-primary' : 'bg-transparent text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-primary/40'"
-          (click)="statusFilter.set('DRAFT')"
-        >
-          {{ "status.draft" | translate }} ({{ draftCount() }})
-        </button>
+    <div class="admin-surface overflow-hidden">
+      <!-- UNIFIED TOOLBAR -->
+      <div class="px-4 py-3.5 border-b border-[var(--color-border)] flex items-center justify-between gap-3">
+        <div class="admin-segmented" role="tablist">
+          <button type="button" class="admin-segmented-btn" [attr.data-active]="statusFilter() === 'ALL'" (click)="statusFilter.set('ALL')">
+            {{ "admin.user.all" | translate }} <span class="tabular-nums opacity-70 ml-1">{{ articleStore.articles().length }}</span>
+          </button>
+          <button type="button" class="admin-segmented-btn" [attr.data-active]="statusFilter() === 'PUBLISHED'" (click)="statusFilter.set('PUBLISHED')">
+            {{ "status.published" | translate }} <span class="tabular-nums opacity-70 ml-1">{{ publishedCount() }}</span>
+          </button>
+          <button type="button" class="admin-segmented-btn" [attr.data-active]="statusFilter() === 'DRAFT'" (click)="statusFilter.set('DRAFT')">
+            {{ "status.draft" | translate }} <span class="tabular-nums opacity-70 ml-1">{{ draftCount() }}</span>
+          </button>
+        </div>
       </div>
 
-      <!-- DENSE TABLE -->
-      <div class="overflow-x-auto px-4 pb-4">
+      <!-- FULL-BLEED TABLE -->
+      <div class="overflow-x-auto">
         <nz-table
           class="admin-dense-table"
           [nzData]="visibleArticles()"
@@ -97,37 +62,39 @@
           </thead>
           <tbody>
             @for (item of visibleArticles(); track item.id) {
-              <tr class="transition-colors">
+              <tr>
                 <td class="w-16">
-                  <img
-                    [src]="item.thumbnail || '/assets/images/placeholder-poster.svg'"
-                    [alt]="item.title"
-                    loading="lazy"
-                    class="w-10 h-10 object-cover rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-elevated)]"
-                  />
+                  @if (item.thumbnail) {
+                    <img
+                      [src]="item.thumbnail"
+                      [alt]="item.title"
+                      loading="lazy"
+                      class="w-10 h-10 object-cover rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)]"
+                    />
+                  } @else {
+                    <div class="w-10 h-10 rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] flex items-center justify-center text-[var(--color-muted)]">
+                      <i-lucide name="image" [size]="15" [strokeWidth]="1.5" aria-hidden="true" />
+                    </div>
+                  }
                 </td>
-                <td class="max-w-sm">
-                  <div class="font-semibold text-[var(--color-surface)] text-sm truncate" [title]="item.title">
+                <td class="max-w-md">
+                  <div class="font-medium text-[var(--color-surface)] truncate" [title]="item.title">
                     {{ item.title }}
                   </div>
-                  <div class="text-xs text-[var(--color-muted)] truncate">{{ item.summary }}</div>
+                  @if (item.summary) {
+                    <div class="text-xs text-[var(--color-muted)] truncate mt-0.5">{{ item.summary }}</div>
+                  }
                 </td>
-                <td class="whitespace-nowrap">
-                  <nz-tag nzColor="default" class="m-0 rounded-full text-xs">{{ item.type }}</nz-tag>
+                <td class="whitespace-nowrap font-mono text-xs text-[var(--color-text-secondary)]">
+                  {{ item.type }}
                 </td>
                 <td class="text-[var(--color-text-secondary)] whitespace-nowrap">{{ item.author }}</td>
                 <td class="whitespace-nowrap">
-                  @if (item.status === "PUBLISHED") {
-                    <nz-tag nzColor="success" class="m-0 rounded-full text-xs font-semibold">
-                      {{ "status.published" | translate }}
-                    </nz-tag>
-                  } @else {
-                    <nz-tag nzColor="default" class="m-0 rounded-full text-xs font-semibold">
-                      {{ "status.draft" | translate }}
-                    </nz-tag>
-                  }
+                  <nz-tag [nzColor]="item.status === 'PUBLISHED' ? 'success' : 'default'" class="m-0">
+                    {{ (item.status === "PUBLISHED" ? "status.published" : "status.draft") | translate }}
+                  </nz-tag>
                 </td>
-                <td class="tabular-nums text-xs text-[var(--color-muted)] whitespace-nowrap">
+                <td class="tabular-nums text-[var(--color-muted)] whitespace-nowrap">
                   {{ item.createdAt | date: "dd/MM/yyyy" }}
                 </td>
                 <td class="text-right whitespace-nowrap">
@@ -138,22 +105,24 @@
                       [attr.aria-label]="'common.edit' | translate"
                       nz-tooltip
                       [nzTooltipTitle]="'common.edit' | translate"
-                      (click)="openDrawer(item)"
+                      (click)="openEditor(item)"
                     >
-                      <nz-icon nzType="edit" nzTheme="outline" aria-hidden="true" />
+                      <i-lucide name="pencil" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
                     </button>
-                    <button
-                      type="button"
-                      class="admin-action-btn admin-action-btn-danger"
-                      [attr.aria-label]="'common.delete' | translate"
-                      nz-popconfirm
-                      [nzPopconfirmTitle]="'admin.article.deleteConfirm' | translate"
-                      (nzOnConfirm)="deleteArticle(item.id)"
-                      nz-tooltip
-                      [nzTooltipTitle]="'common.delete' | translate"
-                    >
-                      <nz-icon nzType="delete" nzTheme="outline" aria-hidden="true" />
-                    </button>
+                    @if (canPublishOrDelete()) {
+                      <button
+                        type="button"
+                        class="admin-action-btn admin-action-btn-danger"
+                        [attr.aria-label]="'common.delete' | translate"
+                        nz-popconfirm
+                        [nzPopconfirmTitle]="'admin.article.deleteConfirm' | translate"
+                        (nzOnConfirm)="deleteArticle(item.id)"
+                        nz-tooltip
+                        [nzTooltipTitle]="'common.delete' | translate"
+                      >
+                        <i-lucide name="trash-2" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+                      </button>
+                    }
                   </div>
                 </td>
               </tr>

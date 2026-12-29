@@ -52,15 +52,15 @@ class RefreshTokenServiceImplTest {
     }
 
     @Test
-    @DisplayName("createRefreshToken revokes previous sessions then issues a fresh token")
-    void createRefreshToken_revokesPreviousThenIssuesNew() {
+    @DisplayName("createRefreshToken keeps existing sessions active and issues a fresh token")
+    void createRefreshToken_keepsExistingSessionsAndIssuesNew() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(refreshTokenRepository.save(any(RefreshToken.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         RefreshToken result = refreshTokenService.createRefreshToken(1L);
 
-        verify(refreshTokenRepository).revokeAllForUser(eq(1L), any(Instant.class));
+        verify(refreshTokenRepository, never()).revokeAllForUser(anyLong(), any(Instant.class));
         assertThat(result.getRawToken()).isNotBlank();
         assertThat(result.getTokenHash()).isEqualTo(TokenUtils.hashToken(result.getRawToken()));
         assertThat(result.isRevoked()).isFalse();
@@ -90,14 +90,14 @@ class RefreshTokenServiceImplTest {
     }
 
     @Test
-    @DisplayName("rotateRefreshToken on an already-revoked token revokes every session for that user")
+    @DisplayName("rotateRefreshToken on a token revoked outside grace window revokes every session for that user")
     void rotateRefreshToken_reuseDetected_revokesAllSessions() {
         String rawReplayed = TokenUtils.generateRefreshToken();
         RefreshToken alreadyRotated = RefreshToken.builder()
                 .user(user)
                 .tokenHash(TokenUtils.hashToken(rawReplayed))
                 .expiryDate(Instant.now().plusSeconds(60))
-                .revokedAt(Instant.now().minusSeconds(5))
+                .revokedAt(Instant.now().minusSeconds(30))
                 .build();
 
         when(refreshTokenRepository.findByTokenHash(TokenUtils.hashToken(rawReplayed)))
@@ -108,6 +108,28 @@ class RefreshTokenServiceImplTest {
 
         verify(refreshTokenRepository).revokeAllForUser(eq(1L), any(Instant.class));
         verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
+    }
+
+    @Test
+    @DisplayName("rotateRefreshToken within grace window issues a fresh token without revoking all sessions")
+    void rotateRefreshToken_withinGraceWindow_issuesNewToken() {
+        String rawOld = TokenUtils.generateRefreshToken();
+        RefreshToken recentlyRotated = RefreshToken.builder()
+                .user(user)
+                .tokenHash(TokenUtils.hashToken(rawOld))
+                .expiryDate(Instant.now().plusSeconds(60))
+                .revokedAt(Instant.now().minusSeconds(5))
+                .build();
+
+        when(refreshTokenRepository.findByTokenHash(TokenUtils.hashToken(rawOld)))
+                .thenReturn(Optional.of(recentlyRotated));
+        when(refreshTokenRepository.save(any(RefreshToken.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        RefreshToken rotated = refreshTokenService.rotateRefreshToken(rawOld);
+
+        verify(refreshTokenRepository, never()).revokeAllForUser(anyLong(), any(Instant.class));
+        assertThat(rotated.getRawToken()).isNotBlank().isNotEqualTo(rawOld);
     }
 
     @Test

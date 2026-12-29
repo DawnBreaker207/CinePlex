@@ -2,6 +2,7 @@ import {
   Component,
   computed,
   inject,
+  input,
   OnInit,
   signal,
   ChangeDetectionStrategy,
@@ -13,8 +14,8 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTagModule } from 'ng-zorro-antd/tag';
-import { NzDrawerModule } from 'ng-zorro-antd/drawer';
-import { NzIconModule } from 'ng-zorro-antd/icon';
+import { LucideAngularModule } from 'lucide-angular';
+import { AdminDrawerShellComponent } from '@shared/components/admin-drawer-shell/admin-drawer-shell.component';
 import { LoadingComponent } from '@shared/components/loading/loading.component';
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -33,8 +34,8 @@ import { AuditDiffRow, buildAuditDiff } from './audit-diff.util';
     NzButtonModule,
     NzSelectModule,
     NzTagModule,
-    NzDrawerModule,
-    NzIconModule,
+    LucideAngularModule,
+    AdminDrawerShellComponent,
     LoadingComponent,
     ErrorStateComponent,
     TranslatePipe,
@@ -43,6 +44,7 @@ import { AuditDiffRow, buildAuditDiff } from './audit-diff.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuditComponent implements OnInit {
+  readonly embedded = input(false);
   private auditService = inject(AuditService);
 
   readonly logs = signal<AuditLog[]>([]);

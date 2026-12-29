@@ -4,6 +4,7 @@ import { NzI18nService, en_US, vi_VN } from 'ng-zorro-antd/i18n';
 import { NzConfigService } from 'ng-zorro-antd/core/config';
 
 export type AppLang = 'vi' | 'en';
+export type ThemeMode = 'light' | 'dark' | 'system';
 
 const LANG_KEY = 'cineplex.lang';
 const THEME_KEY = 'cineplex.theme';
@@ -13,13 +14,26 @@ export class SettingsService {
   private translate = inject(TranslateService);
   private nzI18n = inject(NzI18nService);
   private nzConfig = inject(NzConfigService);
+  private mediaQuery =
+    typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(prefers-color-scheme: dark)')
+      : null;
 
   readonly lang = signal<AppLang>('vi');
+  readonly themeMode = signal<ThemeMode>('light');
   readonly theme = signal(false);
 
   constructor() {
     this.lang.set(this.readLang());
-    this.theme.set(this.readTheme());
+    const mode = this.readThemeMode();
+    this.themeMode.set(mode);
+    this.theme.set(this.resolveDark(mode));
+    this.mediaQuery?.addEventListener('change', () => {
+      if (this.themeMode() === 'system') {
+        this.theme.set(this.resolveDark('system'));
+        this.apply();
+      }
+    });
     this.apply();
   }
 
@@ -29,10 +43,15 @@ export class SettingsService {
     this.apply();
   }
 
-  toggleTheme(): void {
-    this.theme.update((t) => !t);
-    localStorage.setItem(THEME_KEY, this.theme() ? 'dark' : 'light');
+  setThemeMode(mode: ThemeMode): void {
+    this.themeMode.set(mode);
+    localStorage.setItem(THEME_KEY, mode);
+    this.theme.set(this.resolveDark(mode));
     this.apply();
+  }
+
+  toggleTheme(): void {
+    this.setThemeMode(this.theme() ? 'light' : 'dark');
   }
 
   private apply(): void {
@@ -51,10 +70,15 @@ export class SettingsService {
     return saved === 'en' ? 'en' : 'vi';
   }
 
-  private readTheme(): boolean {
+  private readThemeMode(): ThemeMode {
     const saved = localStorage.getItem(THEME_KEY);
-    if (saved === 'dark') return true;
-    // DESIGN.md Class-Dark Rule: theme follows stored user choice only.
+    if (saved === 'dark' || saved === 'system') return saved;
+    return 'light';
+  }
+
+  private resolveDark(mode: ThemeMode): boolean {
+    if (mode === 'dark') return true;
+    if (mode === 'system') return Boolean(this.mediaQuery?.matches);
     return false;
   }
 }

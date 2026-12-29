@@ -22,6 +22,14 @@ export interface Reservation extends DateModel, IsDeleted {
   checkedInAt?: string;
   collectedAt?: string;
   comboAmount?: number;
+  originalAmount?: number;
+  discountAmount?: number;
+  voucherCode?: string;
+  comboOrder?: {
+    orderCode: string;
+    totalAmount: number;
+    items: { comboId: number; name: string; quantity: number; unitPrice: number; subtotal: number }[];
+  };
   channel?: string;
 }
 

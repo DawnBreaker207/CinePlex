@@ -1,8 +1,8 @@
-<div class="min-h-dvh bg-[var(--color-bg-admin)] py-5 px-4 sm:px-6 lg:px-8 space-y-4">
+<div class="admin-page space-y-4">
   <!-- HEADER -->
   <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-    <div class="flex items-baseline gap-3 flex-wrap">
-      <h1 class="text-xl font-bold text-[var(--color-surface)] m-0">
+    <div class="flex items-baseline gap-2.5 flex-wrap">
+      <h1 class="text-xl font-semibold text-[var(--color-surface)] m-0">
         {{ "admin.movie.manage" | translate }}
       </h1>
       <span class="text-xs font-medium text-[var(--color-muted)] tabular-nums">
@@ -12,32 +12,12 @@
     <button
       nz-button
       nzType="primary"
-      class="h-8 px-4 rounded-full font-semibold text-xs inline-flex items-center gap-1.5"
+      class="h-8 px-3.5 font-semibold text-xs inline-flex items-center gap-1.5"
       (click)="openMovieModal('add')"
     >
-      <nz-icon nzType="plus" nzTheme="outline" aria-hidden="true" />
+      <i-lucide name="plus" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
       <span>{{ "common.add" | translate }}</span>
     </button>
-  </div>
-
-  <!-- MINI KPI STRIP -->
-  <div class="admin-kpi-strip">
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.total" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-[var(--color-surface)]">{{ pagination()?.totalElements ?? 0 }}</span>
-    </div>
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.active" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-success">{{ activeCount() }}</span>
-    </div>
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.inactive" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-[var(--color-text-secondary)]">{{ inactiveCount() }}</span>
-    </div>
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.pageTotal" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-primary">{{ movies().length }}</span>
-    </div>
   </div>
 
   @let errorMsg = error();
@@ -47,41 +27,41 @@
 
   @let pag = pagination();
   <app-loading [isLoading]="loading()">
-    <div class="bg-surface-card rounded-2xl border border-[var(--color-border)] overflow-hidden">
-      <!-- DENSE TOOLBAR INSIDE CARD -->
-      <div class="px-4 py-3 border-b border-[var(--color-border)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <!-- Status Pills -->
-        <div class="flex items-center gap-1.5 flex-wrap">
+    <div class="admin-surface overflow-hidden">
+      <!-- UNIFIED TOOLBAR -->
+      <div class="px-4 py-3.5 border-b border-[var(--color-border)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- Segmented Status Filter (Linear-style, no loud crimson pills) -->
+        <div class="admin-segmented" role="tablist">
           <button
             type="button"
-            class="h-7 px-3 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
-            [ngClass]="statusFilter() === 'ALL' ? 'bg-primary text-white border-primary' : 'bg-transparent text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-primary/40'"
+            class="admin-segmented-btn"
+            [attr.data-active]="statusFilter() === 'ALL'"
             (click)="statusFilter.set('ALL')"
           >
-            {{ "admin.user.all" | translate }} ({{ movies().length }})
+            {{ "admin.user.all" | translate }} <span class="tabular-nums opacity-70 ml-1">{{ movies().length }}</span>
           </button>
           <button
             type="button"
-            class="h-7 px-3 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
-            [ngClass]="statusFilter() === 'ACTIVE' ? 'bg-primary text-white border-primary' : 'bg-transparent text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-primary/40'"
+            class="admin-segmented-btn"
+            [attr.data-active]="statusFilter() === 'ACTIVE'"
             (click)="statusFilter.set('ACTIVE')"
           >
-            {{ "admin.kpi.active" | translate }} ({{ activeCount() }})
+            {{ "admin.kpi.active" | translate }} <span class="tabular-nums opacity-70 ml-1">{{ activeCount() }}</span>
           </button>
           <button
             type="button"
-            class="h-7 px-3 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
-            [ngClass]="statusFilter() === 'INACTIVE' ? 'bg-primary text-white border-primary' : 'bg-transparent text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-primary/40'"
+            class="admin-segmented-btn"
+            [attr.data-active]="statusFilter() === 'INACTIVE'"
             (click)="statusFilter.set('INACTIVE')"
           >
-            {{ "admin.kpi.inactive" | translate }} ({{ inactiveCount() }})
+            {{ "admin.kpi.inactive" | translate }} <span class="tabular-nums opacity-70 ml-1">{{ inactiveCount() }}</span>
           </button>
         </div>
 
         <!-- Search & Sort -->
         <div class="flex items-center gap-2 flex-1 lg:flex-none">
           <div class="relative flex-1 lg:w-72">
-            <nz-input-group nzPrefixIcon="search" class="rounded-xl w-full">
+            <nz-input-group nzPrefixIcon="search" class="w-full">
               <input
                 nz-input
                 [placeholder]="'common.search' | translate"
@@ -96,7 +76,7 @@
             </nz-input-group>
             @let results = searchResults();
             @if (results.length > 0) {
-              <div class="absolute z-50 top-full mt-1 w-full bg-surface-card border border-[var(--color-border)] rounded-xl shadow-lg max-h-72 overflow-y-auto">
+              <div class="absolute z-50 top-full mt-1 w-full bg-surface-card border border-[var(--color-border)] rounded-[6px] shadow-sm max-h-72 overflow-y-auto">
                 <nz-list [nzDataSource]="results" [nzRenderItem]="item" [nzBordered]="false" class="max-h-60 overflow-y-auto">
                   <ng-template #item let-movie>
                     <nz-list-item
@@ -137,8 +117,8 @@
         </div>
       </div>
 
-      <!-- DENSE TABLE -->
-      <div class="overflow-x-auto px-4 pb-4">
+      <!-- FULL-BLEED TABLE -->
+      <div class="overflow-x-auto">
         <nz-table
           class="admin-dense-table"
           [nzData]="visibleMovies()"
@@ -162,12 +142,18 @@
             @for (item of visibleMovies(); track item.id) {
               <tr class="transition-colors">
                 <td class="w-16">
-                  <img
-                    class="w-10 h-14 rounded-lg object-cover bg-[var(--color-surface-elevated)]"
-                    [src]="item.poster"
-                    [alt]="item.title"
-                    loading="lazy"
-                  />
+                  @if (item.poster) {
+                    <img
+                      class="w-10 h-14 rounded-[6px] object-cover border border-[var(--color-border)] bg-[var(--color-surface-elevated)]"
+                      [src]="item.poster"
+                      [alt]="item.title"
+                      loading="lazy"
+                    />
+                  } @else {
+                    <div class="w-10 h-14 rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] flex items-center justify-center text-[var(--color-muted)]">
+                      <i-lucide name="film" [size]="16" [strokeWidth]="1.5" aria-hidden="true" />
+                    </div>
+                  }
                 </td>
                 <td class="max-w-xs">
                   <div class="font-semibold text-[var(--color-surface)] text-sm truncate" [title]="item.title">
@@ -186,7 +172,7 @@
                 </td>
                 <td>
                   @let tag = item.isDeleted | isDeleted;
-                  <nz-tag [nzColor]="tag.color" class="m-0 rounded-full text-xs font-semibold">
+                  <nz-tag [nzColor]="tag.color" class="m-0 text-xs font-semibold">
                     {{ tag.label | translate }}
                   </nz-tag>
                 </td>
@@ -200,7 +186,7 @@
                       [nzTooltipTitle]="'common.viewDetail' | translate"
                       (click)="openMovieModal('view', item.id)"
                     >
-                      <nz-icon nzType="eye" nzTheme="outline" aria-hidden="true" />
+                      <i-lucide name="eye" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
@@ -210,7 +196,7 @@
                       [nzTooltipTitle]="'common.edit' | translate"
                       (click)="openMovieModal('edit', item.id)"
                     >
-                      <nz-icon nzType="edit" nzTheme="outline" aria-hidden="true" />
+                      <i-lucide name="pencil" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
@@ -220,7 +206,7 @@
                       [nzTooltipTitle]="'common.delete' | translate"
                       (click)="onDelete(item.id)"
                     >
-                      <nz-icon nzType="delete" nzTheme="outline" aria-hidden="true" />
+                      <i-lucide name="trash-2" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
                     </button>
                   </div>
                 </td>

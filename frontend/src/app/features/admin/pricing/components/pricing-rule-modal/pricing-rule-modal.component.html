@@ -1,85 +1,83 @@
-<nz-modal
-  [nzVisible]="visible()"
-  [nzTitle]="(editingRule() ? 'admin.pricing.editRule' : 'admin.pricing.addRule') | translate"
-  [nzFooter]="footer"
-  (nzOnCancel)="closed.emit()"
+<app-admin-drawer-shell
+  [visible]="visible()"
+  [title]="(editingRule() ? 'admin.pricing.editRule' : 'admin.pricing.addRule') | translate"
+  [width]="540"
+  [saving]="submitting()"
+  [dirty]="form.dirty"
+  (closed)="closed.emit()"
+  (submitted)="submit()"
 >
-  <ng-container *nzModalContent>
-    <form [formGroup]="form" class="space-y-3">
-      <div>
-        <label for="pr-name" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">
-          {{ 'common.name' | translate }} *
-        </label>
-        <input id="pr-name" nz-input class="w-full rounded-xl" formControlName="name" />
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label for="pr-kind" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">
-            {{ 'common.type' | translate }}
-          </label>
+  <form nz-form nzLayout="vertical" [formGroup]="form" class="space-y-4">
+    <nz-form-item class="mb-0">
+      <nz-form-label nzRequired nzFor="pr-name">{{ 'common.name' | translate }}</nz-form-label>
+      <nz-form-control [nzErrorTip]="'common.required' | translate">
+        <input id="pr-name" nz-input class="w-full" formControlName="name" />
+      </nz-form-control>
+    </nz-form-item>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <nz-form-item class="mb-0">
+        <nz-form-label nzFor="pr-kind">{{ 'common.type' | translate }}</nz-form-label>
+        <nz-form-control>
           <nz-select id="pr-kind" class="w-full" formControlName="adjustKind">
-            <nz-option nzValue="FIXED" nzLabel="FIXED (₫)" />
-            <nz-option nzValue="PERCENT" nzLabel="PERCENT (%)" />
+            <nz-option nzValue="FIXED" nzLabel="Cố định (₫)" />
+            <nz-option nzValue="PERCENT" nzLabel="Phần trăm (%)" />
           </nz-select>
-        </div>
-        <div>
-          <label for="pr-val" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">
-            {{ 'admin.pricing.adjustment' | translate }} *
-          </label>
-          <nz-input-number id="pr-val" class="w-full rounded-xl" formControlName="adjustValue" />
-        </div>
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label for="pr-dow" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">
-            Day of week (1–7)
-          </label>
-          <nz-input-number id="pr-dow" class="w-full rounded-xl" [nzMin]="1" [nzMax]="7" formControlName="dayOfWeek" />
-        </div>
-        <div>
-          <label for="pr-date" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">
-            Specific date
-          </label>
-          <input id="pr-date" type="date" nz-input class="w-full rounded-xl" formControlName="specificDate" />
-        </div>
-      </div>
-      <div class="grid grid-cols-3 gap-2">
-        <div>
-          <label for="pr-st" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">Start</label>
-          <input id="pr-st" type="time" nz-input class="w-full rounded-xl" formControlName="startTime" />
-        </div>
-        <div>
-          <label for="pr-et" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">End</label>
-          <input id="pr-et" type="time" nz-input class="w-full rounded-xl" formControlName="endTime" />
-        </div>
-        <div>
-          <label for="pr-prio" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">
-            {{ 'admin.pricing.priority' | translate }}
-          </label>
-          <nz-input-number id="pr-prio" class="w-full rounded-xl" [nzMin]="0" formControlName="priority" />
-        </div>
-      </div>
-      <div class="flex items-center justify-between pt-1">
-        <span class="text-xs font-semibold text-[var(--color-text-secondary)]">
-          {{ 'admin.customers.active' | translate }}
-        </span>
-        <nz-switch formControlName="active" />
-      </div>
-    </form>
-  </ng-container>
-  <ng-template #footer>
-    <button nz-button nzType="default" class="rounded-full" (click)="closed.emit()">
-      {{ 'common.cancel' | translate }}
-    </button>
-    <button
-      nz-button
-      nzType="primary"
-      class="rounded-full"
-      dawnPreventDoubleClick
-      [nzLoading]="submitting()"
-      (click)="submit()"
-    >
-      {{ 'common.save' | translate }}
-    </button>
-  </ng-template>
-</nz-modal>
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item class="mb-0">
+        <nz-form-label nzRequired nzFor="pr-val">{{ 'admin.pricing.adjustment' | translate }}</nz-form-label>
+        <nz-form-control>
+          <nz-input-number id="pr-val" class="w-full" formControlName="adjustValue" />
+        </nz-form-control>
+      </nz-form-item>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[var(--color-border)]">
+      <nz-form-item class="mb-0">
+        <nz-form-label nzFor="pr-dow">Thứ trong tuần (1–7)</nz-form-label>
+        <nz-form-control>
+          <nz-input-number id="pr-dow" class="w-full" [nzMin]="1" [nzMax]="7" formControlName="dayOfWeek" />
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item class="mb-0">
+        <nz-form-label nzFor="pr-date">Ngày cụ thể</nz-form-label>
+        <nz-form-control>
+          <input id="pr-date" type="date" nz-input class="w-full" formControlName="specificDate" />
+        </nz-form-control>
+      </nz-form-item>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <nz-form-item class="mb-0">
+        <nz-form-label nzFor="pr-st">Bắt đầu</nz-form-label>
+        <nz-form-control>
+          <input id="pr-st" type="time" nz-input class="w-full" formControlName="startTime" />
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item class="mb-0">
+        <nz-form-label nzFor="pr-et">Kết thúc</nz-form-label>
+        <nz-form-control>
+          <input id="pr-et" type="time" nz-input class="w-full" formControlName="endTime" />
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item class="mb-0">
+        <nz-form-label nzFor="pr-prio">{{ 'admin.pricing.priority' | translate }}</nz-form-label>
+        <nz-form-control>
+          <nz-input-number id="pr-prio" class="w-full" [nzMin]="0" formControlName="priority" />
+        </nz-form-control>
+      </nz-form-item>
+    </div>
+
+    <div class="flex items-center justify-between pt-3 border-t border-[var(--color-border)]">
+      <span class="text-sm font-medium text-[var(--color-text-secondary)]">
+        {{ 'admin.customers.active' | translate }}
+      </span>
+      <nz-switch formControlName="active" />
+    </div>
+  </form>
+</app-admin-drawer-shell>

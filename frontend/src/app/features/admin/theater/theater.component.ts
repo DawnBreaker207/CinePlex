@@ -3,13 +3,14 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { DatePipe } from '@angular/common';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzIconModule } from 'ng-zorro-antd/icon';
+import { LucideAngularModule } from 'lucide-angular';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
@@ -18,12 +19,12 @@ import { Router } from '@angular/router';
 import { NzAlertComponent } from 'ng-zorro-antd/alert';
 import { TheaterStore } from '@domain/theater/data-access/theater.store';
 import { FormTheaterComponent } from '@features/admin/theater/form/theater-form.component';
+import { AdminDrawerShellComponent } from '@shared/components/admin-drawer-shell/admin-drawer-shell.component';
 import { LoadingComponent } from '@shared/components/loading/loading.component';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { HEADER_COLUMNS } from '@core/constants/column';
-import { ICON_COLORS } from '@shared/utils/colors';
 import { confirmDelete } from '@shared/utils/confirm-delete';
-import { debouncedSearch, saveFooter } from '@shared/utils/form-utils';
+import { debouncedSearch } from '@shared/utils/form-utils';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
@@ -33,12 +34,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
     NzInputModule,
     NzSelectModule,
     NzButtonModule,
-    NzIconModule,
+    LucideAngularModule,
     DatePipe,
     NzToolTipModule,
     ReactiveFormsModule,
     NzAlertComponent,
     LoadingComponent,
+    AdminDrawerShellComponent,
+    FormTheaterComponent,
     TranslatePipe,
   ],
   providers: [NzModalService],
@@ -48,23 +51,28 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 export class TheaterComponent {
   private modalService = inject(NzModalService);
   private router = inject(Router);
-private theaterStore = inject(TheaterStore);
-private translate = inject(TranslateService);
+  private theaterStore = inject(TheaterStore);
+  private translate = inject(TranslateService);
   private fb = inject(NonNullableFormBuilder);
 
+  readonly theaterFormRef = viewChild(FormTheaterComponent);
   readonly headerColumn = HEADER_COLUMNS.THEATER;
-  readonly ICON_COLORS = ICON_COLORS;
   theaters = this.theaterStore.theaters;
   pagination = this.theaterStore.pagination;
   loading = this.theaterStore.loading;
   error = this.theaterStore.error;
 
-  readonly totalCapacity = computed(() =>
-    this.theaters().reduce((sum, t) => sum + (t.capacity || 0), 0),
-  );
-  readonly totalShowtimes = computed(() =>
-    this.theaters().reduce((sum, t) => sum + (t.showtime?.length ?? 0), 0),
-  );
+  readonly drawerVisible = signal(false);
+  readonly drawerMode = signal<'add' | 'edit' | 'view'>('add');
+  readonly drawerTheaterId = signal<number | null>(null);
+  readonly drawerDirty = signal(false);
+
+  readonly drawerTitle = computed(() => {
+    const m = this.drawerMode();
+    if (m === 'add') return this.translate.instant('common.add');
+    if (m === 'edit') return this.translate.instant('common.edit');
+    return this.translate.instant('common.viewDetail');
+  });
 
   searchCtrl = this.fb.control('');
   sortCtrl = this.fb.control('newest');
@@ -82,9 +90,7 @@ private translate = inject(TranslateService);
     const sort = this.sortCtrl.value || 'newest';
     let result = q
       ? list.filter(
-          (t) =>
-            t.name.toLowerCase().includes(q) ||
-            t.location.toLowerCase().includes(q),
+          (t) => t.name.toLowerCase().includes(q) || t.location.toLowerCase().includes(q),
         )
       : list;
     if (sort === 'oldest') result = [...result].reverse();
@@ -92,23 +98,23 @@ private translate = inject(TranslateService);
   });
 
   openModal(mode: 'add' | 'edit' | 'view', id?: number) {
-    this.modalService.create({
-      nzContent: FormTheaterComponent,
-      nzTitle: undefined,
-      nzClosable: true,
-      nzData: {
-        mode: mode,
-        id: id,
-      },
-      nzWidth: 900,
-      nzKeyboard: true,
-      nzFooter: mode !== 'view' ? saveFooter<FormTheaterComponent>(this.translate) : null,
-    });
+    this.drawerMode.set(mode);
+    this.drawerTheaterId.set(id ?? null);
+    this.drawerDirty.set(false);
+    this.drawerVisible.set(true);
+  }
+
+  onDrawerSaved(): void {
+    this.drawerVisible.set(false);
+    this.drawerDirty.set(false);
+  }
+
+  submitDrawer(): void {
+    this.theaterFormRef()?.submit();
   }
 
   onQueryParamsChange(params: NzTableQueryParams) {
-    const { pageIndex, pageSize } = params;
-    this.theaterStore.loadTheaters({ page: pageIndex - 1, size: pageSize });
+    this.theaterStore.loadTheaters({ page: params.pageIndex - 1, size: params.pageSize });
   }
 
   goRooms(id: number) {

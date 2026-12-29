@@ -71,6 +71,44 @@ export interface BoxOfficeDayDto {
   }[];
 }
 
+export interface ShowtimeCancelImpactDto {
+  showtimeId: number;
+  confirmedOrders: number;
+  pendingOrders: number;
+  totalPaidAmount: number;
+}
+
+export interface ShiftCloseDto {
+  id: number;
+  shiftDate: string;
+  shiftLabel: string;
+  expectedCash: number;
+  countedCash: number;
+  cashVariance: number;
+  cardAmount: number;
+  transferAmount: number;
+  ticketAmount: number;
+  comboAmount: number;
+  refundAmount: number;
+  notes: string | null;
+  closedBy: number;
+  closedAt: string;
+}
+
+export interface CashflowSummaryDto {
+  date: string;
+  cashTicketAmount: number;
+  cashComboAmount: number;
+  expectedCash: number;
+  cardAmount: number;
+  transferAmount: number;
+  onlineGatewayAmount: number;
+  refundAmount: number;
+  netTotal: number;
+  byMethod: Record<string, number>;
+  recentCloses: ShiftCloseDto[];
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -135,6 +173,13 @@ export class CounterOpsService {
       .pipe(map((res) => res.data));
   }
 
+  searchOrdersByPhone(phone: string) {
+    const params = new HttpParams().set('phone', phone.trim());
+    return this.http
+      .get<ApiRes<Reservation[]>>(`${this.api}/staff/orders/search`, { params })
+      .pipe(map((res) => res.data ?? []));
+  }
+
   collectTickets(reservationCode: string) {
     return this.http
       .post<ApiRes<Reservation>>(
@@ -151,6 +196,28 @@ export class CounterOpsService {
     }
     return this.http
       .get<ApiRes<BoxOfficeDayDto>>(`${this.api}/staff/boxoffice/day`, { params })
+      .pipe(map((res) => res.data));
+  }
+
+  getShowtimeCancelImpact(showtimeId: number) {
+    return this.http
+      .get<ApiRes<ShowtimeCancelImpactDto>>(`${this.api}/staff/showtimes/${showtimeId}/impact`)
+      .pipe(map((res) => res.data));
+  }
+
+  getCashflow(date?: string) {
+    let params = new HttpParams();
+    if (date) {
+      params = params.set('date', date);
+    }
+    return this.http
+      .get<ApiRes<CashflowSummaryDto>>(`${this.api}/staff/cashflow`, { params })
+      .pipe(map((res) => res.data));
+  }
+
+  closeShift(payload: { shiftDate?: string; shiftLabel?: string; countedCash: number; notes?: string }) {
+    return this.http
+      .post<ApiRes<ShiftCloseDto>>(`${this.api}/staff/cashflow/close`, payload)
       .pipe(map((res) => res.data));
   }
 }

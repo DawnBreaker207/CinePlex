@@ -1,6 +1,17 @@
-import { Component, computed, DestroyRef, effect, inject, Injector, OnInit, signal } from '@angular/core';
-import { ChangeDetectionStrategy } from '@angular/core';
-import { NzFormModule } from 'ng-zorro-antd/form';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  Injector,
+  input,
+  OnInit,
+  output,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   FormControl,
   FormGroup,
@@ -10,16 +21,14 @@ import {
   Validators,
 } from '@angular/forms';
 import { DatePipe, SlicePipe } from '@angular/common';
+import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
 import { NzInputModule } from 'ng-zorro-antd/input';
-import { NzModalRef } from 'ng-zorro-antd/modal';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTimePickerModule } from 'ng-zorro-antd/time-picker';
-import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
-import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzButtonModule } from 'ng-zorro-antd/button';
+import { LucideAngularModule } from 'lucide-angular';
 import { TheaterStore } from '@domain/theater/data-access/theater.store';
 import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
 import { MovieStore } from '@domain/movie/data-access/movie.store';
@@ -55,9 +64,8 @@ import {
     NzInputModule,
     NzSelectModule,
     NzTimePickerModule,
-    NzIconModule,
+    LucideAngularModule,
     NzInputNumberModule,
-    NzTagModule,
     NzButtonModule,
     SlicePipe,
     CurrencyFormatPipe,
@@ -68,7 +76,6 @@ import {
 })
 export class FormShowtimeComponent implements OnInit {
   private fb = inject(NonNullableFormBuilder);
-  private modelRef = inject(NzModalRef);
   private roomService = inject(RoomService);
   private theaterStore = inject(TheaterStore);
   private showtimeStore = inject(ShowtimeStore);
@@ -76,9 +83,14 @@ export class FormShowtimeComponent implements OnInit {
   private injector = inject(Injector);
   private destroyRef = inject(DestroyRef);
 
-  mode: 'add' | 'edit' | 'view' = 'add';
+  readonly mode = input<'add' | 'edit' | 'view'>('add');
+  readonly showtimeId = input<number | null>(null);
+  readonly active = input<boolean>(true);
+
+  readonly saved = output<void>();
+  readonly dirtyChange = output<boolean>();
+
   readonly submitting = signal(false);
-  showtimeId!: number;
   form!: FormGroup<{
     movieId: FormControl<number | null>;
     moviePosterUrl: FormControl<string>;
@@ -95,7 +107,7 @@ export class FormShowtimeComponent implements OnInit {
   theaters = this.theaterStore.theaters;
   searchMovie = this.movieStore.movies;
   isSearching = signal(false);
-  private patched = false;
+  private patchedId: number | null = null;
   selectedMovie = signal<Movie | null>(null);
   searchResults = computed(() => {
     return this.isSearching() && this.searchCtrl.value
@@ -105,10 +117,7 @@ export class FormShowtimeComponent implements OnInit {
 
   ngOnInit() {
     this.initForm();
-    this.theaterStore.loadTheaters({ page: 0, size: 10 });
-    const { mode, id } = this.modelRef.getConfig().nzData;
-    this.mode = mode;
-    this.showtimeId = id;
+    this.theaterStore.loadTheaters({ page: 0, size: 100 });
 
     watchSaveState(
       this.injector,
@@ -117,30 +126,66 @@ export class FormShowtimeComponent implements OnInit {
       () => {
         if (!this.submitting()) return;
         this.submitting.set(false);
-        this.modelRef.close();
+        this.form.markAsPristine();
+        this.dirtyChange.emit(false);
+        this.saved.emit();
       },
-      (_error) => {
+      () => {
         if (!this.submitting()) return;
         this.submitting.set(false);
       },
     );
 
-    if (this.mode !== 'add' && this.showtimeId) {
-      this.showtimeStore.loadShowtime(this.showtimeId as number);
-      effect(
-        () => {
-          const showtime = this.showtimeStore.selectedShowtime();
-          if (showtime && showtime.id === this.showtimeId && !this.patched) {
-            this.patched = true;
-            this.patchFormValue(showtime);
-            if (this.mode === 'view') {
-              disableForm(this.form);
-            }
+    effect(
+      () => {
+        const active = this.active();
+        const mode = this.mode();
+        const id = this.showtimeId();
+        if (!active) return;
+
+        this.form.enable({ emitEvent: false });
+        if (mode === 'add') {
+          this.patchedId = null;
+          this.selectedMovie.set(null);
+          this.searchCtrl.setValue('', { emitEvent: false });
+          this.isSearching.set(false);
+          this.form.reset({
+            movieId: null,
+            moviePosterUrl: '',
+            theaterId: null,
+            roomId: null,
+            showDate: null,
+            showTime: null,
+            price: null,
+            totalSeats: null,
+          }, { emitEvent: false });
+          this.form.markAsPristine();
+          this.dirtyChange.emit(false);
+        } else if (id) {
+          this.showtimeStore.loadShowtime(id);
+        }
+      },
+      { injector: this.injector },
+    );
+
+    effect(
+      () => {
+        const mode = this.mode();
+        const id = this.showtimeId();
+        const showtime = this.showtimeStore.selectedShowtime();
+        if (mode !== 'add' && id && showtime && showtime.id === id && this.patchedId !== id) {
+          this.patchedId = id;
+          this.patchFormValue(showtime);
+          this.form.markAsPristine();
+          this.dirtyChange.emit(false);
+          if (mode === 'view') {
+            disableForm(this.form);
           }
-        },
-        { injector: this.injector },
-      );
-    }
+        }
+      },
+      { injector: this.injector },
+    );
+
     this.search();
   }
 
@@ -160,6 +205,8 @@ export class FormShowtimeComponent implements OnInit {
   clearSelectedMovie() {
     this.selectedMovie.set(null);
     this.form.controls.movieId.setValue(null);
+    this.form.markAsDirty();
+    this.dirtyChange.emit(true);
   }
 
   selectMovie(movie: Movie) {
@@ -169,20 +216,21 @@ export class FormShowtimeComponent implements OnInit {
       movieId: movie.id,
       moviePosterUrl: movie.poster,
     });
+    this.form.markAsDirty();
+    this.dirtyChange.emit(true);
     this.selectedMovie.set(movieResult);
     this.isSearching.set(false);
     this.searchCtrl.setValue('', { emitEvent: false });
   }
+
   initForm() {
     this.form = this.fb.group({
       movieId: [null as number | null, Validators.required],
       moviePosterUrl: [''],
       theaterId: [null as number | null, Validators.required],
       roomId: [null as number | null],
-
       showDate: [null as Date | null, Validators.required],
       showTime: [null as Date | null, Validators.required],
-
       price: [null as number | null, [Validators.required, Validators.min(1)]],
       totalSeats: [
         null as number | null,
@@ -192,6 +240,11 @@ export class FormShowtimeComponent implements OnInit {
     this.form.controls.theaterId.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((theaterId) => this.loadRooms(theaterId));
+    this.form.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.form.dirty) this.dirtyChange.emit(true);
+      });
   }
 
   loadRooms(theaterId: number | null) {
@@ -214,21 +267,18 @@ export class FormShowtimeComponent implements OnInit {
   private patchFormValue(showtime: Showtime) {
     this.loadRooms(showtime.theaterId);
     this.form.patchValue({
-      // Theater
       theaterId: showtime.theaterId,
-      // Movie
       movieId: showtime.movieId,
       moviePosterUrl: showtime.moviePosterUrl,
-      // Showtime
       price: showtime.price,
       totalSeats: showtime.totalSeats,
-      // Showtime Date
       showDate: showtime.showDate,
       showTime: timeFormatDay(showtime.showTime) as unknown as Date,
     });
   }
 
   submit() {
+    if (this.mode() === 'view') return;
     if (this.form.invalid || this.submitting()) {
       markFormTouched(this.form);
       return;
@@ -242,9 +292,10 @@ export class FormShowtimeComponent implements OnInit {
       showTime: showTime ? formatTime(showTime) : null,
     } as unknown as ShowtimeRequest;
 
-    if (this.mode === 'edit') {
+    const id = this.showtimeId();
+    if (this.mode() === 'edit' && id) {
       this.showtimeStore.updateShowtime({
-        id: this.showtimeId as number,
+        id,
         showtime: showtimeData,
       });
     } else {

@@ -3,10 +3,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzIconDirective } from 'ng-zorro-antd/icon';
+import { LucideAngularModule } from 'lucide-angular';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
+import { NzPopconfirmModule } from 'ng-zorro-antd/popconfirm';
 import { forkJoin } from 'rxjs';
 import { AsyncViewComponent } from '@shared/components/async-view/async-view.component';
 import { PreventDoubleClickDirective } from '@shared/directives/prevent-double-click.directive';
@@ -25,10 +26,11 @@ import {
     FormsModule,
     TranslatePipe,
     NzButtonModule,
-    NzIconDirective,
+    LucideAngularModule,
     NzInputNumberModule,
     NzTableModule,
     NzTagModule,
+    NzPopconfirmModule,
     AsyncViewComponent,
     PreventDoubleClickDirective,
     CurrencyFormatPipe,

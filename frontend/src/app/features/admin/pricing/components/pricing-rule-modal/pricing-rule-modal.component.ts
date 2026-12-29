@@ -8,14 +8,13 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
-import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
-import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { PricingRuleDto } from '@domain/merchandising/data-access/merchandising.service';
-import { PreventDoubleClickDirective } from '@shared/directives/prevent-double-click.directive';
+import { AdminDrawerShellComponent } from '@shared/components/admin-drawer-shell/admin-drawer-shell.component';
 import { markFormTouched } from '@shared/utils/form-utils';
 
 export type PricingRulePayload = Omit<PricingRuleDto, 'id'>;
@@ -25,13 +24,12 @@ export type PricingRulePayload = Omit<PricingRuleDto, 'id'>;
   imports: [
     ReactiveFormsModule,
     TranslatePipe,
-    NzButtonModule,
+    NzFormModule,
     NzInputModule,
     NzInputNumberModule,
-    NzModalModule,
     NzSelectModule,
     NzSwitchModule,
-    PreventDoubleClickDirective,
+    AdminDrawerShellComponent,
   ],
   templateUrl: './pricing-rule-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,6 +75,7 @@ export class PricingRuleModalComponent {
           active: true,
         });
       }
+      this.form.markAsPristine();
     });
   }
 

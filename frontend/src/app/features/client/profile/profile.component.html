@@ -83,6 +83,17 @@
         <app-user-vouchers />
       </nz-tab>
 
+      <!-- LOYALTY & WAITLIST -->
+      <nz-tab [nzTitle]="loyaltyTitle">
+        <ng-template #loyaltyTitle>
+          <div class="flex items-center gap-2 px-2">
+            <nz-icon nzType="star" nzTheme="outline" aria-hidden="true" />
+            Điểm thưởng & Chờ vé
+          </div>
+        </ng-template>
+        <app-loyalty-panel />
+      </nz-tab>
+
       <!-- SECURITY (2FA TOTP) -->
       <nz-tab [nzTitle]="securityTitle">
         <ng-template #securityTitle>

@@ -1,36 +1,29 @@
-<!-- Pending-merge banner: text alternative to the dashed-pulse outline. -->
 @if (editing() && pendingLabel(); as label) {
-  <div class="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-purple-300 bg-purple-50 px-4 py-2 text-sm dark:border-purple-800 dark:bg-purple-950/40">
-    <nz-icon nzType="info-circle" class="text-purple-500" />
-    <span>{{ label }}</span>
-    <button
-      type="button"
-      nz-button
-      nzType="link"
-      nzSize="small"
-      (click)="cancelPending.emit()"
-    >
+  <div class="mb-3 flex flex-wrap items-center gap-2 rounded-[4px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-1.5 text-xs">
+    <i-lucide name="info" [size]="14" [strokeWidth]="1.75" class="text-[var(--color-muted)]" aria-hidden="true" />
+    <span class="text-[var(--color-surface)]">{{ label }}</span>
+    <button type="button" nz-button nzType="link" nzSize="small" (click)="cancelPending.emit()">
       {{ "common.cancel" | translate }}
     </button>
   </div>
 }
 
-<!-- SCREEN -->
-<div class="mx-auto mb-4 w-full max-w-xl">
-  <div class="h-1.5 rounded-full bg-gradient-to-r from-transparent via-gray-400 to-transparent"></div>
-  <p class="mt-1 text-center text-xs font-bold uppercase tracking-[0.3em] text-gray-500">
+<!-- SCREEN (flat utilitarian bar, zero gradient) -->
+<div class="mx-auto mb-3 w-full max-w-xl">
+  <div class="h-1 rounded-sm bg-[var(--color-text-faint)]/50"></div>
+  <p class="mt-1 mb-0 text-center text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
     {{ "admin.room.screen" | translate }}
   </p>
 </div>
 
-<div #seatScroll class="seat-grid space-y-2 overflow-x-auto pb-2" (scroll)="scrollEnd.emit()">
+<div #seatScroll class="seat-grid space-y-1.5 overflow-x-auto pb-2" (scroll)="scrollEnd.emit()">
   @for (group of groups(); track group.row) {
-    <div class="flex items-center justify-center-safe gap-2">
+    <div class="flex items-center justify-center-safe gap-1.5">
       <button
         nz-button
         nzType="text"
         nzSize="small"
-        class="sticky left-0 z-10 w-8 bg-white font-mono font-bold dark:bg-surface-card"
+        class="sticky left-0 z-10 w-8 bg-surface-card text-[var(--color-muted)]! font-mono font-semibold text-xs"
         [disabled]="!editing()"
         (click)="rowPick.emit(group.row)"
         [attr.aria-label]="group.row"
@@ -44,23 +37,25 @@
         @if (cell.seats.length === 0) {
           @if (editing()) {
           <button
-            class="group/cell relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-dashed border-blue-300 bg-blue-50/50 text-xs font-bold text-blue-400 transition-colors hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-300 dark:hover:bg-blue-900/40"
+            type="button"
+            class="group/cell relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-elevated)]/40 text-xs font-medium text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface-elevated)] cursor-pointer"
             [nzTooltipTitle]="'admin.room.emptyCell' | translate"
             nzTooltipPlacement="top"
             nz-tooltip
             (click)="emptyAdd.emit({ row: group.row, n: cell.number })"
             [attr.aria-label]="group.row + cell.number"
-          >@if (ghostNumber(group.row, cell.number); as ghost) {<span>{{ ghost }}</span>} @else {<nz-icon nzType="plus" class="text-sm opacity-60" />}<span class="absolute inset-0 flex items-center justify-center rounded-lg bg-slate-200 opacity-0 transition-opacity group-hover/cell:opacity-50 dark:bg-slate-700">{{ cell.number }}</span></button>
+          >@if (ghostNumber(group.row, cell.number); as ghost) {<span>{{ ghost }}</span>} @else {<i-lucide name="plus" [size]="13" [strokeWidth]="1.75" class="opacity-60" aria-hidden="true" />}<span class="absolute inset-0 flex items-center justify-center rounded-[4px] bg-[var(--color-surface-elevated)] opacity-0 transition-opacity group-hover/cell:opacity-80">{{ cell.number }}</span></button>
           } @else {
           <span
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-dashed border-gray-300 text-xs font-bold text-gray-300 dark:border-gray-600 dark:text-gray-600"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-dashed border-[var(--color-border)] text-xs font-medium text-[var(--color-text-faint)]"
             aria-hidden="true"
           >{{ ghostNumber(group.row, cell.number) }}</span>
           }
         } @else if (cell.seats.length === 2) {
           <span class="group relative inline-block shrink-0">
             <button
-              class="h-9 w-20 rounded-lg border text-xs font-bold transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              type="button"
+              class="h-9 w-20 rounded-[4px] border text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               [class]="seatTypeClass('COUPLE')"
               [class.ring-2]="selectedIds().has(cell.seats[0].id)"
               [class.ring-[var(--color-primary)]]="selectedIds().has(cell.seats[0].id)"
@@ -77,7 +72,6 @@
               [class.outline-2]="isPending(cell.seats[0].id)"
               [class.outline-dashed]="isPending(cell.seats[0].id)"
               [class.outline-purple-500]="isPending(cell.seats[0].id)"
-              [class.animate-pulse]="isPending(cell.seats[0].id)"
               (click)="seatTap.emit(cell.seats[0])"
               (pointerdown)="holdStart.emit({ seat: cell.seats[0], event: $event })"
               (pointermove)="holdMove.emit($event)"
@@ -88,26 +82,25 @@
               {{ cell.label }}
               @if (holdId() === cell.seats[0].id && holdPct() > 0) {
                 <span
-                  class="pointer-events-none absolute inset-0 rounded-lg"
+                  class="pointer-events-none absolute inset-0 rounded-[4px]"
                   [style.background]="'conic-gradient(var(--color-primary) ' + holdPct() + '%, transparent 0)'"
-                  [style.opacity]="0.6"
+                  [style.opacity]="0.5"
                 ></span>
               }
             </button>
             @if (selectedIds().has(cell.seats[0].id)) {
-              <span aria-hidden="true" class="pointer-events-none absolute -top-1.5 left-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs font-bold text-white shadow">✓</span>
-              <span aria-hidden="true" class="pointer-events-none absolute -top-1.5 right-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs font-bold text-white shadow">✓</span>
+              <span aria-hidden="true" class="pointer-events-none absolute -top-1.5 right-1 z-10 flex h-4 w-4 items-center justify-center rounded-[3px] bg-primary text-xs font-bold text-white">✓</span>
             }
             @if (editing() && (!coarse() || selectedIds().has(cell.seats[0].id))) {
               <button
                 type="button"
-                class="seat-x absolute -top-2 -right-2 z-10 hidden h-6 w-6 min-w-6 min-h-6 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 shadow group-hover:flex group-focus-within:flex hover:text-danger dark:border-gray-600 dark:bg-gray-800"
+                class="seat-x absolute -top-2 -right-2 z-10 hidden h-5 w-5 items-center justify-center rounded-[3px] border border-[var(--color-border)] bg-surface-card text-[var(--color-muted)] group-hover:flex group-focus-within:flex hover:text-danger cursor-pointer"
                 [attr.aria-label]="'common.delete' | translate"
                 nz-tooltip
                 [nzTooltipTitle]="'common.delete' | translate"
                 (click)="cellDelete.emit(cell.seats); $event.stopPropagation()"
               >
-                <nz-icon nzType="close" class="text-xs" />
+                <i-lucide name="x" [size]="11" [strokeWidth]="2" aria-hidden="true" />
               </button>
             }
           </span>
@@ -115,7 +108,8 @@
           @if (cell.seats[0]; as seat) {
           <span class="group relative inline-block shrink-0">
             <button
-              class="h-9 w-9 rounded-lg border text-xs font-bold transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              type="button"
+              class="h-9 w-9 rounded-[4px] border text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               [class]="seatTypeClass(seat.seatType)"
               [class.ring-2]="selectedIds().has(seat.id)"
               [class.ring-[var(--color-primary)]]="selectedIds().has(seat.id)"
@@ -132,36 +126,35 @@
               [class.outline-2]="isPending(seat.id)"
               [class.outline-dashed]="isPending(seat.id)"
               [class.outline-purple-500]="isPending(seat.id)"
-              [class.animate-pulse]="isPending(seat.id)"
-            (click)="seatTap.emit(seat)"
-            (pointerdown)="holdStart.emit({ seat, event: $event })"
-            (pointermove)="holdMove.emit($event)"
-            (pointerup)="holdEnd.emit()"
-            (pointercancel)="holdEnd.emit()"
-            (contextmenu)="$event.preventDefault()"
-          >
-            {{ cell.label }}
+              (click)="seatTap.emit(seat)"
+              (pointerdown)="holdStart.emit({ seat, event: $event })"
+              (pointermove)="holdMove.emit($event)"
+              (pointerup)="holdEnd.emit()"
+              (pointercancel)="holdEnd.emit()"
+              (contextmenu)="$event.preventDefault()"
+            >
+              {{ cell.label }}
               @if (holdId() === seat.id && holdPct() > 0) {
                 <span
-                  class="pointer-events-none absolute inset-0 rounded-lg"
+                  class="pointer-events-none absolute inset-0 rounded-[4px]"
                   [style.background]="'conic-gradient(var(--color-primary) ' + holdPct() + '%, transparent 0)'"
-                  [style.opacity]="0.6"
+                  [style.opacity]="0.5"
                 ></span>
               }
             </button>
             @if (selectedIds().has(seat.id)) {
-              <span aria-hidden="true" class="pointer-events-none absolute -top-1.5 -right-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs font-bold text-white shadow">✓</span>
+              <span aria-hidden="true" class="pointer-events-none absolute -top-1.5 -right-1.5 z-10 flex h-4 w-4 items-center justify-center rounded-[3px] bg-primary text-xs font-bold text-white">✓</span>
             }
             @if (editing() && (!coarse() || selectedIds().has(seat.id))) {
               <button
                 type="button"
-                class="seat-x absolute -top-2 -right-2 z-10 hidden h-6 w-6 min-w-6 min-h-6 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 shadow group-hover:flex group-focus-within:flex hover:text-danger dark:border-gray-600 dark:bg-gray-800"
+                class="seat-x absolute -top-2 -right-2 z-10 hidden h-5 w-5 items-center justify-center rounded-[3px] border border-[var(--color-border)] bg-surface-card text-[var(--color-muted)] group-hover:flex group-focus-within:flex hover:text-danger cursor-pointer"
                 [attr.aria-label]="'common.delete' | translate"
                 nz-tooltip
                 [nzTooltipTitle]="'common.delete' | translate"
                 (click)="cellDelete.emit(cell.seats); $event.stopPropagation()"
               >
-                <nz-icon nzType="close" class="text-xs" />
+                <i-lucide name="x" [size]="11" [strokeWidth]="2" aria-hidden="true" />
               </button>
             }
           </span>
@@ -169,71 +162,62 @@
         }
       }
       @if (editing()) {
-                <span
-                  [nzTooltipTitle]="
-                    !canAddRow()
-                      ? ('admin.room.maxRowsReached' | translate)
-                      : ('admin.room.cloneRow' | translate)
-                  "
-                  nzTooltipPlacement="right"
-                  nz-tooltip
-                >
-                  <button
-                    nz-button
-                    nzType="text"
-                    nzSize="small"
-                    [disabled]="!canAddRow()"
+        <span
+          [nzTooltipTitle]="!canAddRow() ? ('admin.room.maxRowsReached' | translate) : ('admin.room.cloneRow' | translate)"
+          nzTooltipPlacement="right"
+          nz-tooltip
+        >
+          <button
+            type="button"
+            class="admin-action-btn"
+            [disabled]="!canAddRow()"
             [attr.aria-label]="'admin.room.cloneRow' | translate"
             (click)="rowClone.emit(group.row)"
           >
-            <nz-icon nzType="copy" />
+            <i-lucide name="copy" [size]="13" [strokeWidth]="1.75" aria-hidden="true" />
           </button>
         </span>
         <button
-          nz-button
-          nzType="text"
-          nzSize="small"
-          nzDanger
+          type="button"
+          class="admin-action-btn admin-action-btn-danger"
           [attr.aria-label]="'admin.room.deleteRowTitle' | translate"
           [nzTooltipTitle]="'admin.room.deleteRowTitle' | translate"
           nzTooltipPlacement="right"
           nz-tooltip
           (click)="rowDelete.emit(group.row)"
         >
-          <nz-icon nzType="delete" />
+          <i-lucide name="trash-2" [size]="13" [strokeWidth]="1.75" aria-hidden="true" />
         </button>
       }
     </div>
   } @empty {
-    <div class="flex flex-col items-center gap-3 py-12 text-center">
-      <nz-icon nzType="layout" nzTheme="outline" class="text-4xl text-gray-300 dark:text-gray-600" />
-      <p class="text-sm text-gray-500">
+    <div class="flex flex-col items-center gap-2 py-10 text-center">
+      <i-lucide name="layout-grid" [size]="28" [strokeWidth]="1.5" class="text-[var(--color-text-faint)]" aria-hidden="true" />
+      <p class="text-xs text-[var(--color-muted)] m-0">
         {{ "admin.room.noRows" | translate }}
       </p>
       @if (editing()) {
-        <button nz-button nzType="primary" (click)="rowAdd.emit()">
-          <nz-icon nzType="plus" />
-          {{ "admin.room.firstRow" | translate }}
+        <button nz-button nzType="primary" nzSize="small" class="inline-flex items-center gap-1" (click)="rowAdd.emit()">
+          <i-lucide name="plus" [size]="13" [strokeWidth]="1.75" aria-hidden="true" />
+          <span>{{ "admin.room.firstRow" | translate }}</span>
         </button>
       }
     </div>
   }
-          @if (editing() && canAddRow()) {
-    <div class="flex items-center justify-center gap-2">
+  @if (editing() && canAddRow()) {
+    <div class="flex items-center justify-center gap-1.5">
       <span class="w-8 shrink-0" aria-hidden="true"></span>
       <button
         type="button"
-        class="flex h-9 w-full max-w-[652px] shrink items-center justify-center rounded-lg border border-dashed border-blue-300 bg-blue-50/50 opacity-70 transition hover:bg-blue-100 hover:opacity-100 dark:border-blue-900 dark:bg-blue-950/30 dark:hover:bg-blue-900/40"
+        class="flex h-8 w-full max-w-[630px] shrink items-center justify-center rounded-[4px] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-elevated)]/40 text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-surface)] cursor-pointer"
         (click)="rowAdd.emit()"
         [attr.aria-label]="'admin.room.addRow' | translate"
         [nzTooltipTitle]="'admin.room.addRow' | translate"
         nzTooltipPlacement="top"
         nz-tooltip
       >
-        <nz-icon nzType="plus" class="text-lg text-blue-400 dark:text-blue-300" />
+        <i-lucide name="plus" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
       </button>
-      <!-- Invisible trailing slot (clone/delete + gaps = 56px) so the 15-cell
-           block lines up exactly with real rows. -->
       <span class="w-14 shrink-0" aria-hidden="true"></span>
     </div>
   }

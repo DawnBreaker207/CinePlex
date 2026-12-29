@@ -51,9 +51,14 @@ export class ToastService {
     this.recent.set(dedupKey, now);
     this.pruneRecent(now);
 
+    const defaultPos =
+      typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')
+        ? 'bottomRight'
+        : 'topRight';
+
     const ref = this.notification.create(type, title, message, {
-      nzPlacement: info.position ?? 'topRight',
-      nzDuration: info.duration ?? 2500,
+      nzPlacement: info.position ?? defaultPos,
+      nzDuration: info.duration ?? 3000,
       nzPauseOnHover: true,
     });
     // Allow same toast again once dismissed by user or timeout.

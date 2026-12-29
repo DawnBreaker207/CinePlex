@@ -1,32 +1,30 @@
 import {
   Component,
   inject,
+  output,
   signal,
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
-import { NzModalModule, NzModalRef } from 'ng-zorro-antd/modal';
-import { NzListModule } from 'ng-zorro-antd/list';
-import { NzAvatarModule } from 'ng-zorro-antd/avatar';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzIconModule } from 'ng-zorro-antd/icon';
+import { NzAlertModule } from 'ng-zorro-antd/alert';
+import { LucideAngularModule } from 'lucide-angular';
 import { NzSpinComponent } from 'ng-zorro-antd/spin';
 import { MovieService, TMDBMovie } from '@domain/movie/data-access/movie.service';
 import { TranslatePipe } from '@ngx-translate/core';
+import { errorMessage } from '@shared/utils/error.helper';
 
 @Component({
   selector: 'app-movie-form-api',
   imports: [
     ReactiveFormsModule,
     DatePipe,
-    NzModalModule,
-    NzListModule,
-    NzAvatarModule,
     NzInputModule,
     NzButtonModule,
-    NzIconModule,
+    NzAlertModule,
+    LucideAngularModule,
     NzSpinComponent,
     TranslatePipe,
   ],
@@ -36,31 +34,36 @@ import { TranslatePipe } from '@ngx-translate/core';
 export class FormMovieAPIComponent {
   private fb = inject(NonNullableFormBuilder);
   private movieService = inject(MovieService);
-  private modalRef = inject(NzModalRef);
+
+  readonly movieSelected = output<TMDBMovie>();
 
   searchCtrl = this.fb.control('');
   searchResults = signal<TMDBMovie[]>([]);
   isLoading = signal<boolean>(false);
+  errorMsg = signal<string | null>(null);
 
   onSearch() {
     const query = this.searchCtrl.value?.trim();
     if (!query) {
       this.searchResults.set([]);
+      this.errorMsg.set(null);
       return;
     }
     this.isLoading.set(true);
+    this.errorMsg.set(null);
     this.movieService.searchMovies(query).subscribe({
       next: (res) => {
         this.isLoading.set(false);
         this.searchResults.set(res);
       },
-      error: () => {
+      error: (err) => {
         this.isLoading.set(false);
+        this.errorMsg.set(errorMessage(err));
       },
     });
   }
 
   selectMovie(movie: TMDBMovie) {
-    this.modalRef.destroy(movie);
+    this.movieSelected.emit(movie);
   }
 }

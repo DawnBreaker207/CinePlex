@@ -1,104 +1,82 @@
-<div class="mt-2">
+<div class="space-y-3">
   <!-- Search Input -->
-  <div class="flex gap-2 mb-4">
+  <div class="flex gap-2">
     <input
       nz-input
       [formControl]="searchCtrl"
       (keyup.enter)="onSearch()"
       [placeholder]="'admin.movie.api.searchPlaceholder' | translate"
-      class="rounded-lg"
+      class="flex-1"
     />
     <button
       nz-button
       nzType="primary"
+      type="button"
       (click)="onSearch()"
-      class="rounded-lg"
+      class="h-8 px-4 inline-flex items-center gap-1.5"
       [nzLoading]="isLoading()"
     >
-      {{ "common.search" | translate }}
+      <i-lucide name="search" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+      <span>{{ "common.search" | translate }}</span>
     </button>
   </div>
 
+  @if (errorMsg(); as err) {
+    <nz-alert nzType="warning" [nzMessage]="err" nzShowIcon nzCloseable (nzOnClose)="errorMsg.set(null)" />
+  }
+
   <!-- Scrollable Result List -->
-  <div class="h-[400px] overflow-y-auto pr-1">
+  <div class="max-h-[340px] overflow-y-auto pr-1">
     @if (isLoading()) {
-      <div class="flex justify-center items-center h-full">
+      <div class="flex justify-center items-center py-12">
         <nz-spin nzSimple></nz-spin>
       </div>
     } @else {
       @if (searchResults().length > 0) {
-        <div class="space-y-3">
+        <div class="space-y-2">
           @for (movie of searchResults(); track movie.id) {
             <div
-              class="flex gap-4 p-3 rounded-xl border border-gray-100 dark:border-gray-700 hover:bg-primary-light hover:border-primary/30 bg-white dark:bg-surface-card cursor-pointer transition-colors group"
+              class="flex gap-3 p-2.5 rounded-[4px] border border-[var(--color-border)] hover:border-primary/40 hover:bg-[var(--color-surface-elevated)] bg-surface-card cursor-pointer transition-colors group"
               (click)="selectMovie(movie)"
               (keyup.enter)="selectMovie(movie)"
               tabindex="0"
               role="button"
             >
-              <!-- Poster Image -->
               <img
                 [src]="'https://image.tmdb.org/t/p/w92' + movie.poster_path"
                 [alt]="movie.title"
                 loading="lazy"
-                class="w-16 h-24 object-cover rounded-lg bg-gray-200 shrink-0"
+                class="w-12 h-18 object-cover rounded-[4px] bg-[var(--color-surface-elevated)] shrink-0"
               />
 
-              <!-- Content -->
-              <div class="flex-1">
-                <h4
-                  class="font-bold text-gray-800 dark:text-gray-100 group-hover:text-primary"
-                >
+              <div class="flex-1 min-w-0">
+                <div class="font-semibold text-sm text-[var(--color-surface)] truncate">
                   {{ movie.title }}
-                </h4>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">
-                  {{ "admin.movie.api.releaseDate" | translate }}:
-                  {{ movie.release_date | date: "yyyy" }}
-                </p>
-
-                <!-- Rating -->
-                @if (movie.vote_average) {
-                  <div
-                    class="flex items-center gap-1 text-xs font-bold text-warning"
-                  >
-                    <nz-icon nzType="star" nzTheme="fill" aria-hidden="true" />
-                    {{ movie.vote_average }}
-                  </div>
-                }
-
-                <p
-                  class="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mt-2"
-                >
-                  {{
-                    movie.overview ||
-                      ("admin.movie.form.noDescription" | translate)
-                  }}
+                </div>
+                <div class="flex items-center gap-2 text-xs text-[var(--color-muted)] mt-0.5 tabular-nums">
+                  <span>{{ movie.release_date | date: "yyyy" }}</span>
+                  @if (movie.vote_average) {
+                    <span class="inline-flex items-center gap-1 text-warning font-medium">
+                      <i-lucide name="star" [size]="12" [strokeWidth]="1.75" aria-hidden="true" />
+                      {{ movie.vote_average }}
+                    </span>
+                  }
+                </div>
+                <p class="text-xs text-[var(--color-text-secondary)] line-clamp-2 mt-1 mb-0">
+                  {{ movie.overview || ("admin.movie.form.noDescription" | translate) }}
                 </p>
               </div>
 
-              <!-- Action Icon -->
-              <div class="flex items-center px-2">
-                <nz-icon
-                  nzType="plus-circle"
-                  class="text-2xl text-gray-400 group-hover:text-primary transition-colors"
-                  aria-hidden="true"
-                />
+              <div class="flex items-center px-1 text-[var(--color-muted)] group-hover:text-primary transition-colors">
+                <i-lucide name="plus-circle" [size]="18" [strokeWidth]="1.75" aria-hidden="true" />
               </div>
             </div>
           }
         </div>
       } @else {
-        <!-- Empty State -->
-        <div
-          class="flex flex-col items-center justify-center h-full text-gray-500 dark:text-gray-400"
-        >
-          <span
-            nz-icon
-            nzType="search"
-            class="text-4xl mb-2"
-            aria-hidden="true"
-          ></span>
-          <p>{{ "admin.movie.api.noResults" | translate }}</p>
+        <div class="flex flex-col items-center justify-center py-10 text-[var(--color-muted)] gap-2">
+          <i-lucide name="search" [size]="24" [strokeWidth]="1.5" class="opacity-60" aria-hidden="true" />
+          <p class="text-xs m-0">{{ "admin.movie.api.noResults" | translate }}</p>
         </div>
       }
     }

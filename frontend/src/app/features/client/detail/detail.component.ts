@@ -33,6 +33,7 @@ import {
   ShowtimeSectionComponent,
 } from '@features/client/detail/components/showtime-section/showtime-section.component';
 import { DetailHeaderComponent } from '@features/client/detail/components/detail-header/detail-header.component';
+import { MovieReviewsPanelComponent } from '@features/client/detail/components/movie-reviews-panel/movie-reviews-panel.component';
 
 interface Review {
   user: string;
@@ -58,6 +59,7 @@ interface Review {
     NzToolTipModule,
     DetailHeaderComponent,
     ShowtimeSectionComponent,
+    MovieReviewsPanelComponent,
   ],
   templateUrl: './detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

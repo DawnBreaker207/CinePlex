@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { LoadingComponent } from '@shared/components/loading/loading.component';
 import { NzAlertComponent } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzIconDirective } from 'ng-zorro-antd/icon';
+import { LucideAngularModule } from 'lucide-angular';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
@@ -19,7 +19,7 @@ import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
     LoadingComponent,
     NzAlertComponent,
     NzButtonModule,
-    NzIconDirective,
+    LucideAngularModule,
     NzTagModule,
     NzTableModule,
     NzToolTipModule,
@@ -31,6 +31,7 @@ import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
   providers: [NzModalService],
 })
 export class RefundComponent implements OnInit {
+  readonly embedded = input(false);
   readonly store = inject(RefundStore);
   private modalService = inject(NzModalService);
   private translate = inject(TranslateService);

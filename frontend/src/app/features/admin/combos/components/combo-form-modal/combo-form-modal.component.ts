@@ -8,16 +8,15 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
-import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
-import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import {
   AdminComboDto,
   AdminComboPayload,
 } from '@domain/reservation/data-access/counter-ops.service';
-import { PreventDoubleClickDirective } from '@shared/directives/prevent-double-click.directive';
+import { AdminDrawerShellComponent } from '@shared/components/admin-drawer-shell/admin-drawer-shell.component';
 import { markFormTouched } from '@shared/utils/form-utils';
 
 @Component({
@@ -25,12 +24,11 @@ import { markFormTouched } from '@shared/utils/form-utils';
   imports: [
     ReactiveFormsModule,
     TranslatePipe,
-    NzButtonModule,
+    NzFormModule,
     NzInputModule,
     NzInputNumberModule,
-    NzModalModule,
     NzSwitchModule,
-    PreventDoubleClickDirective,
+    AdminDrawerShellComponent,
   ],
   templateUrl: './combo-form-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,6 +76,7 @@ export class ComboFormModalComponent {
           isActive: true,
         });
       }
+      this.form.markAsPristine();
     });
   }
 

@@ -1,11 +1,13 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   DestroyRef,
   effect,
   inject,
+  input,
   OnInit,
+  output,
   signal,
-  ChangeDetectionStrategy,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -16,11 +18,10 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { NZ_MODAL_DATA, NzModalModule, NzModalRef } from 'ng-zorro-antd/modal';
 import { VoucherStore } from '@domain/voucher/data-access/voucher.store';
-import { Voucher } from '@domain/voucher/models/voucher.model';
 import {
   DiscountType,
+  Voucher,
   VoucherCategory,
   VoucherRequest,
   VoucherStatus,
@@ -32,7 +33,6 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
-import { NzButtonModule } from 'ng-zorro-antd/button';
 import { VoucherStatusPipe } from '@shared/pipes/voucher-status.pipe';
 
 @Component({
@@ -46,8 +46,6 @@ import { VoucherStatusPipe } from '@shared/pipes/voucher-status.pipe';
     NzDatePickerModule,
     NzSelectModule,
     NzInputNumberModule,
-    NzButtonModule,
-    NzModalModule,
     VoucherStatusPipe,
   ],
   templateUrl: './voucher-form.component.html',
@@ -55,10 +53,15 @@ import { VoucherStatusPipe } from '@shared/pipes/voucher-status.pipe';
 })
 export class FormVoucherComponent implements OnInit {
   private fb = inject(NonNullableFormBuilder);
-  private modalRef = inject(NzModalRef);
   private destroyRef = inject(DestroyRef);
   readonly voucherStore = inject(VoucherStore);
-  readonly nzModalData = inject(NZ_MODAL_DATA, { optional: true });
+
+  readonly mode = input<Mode>('add');
+  readonly voucherId = input<number | null>(null);
+  readonly active = input<boolean>(true);
+
+  readonly saved = output<void>();
+  readonly dirtyChange = output<boolean>();
 
   form!: FormGroup<{
     name: FormControl<string>;
@@ -74,45 +77,69 @@ export class FormVoucherComponent implements OnInit {
     groupRef: FormControl<string>;
     status: FormControl<VoucherStatus>;
   }>;
-  mode: Mode = 'view';
-  voucherId?: number;
+
   private submitted = signal(false);
+
+  readonly VoucherCategory = VoucherCategory;
+  readonly DiscountType = DiscountType;
+  readonly statuses: VoucherStatus[] = ['SCHEDULED', 'ACTIVE', 'PAUSED'];
+
+  parserPercent = (value: number) => `${value} %`;
+  parserMoney = (value: number) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  parserNumber = (value: string) => {
+    const result = value.replace(/\D/g, '');
+    return result ? Number(result) : 0;
+  };
+
+  upper(event: Event): string {
+    return (event.target as HTMLInputElement).value.toUpperCase();
+  }
 
   constructor() {
     effect(() => {
       if (this.submitted() && !this.voucherStore.saving()) {
         this.submitted.set(false);
         if (!this.voucherStore.error()) {
-          this.modalRef.close(true);
+          this.form?.markAsPristine();
+          this.dirtyChange.emit(false);
+          this.saved.emit();
         }
       }
     });
+
+    effect(() => {
+      if (!this.active() || !this.form) return;
+      const mode = this.mode();
+      const id = this.voucherId();
+      this.form.enable({ emitEvent: false });
+      if (mode === 'add') {
+        this.form.reset({
+          name: '',
+          code: '',
+          rangeDate: [],
+          category: VoucherCategory.CAMPAIGN,
+          quantityTotal: 100,
+          discountType: DiscountType.FIXED,
+          discountValue: 0,
+          maxDiscountAmount: 0,
+          minOrderValue: 0,
+          conditions: '',
+          groupRef: '',
+          status: 'ACTIVE',
+        }, { emitEvent: false });
+      } else if (id) {
+        this.loadData(id);
+        if (mode === 'view') {
+          this.form.disable({ emitEvent: false });
+        }
+      }
+      this.form.markAsPristine();
+      this.dirtyChange.emit(false);
+    });
   }
 
-  readonly VoucherCategory = VoucherCategory;
-  readonly DiscountType = DiscountType;
-  readonly statuses: VoucherStatus[] = [
-    'SCHEDULED',
-    'ACTIVE',
-    'PAUSED',
-  ];
-
-  parserPercent = (value: number) => `${value} %`;
-  parserMoney = (value: number) =>
-    `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  parserNumber = (value: string) => {
-    const result = value.replace(/\D/g, '');
-    return result ? Number(result) : 0;
-  };
-
-  // The code pattern only allows uppercase — normalize as the user types
-  // instead of failing validation on lowercase input.
-  upper(event: Event): string {
-    return (event.target as HTMLInputElement).value.toUpperCase();
-  }
   ngOnInit() {
     this.initForm();
-    // PERCENT is capped at 100; FIXED only needs a positive value.
     this.form.controls.discountType.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((type) => {
@@ -124,14 +151,11 @@ export class FormVoucherComponent implements OnInit {
         );
         ctrl.updateValueAndValidity();
       });
-
-    const { mode, id } = this.nzModalData || this.modalRef.getConfig().nzData;
-    this.mode = mode;
-    this.voucherId = id;
-
-    if (this.mode !== 'add' && this.voucherId) {
-      this.loadData(this.voucherId);
-    }
+    this.form.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.form.dirty) this.dirtyChange.emit(true);
+      });
   }
 
   initForm() {
@@ -153,13 +177,7 @@ export class FormVoucherComponent implements OnInit {
 
   private loadData(id: number) {
     const voucher = this.voucherStore.vouchers().find((v) => v.id === id);
-
-    if (voucher) {
-      this.patchFormValue(voucher);
-      if (this.mode === 'view') {
-        this.form.disable();
-      }
-    }
+    if (voucher) this.patchFormValue(voucher);
   }
 
   private patchFormValue(voucher: Voucher) {
@@ -176,10 +194,11 @@ export class FormVoucherComponent implements OnInit {
       conditions: voucher.conditions,
       groupRef: voucher.groupRef,
       status: voucher.status ?? 'ACTIVE',
-    });
+    }, { emitEvent: false });
   }
 
   submit() {
+    if (this.mode() === 'view') return;
     if (this.form.invalid) {
       Object.values(this.form.controls).forEach((control) => {
         if (control.invalid) {
@@ -206,21 +225,14 @@ export class FormVoucherComponent implements OnInit {
       status: formValue.status,
       maxPerUser: 1,
     };
-    if (this.mode === 'edit' && this.voucherId) {
-      this.voucherStore.updateVoucher({
-        id: this.voucherId,
-        voucher: request,
-      });
-    } else if (this.mode === 'add') {
+    const id = this.voucherId();
+    if (this.mode() === 'edit' && id) {
+      this.voucherStore.updateVoucher({ id, voucher: request });
+    } else if (this.mode() === 'add') {
       this.voucherStore.createVoucher(request);
     } else {
       return;
     }
-    // Close only when the save actually succeeds (not on error).
     this.submitted.set(true);
-  }
-
-  close() {
-    this.modalRef.close(false);
   }
 }

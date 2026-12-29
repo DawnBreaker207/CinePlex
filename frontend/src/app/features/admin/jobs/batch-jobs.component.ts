@@ -1,13 +1,13 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { BatchJobsApiService } from '@domain/jobs/data-access/batch-jobs.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
+import { LucideAngularModule } from 'lucide-angular';
 import { ToastService } from '@core/services/ui/toast.service';
 import { errorMessage } from '@shared/utils/error.helper';
 
@@ -22,78 +22,83 @@ export interface BatchJobStatus {
 @Component({
   selector: 'app-batch-jobs',
   standalone: true,
-  imports: [DatePipe, TranslatePipe, NzButtonModule, NzIconModule, NzTableModule, NzTagModule],
+  imports: [DatePipe, TranslatePipe, NzButtonModule, LucideAngularModule, NzTableModule, NzTagModule],
   providers: [NzModalService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="min-h-dvh bg-[var(--color-bg-admin)] py-5 px-4 sm:px-6 lg:px-8 space-y-4">
+    <div [class]="embedded() ? 'space-y-4' : 'admin-page space-y-5'">
       <div class="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 class="text-xl font-bold text-[var(--color-surface)] m-0">
-            {{ 'admin.jobs.title' | translate }}
-          </h1>
-          <p class="text-xs text-[var(--color-muted)] mt-0.5 mb-0">
-            {{ 'admin.jobs.subtitle' | translate }}
-          </p>
-        </div>
-        <button nz-button nzType="default" class="h-8 rounded-full text-xs font-semibold px-4" (click)="load()">
-          <nz-icon nzType="reload" aria-hidden="true" />
-          {{ 'admin.dashboard.refresh' | translate }}
+        @if (!embedded()) {
+          <div>
+            <h1 class="m-0">{{ 'admin.jobs.title' | translate }}</h1>
+            <p class="text-sm text-[var(--color-muted)] mt-1 mb-0">
+              {{ 'admin.jobs.subtitle' | translate }}
+            </p>
+          </div>
+        } @else {
+          <p class="text-sm text-[var(--color-muted)] m-0">{{ 'admin.jobs.subtitle' | translate }}</p>
+        }
+        <button nz-button nzType="default" class="inline-flex items-center gap-1.5" (click)="load()">
+          <i-lucide name="refresh-cw" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+          <span>{{ 'admin.dashboard.refresh' | translate }}</span>
         </button>
       </div>
 
       @if (error(); as err) {
-        <div class="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
+        <div class="rounded-[6px] border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
           {{ err }}
         </div>
       }
 
-      <div class="rounded-2xl border border-[var(--color-border)] bg-surface-card overflow-hidden px-4 pb-4 pt-3">
-        <nz-table class="admin-dense-table" [nzData]="jobs()" [nzLoading]="loading()" nzTemplateMode [nzFrontPagination]="false">
-          <thead>
-            <tr>
-              <th>{{ 'admin.jobs.name' | translate }}</th>
-              <th>{{ 'admin.jobs.schedule' | translate }}</th>
-              <th>{{ 'common.status' | translate }}</th>
-              <th>{{ 'admin.jobs.lastRun' | translate }}</th>
-              <th class="text-right">{{ 'common.action' | translate }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (job of jobs(); track job.name) {
+      <div class="admin-surface overflow-hidden">
+        <div class="overflow-x-auto">
+          <nz-table class="admin-dense-table" [nzData]="jobs()" [nzLoading]="loading()" nzTemplateMode [nzFrontPagination]="false">
+            <thead>
               <tr>
-                <td class="font-mono text-xs font-semibold text-[var(--color-surface)]">{{ job.name }}</td>
-                <td class="font-mono text-xs text-[var(--color-text-secondary)]">{{ job.schedule }}</td>
-                <td>
-                  <nz-tag [nzColor]="statusColor(job.status)" class="m-0 rounded-full font-semibold">
-                    {{ job.status }}
-                  </nz-tag>
-                </td>
-                <td class="tabular-nums text-xs text-[var(--color-text-secondary)]">
-                  {{ job.lastRunAt ? (job.lastRunAt | date: 'dd/MM/yyyy HH:mm:ss') : '—' }}
-                </td>
-                <td class="text-right">
-                  <button
-                    nz-button
-                    nzType="default"
-                    nzSize="small"
-                    class="rounded-full"
-                    [disabled]="job.status === 'RUNNING'"
-                    (click)="confirmRun(job)"
-                  >
-                    <nz-icon nzType="play-circle" nzTheme="fill" aria-hidden="true" />
-                    {{ 'admin.jobs.runNow' | translate }}
-                  </button>
-                </td>
+                <th>{{ 'admin.jobs.name' | translate }}</th>
+                <th>{{ 'admin.jobs.schedule' | translate }}</th>
+                <th>{{ 'common.status' | translate }}</th>
+                <th>{{ 'admin.jobs.lastRun' | translate }}</th>
+                <th class="text-right">{{ 'common.action' | translate }}</th>
               </tr>
-            }
-          </tbody>
-        </nz-table>
+            </thead>
+            <tbody>
+              @for (job of jobs(); track job.name) {
+                <tr>
+                  <td class="font-mono text-sm font-medium text-[var(--color-surface)]">{{ job.name }}</td>
+                  <td class="font-mono text-xs text-[var(--color-text-secondary)]">{{ job.schedule }}</td>
+                  <td>
+                    <nz-tag [nzColor]="statusColor(job.status)" class="m-0">
+                      {{ job.status }}
+                    </nz-tag>
+                  </td>
+                  <td class="tabular-nums text-[var(--color-text-secondary)]">
+                    {{ job.lastRunAt ? (job.lastRunAt | date: 'dd/MM/yyyy HH:mm:ss') : '—' }}
+                  </td>
+                  <td class="text-right">
+                    <button
+                      nz-button
+                      nzType="default"
+                      nzSize="small"
+                      class="inline-flex items-center gap-1.5"
+                      [disabled]="job.status === 'RUNNING'"
+                      (click)="confirmRun(job)"
+                    >
+                      <i-lucide name="play" [size]="12" [strokeWidth]="1.75" aria-hidden="true" />
+                      <span>{{ 'admin.jobs.runNow' | translate }}</span>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </nz-table>
+        </div>
       </div>
     </div>
   `,
 })
 export class BatchJobsComponent implements OnInit {
+  readonly embedded = input(false);
   private readonly jobsApi = inject(BatchJobsApiService);
   private readonly modal = inject(NzModalService);
   private readonly toast = inject(ToastService);

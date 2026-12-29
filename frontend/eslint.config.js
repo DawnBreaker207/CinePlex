@@ -50,6 +50,46 @@ const designPlugin = {
         };
       },
     },
+    'no-admin-min-h-dvh': {
+      meta: {
+        type: 'problem',
+        docs: { description: 'Disallow min-h-dvh/min-h-screen inside admin feature templates (causes double scrollbars).' },
+        messages: {
+          noMinH: 'Avoid "{{match}}" inside admin feature templates. Use .admin-page instead (see design-system.md).',
+        },
+      },
+      create(context) {
+        const re = /\bmin-h-(?:dvh|screen)\b/g;
+        return {
+          TextAttribute(node) {
+            if (node.name !== 'class') return;
+            for (const m of node.value.matchAll(re)) {
+              context.report({ node, messageId: 'noMinH', data: { match: m[0] } });
+            }
+          },
+        };
+      },
+    },
+    'no-admin-slop': {
+      meta: {
+        type: 'problem',
+        docs: { description: 'Disallow pill/gradient/heavy-shadow/bento-card AI slop utilities inside admin templates.' },
+        messages: {
+          slop: 'Avoid "{{match}}" inside admin templates. Use Stripe/Linear 6px/8px tokens (.admin-surface, .admin-dense-table) instead.',
+        },
+      },
+      create(context) {
+        const re = /\b(?:rounded-2xl|rounded-full|shadow-(?:lg|xl|2xl)|bg-gradient-\S+|animate-ping|bento-card)\b/g;
+        return {
+          TextAttribute(node) {
+            if (node.name !== 'class') return;
+            for (const m of node.value.matchAll(re)) {
+              context.report({ node, messageId: 'slop', data: { match: m[0] } });
+            }
+          },
+        };
+      },
+    },
   },
 };
 
@@ -131,6 +171,14 @@ module.exports = tseslint.config(
       // Promote to 'error' in Wave 4 once legacy templates are migrated.
       'design/no-sub-xs-text': 'warn',
       'design/no-raw-form-elements': 'warn',
+    },
+  },
+  {
+    files: ['src/app/features/admin/**/*.html'],
+    plugins: { design: designPlugin },
+    rules: {
+      'design/no-admin-min-h-dvh': 'error',
+      'design/no-admin-slop': 'error',
     },
   },
 );

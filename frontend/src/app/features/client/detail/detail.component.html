@@ -57,47 +57,9 @@
             </div>
           </nz-tab>
 
-          <!-- TAB 2: ĐÁNH GIÁ -->
-          <nz-tab [nzTitle]="('common.rating' | translate) + ' (' + reviews.length + ')'">
-            <div class="py-4 space-y-6">
-              @for (review of reviews; track review.user) {
-                <div class="flex gap-4 border-b border-[var(--color-border)] pb-5 last:border-0">
-                  <nz-avatar [nzSrc]="review.avatar" [nzSize]="48" class="shrink-0 border border-[var(--color-border)]"></nz-avatar>
-                  <div class="space-y-1">
-                    <div class="flex items-center gap-3">
-                      <span class="font-semibold text-neutral-950 dark:text-white">{{ review.user }}</span>
-                      <nz-rate [ngModel]="review.rating" nzDisabled class="text-xs"></nz-rate>
-                    </div>
-                    <p class="text-sm text-[var(--color-text-secondary)]">{{ review.comment }}</p>
-                    <span class="text-xs text-[var(--color-text-faint)] tabular-nums">{{ review.date }}</span>
-                  </div>
-                </div>
-              } @empty {
-                <div class="flex flex-col items-center justify-center py-12 text-center">
-                  <nz-icon nzType="star" class="text-3xl text-warning/70 mb-3" aria-hidden="true" />
-                  <p class="text-base text-neutral-900 dark:text-neutral-100 font-semibold mb-1">
-                    {{ "detail.noReviews" | translate }}
-                  </p>
-                  <p class="text-sm text-[var(--color-text-secondary)] m-0">
-                    {{ "detail.firstReview" | translate }}
-                  </p>
-                </div>
-              }
-
-              <button
-                nz-button
-                nzBlock
-                nzType="dashed"
-                disabled
-                aria-disabled="true"
-                class="min-h-11 rounded-full"
-              >
-                {{ "detail.writeReview" | translate }}
-                <span class="ml-2 text-xs font-normal opacity-70">
-                  ({{ "detail.reviewComingSoon" | translate }})
-                </span>
-              </button>
-            </div>
+          <!-- TAB 2: ĐÁNH GIÁ XÁC THỰC -->
+          <nz-tab [nzTitle]="'common.rating' | translate">
+            <app-movie-reviews-panel [movieId]="movie.id" />
           </nz-tab>
         </nz-tabs>
       </div>

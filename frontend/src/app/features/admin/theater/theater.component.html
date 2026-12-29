@@ -1,8 +1,8 @@
-<div class="min-h-dvh bg-[var(--color-bg-admin)] py-5 px-4 sm:px-6 lg:px-8 space-y-4">
+<div class="admin-page space-y-4">
   <!-- HEADER -->
   <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-    <div class="flex items-baseline gap-3 flex-wrap">
-      <h1 class="text-xl font-bold text-[var(--color-surface)] m-0">
+    <div class="flex items-baseline gap-2.5 flex-wrap">
+      <h1 class="text-xl font-semibold text-[var(--color-surface)] m-0">
         {{ "admin.theater.manage" | translate }}
       </h1>
       <span class="text-xs font-medium text-[var(--color-muted)] tabular-nums">
@@ -12,32 +12,12 @@
     <button
       nz-button
       nzType="primary"
-      class="h-8 px-4 rounded-full font-semibold text-xs inline-flex items-center gap-1.5"
+      class="h-8 px-3.5 font-semibold text-xs inline-flex items-center gap-1.5"
       (click)="openModal('add')"
     >
-      <nz-icon nzType="plus" nzTheme="outline" aria-hidden="true" />
+      <i-lucide name="plus" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
       <span>{{ "common.add" | translate }}</span>
     </button>
-  </div>
-
-  <!-- MINI KPI STRIP -->
-  <div class="admin-kpi-strip">
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.total" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-[var(--color-surface)]">{{ pagination()?.totalElements ?? theaters().length }}</span>
-    </div>
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.capacity" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-primary">{{ totalCapacity() }}</span>
-    </div>
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.showtimes" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-[var(--color-surface)]">{{ totalShowtimes() }}</span>
-    </div>
-    <div class="admin-kpi-chip">
-      <span class="text-xs text-[var(--color-muted)]">{{ "admin.kpi.pageTotal" | translate }}</span>
-      <span class="text-lg font-bold tabular-nums text-[var(--color-text-secondary)]">{{ filteredTheaters().length }}</span>
-    </div>
   </div>
 
   @let errorMsg = error();
@@ -46,10 +26,13 @@
   }
 
   <app-loading [isLoading]="loading()">
-    <div class="bg-surface-card rounded-2xl border border-[var(--color-border)] overflow-hidden">
-      <!-- DENSE TOOLBAR -->
-      <div class="px-4 py-3 border-b border-[var(--color-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <nz-input-group nzPrefixIcon="search" class="w-full sm:w-80 rounded-xl">
+    <div class="admin-surface overflow-hidden">
+      <!-- UNIFIED TOOLBAR -->
+      <div class="px-4 py-3.5 border-b border-[var(--color-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <ng-template #thSearchIcon>
+          <i-lucide name="search" [size]="15" [strokeWidth]="1.75" class="text-[var(--color-muted)]" aria-hidden="true" />
+        </ng-template>
+        <nz-input-group [nzPrefix]="thSearchIcon" class="w-full sm:w-80">
           <input
             nz-input
             [formControl]="searchCtrl"
@@ -71,8 +54,8 @@
         </nz-select>
       </div>
 
-      <!-- DENSE TABLE -->
-      <div class="overflow-x-auto px-4 pb-4">
+      <!-- FULL-BLEED TABLE -->
+      <div class="overflow-x-auto">
         <nz-table
           class="admin-dense-table"
           [nzData]="filteredTheaters()"
@@ -121,7 +104,7 @@
                       [nzTooltipTitle]="'common.viewDetail' | translate"
                       (click)="openModal('view', item.id)"
                     >
-                      <nz-icon nzType="eye" nzTheme="outline" aria-hidden="true" />
+                      <i-lucide name="eye" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
@@ -131,7 +114,7 @@
                       [nzTooltipTitle]="'admin.room.title' | translate"
                       (click)="goRooms(item.id)"
                     >
-                      <nz-icon nzType="appstore" nzTheme="outline" aria-hidden="true" />
+                      <i-lucide name="layout-grid" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
@@ -141,7 +124,7 @@
                       [nzTooltipTitle]="'common.edit' | translate"
                       (click)="openModal('edit', item.id)"
                     >
-                      <nz-icon nzType="edit" nzTheme="outline" aria-hidden="true" />
+                      <i-lucide name="pencil" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
@@ -151,7 +134,7 @@
                       [nzTooltipTitle]="'common.delete' | translate"
                       (click)="onDelete(item.id)"
                     >
-                      <nz-icon nzType="delete" nzTheme="outline" aria-hidden="true" />
+                      <i-lucide name="trash-2" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
                     </button>
                   </div>
                 </td>
@@ -162,4 +145,23 @@
       </div>
     </div>
   </app-loading>
+
+  <app-admin-drawer-shell
+    [(visible)]="drawerVisible"
+    [title]="drawerTitle()"
+    [width]="480"
+    [saving]="loading()"
+    [readOnly]="drawerMode() === 'view'"
+    [dirty]="drawerDirty()"
+    (closed)="drawerDirty.set(false)"
+    (submitted)="submitDrawer()"
+  >
+    <app-theater-form
+      [mode]="drawerMode()"
+      [theaterId]="drawerTheaterId()"
+      [active]="drawerVisible()"
+      (dirtyChange)="drawerDirty.set($event)"
+      (saved)="onDrawerSaved()"
+    />
+  </app-admin-drawer-shell>
 </div>

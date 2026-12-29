@@ -1,18 +1,27 @@
-import { Component, computed, effect, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { LucideAngularModule } from 'lucide-angular';
-import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
-import { NzIconModule } from 'ng-zorro-antd/icon';
-import { NzAvatarModule } from 'ng-zorro-antd/avatar';
-import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
-import { AuthStore } from '@core/auth/auth.store';
 import { AuthService } from '@core/auth/auth.service';
-import { UserStore } from '@domain/user/data-access/user.store';
-import { SettingsService } from '@core/services/ui/settings.service';
-import { TranslatePipe } from '@ngx-translate/core';
-import { AppSwitchComponent } from '@shared/components/app-switch/app-switch.component';
+import { AuthStore } from '@core/auth/auth.store';
 import { PROFILE_MENU } from '@core/constants/column';
 import { ADMIN_ENTRY_ROLES } from '@core/constants/enum';
+import { AdminDisplaySettingsService } from '@core/services/ui/admin-display-settings.service';
+import { SettingsService } from '@core/services/ui/settings.service';
+import { UserStore } from '@domain/user/data-access/user.store';
+import { TranslatePipe } from '@ngx-translate/core';
+import { AppSwitchComponent } from '@shared/components/app-switch/app-switch.component';
+import { LucideAngularModule } from 'lucide-angular';
+import { NzAvatarModule } from 'ng-zorro-antd/avatar';
+import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
+import { NzIconModule } from 'ng-zorro-antd/icon';
+import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 
 interface MenuItem {
   title: string;
@@ -39,10 +48,14 @@ interface MenuItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuthMenuComponent {
+  readonly adminMode = input<boolean>(false);
+  readonly menuOpen = signal(false);
+
   private authStore = inject(AuthStore);
   private router = inject(Router);
   readonly authService = inject(AuthService);
   readonly settings = inject(SettingsService);
+  readonly displaySettings = inject(AdminDisplaySettingsService);
   readonly userStore = inject(UserStore);
   private readonly userIdSignal = this.authStore.userId;
   private lastLoadedUserId: number | null = null;
@@ -64,14 +77,20 @@ export class AuthMenuComponent {
   })) as MenuItem[];
 
   filterMenu = computed(() => {
-    // No admin-only items here (admin button gated separately by isAdmin).
     if (!this.authService.isAuthenticated()) {
-      return this.profileMenu.filter((item) => item.role === 'both' && !item.action);
+      return this.profileMenu.filter(
+        (item) => item.role === 'both' && !item.action,
+      );
+    }
+    if (this.adminMode()) {
+      // Inside Admin Console, drop consumer-only shortcuts (e.g. favorites).
+      return this.profileMenu.filter((item) => item.link !== '/favorites');
     }
     return this.profileMenu;
   });
 
   handleItemClick(item: MenuItem) {
+    this.menuOpen.set(false);
     if (item.action) {
       item.action();
     } else if (item.link) {

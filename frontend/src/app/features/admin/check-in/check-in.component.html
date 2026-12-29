@@ -1,161 +1,270 @@
-<div class="min-h-screen bg-[var(--color-bg-admin)] px-4 py-10 sm:px-6 lg:px-8">
-  <div class="mx-auto max-w-2xl">
-    <!-- HEADER -->
-    <div class="text-center sm:text-left mb-8">
-      <div class="flex items-center gap-3 justify-center sm:justify-start mb-2">
-        <div class="w-10 h-10 rounded-xl bg-primary/12 flex items-center justify-center text-primary dark:text-[#fb7185] text-xl">
-          <nz-icon nzType="scan" nzTheme="outline" aria-hidden="true" />
-        </div>
-        <h1 class="text-2xl sm:text-3xl font-bold text-[var(--color-surface)] m-0">
+<div class="space-y-5">
+  <!-- SCANNER & RESULT CARD (FLAT, MATCHING POS PICKUP) -->
+  <div class="admin-surface p-5 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h3 class="text-[15px] font-semibold text-[var(--color-surface)] m-0">
           {{ 'checkin.title' | translate }}
-        </h1>
-      </div>
-      <p class="text-sm text-[var(--color-muted)] m-0">
-        {{ 'checkin.subtitle' | translate }}
-      </p>
-    </div>
-
-    <!-- SCANNER SEARCH CARD -->
-    <div class="bento-card p-6 shadow-sm mb-6">
-      <div class="flex items-center justify-between mb-3">
-        <label for="checkin-code" class="block text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)] m-0">
-          {{ 'checkin.codeLabel' | translate }}
-        </label>
-        <button
-          type="button"
-          (click)="toggleCamera()"
-          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[var(--color-surface-elevated)] hover:bg-[var(--color-card-hover)] text-[var(--color-surface)] border-0 cursor-pointer transition-colors"
-        >
-          <nz-icon [nzType]="cameraOpen() ? 'close-circle' : 'camera'" aria-hidden="true" />
-          {{ (cameraOpen() ? 'checkin.closeCamera' : 'checkin.openCamera') | translate }}
-        </button>
+        </h3>
+        <p class="text-xs text-[var(--color-muted)] m-0 mt-1">
+          {{ 'checkin.subtitle' | translate }}
+        </p>
       </div>
 
-      <!-- CAMERA VIEWFINDER -->
-      @if (cameraOpen()) {
-        <div class="relative w-full h-64 rounded-2xl bg-black border-2 border-primary/40 overflow-hidden flex flex-col items-center justify-center shadow-inner mb-4 animate-fade-in-up">
-          <video
-            #videoElement
-            class="absolute inset-0 w-full h-full object-cover"
-            autoplay
-            playsinline
-            muted
-          ></video>
-
-          <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-primary/10 via-transparent to-black/60 pointer-events-none"></div>
-          
-          <!-- Viewfinder corners -->
-          <div class="absolute top-4 left-4 w-6 h-6 border-t-2 border-l-2 border-primary z-10"></div>
-          <div class="absolute top-4 right-4 w-6 h-6 border-t-2 border-r-2 border-primary z-10"></div>
-          <div class="absolute bottom-4 left-4 w-6 h-6 border-b-2 border-l-2 border-primary z-10"></div>
-          <div class="absolute bottom-4 right-4 w-6 h-6 border-b-2 border-r-2 border-primary z-10"></div>
-
-          <!-- Laser Scan Line -->
-          <div class="w-56 h-0.5 bg-gradient-to-r from-transparent via-primary to-transparent shadow-[0_0_12px_rgba(225,29,72,0.85)] animate-pulse z-10"></div>
-
-          @if (cameraError(); as cErr) {
-            <div class="absolute inset-0 bg-black/80 flex items-center justify-center p-4 text-center z-20">
-              <p class="text-xs text-red-400 m-0">{{ cErr }}</p>
-            </div>
-          } @else {
-            <div class="mt-auto mb-3 flex items-center gap-2 text-xs font-mono text-gray-200 z-10 bg-black/60 px-3 py-1 rounded-full border border-white/10">
-              <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
-              {{ 'checkin.scanningLive' | translate }}
-            </div>
-          }
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <div class="inline-flex items-center gap-2 px-3 h-9 rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)]">
+          <span class="text-xs font-medium text-[var(--color-text-secondary)] whitespace-nowrap">Tự động check-in</span>
+          <nz-switch nzSize="small" [ngModel]="autoConfirm()" (ngModelChange)="toggleAutoConfirm($event)" aria-label="Tự động check-in khi quét vé hợp lệ" />
         </div>
-      }
-
-      <div class="flex gap-2.5">
-        <nz-input-group nzPrefixIcon="barcode" class="flex-1 rounded-xl h-12">
-          <input
-            id="checkin-code"
-            nz-input
-            [(ngModel)]="code"
-            (keyup.enter)="search()"
-            [placeholder]="'checkin.codePlaceholder' | translate"
-            class="font-mono text-base tracking-widest uppercase font-bold"
-          />
-        </nz-input-group>
         <button
           nz-button
-          nzType="primary"
-          class="h-12 px-7 rounded-full font-semibold text-sm border-none cursor-pointer shrink-0"
-          [nzLoading]="loading()"
-          (click)="search()"
+          nzType="default"
+          type="button"
+          class="inline-flex items-center gap-1.5"
+          (click)="toggleCamera()"
         >
-          {{ 'common.search' | translate }}
+          <i-lucide [name]="cameraOpen() ? 'x-circle' : 'camera'" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+          <span>{{ (cameraOpen() ? 'checkin.closeCamera' : 'checkin.openCamera') | translate }}</span>
         </button>
       </div>
-      <p class="mt-2.5 text-xs text-[var(--color-text-secondary)] flex items-center gap-1.5 m-0">
-        <nz-icon nzType="info-circle" aria-hidden="true" />
-        {{ 'checkin.hint' | translate }}
-      </p>
     </div>
 
-    <!-- ERROR RESULT -->
-    @if (error(); as msg) {
-      <div class="bento-card p-6 shadow-sm mb-6 animate-fade-in-up">
-        <nz-result nzStatus="warning" [nzTitle]="'checkin.notFoundTitle' | translate" [nzSubTitle]="msg">
-        </nz-result>
-      </div>
-    }
-
-    <!-- TICKET RESULT & CHECK-IN CONFIRM -->
-    @if (reservation(); as res) {
-      <div class="space-y-5 animate-fade-in-up">
-        <!-- Entry Window & Age Verification Alert (Cinema Gate Standard) -->
-        @let win = checkinWindowStatus(res);
-        <div class="bento-card p-4 flex flex-col sm:flex-row items-center justify-between gap-3 border shadow-sm" [ngClass]="win.badgeClass">
-          <div class="flex items-center gap-3">
-            <nz-icon [nzType]="win.status === 'VALID' ? 'check-circle' : 'warning'" class="text-2xl shrink-0" aria-hidden="true" />
-            <div>
-              <p class="font-bold text-sm m-0 leading-tight">{{ win.text }}</p>
-              <p class="text-xs text-[var(--color-text-secondary)] m-0 mt-0.5 tabular-nums">
-                {{ 'checkin.showtimeLabel' | translate }}: <span class="font-mono font-bold">{{ formatTime(res.showtime.showTime) }}</span> · {{ 'checkin.dateLabel' | translate }}: <span class="font-mono">{{ res.showtime.showDate | date: 'dd/MM/yyyy' }}</span>
-              </p>
-            </div>
-          </div>
-          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border border-primary/40 bg-primary/10 text-primary shrink-0">
-            <nz-icon nzType="idcard" aria-hidden="true" />
-            <span>{{ 'checkin.ageCheck' | translate }}</span>
-          </div>
-        </div>
-
-        <!-- Ticket Stub Card -->
-        <app-ticket-stub
-          [title]="res.showtime.movieTitle"
-          [subtitle]="res.showtime.theaterName"
-          [code]="res.reservationCode || res.id"
-          [amount]="(res.totalAmount | currencyFormat) ?? ''"
-          [meta]="ticketMeta(res)"
-        />
-
-        <!-- Status & Confirm Action -->
-        @if (isCheckedIn()) {
-          <div class="bento-card p-6 text-center shadow-sm border-success/30 bg-success/5">
-            <nz-result
-              nzStatus="success"
-              [nzTitle]="'checkin.done' | translate"
-              [nzSubTitle]="'checkin.doneSub' | translate"
-            ></nz-result>
+    @if (cameraOpen()) {
+      <div class="relative w-full h-60 rounded-[8px] bg-black border border-[var(--color-border)] overflow-hidden flex flex-col items-center justify-center">
+        <video #videoElement class="absolute inset-0 w-full h-full object-cover" autoplay playsinline muted></video>
+        <div class="absolute inset-8 border border-white/60 rounded-[6px] pointer-events-none"></div>
+        @if (cameraError(); as cErr) {
+          <div class="absolute inset-0 bg-black/80 flex items-center justify-center p-4 text-center z-10">
+            <p class="text-xs text-danger m-0">{{ cErr }}</p>
           </div>
         } @else {
-          <button
-            nz-button
-            nzType="primary"
-            nzBlock
-            nzSize="large"
-            class="h-12 rounded-full font-semibold text-sm bg-[#15803d]! hover:bg-[#166534]! text-white! border-none cursor-pointer flex items-center justify-center gap-2"
-            [nzLoading]="loading()"
-            [disabled]="loading()"
-            (click)="confirm()"
-          >
-            <nz-icon nzType="check-circle" nzTheme="fill" class="text-xl" aria-hidden="true" />
-            {{ 'checkin.confirm' | translate }}
-          </button>
+          <div class="mt-auto mb-2.5 text-xs font-mono text-white z-10 bg-black/70 px-2.5 py-0.5 rounded-[4px]">
+            {{ 'checkin.scanningLive' | translate }}
+          </div>
         }
       </div>
     }
+
+    <div class="flex flex-col sm:flex-row gap-2">
+      <input
+        #codeInput
+        id="checkin-code"
+        nz-input
+        [(ngModel)]="code"
+        (keyup.enter)="search()"
+        [placeholder]="'checkin.codePlaceholder' | translate"
+        class="flex-1 font-mono uppercase"
+      />
+      <button
+        nz-button
+        nzType="primary"
+        type="button"
+        class="px-5 font-semibold inline-flex items-center gap-1.5 shrink-0"
+        [nzLoading]="loading()"
+        (click)="search()"
+      >
+        <i-lucide name="search" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+        <span>{{ 'common.search' | translate }}</span>
+      </button>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-muted)]">
+      <span class="flex items-center gap-1.5">
+        <i-lucide name="info" [size]="14" [strokeWidth]="1.75" class="shrink-0" aria-hidden="true" />
+        {{ 'checkin.hint' | translate }}
+      </span>
+      <span class="font-mono">Enter: Tìm · Esc: Quét tiếp</span>
+    </div>
+
+    <!-- NOT FOUND / ERROR -->
+    @if (error(); as msg) {
+      <div class="rounded-[8px] p-4 border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 flex flex-col sm:flex-row sm:items-center justify-between gap-3" role="alert">
+        <div class="flex items-center gap-2.5">
+          <i-lucide name="alert-triangle" [size]="18" [strokeWidth]="1.75" class="shrink-0" aria-hidden="true" />
+          <div>
+            <p class="font-semibold text-sm m-0">{{ 'checkin.notFoundTitle' | translate }}</p>
+            <p class="text-xs m-0 mt-0.5 opacity-90">{{ msg }}</p>
+          </div>
+        </div>
+        <button nz-button nzType="default" type="button" (click)="resetScanner()">
+          Quét vé tiếp theo (Esc)
+        </button>
+      </div>
+    }
+
+    <!-- TICKET RESULT -->
+    @if (reservation(); as res) {
+      @let blocker = statusBlocker(res);
+      @let win = checkinWindowStatus(res);
+
+      @if (duplicateScan()) {
+        <div class="rounded-[8px] p-3.5 border border-danger/35 bg-danger/10 text-danger flex items-center gap-2.5" role="alert">
+          <i-lucide name="alert-triangle" [size]="18" [strokeWidth]="1.75" class="shrink-0" aria-hidden="true" />
+          <div>
+            <p class="font-semibold text-sm m-0">CẢNH BÁO: Vé này đã được check-in trước đó!</p>
+            <p class="text-xs m-0 mt-0.5 tabular-nums opacity-90">
+              @if (res.checkedInAt) { Thời gian soát trước: {{ res.checkedInAt | date: 'HH:mm:ss dd/MM/yyyy' }} }
+              @else { Không cho phép quét trùng vào phòng chiếu. }
+            </p>
+          </div>
+        </div>
+      } @else if (blocker) {
+        <div class="rounded-[8px] p-3.5 border border-danger/35 bg-danger/10 text-danger flex items-center gap-2.5" role="alert">
+          <i-lucide name="x-circle" [size]="18" [strokeWidth]="1.75" class="shrink-0" aria-hidden="true" />
+          <div>
+            <p class="font-semibold text-sm m-0">{{ blocker.title }}</p>
+            <p class="text-xs m-0 mt-0.5 opacity-90">{{ blocker.detail }}</p>
+          </div>
+        </div>
+      } @else if (isCheckedIn()) {
+        <div class="rounded-[8px] p-3.5 border border-success/35 bg-success/10 text-emerald-700 dark:text-emerald-400 flex items-center gap-2.5" role="status">
+          <i-lucide name="check-circle-2" [size]="18" [strokeWidth]="1.75" class="shrink-0" aria-hidden="true" />
+          <div>
+            <p class="font-semibold text-sm m-0">{{ 'checkin.done' | translate }}</p>
+            <p class="text-xs m-0 mt-0.5 opacity-90">{{ 'checkin.doneSub' | translate }}</p>
+          </div>
+        </div>
+      } @else {
+        <div class="rounded-[8px] p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 border" [ngClass]="win.badgeClass">
+          <div class="flex items-center gap-2.5">
+            <i-lucide [name]="win.status === 'VALID' ? 'check-circle-2' : 'alert-triangle'" [size]="18" [strokeWidth]="1.75" class="shrink-0" aria-hidden="true" />
+            <span class="font-semibold text-sm leading-tight">{{ win.text }}</span>
+          </div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[6px] text-xs font-medium border border-[var(--color-border)] bg-surface-card text-[var(--color-surface)] shrink-0">
+            <i-lucide name="id-card" [size]="13" [strokeWidth]="1.75" aria-hidden="true" />
+            <span>{{ 'checkin.ageCheck' | translate }}</span>
+          </div>
+        </div>
+      }
+
+      <!-- FLAT HORIZONTAL TICKET CARD -->
+      <div class="rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-4 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+        <div class="space-y-1.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono font-semibold text-sm text-[var(--color-surface)]">{{ res.reservationCode || res.id }}</span>
+            <nz-tag [nzColor]="duplicateScan() ? 'error' : isCheckedIn() ? 'success' : blocker ? 'error' : 'processing'" class="m-0">
+              {{ duplicateScan() ? 'ĐÃ SOÁT TRÙNG' : isCheckedIn() ? 'CHECKED IN' : res.reservationStatus }}
+            </nz-tag>
+          </div>
+          <div class="text-sm font-semibold text-[var(--color-surface)]">
+            {{ res.showtime.movieTitle }} — {{ res.showtime.theaterName }}
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--color-text-secondary)] tabular-nums">
+            <span>Phòng: <b class="text-[var(--color-surface)]">{{ res.showtime.roomName || '—' }}</b></span>
+            <span>Suất: <b class="font-mono text-[var(--color-surface)]">{{ formatTime(res.showtime.showTime) }}</b> · {{ res.showtime.showDate | date: 'dd/MM/yyyy' }}</span>
+            <span>Ghế: <b class="font-mono text-[var(--color-surface)]">{{ res.seats.join(', ') }}</b></span>
+            <span>Khách: <b class="text-[var(--color-surface)]">{{ res.user.username }}</b></span>
+            <span>{{ res.totalAmount | currencyFormat }}</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <app-ticket-print-slip
+            mode="button"
+            [data]="{
+              reservationCode: res.reservationCode || res.id,
+              theaterName: res.showtime.theaterName,
+              movieTitle: res.showtime.movieTitle,
+              roomName: res.showtime.roomName,
+              showTime: res.showtime.showTime,
+              showDate: res.showtime.showDate,
+              seats: res.seats,
+              customerName: res.user.username,
+              totalAmount: res.totalAmount
+            }"
+          />
+          <button nz-button nzType="default" type="button" (click)="resetScanner()">
+            Quét tiếp (Esc)
+          </button>
+          @if (!isCheckedIn() && !blocker) {
+            <button
+              nz-button
+              nzType="primary"
+              type="button"
+              class="px-4 font-semibold inline-flex items-center gap-1.5"
+              [nzLoading]="loading()"
+              [disabled]="loading()"
+              (click)="confirm()"
+            >
+              <i-lucide name="check-circle-2" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+              <span>{{ 'checkin.confirm' | translate }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- RECENT SCANS IN SESSION -->
+  <div class="admin-surface overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-[var(--color-border)] flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <h3 class="text-[15px] font-semibold text-[var(--color-surface)] m-0">
+          Vừa soát trong phiên
+        </h3>
+        @if (recentScans().length > 0) {
+          <span class="text-xs px-1.5 py-0.5 rounded-[4px] font-mono tabular-nums bg-[var(--color-surface-elevated)] border border-[var(--color-border)] text-[var(--color-muted)]">
+            {{ recentScans().length }}/10
+          </span>
+        }
+      </div>
+      @if (recentScans().length > 0) {
+        <button
+          nz-button
+          nzType="default"
+          nzSize="small"
+          type="button"
+          (click)="clearHistory()"
+        >
+          Xóa lịch sử
+        </button>
+      }
+    </div>
+
+    <div class="overflow-x-auto">
+      <nz-table
+        class="admin-dense-table"
+        [nzData]="recentScans()"
+        [nzFrontPagination]="false"
+        [nzShowPagination]="false"
+        nzNoResult="Chưa có lượt quét nào trong phiên này."
+      >
+        <thead>
+          <tr>
+            <th>Thời gian</th>
+            <th>Mã vé</th>
+            <th>Phim</th>
+            <th>Ghế</th>
+            <th class="text-right">Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of recentScans(); track item.id) {
+            <tr>
+              <td class="font-mono text-xs text-[var(--color-muted)] tabular-nums whitespace-nowrap">
+                {{ item.scannedAt | date: 'HH:mm:ss' }}
+              </td>
+              <td class="font-mono text-sm font-medium text-[var(--color-surface)] whitespace-nowrap">
+                {{ item.code }}
+              </td>
+              <td class="text-[var(--color-surface)]">
+                {{ item.movieTitle }}
+                @if (item.note) {
+                  <span class="text-xs text-[var(--color-muted)] ml-1.5">· {{ item.note }}</span>
+                }
+              </td>
+              <td class="font-mono text-xs text-[var(--color-text-secondary)] whitespace-nowrap">
+                {{ item.seats }}
+              </td>
+              <td class="text-right whitespace-nowrap">
+                <nz-tag [nzColor]="outcomeTagColor(item.outcome)" class="m-0">
+                  {{ outcomeLabel(item.outcome) }}
+                </nz-tag>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </nz-table>
+    </div>
   </div>
 </div>

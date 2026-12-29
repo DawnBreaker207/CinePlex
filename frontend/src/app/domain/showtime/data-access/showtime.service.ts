@@ -116,9 +116,9 @@ export class ShowtimeService {
       .pipe(catchError(this.handleError<void>('showtime')));
   }
 
-  cancelShowtime(id: number) {
+  cancelShowtime(id: number, reason: string) {
     return this.http
-      .post<ApiRes<string>>(`${this.URL_SHOWTIME}/${id}/cancel`, {})
+      .post<ApiRes<string>>(`${this.URL_SHOWTIME}/${id}/cancel`, { reason })
       .pipe(
         map((res) => res.data),
         catchError(this.handleError<string>('cancelShowtime')),

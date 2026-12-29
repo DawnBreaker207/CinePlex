@@ -1,141 +1,181 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzIconDirective } from 'ng-zorro-antd/icon';
+import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
+import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
-import { NzModalModule } from 'ng-zorro-antd/modal';
+import { NzPopconfirmModule } from 'ng-zorro-antd/popconfirm';
 import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
+import { LucideAngularModule } from 'lucide-angular';
+import { AdminDrawerShellComponent } from '@shared/components/admin-drawer-shell/admin-drawer-shell.component';
 import { AsyncViewComponent } from '@shared/components/async-view/async-view.component';
-import { PreventDoubleClickDirective } from '@shared/directives/prevent-double-click.directive';
-import { ToastService } from '@core/services/ui/toast.service';
 import { CampaignDto, MerchandisingService } from '@domain/merchandising/data-access/merchandising.service';
+import { ToastService } from '@core/services/ui/toast.service';
 import { errorMessage } from '@shared/utils/error.helper';
 import { markFormTouched } from '@shared/utils/form-utils';
 
 @Component({
   selector: 'app-admin-campaigns',
   imports: [
-    DatePipe, ReactiveFormsModule, TranslatePipe, NzButtonModule, NzIconDirective,
-    NzInputModule, NzInputNumberModule, NzModalModule, NzSwitchModule, NzTableModule,
-    NzTagModule, AsyncViewComponent, PreventDoubleClickDirective,
+    DatePipe, FormsModule, ReactiveFormsModule, TranslatePipe, NzButtonModule, NzDatePickerModule,
+    NzFormModule, NzInputModule, NzInputNumberModule, NzPopconfirmModule, NzSwitchModule, NzTableModule,
+    NzTagModule, LucideAngularModule, AdminDrawerShellComponent, AsyncViewComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="min-h-dvh bg-[var(--color-bg-admin)] py-5 px-4 sm:px-6 lg:px-8 space-y-4">
+    <div [class]="embedded() ? 'space-y-4' : 'admin-page space-y-5'">
       <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-        <div>
-          <h1 class="text-xl font-bold text-[var(--color-surface)] m-0">{{ 'admin.campaign.manage' | translate }}</h1>
-          <p class="mt-0.5 mb-0 text-xs text-[var(--color-muted)]">{{ 'admin.campaign.subtitle' | translate }}</p>
-        </div>
-        <button nz-button nzType="primary" class="h-8 px-4 rounded-full text-xs font-semibold inline-flex items-center gap-1.5" (click)="openCreate()">
-          <nz-icon nzType="plus" aria-hidden="true" /> {{ 'admin.campaign.addNew' | translate }}
+        @if (!embedded()) {
+          <div>
+            <div class="flex items-baseline gap-2.5 flex-wrap">
+              <h1 class="m-0">{{ 'admin.campaign.manage' | translate }}</h1>
+              <span class="text-sm font-medium text-[var(--color-muted)] tabular-nums">{{ campaigns().length }}</span>
+            </div>
+            <p class="mt-1 mb-0 text-sm text-[var(--color-muted)]">{{ 'admin.campaign.subtitle' | translate }}</p>
+          </div>
+        } @else {
+          <span class="text-sm text-[var(--color-muted)] tabular-nums">{{ campaigns().length }} {{ 'admin.campaign.manage' | translate }}</span>
+        }
+        <button nz-button nzType="primary" class="inline-flex items-center gap-1.5 shrink-0" (click)="openCreate()">
+          <i-lucide name="plus" [size]="15" [strokeWidth]="2" aria-hidden="true" />
+          <span>{{ 'admin.campaign.addNew' | translate }}</span>
         </button>
       </div>
 
-      <div class="admin-kpi-strip">
-        <div class="admin-kpi-chip">
-          <span class="text-xs text-[var(--color-muted)]">{{ 'admin.kpi.total' | translate }}</span>
-          <span class="text-lg font-bold tabular-nums text-[var(--color-surface)]">{{ campaigns().length }}</span>
-        </div>
-        <div class="admin-kpi-chip">
-          <span class="text-xs text-[var(--color-muted)]">{{ 'admin.campaign.live' | translate }}</span>
-          <span class="text-lg font-bold tabular-nums text-success">{{ liveCount() }}</span>
-        </div>
-      </div>
-
       <app-async-view [loading]="loading()" [error]="loadError()" [empty]="!loading() && !loadError() && campaigns().length === 0" [emptyText]="'admin.campaign.empty' | translate" (retry)="load()">
-        <div class="bg-surface-card rounded-2xl border border-[var(--color-border)] overflow-hidden px-4 pb-4 pt-3">
-          <nz-table class="admin-dense-table" [nzData]="campaigns()" [nzFrontPagination]="true" [nzPageSize]="10">
-            <thead>
-              <tr>
-                <th>{{ 'common.name' | translate }}</th>
-                <th>{{ 'admin.campaign.window' | translate }}</th>
-                <th class="text-right">{{ 'admin.campaign.perUserLimit' | translate }}</th>
-                <th>{{ 'common.status' | translate }}</th>
-                <th class="text-right">{{ 'common.actions' | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (c of campaigns(); track c.id) {
+        <div class="admin-surface overflow-hidden">
+          <div class="px-4 py-3.5 border-b border-[var(--color-border)] flex flex-wrap items-center justify-between gap-3">
+            <ng-template #campSearchIcon>
+              <i-lucide name="search" [size]="15" [strokeWidth]="1.75" class="text-[var(--color-muted)]" aria-hidden="true" />
+            </ng-template>
+            <nz-input-group [nzPrefix]="campSearchIcon" class="w-full sm:w-80">
+              <input nz-input [placeholder]="'common.search' | translate" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+            </nz-input-group>
+            <button nz-button nzType="default" class="inline-flex items-center gap-1.5" (click)="load()">
+              <i-lucide name="refresh-cw" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+              <span>{{ 'common.reload' | translate }}</span>
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <nz-table class="admin-dense-table" [nzData]="filteredCampaigns()" [nzFrontPagination]="true" [nzPageSize]="10">
+              <thead>
                 <tr>
-                  <td>
-                    <div class="font-semibold text-sm text-[var(--color-surface)]">{{ c.name }}</div>
-                    @if (c.description) { <div class="text-xs text-[var(--color-muted)] truncate max-w-md">{{ c.description }}</div> }
-                  </td>
-                  <td class="text-xs tabular-nums text-[var(--color-text-secondary)] whitespace-nowrap">
-                    {{ c.startsAt | date: 'dd/MM/yyyy HH:mm' }} → {{ c.endsAt | date: 'dd/MM/yyyy HH:mm' }}
-                  </td>
-                  <td class="text-right tabular-nums text-sm">{{ c.perUserLimit }}</td>
-                  <td>
-                    <nz-tag [nzColor]="c.liveNow ? 'success' : (c.active ? 'gold' : 'default')" class="m-0 rounded-full text-xs">
-                      {{ c.liveNow ? ('admin.campaign.live' | translate) : (c.active ? ('admin.campaign.scheduled' | translate) : ('admin.customers.inactive' | translate)) }}
-                    </nz-tag>
-                  </td>
-                  <td class="text-right whitespace-nowrap">
-                    <div class="inline-flex items-center gap-1">
-                      <button type="button" class="admin-action-btn" [attr.aria-label]="'common.edit' | translate" (click)="openEdit(c)">
-                        <nz-icon nzType="edit" aria-hidden="true" />
-                      </button>
-                      <button type="button" class="admin-action-btn admin-action-btn-danger" dawnPreventDoubleClick [attr.aria-label]="'common.delete' | translate" (click)="deactivate(c.id)">
-                        <nz-icon nzType="delete" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </td>
+                  <th>{{ 'common.name' | translate }}</th>
+                  <th>{{ 'admin.campaign.window' | translate }}</th>
+                  <th class="text-right">{{ 'admin.campaign.perUserLimit' | translate }}</th>
+                  <th>{{ 'common.status' | translate }}</th>
+                  <th class="text-right">{{ 'common.actions' | translate }}</th>
                 </tr>
-              }
-            </tbody>
-          </nz-table>
+              </thead>
+              <tbody>
+                @for (c of filteredCampaigns(); track c.id) {
+                  <tr>
+                    <td>
+                      <div class="font-medium text-[var(--color-surface)]">{{ c.name }}</div>
+                      @if (c.description) {
+                        <div class="text-xs text-[var(--color-muted)] truncate max-w-md mt-0.5">{{ c.description }}</div>
+                      }
+                    </td>
+                    <td class="tabular-nums text-[var(--color-text-secondary)] whitespace-nowrap">
+                      {{ c.startsAt | date: 'dd/MM/yyyy HH:mm' }} → {{ c.endsAt | date: 'dd/MM/yyyy HH:mm' }}
+                    </td>
+                    <td class="text-right tabular-nums text-[var(--color-text-secondary)]">{{ c.perUserLimit }}</td>
+                    <td>
+                      <nz-tag [nzColor]="c.liveNow ? 'success' : (c.active ? 'warning' : 'default')" class="m-0">
+                        {{ c.liveNow ? ('admin.campaign.live' | translate) : (c.active ? ('admin.campaign.scheduled' | translate) : ('admin.customers.inactive' | translate)) }}
+                      </nz-tag>
+                    </td>
+                    <td class="text-right whitespace-nowrap">
+                      <div class="inline-flex items-center gap-1">
+                        <button type="button" class="admin-action-btn" [attr.aria-label]="'common.edit' | translate" (click)="openEdit(c)">
+                          <i-lucide name="pencil" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          class="admin-action-btn admin-action-btn-danger"
+                          nz-popconfirm
+                          [nzPopconfirmTitle]="'common.confirmDelete' | translate"
+                          [attr.aria-label]="'common.delete' | translate"
+                          (nzOnConfirm)="deactivate(c.id)"
+                        >
+                          <i-lucide name="trash-2" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </nz-table>
+          </div>
         </div>
       </app-async-view>
 
-      <nz-modal [nzVisible]="modalVisible()" [nzTitle]="(editingId() ? 'admin.campaign.editTitle' : 'admin.campaign.addNew') | translate" [nzFooter]="footer" (nzOnCancel)="modalVisible.set(false)">
-        <ng-container *nzModalContent>
-          <form [formGroup]="form" class="space-y-3">
-            <div>
-              <label for="camp-name" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">{{ 'common.name' | translate }} *</label>
-              <input id="camp-name" nz-input class="w-full rounded-xl" formControlName="name" />
+      <app-admin-drawer-shell
+        [(visible)]="modalVisible"
+        [title]="(editingId() ? 'admin.campaign.editTitle' : 'admin.campaign.addNew') | translate"
+        [width]="540"
+        [saving]="saving()"
+        [dirty]="form.dirty"
+        (submitted)="save()"
+      >
+        <form nz-form nzLayout="vertical" [formGroup]="form" class="space-y-4">
+          <nz-form-item class="mb-0">
+            <nz-form-label nzRequired nzFor="camp-name">{{ 'common.name' | translate }}</nz-form-label>
+            <nz-form-control [nzErrorTip]="'common.required' | translate">
+              <input id="camp-name" nz-input class="w-full" formControlName="name" />
+            </nz-form-control>
+          </nz-form-item>
+
+          <nz-form-item class="mb-0">
+            <nz-form-label nzFor="camp-desc">{{ 'common.description' | translate }}</nz-form-label>
+            <nz-form-control>
+              <textarea id="camp-desc" nz-input rows="3" class="w-full" formControlName="description"></textarea>
+            </nz-form-control>
+          </nz-form-item>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <nz-form-item class="mb-0">
+              <nz-form-label nzRequired>{{ 'admin.campaign.startsAt' | translate }}</nz-form-label>
+              <nz-form-control [nzErrorTip]="'common.required' | translate">
+                <nz-date-picker nzShowTime nzFormat="dd/MM/yyyy HH:mm" class="w-full" formControlName="startsAt" />
+              </nz-form-control>
+            </nz-form-item>
+
+            <nz-form-item class="mb-0">
+              <nz-form-label nzRequired>{{ 'admin.campaign.endsAt' | translate }}</nz-form-label>
+              <nz-form-control [nzErrorTip]="'common.required' | translate">
+                <nz-date-picker nzShowTime nzFormat="dd/MM/yyyy HH:mm" class="w-full" formControlName="endsAt" />
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+            <nz-form-item class="mb-0">
+              <nz-form-label nzFor="camp-limit">{{ 'admin.campaign.perUserLimit' | translate }}</nz-form-label>
+              <nz-form-control>
+                <nz-input-number id="camp-limit" class="w-full" [nzMin]="1" formControlName="perUserLimit" />
+              </nz-form-control>
+            </nz-form-item>
+
+            <div class="flex items-center justify-between h-9">
+              <span class="text-sm font-medium text-[var(--color-text-secondary)]">{{ 'admin.customers.active' | translate }}</span>
+              <nz-switch formControlName="active" />
             </div>
-            <div>
-              <label for="camp-desc" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">{{ 'common.description' | translate }}</label>
-              <textarea id="camp-desc" nz-input rows="2" class="w-full rounded-xl" formControlName="description"></textarea>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="camp-start" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">{{ 'admin.campaign.startsAt' | translate }} *</label>
-                <input id="camp-start" type="datetime-local" nz-input class="w-full rounded-xl" formControlName="startsAt" />
-              </div>
-              <div>
-                <label for="camp-end" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">{{ 'admin.campaign.endsAt' | translate }} *</label>
-                <input id="camp-end" type="datetime-local" nz-input class="w-full rounded-xl" formControlName="endsAt" />
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-3 items-center">
-              <div>
-                <label for="camp-limit" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">{{ 'admin.campaign.perUserLimit' | translate }}</label>
-                <nz-input-number id="camp-limit" class="w-full rounded-xl" [nzMin]="1" formControlName="perUserLimit" />
-              </div>
-              <div class="flex items-center justify-between pt-4">
-                <span class="text-xs font-semibold text-[var(--color-text-secondary)]">{{ 'admin.customers.active' | translate }}</span>
-                <nz-switch formControlName="active" />
-              </div>
-            </div>
-          </form>
-        </ng-container>
-        <ng-template #footer>
-          <button nz-button nzType="default" class="rounded-full" (click)="modalVisible.set(false)">{{ 'common.cancel' | translate }}</button>
-          <button nz-button nzType="primary" class="rounded-full" dawnPreventDoubleClick [nzLoading]="saving()" (click)="save()">{{ 'common.save' | translate }}</button>
-        </ng-template>
-      </nz-modal>
+          </div>
+        </form>
+      </app-admin-drawer-shell>
     </div>
   `,
 })
 export class AdminCampaignsComponent implements OnInit {
+  readonly embedded = input(false);
   private readonly svc = inject(MerchandisingService);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
@@ -146,17 +186,23 @@ export class AdminCampaignsComponent implements OnInit {
   readonly saving = signal(false);
   readonly loadError = signal<string | null>(null);
   readonly campaigns = signal<CampaignDto[]>([]);
+  readonly query = signal('');
   readonly modalVisible = signal(false);
   readonly editingId = signal<number | null>(null);
-  readonly liveCount = computed(() => this.campaigns().filter((c) => c.liveNow).length);
 
-  readonly form = this.fb.nonNullable.group({
-    name: ['', [Validators.required, Validators.maxLength(255)]],
-    description: [''],
-    startsAt: ['', Validators.required],
-    endsAt: ['', Validators.required],
-    perUserLimit: [1, [Validators.required, Validators.min(1)]],
-    active: [true],
+  readonly filteredCampaigns = computed(() => {
+    const q = this.query().toLowerCase().trim();
+    if (!q) return this.campaigns();
+    return this.campaigns().filter((c) => c.name.toLowerCase().includes(q));
+  });
+
+  readonly form = this.fb.group({
+    name: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(255)]),
+    description: this.fb.nonNullable.control(''),
+    startsAt: this.fb.control<Date | null>(null, Validators.required),
+    endsAt: this.fb.control<Date | null>(null, Validators.required),
+    perUserLimit: this.fb.nonNullable.control(1, [Validators.required, Validators.min(1)]),
+    active: this.fb.nonNullable.control(true),
   });
 
   ngOnInit(): void {
@@ -176,14 +222,8 @@ export class AdminCampaignsComponent implements OnInit {
     this.editingId.set(null);
     const now = new Date();
     const next = new Date(now.getTime() + 7 * 86400000);
-    this.form.reset({
-      name: '',
-      description: '',
-      startsAt: now.toISOString().slice(0, 16),
-      endsAt: next.toISOString().slice(0, 16),
-      perUserLimit: 1,
-      active: true,
-    });
+    this.form.reset({ name: '', description: '', startsAt: now, endsAt: next, perUserLimit: 1, active: true });
+    this.form.markAsPristine();
     this.modalVisible.set(true);
   }
 
@@ -192,22 +232,24 @@ export class AdminCampaignsComponent implements OnInit {
     this.form.reset({
       name: c.name,
       description: c.description ?? '',
-      startsAt: c.startsAt.slice(0, 16),
-      endsAt: c.endsAt.slice(0, 16),
+      startsAt: new Date(c.startsAt),
+      endsAt: new Date(c.endsAt),
       perUserLimit: c.perUserLimit,
       active: c.active,
     });
+    this.form.markAsPristine();
     this.modalVisible.set(true);
   }
 
   save(): void {
     if (this.form.invalid) { markFormTouched(this.form); return; }
     const v = this.form.getRawValue();
+    if (!v.startsAt || !v.endsAt) return;
     const payload = {
       name: v.name.trim(),
       description: v.description.trim() || null,
-      startsAt: new Date(v.startsAt).toISOString(),
-      endsAt: new Date(v.endsAt).toISOString(),
+      startsAt: v.startsAt.toISOString(),
+      endsAt: v.endsAt.toISOString(),
       perUserLimit: Number(v.perUserLimit) || 1,
       active: v.active,
     };

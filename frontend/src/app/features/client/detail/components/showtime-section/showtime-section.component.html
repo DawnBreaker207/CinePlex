@@ -40,19 +40,22 @@
 
         <div class="flex flex-wrap gap-2.5">
           @for (show of cinema.showtimes; track show.id) {
-            @let disabled = show.availableSeats === 0 || isPastShowtime(show.time);
+            @let past = isPastShowtime(show.time);
+            @let soldOut = !past && show.availableSeats === 0;
             <button
               type="button"
               (click)="selectShowtime(cinema.id, show)"
-              [disabled]="disabled"
-              [attr.aria-label]="show.time + ' - ' + (disabled ? ('detail.soldOut' | translate) : show.availableSeats)"
+              [disabled]="past"
+              [attr.aria-label]="show.time + ' - ' + (soldOut ? 'Đăng ký chờ vé' : past ? 'Đã chiếu' : show.availableSeats)"
               class="group min-w-[116px] rounded-xl border-0 px-4 py-2.5 text-center transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40"
               [ngClass]="
-                disabled
+                past
                   ? 'bg-[var(--color-surface-elevated)] text-[var(--color-muted)]'
-                  : show.availableSeats > 0 && show.availableSeats < 5
-                    ? 'bg-warning/12 hover:bg-warning text-[var(--color-surface)] hover:text-neutral-950 cursor-pointer'
-                    : 'bg-surface-card shadow-[0_2px_10px_rgba(17,17,21,0.06)] dark:shadow-none dark:bg-[var(--color-surface-elevated)] hover:bg-primary hover:text-white cursor-pointer'
+                  : soldOut
+                    ? 'bg-[var(--color-surface-elevated)] text-[var(--color-text-secondary)] hover:bg-amber-500/15 cursor-pointer border border-dashed border-[var(--color-border)]'
+                    : show.availableSeats > 0 && show.availableSeats < 5
+                      ? 'bg-warning/12 hover:bg-warning text-[var(--color-surface)] hover:text-neutral-950 cursor-pointer'
+                      : 'bg-surface-card shadow-[0_2px_10px_rgba(17,17,21,0.06)] dark:shadow-none dark:bg-[var(--color-surface-elevated)] hover:bg-primary hover:text-white cursor-pointer'
               "
             >
               <div class="flex items-baseline justify-center gap-1.5">
@@ -64,14 +67,14 @@
               @if (show.availableSeats >= 0) {
                 <div
                   class="mt-0.5 text-xs tabular-nums font-medium opacity-80"
-                  [class.text-warning]="!disabled && show.availableSeats > 0 && show.availableSeats < 5"
+                  [class.text-warning]="!past && !soldOut && show.availableSeats > 0 && show.availableSeats < 5"
                 >
                   {{
-                    isPastShowtime(show.time)
+                    past
                       ? 'Đã chiếu'
-                      : show.availableSeats > 0
-                        ? show.availableSeats + ' ' + ('detail.seatsAvailable' | translate)
-                        : ('detail.soldOut' | translate)
+                      : soldOut
+                        ? 'Hết vé · Chờ'
+                        : show.availableSeats + ' ' + ('detail.seatsAvailable' | translate)
                   }}
                 </div>
               }
