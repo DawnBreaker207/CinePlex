@@ -101,6 +101,8 @@ export class AdminLayoutComponent implements OnInit {
     { path: '/admin/theater', icon: 'shop', label: 'sidebar.theaters', roles: MANAGER_ROLES },
     { path: '/admin/showtime', icon: 'calendar', label: 'sidebar.showtimes', roles: MANAGER_ROLES },
     { path: '/admin/combos', icon: 'gift', label: 'sidebar.combos', roles: MANAGER_ROLES },
+    { path: '/admin/campaigns', icon: 'fire', label: 'sidebar.campaigns', roles: MANAGER_ROLES },
+    { path: '/admin/pricing', icon: 'dollar', label: 'sidebar.pricing', roles: MANAGER_ROLES },
     { path: '/admin/reservation', icon: 'ordered-list', label: 'sidebar.bookings', roles: MANAGER_ROLES },
     { path: '/admin/voucher', icon: 'tags', label: 'profile.voucher', roles: MANAGER_ROLES },
     { path: '/admin/article', icon: 'file-text', label: 'sidebar.articles', roles: ADMIN_ENTRY_ROLES },

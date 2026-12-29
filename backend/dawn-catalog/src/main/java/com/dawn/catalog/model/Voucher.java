@@ -88,6 +88,9 @@ public class Voucher extends AbstractMappedEntity {
     @Column(name = "created_by_admin_id")
     private Long createdByAdminId;
 
+    @Column(name = "campaign_id")
+    private Long campaignId;
+
     @Version
     @Column(name = "version")
     private Long version;

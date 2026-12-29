@@ -28,6 +28,13 @@ public final class LogConstant {
         public static final String COMBO_STATUS_UPDATE = "COMBO_STATUS_UPDATE";
         public static final String COMBO_COUNTER_SALE = "COMBO_COUNTER_SALE";
         public static final String COMBO_COLLECT = "COMBO_COLLECT";
+        public static final String CAMPAIGN_CREATE = "CAMPAIGN_CREATE";
+        public static final String CAMPAIGN_UPDATE = "CAMPAIGN_UPDATE";
+        public static final String CAMPAIGN_DELETE = "CAMPAIGN_DELETE";
+        public static final String PRICING_BASE_UPDATE = "PRICING_BASE_UPDATE";
+        public static final String PRICING_RULE_CREATE = "PRICING_RULE_CREATE";
+        public static final String PRICING_RULE_UPDATE = "PRICING_RULE_UPDATE";
+        public static final String PRICING_RULE_DELETE = "PRICING_RULE_DELETE";
 
         private Action() {
         }
@@ -40,6 +47,9 @@ public final class LogConstant {
         public static final String RESERVATION = "RESERVATION";
         public static final String COMBO = "COMBO";
         public static final String COMBO_ORDER = "COMBO_ORDER";
+        public static final String CAMPAIGN = "CAMPAIGN";
+        public static final String PRICING_RULE = "PRICING_RULE";
+        public static final String SEAT_BASE_PRICE = "SEAT_BASE_PRICE";
 
         private Entity() {
         }

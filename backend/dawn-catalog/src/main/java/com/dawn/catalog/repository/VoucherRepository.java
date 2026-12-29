@@ -55,4 +55,5 @@ public interface VoucherRepository extends JpaRepository<Voucher, Long> {
             WHERE uv.userId = :userId AND uv.voucherId = :voucherId AND uv.status = 'AVAILABLE'
             """)
     long countActiveByUserIdAndVoucherId(@Param("userId") Long userId, @Param("voucherId") Long voucherId);
+    java.util.List<Voucher> findByCampaignId(Long campaignId);
 }

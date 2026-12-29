@@ -124,6 +124,26 @@ export const ADMIN_ROUTES: Routes = [
           ),
       },
       {
+        path: 'campaigns',
+        title: 'admin.campaign.manage',
+        canActivate: [roleGuard],
+        data: { roles: MANAGER_ROLES },
+        loadComponent: () =>
+          import('@features/admin/campaigns/campaigns.component').then(
+            (m) => m.AdminCampaignsComponent,
+          ),
+      },
+      {
+        path: 'pricing',
+        title: 'admin.pricing.manage',
+        canActivate: [roleGuard],
+        data: { roles: MANAGER_ROLES },
+        loadComponent: () =>
+          import('@features/admin/pricing/pricing.component').then(
+            (m) => m.AdminPricingComponent,
+          ),
+      },
+      {
         path: 'voucher',
         title: 'admin.voucher',
         canActivate: [roleGuard],
