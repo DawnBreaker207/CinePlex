@@ -29,3 +29,18 @@ Rà soát schema `V1..V17` phát hiện **7 vấn đề kiến trúc DB** ngăn 
 - Khi chạy **production** có dữ liệu lớn (> 5M dòng), **không** chạy `V18` trực tiếp trong giờ cao điểm — dùng **`gh-ost` / `pt-online-schema-change`** cho `ALTER TABLE` lớn.
 - Khi `audit_log` > 10M hoặc `seat_instance` > 20M: bật `RANGE COLUMNS (created_at)` / archive theo blueprint tại [scale-10m-100m-benchmark-and-partitioning.md](../operations/scale-10m-100m-benchmark-and-partitioning.md).
 - Sau khi toàn bộ code đọc/ghi `payment` chuyển sang `reservation_id`, có thể thêm `NOT NULL` + `FK fk_payment_reservation`.
+
+## 3. Cắt fan-out thừa: `audit_log` & thiết kế tương lai `sparse seat_instance`
+
+### 3.1. Đã cắt `OUTBOX_PUBLISHED` khỏi `audit_log`
+- `OutboxBatchProcessor` trước đó ghi 1 dòng `audit_log` append-only vĩnh viễn cho **mỗi** message outbox gửi thành công (`OUTBOX_PUBLISHED`), gây dư ~20–40% dung lượng `audit_log` (trong khi trạng thái `SENT` đã tồn tại trong bảng `outbox` 30 ngày).
+- Hiện chỉ ghi `OUTBOX_FAILED` (sự kiện cần điều tra/cảnh báo) + các sự kiện nghiệp vụ/tiền bạc/bảo mật.
+
+### 3.2. Phương án `sparse seat_instance` (chỉ áp dụng khi > 50M dòng)
+- **Hiện tại (eager):** tạo sẵn `140` dòng `seat_instance` ngay khi Admin tạo 1 suất chiếu. Đơn giản, query nhanh, ổn định tới ~`50M` dòng (`R ≈ 10M`).
+- **Tương lai (sparse, khi vượt 50M–100M dòng hoặc nhiều suất vắng):**
+  1. Không pre-insert `seat_instance` khi tạo suất chiếu; **chỉ INSERT dòng `seat_instance`** khi ghế đầu tiên được giữ/mua (dựa vào `UNIQUE KEY uk_seat_showtime (showtime_id, seat_template_id)` chống race).
+  2. `SeatReadQueryService.findSeatsFast(showtimeId)` đổi hướng join thành:
+     `FROM seat_template st JOIN showtime s ON s.room_id = st.room_id LEFT JOIN seat_instance si ON si.showtime_id = s.id AND si.seat_template_id = st.id`.
+  3. Ghế không có dòng `si` mặc định hiểu là `AVAILABLE` với giá tính từ `seat_base_prices` + `pricing_rules` (cache `TwoTierCache`).
+  4. **Lợi ích:** cắt `~50–70%` tổng số dòng và dung lượng `seat_instance` ở các suất tỷ lệ lấp đầy thấp; **Đánh đổi:** chuyển tranh chấp ghế từ `UPDATE` sang `INSERT ... ON DUPLICATE KEY` / `DataIntegrityViolationException`, cần test đua `SeatHoldLuaRaceIT` + DB race trước khi chuyển đổi.

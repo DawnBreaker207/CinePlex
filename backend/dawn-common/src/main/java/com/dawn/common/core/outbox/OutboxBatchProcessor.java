@@ -43,10 +43,7 @@ public class OutboxBatchProcessor {
                 sendAndConfirm(outbox, payload);
                 outbox.setStatus("SENT");
                 outboxRepository.save(outbox);
-                auditLogService.record("OUTBOX_PUBLISHED", "OUTBOX", String.valueOf(outbox.getId()), null, null, "SENT",
-                        "aggregateType=" + outbox.getAggregateType() + ", aggregateId=" + outbox.getAggregateId(),
-                        "SUCCESS", AuditLogService.clientIp(), null, null);
-                log.info("Outbox {} published for {} {}", outbox.getId(), outbox.getAggregateType(), outbox.getAggregateId());
+                log.debug("Outbox {} published for {} {}", outbox.getId(), outbox.getAggregateType(), outbox.getAggregateId());
             } catch (ObjectOptimisticLockingFailureException e) {
                 log.info("Outbox {} already claimed by another publisher, skipping", outbox.getId());
             } catch (JsonProcessingException | RuntimeException e) {
