@@ -80,10 +80,6 @@
       white-space: nowrap;
       transform: translate(-50%, -50%);
     }
-    .icon {
-      position: absolute;
-      object-fit: contain;
-    }
   </style>
 </head>
 <body>
@@ -95,13 +91,10 @@
     <div class="title">Modular Monolith</div>
 
     <!-- Client (Angular + Docker) -->
-    <img class="icon" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/angular/angular-original.svg" style="left: 112px; top: 325px; width: 64px; height: 64px;" alt="Angular" />
     <div class="group-title" style="left: 42px; top: 398px; width: 204px;">Client</div>
     <div class="sub" style="left: 42px; top: 428px; width: 204px;">localhost:4200</div>
-    <img class="icon" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg" style="left: 202px; top: 446px; width: 34px; height: 34px;" alt="Docker" />
 
     <!-- Nginx -->
-    <img class="icon" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nginx/nginx-original.svg" style="left: 342px; top: 350px; width: 58px; height: 58px;" alt="Nginx" />
     <div class="group-title" style="left: 312px; top: 420px; width: 118px;">Nginx</div>
 
     <!-- Modules Header -->
@@ -130,16 +123,9 @@
 
     <!-- Message Broker (RabbitMQ) -->
     <div class="group-title" style="left: 585px; top: 722px; width: 320px;">Message Broker</div>
-    <img class="icon" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/rabbitmq/rabbitmq-original.svg" style="left: 920px; top: 696px; width: 72px; height: 72px;" alt="RabbitMQ" />
 
     <!-- Backing Services (MySQL + Redis) -->
     <div class="group-title" style="left: 1235px; top: 108px; width: 250px;">Backing Services</div>
-    <img class="icon" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/mysql/mysql-original-wordmark.svg" style="left: 1280px; top: 175px; width: 160px; height: 120px;" alt="MySQL" />
-    <img class="icon" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/redis/redis-original-wordmark.svg" style="left: 1285px; top: 388px; width: 150px; height: 110px;" alt="Redis" />
-
-    <!-- Spring Boot & Docker Corner Logos -->
-    <img class="icon" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/spring/spring-original.svg" style="left: 525px; top: 765px; width: 70px; height: 70px;" alt="Spring Boot" />
-    <img class="icon" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg" style="left: 1405px; top: 765px; width: 74px; height: 74px;" alt="Docker" />
 
     <!-- Data-Flow Labels -->
     <div class="flow-pill" style="left: 277px; top: 368px;">HTTPS / SSE</div>
@@ -155,7 +141,7 @@
   const svg = document.getElementById('rough-layer');
   const rc = rough.svg(svg);
 
-  function add(node) { svg.appendChild(node); }
+  function add(node, parent = svg) { parent.appendChild(node); }
 
   function arrowHead(x, y, angleDeg, color = '#1e293b') {
     const rad = (angleDeg * Math.PI) / 180;
@@ -214,9 +200,8 @@
   }));
 
   // 6. Core Booking Data Flow (dashed subtle arrows inside Modules)
-  curvedArrow([[952, 196], [915, 196], [875, 196]], '#475569', true, 180); // Booking -> Cinema
-  curvedArrow([[1035, 232], [1035, 250], [1035, 266]], '#475569', true, 90); // Booking -> Payment
-  // Module -> Common dashed connectors
+  curvedArrow([[952, 196], [915, 196], [875, 196]], '#475569', true, 180);
+  curvedArrow([[1035, 232], [1035, 250], [1035, 266]], '#475569', true, 90);
   curvedArrow([[640, 444], [640, 470], [640, 496]], '#64748b', true, 90);
   curvedArrow([[837, 444], [837, 470], [837, 496]], '#64748b', true, 90);
   curvedArrow([[1035, 444], [1035, 470], [1035, 496]], '#64748b', true, 90);
@@ -235,24 +220,114 @@
     fill: '#d0ebff', fillStyle: 'hachure', fillWeight: 0.8, hachureGap: 10, roughness: 1.3
   }));
 
-  // 9. Main Data-Flow Arrows (Curved Excalidraw style)
-  // Client <-> Nginx (HTTPS / SSE)
+  // 9. Main Data-Flow Arrows
   curvedArrow([[250, 392], [280, 388], [310, 392]], '#e03131', false, 0);
   curvedArrow([[310, 412], [280, 416], [250, 412]], '#1e293b', true, 180);
-
-  // Nginx -> Modular Monolith (REST / WS)
   curvedArrow([[432, 398], [480, 394], [526, 398]], '#1e293b', false, 0);
-
-  // Modules -> MySQL (JPA / Flyway)
   curvedArrow([[1147, 236], [1190, 228], [1232, 236]], '#1971c2', false, 0);
-
-  // Modules <-> Redis (Lua Hold / Cache)
   curvedArrow([[1147, 448], [1190, 442], [1232, 448]], '#dc2626', false, 0);
   curvedArrow([[1232, 466], [1190, 472], [1147, 466]], '#dc2626', true, 180);
-
-  // Modules -> RabbitMQ (Outbox Events) & RabbitMQ -> Modules (Async / DLQ)
   curvedArrow([[660, 612], [650, 642], [670, 672]], '#e8590c', false, 90);
   curvedArrow([[1015, 672], [1035, 642], [1015, 612]], '#2f9e44', false, -90);
+
+  // 10. Official SVG Logos rendered through Rough.js for 100% Excalidraw consistency
+  function resolveAttr(el, attr, fallback = null) {
+    let cur = el;
+    while (cur && cur.nodeType === 1) {
+      const val = cur.getAttribute(attr);
+      if (val) return val;
+      cur = cur.parentElement;
+    }
+    return fallback;
+  }
+
+  async function drawSvgAsRough(url, x, y, w, h, roughness = 0.9) {
+    const res = await fetch(url);
+    const text = await res.text();
+    const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    const srcSvg = doc.querySelector('svg');
+    const vb = (srcSvg.getAttribute('viewBox') || '0 0 128 128').trim().split(/[\s,]+/).map(Number);
+    const [vx, vy, vw, vh] = vb.length === 4 ? vb : [0, 0, 128, 128];
+    const scale = Math.min(w / vw, h / vh);
+    const dx = x + (w - vw * scale) / 2 - vx * scale;
+    const dy = y + (h - vh * scale) / 2 - vy * scale;
+
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('transform', `translate(${dx}, ${dy}) scale(${scale})`);
+
+    const shapes = srcSvg.querySelectorAll('path, polygon, rect, circle, ellipse');
+    const sw = Math.max(0.8, 1.4 / scale);
+    for (const sh of shapes) {
+      let fill = resolveAttr(sh, 'fill', '#1e293b');
+      if (fill === 'none' || fill.startsWith('url(')) fill = null;
+      const stroke = resolveAttr(sh, 'stroke', '#1e293b');
+      const opts = {
+        roughness,
+        bowing: 0.9,
+        stroke: stroke === 'none' ? '#1e293b' : stroke,
+        strokeWidth: sw,
+        fillStyle: 'solid',
+      };
+      if (fill) opts.fill = fill;
+
+      const tag = sh.tagName.toLowerCase();
+      if (tag === 'path') {
+        const d = sh.getAttribute('d');
+        if (d) {
+          try {
+            g.appendChild(rc.path(d, opts));
+          } catch {
+            const clone = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            clone.setAttribute('d', d);
+            if (fill) clone.setAttribute('fill', fill);
+            clone.setAttribute('stroke', opts.stroke);
+            clone.setAttribute('stroke-width', String(sw * 0.9));
+            g.appendChild(clone);
+          }
+        }
+      } else if (tag === 'polygon') {
+        const pts = (sh.getAttribute('points') || '').trim().split(/[\s,]+/).map(Number);
+        const pairs = [];
+        for (let i = 0; i + 1 < pts.length; i += 2) pairs.push([pts[i], pts[i + 1]]);
+        if (pairs.length) g.appendChild(rc.polygon(pairs, opts));
+      } else if (tag === 'rect') {
+        const rx = Number(sh.getAttribute('x') || 0);
+        const ry = Number(sh.getAttribute('y') || 0);
+        const rw = Number(sh.getAttribute('width') || 0);
+        const rh = Number(sh.getAttribute('height') || 0);
+        if (rw > 0 && rh > 0) g.appendChild(rc.rectangle(rx, ry, rw, rh, opts));
+      } else if (tag === 'circle') {
+        const cx = Number(sh.getAttribute('cx') || 0);
+        const cy = Number(sh.getAttribute('cy') || 0);
+        const r = Number(sh.getAttribute('r') || 0);
+        if (r > 0) g.appendChild(rc.circle(cx, cy, r * 2, opts));
+      } else if (tag === 'ellipse') {
+        const cx = Number(sh.getAttribute('cx') || 0);
+        const cy = Number(sh.getAttribute('cy') || 0);
+        const erx = Number(sh.getAttribute('rx') || 0);
+        const ery = Number(sh.getAttribute('ry') || 0);
+        if (erx > 0 && ery > 0) g.appendChild(rc.ellipse(cx, cy, erx * 2, ery * 2, opts));
+      }
+    }
+    svg.appendChild(g);
+  }
+
+  const DEVICON = 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/';
+  Promise.all([
+    drawSvgAsRough(DEVICON + 'angular/angular-original.svg', 112, 325, 64, 64, 0.85),
+    drawSvgAsRough(DEVICON + 'docker/docker-original.svg', 200, 444, 36, 36, 0.8),
+    drawSvgAsRough(DEVICON + 'nginx/nginx-original.svg', 342, 350, 58, 58, 0.85),
+    drawSvgAsRough(DEVICON + 'rabbitmq/rabbitmq-original.svg', 920, 696, 72, 72, 0.9),
+    drawSvgAsRough(DEVICON + 'mysql/mysql-original-wordmark.svg', 1278, 175, 164, 122, 0.75),
+    drawSvgAsRough(DEVICON + 'redis/redis-original-wordmark.svg', 1285, 388, 150, 110, 0.8),
+    drawSvgAsRough(DEVICON + 'spring/spring-original.svg', 525, 765, 70, 70, 0.85),
+    drawSvgAsRough(DEVICON + 'docker/docker-original.svg', 1405, 765, 74, 74, 0.85),
+  ]).then(() => {
+    window.__diagramReady = true;
+  }).catch((err) => {
+    console.error(err);
+    window.__diagramError = err.message;
+  });
 </script>
 </body>
 </html>
