@@ -22,6 +22,7 @@
 | Code trong `frontend/` | `docs/rules/frontend.md` |
 | Viết, sửa hoặc chạy test (unit, ArchUnit, E2E) | `docs/rules/testing.md` |
 | Bảo mật, phân quyền, thanh toán, SRE | `docs/security/INVARIANTS.md` |
+| Triển khai nâng cấp, sửa conflict hoặc bàn giao giữa các Agent | `docs/architecture/master-plan.md` |
 
 ## Tuyệt đối không làm — Backend & Infra
 
@@ -35,3 +36,12 @@
 | 6 | Bỏ demo seed SQL vào `db/migration/` mặc định | Seed demo đặt ở `db/seed/` và chỉ nạp qua profile `local` |
 | 7 | Gọi payment gateway / AI / HTTP ngoài bên trong DB `@Transactional` | Giữ transaction ngắn, tránh giữ lock & connection pool |
 | 8 | Bắn SSE / RabbitMQ / xóa cache trước khi DB commit | Dùng `AfterCommit.run(...)` |
+
+## Tuyệt đối không làm — Frontend & AI (`dawn-ai`)
+
+| # | Không được | Lý do |
+| --- | --- | --- |
+| 1 | Dùng role `MODERATOR` hoặc hardcode chỉ `ROLE_ADMIN` | Đồng bộ 5 role `USER \| STAFF \| MANAGER \| ADMIN \| OWNER` với `roleGuard` |
+| 2 | Commit TMDB JWT token hoặc secrets vào `environment*.ts` | Gọi TMDB qua Backend Proxy `/api/v1/movie/tmdb/**` |
+| 3 | Để `console.log`/`error` thừa trong service hoặc dùng `via.placeholder.com` | Giữ console sạch, fallback qua `/assets/images/placeholder-poster.svg` |
+| 4 | Thêm tool mutate (hủy vé, hoàn tiền, duyệt review) vào AI Chat | `dawn-ai` là **Read-Only** tuyệt đối; bọc untrusted text trong `<untrusted_data>` |

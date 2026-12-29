@@ -26,6 +26,8 @@
 | Tài liệu | Đối tượng | Nội dung chính |
 | --- | --- | --- |
 | [overview.md](./architecture/overview.md) | AI, Developer | Kiến trúc Modular Monolith (10 module `dawn-*`), luồng đặt vé 3 pha, SSE, hạ tầng |
+| [master-plan.md](./architecture/master-plan.md) | AI, Tech Lead | Lộ trình 8 pha (Non-SaaS), danh sách conflict P0/P1, hạng mục nâng cấp & Gate kiểm chứng |
+| [technical-debt-audit.md](./architecture/technical-debt-audit.md) | Tech Lead, Developer | Snapshot audit technical debt read-only ngày 2026-12-28 |
 | [state-machine.md](./architecture/state-machine.md) | AI, Backend | State machine của Reservation, Seat và Payment |
 | [database-schema.md](./database-schema.md) | Backend, DBA | Lược đồ cơ sở dữ liệu MySQL & quan hệ bảng |
 

@@ -18,7 +18,7 @@ CinePlex cho phép khách xem thông tin phim và lịch chiếu, người dùng
 ### Người dùng đã đăng nhập (User)
 - **`UC-04` Đăng ký, xác thực email & đăng nhập**: Người dùng tạo tài khoản, xác thực qua email, đăng nhập và tự động làm mới phiên.
 - **`UC-05` Xem sơ đồ ghế & giữ ghế thời gian thực**: Người dùng mở sơ đồ ghế của suất chiếu, chọn ghế đơn/đôi và thấy trạng thái ghế của người khác cập nhật tức thời.
-- **`UC-06` Áp mã giảm giá (Voucher) & chọn combo**: Người dùng nhập mã voucher hợp lệ để tính lại tổng tiền trước khi thanh toán.
+- **`UC-06` Áp mã giảm giá (Voucher)**: Người dùng nhập mã voucher hợp lệ để tính lại tổng tiền trước khi thanh toán. *(Ghi chú: tính năng chọn Combo bắp nước tạm ẩn khỏi luồng thanh toán trực tuyến cho đến khi hệ thống lưu trữ và tính tiền Combo ở máy chủ.)*
 - **`UC-07` Thanh toán & nhận vé**: Người dùng thanh toán qua VNPay/MoMo/Mock; khi thành công hệ thống xác nhận đơn và gửi vé điện tử kèm mã vạch/QR.
 - **`UC-08` Xem lịch sử đặt vé & hủy vé**: Người dùng xem các vé sắp tới/đã đặt và gửi yêu cầu hủy khi đủ điều kiện.
 
@@ -28,7 +28,7 @@ CinePlex cho phép khách xem thông tin phim và lịch chiếu, người dùng
 
 ### Quản trị viên & Tài chính (Admin / Finance)
 - **`UC-11` Quản lý phim & bài viết**: Quản trị viên thêm/sửa/xóa phim (hỗ trợ lấy metadata từ TMDB) và quản lý tin tức/khuyến mãi.
-- **`UC-12` Quản lý cụm rạp, phòng chiếu & sơ đồ ghế**: Quản trị viên thiết lập rạp, phòng chiếu, thiết kế bố cục ghế (ghế thường, VIP, ghế đôi).
+- **`UC-12` Quản lý cụm rạp, phòng chiếu & sơ đồ ghế**: Quản trị viên thiết lập rạp, phòng chiếu, thiết kế bố cục ghế (ghế thường, VIP, ghế đôi, ghế xe lăn).
 - **`UC-13` Quản lý suất chiếu & voucher**: Quản trị viên lập lịch chiếu theo phòng/giờ và tạo/duyệt voucher (quy trình 2 người: tạo và phê duyệt).
 - **`UC-14` Xử lý hoàn tiền & xem báo cáo**: Bộ phận tài chính duyệt/từ chối yêu cầu hoàn tiền; quản trị viên xem dashboard doanh thu và xuất báo cáo.
 
@@ -36,7 +36,7 @@ CinePlex cho phép khách xem thông tin phim và lịch chiếu, người dùng
 
 ## 3. Quy tắc nghiệp vụ cốt lõi (`BR-xx`)
 
-- **`BR-01` Thời hạn giữ ghế mềm**: Ghế được giữ tạm tối đa **15 phút**; hết hạn chưa thanh toán thì ghế tự động giải phóng cho khách khác.
+- **`BR-01` Thời hạn giữ ghế mềm**: Ghế được giữ tạm tối đa **15 phút**; hết hạn chưa thanh toán thì ghế tự động giải phóng cho khách khác. Khi áp dụng voucher trong thời gian giữ ghế, hạn giữ khóa ghế phải được đồng bộ với hạn đơn.
 - **`BR-02` Chống đặt trùng & thanh toán trùng**: Một ghế trong cùng suất chiếu không thể bán cho hai đơn; mỗi yêu cầu tạo giao dịch thanh toán chỉ được xử lý một lần (chặn double-submit). Nếu hạ tầng khóa phân tán gặp sự cố, hệ thống từ chối tạo giao dịch thanh toán mới để tránh bán trùng.
 - **`BR-03` Kiểm soát hoàn tiền 2 bước**: Đơn đã thanh toán khi hủy sẽ chuyển sang trạng thái chờ hoàn tiền và bắt buộc phải được tài khoản có quyền Tài chính phê duyệt hoặc từ chối.
 - **`BR-04` Khóa tài khoản khi đăng nhập sai**: Nhập sai mật khẩu liên tiếp quá ngưỡng cho phép sẽ bị tạm khóa đăng nhập trong một khoảng thời gian.
@@ -44,10 +44,18 @@ CinePlex cho phép khách xem thông tin phim và lịch chiếu, người dùng
 - **`BR-06` Quyền sở hữu dữ liệu đặt vé**: Người dùng chỉ được xem, khôi phục hoặc hủy đơn đặt vé thuộc quyền sở hữu của chính mình (trừ quản trị viên).
 - **`BR-07` Giới hạn truy vấn phân trang**: Mọi danh sách phân trang bị giới hạn tối đa **100 phần tử/trang**.
 - **`BR-08` Kiểm tra tệp tải lên**: Ảnh poster/thumbnail tải lên phải là định dạng ảnh hợp lệ theo chữ ký nhị phân thực tế của tệp, không chỉ tin vào phần mở rộng tên tệp.
+- **`BR-09` Ngưỡng cắt đặt vé trực tuyến & hiển thị lịch chiếu**: Đặt vé trực tuyến đóng **15 phút trước giờ chiếu**. Toàn bộ kênh khách hàng phải ẩn các suất đã quá ngưỡng cắt hoặc đã hủy; suất sắp chiếu nhưng hết ghế được hiển thị mờ với nhãn hết ghế. Phim được xếp vào nhóm đang chiếu nếu đã đến ngày phát hành và còn ít nhất một suất sắp chiếu; nếu hôm nay đã hết suất, màn hình lịch chiếu tự động chọn ngày gần nhất còn suất. Riêng màn hình quản trị vẫn xem được đầy đủ các suất đã qua để tra cứu.
+- **`BR-10` Quy tắc bán vé tại quầy & soát vé**: Cửa sổ soát vé vào rạp mở từ **30 phút trước giờ chiếu** đến **20 phút sau giờ chiếu**. Bán vé tại quầy được phép thực hiện đến tối đa **20 phút sau giờ chiếu** nhưng bắt buộc từ chối nếu suất đã hủy hoặc ghế đang có khách trực tuyến giữ tạm. Mọi giao dịch bán tại quầy phải ghi nhận thanh toán tương ứng để doanh thu báo cáo khớp với số vé bán ra.
+- **`BR-11` Chính sách xóa mềm bảo toàn lịch sử**: Phim, cụm rạp, phòng chiếu, ghế mẫu và bài viết khi xóa chỉ chuyển sang trạng thái ngừng hoạt động; suất chiếu dùng trạng thái đã hủy; voucher dùng trạng thái lưu trữ. Không xóa cứng làm mất lịch sử vé và giao dịch.
+- **`BR-12` Đồng bộ giá hiển thị và giá thanh toán**: Giá hiển thị cho khách ở mọi bước đặt vé phải tính đúng theo từng loại ghế (thường, VIP, ghế đôi), trừ đúng mức giảm voucher đã áp dụng và khớp hoàn toàn với số tiền gửi sang cổng thanh toán.
 
 ---
 
 ## 4. Khác biệt với code
 
-- Hiện trạng các chức năng `UC-01`..`UC-14` và quy tắc `BR-01`..`BR-08` đều đã khớp với cài đặt thực tế sau Sprint 1–4.
+Các điểm lệch sau đã được ghi nhận qua kiểm toán và đang được chuẩn hóa theo lộ trình đồng bộ domain:
+- Một số màn hình đặt vé vẫn hiển thị bước Combo cộng tiền ở giao diện nhưng máy chủ chưa lưu/tính tiền Combo (vi phạm `BR-12` → tạm ẩn Combo theo `UC-06`).
+- Bán vé tại quầy chưa tạo bản ghi thanh toán tương ứng (lệch doanh thu báo cáo) và chưa kiểm tra khóa giữ ghế của khách trực tuyến (`BR-10`).
+- Truy vấn lịch chiếu mặc định còn trả cả suất đã hủy hoặc quá giờ cắt (`BR-09`), sắp xếp giảm dần theo ngày làm trôi lịch hôm nay, và một số luồng xóa phim/rạp/bài viết vẫn gọi xóa cứng (`BR-11`).
+- Một số enum và tên trường giữa máy chủ và giao diện (vai trò nhân viên/quản lý, ghế xe lăn, trạng thái thanh toán thất bại, mã đơn đặt vé ở lịch sử) đang lệch nhau và sẽ được đồng bộ theo [database-schema.md](../database-schema.md) và [endpoints.md](../api/endpoints.md).
 - Lưu ý vận hành: `UC-10` (quét camera trực tiếp) phụ thuộc API `BarcodeDetector` của trình duyệt (hỗ trợ tốt trên Chrome/Edge); trên trình duyệt không hỗ trợ, nhân viên nhập mã đơn thủ công.

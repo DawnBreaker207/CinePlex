@@ -26,13 +26,17 @@ cp .example.env .env
 ```
 
 > [!IMPORTANT]
-> Khi chạy bên trong Docker network, `SPRING_DATASOURCE_URL` phải dùng tên service `mysql` thay vì `localhost` (ví dụ: `jdbc:mysql://mysql:3306/cineplex_db`).
+> Khi chạy bên trong Docker network, `SPRING_DATASOURCE_URL` phải dùng tên service `mysql` thay vì `localhost` (ví dụ: `jdbc:mysql://mysql:3306/booking_ticket`).
 
 | Nhóm | Biến môi trường | Giá trị mẫu / Mô tả |
 | --- | --- | --- |
 | Infrastructure | `MYSQL_PORT` / `REDIS_PORT` / `SPRING_PORT` | `3307` / `6379` / `8888` |
-| Database | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | `jdbc:mysql://mysql:3306/cineplex_db` |
+| Database | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | `jdbc:mysql://mysql:3306/booking_ticket` |
+| Crypto Master Key | `APP_CRYPTO_MASTER_KEY` | 32-byte base64 key cho `SecretEnvelope` (bắt buộc ở `prod`) |
+| VietQR | `VIETQR_BANK_BIN`, `VIETQR_ACCOUNT_NO`, `VIETQR_WEBHOOK_SECRET` | Webhook HMAC-SHA256 tương thích SePay/Casso/PayOS |
+| Storage | `APP_STORAGE_PROVIDER` (`local`/`s3`), `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | S3/SeaweedFS hoặc Local |
 | Frontend Runtime | `APP_API_URL` | URL API inject vào `/assets/config.js` qua `frontend/docker/entrypoint.sh` |
+| TMDB | `TMDB_API_KEY` | TMDB API Read Access Token, chỉ dùng bởi backend proxy |
 | VNPay | `VNPAY_TMN_CODE`, `VNPAY_SECRET_KEY`, `VNPAY_RETURN_URL` | Sandbox VNPay (`http://localhost:4200/paymentResult`) |
 | Mailtrap | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | `sandbox.smtp.mailtrap.io` |
 | Auth (JWT) | `JWT_SECRET`, `JWT_EXPIRATION`, `JWT_REFRESH_EXPIRATION` | Secret key & TTL (access ≤ 15m, refresh ≤ 7d) |
@@ -85,14 +89,8 @@ docker compose -f infra/docker-compose.yml down -v
 | --- | --- |
 | Frontend App | `http://localhost:4200` |
 | Backend API | `http://localhost:8888` |
-| Swagger UI | `http://localhost:8888/api/v1/swagger-ui.html` |
+| Swagger UI | `http://localhost:8888/swagger-ui.html` |
+| OpenAPI JSON | `http://localhost:8888/api-docs` |
+| JWKS RS256 | `http://localhost:8888/.well-known/jwks.json` |
 
-<details>
-<summary>🔑 <b>Tài khoản mặc định (profile local)</b></summary>
-
-| Vai trò | Username | Email | Password |
-| --- | --- | --- | --- |
-| Admin | `admin` | `admin@gmail.com` | `admin` |
-| User | `user` | `user@gmail.com` | `user` |
-
-</details>
+> **Tài khoản seed (profile `local`)**: `user1` / `user1234` (`ROLE_USER`). Mật khẩu admin cấu hình qua `ADMIN_PASSWORD` trong `.env`.

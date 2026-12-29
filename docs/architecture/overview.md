@@ -28,14 +28,14 @@ Backend được chia thành 10 Maven modules độc lập dưới namespace `co
 | --- | --- | --- |
 | `dawn-web` | Bootstrapper (`@SpringBootApplication`), REST Controllers, OpenAPI, ArchUnit tests | Spring Web, OpenAPI |
 | `dawn-common` | Shared Kernel: exceptions, `ResponsePage`, `AuditLog`, `Outbox`, `AfterCommit`, `@DistributedIdempotent`, `ClockConfig`, `FileSignatureValidator` | Spring AOP, Redis, JPA |
-| `dawn-identity` | Auth core: JWT, Refresh Token rotation, RBAC, `LoginLockoutService` (Redis Lua), `SecurityPolicy` | Spring Security, Redis |
-| `dawn-catalog` | Quản lý danh mục phim, bài viết (`Article`), và voucher (maker-checker, khung giờ `@ValidTimeWindow`) | Flyway, JPA |
+| `dawn-identity` | Auth core: **RS256 JWKS** (`DatabaseJwkSource`, `/.well-known/jwks.json`), **TOTP MFA** (RFC 6238), Refresh Token rotation, `TokenRevocationService`, RBAC, dual Account+IP `LoginLockoutService` | Spring Security, Redis |
+| `dawn-catalog` | Quản lý danh mục phim (+ TMDB Backend Proxy), bài viết (`Article`), và voucher (maker-checker, khung giờ `@ValidTimeWindow`) | Flyway, JPA |
 | `dawn-cinema` | Hạ tầng rạp: cụm rạp (`Theater`), phòng chiếu (`Room`), sơ đồ ghế (`SeatTemplate`), lịch chiếu (`Showtime`) | Flyway, JPA |
 | `dawn-booking` | **Logic Engine**: vòng đời đặt vé (`Reservation`), giữ ghế mềm (`SeatHoldService`), bán vé tại quầy (`CounterSaleService`), đối soát | Redis, RabbitMQ, Outbox |
-| `dawn-payment` | Cổng thanh toán (VNPay, MoMo, Mock), callback verification, hoàn tiền 2 bước (`PaymentRefundSupport`) | VNPay/MoMo SDK, Resilience4j |
-| `dawn-notification` | Thông báo realtime (SSE `SseService` + `SseHeartbeatJob` 20s) và gửi email xác nhận | SSE, JavaMail |
-| `dawn-reporting` | Thống kê dashboard và xuất báo cáo PDF/Excel bất đồng bộ | RabbitMQ, JasperReports |
-| `dawn-ai` | Chatbot tư vấn lịch chiếu và dự báo doanh thu/xu hướng | LangChain4j |
+| `dawn-payment` | Cổng thanh toán (**VNPay, MoMo, VietQR EMVCo + HMAC webhook, Mock**), callback verification, hoàn tiền 2 bước (`PaymentRefundSupport`) | Resilience4j, ZXing |
+| `dawn-notification` | Thông báo realtime (SSE `SseService` + `SseHeartbeatJob` 20s, STOMP auth) và gửi email xác nhận | SSE, WebSocket, JavaMail |
+| `dawn-reporting` | Thống kê dashboard (`ObjectProvider` cache-safe) và xuất báo cáo PDF/Excel | RabbitMQ, JasperReports |
+| `dawn-ai` | Chatbot **Read-Only** (Redis `ChatMemoryStore`, `<untrusted_data>`, PII mask), dự báo & Classical ML (`CinemaAnomalyDetector`, `CustomerDemandClusterer`) | LangChain4j |
 
 ---
 
