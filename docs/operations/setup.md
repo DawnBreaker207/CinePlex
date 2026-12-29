@@ -72,9 +72,9 @@ docker compose -f infra/docker-compose.yml down -v
 
 | Script | Purpose |
 | --- | --- |
-| `backend/scripts/check-openapi-contract.ps1` | Verifies OpenAPI contract snapshot (`OpenApiContractSnapshotTest`) against breaking changes |
-| `infra/scripts/smoke-test.ps1` | Post-deploy smoke test for health check, auth, and core endpoints |
-| `infra/scripts/chaos-redis-drill.ps1` | Verifies fail-closed (`503`) payment behavior and fail-open read paths when Redis stops |
+| `backend/scripts/check-openapi-contract.sh` | Verifies OpenAPI contract snapshot (`OpenApiContractSnapshotTest`) against breaking changes |
+| `infra/scripts/smoke-test.sh` | Post-deploy smoke test for health check, auth, and core endpoints |
+| `infra/scripts/chaos-redis-drill.sh` | Verifies fail-closed (`503`) payment behavior and fail-open read paths when Redis stops |
 | `infra/k6/seat-hold-race.js` | k6 flash-sale race test with 500–1000 VUs competing for 1 seat (`seatHold`) |
 
 ## 5. Default Local URLs

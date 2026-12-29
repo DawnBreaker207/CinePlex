@@ -23,7 +23,7 @@ Every concurrency, retention, and reconciliation test must uphold:
 | **Frontend Unit** | Stores, directives, guards, interceptors, components | Karma / Jasmine (`*.spec.ts`) | `npx.cmd ng test --watch=false --browsers=ChromeHeadless` |
 | **E2E UI** | Booking flow, admin UI, Light/Dark responsiveness | Playwright (`frontend/e2e/`) | `npx.cmd playwright test` |
 | **Load & Race (k6)** | Read baseline, 500–1000 VUs racing 1 seat (`count==1`), soak test, SSE token burst | `infra/k6/cineplex-load.js`, `seat-hold-race.js`, `soak-and-race.js`, `sse-fanout-load.js` | `k6 run infra/k6/<script>.js` |
-| **Chaos** | Kill backend (`chaos-hold-drill.ps1`), stop Redis (`chaos-redis-drill.ps1`) | PowerShell scripts in `infra/scripts/` | `.\infra\scripts\chaos-redis-drill.ps1` |
+| **Chaos** | Kill backend (`chaos-hold-drill.sh`), stop Redis (`chaos-redis-drill.sh`) | Bash scripts in `infra/scripts/` | `./infra/scripts/chaos-redis-drill.sh` |
 
 ## 3. Scenario Matrix (Groups A–F)
 
@@ -65,8 +65,8 @@ Every concurrency, retention, and reconciliation test must uphold:
 ### F. Chaos & Multi-Node Resilience
 | ID | Scenario | Expected Outcome | Verified By |
 | --- | --- | --- | --- |
-| **F1** | Redis stops abruptly | `/pricing` & `/seats/showtime/1` still return `200` (fail-open); recovers when Redis restarts | `infra/scripts/chaos-redis-drill.ps1` |
-| **F2** | Abrupt backend process kill | Clean recovery after restart | `infra/scripts/chaos-hold-drill.ps1` |
+| **F1** | Redis stops abruptly | `/pricing` & `/seats/showtime/1` still return `200` (fail-open); recovers when Redis restarts | `infra/scripts/chaos-redis-drill.sh` |
+| **F2** | Abrupt backend process kill | Clean recovery after restart | `infra/scripts/chaos-hold-drill.sh` |
 | **F3** | Multi-node L1/L2 cache + Pub/Sub invalidation | Node A eviction clears Node B L1; JSON coerces cleanly to typed record arrays | `TwoTierCacheTest` |
 
 ## 4. Known Boundaries

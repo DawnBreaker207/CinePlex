@@ -47,7 +47,7 @@ class OpenApiContractSnapshotTest {
         if (root instanceof ObjectNode obj) {
             obj.remove("servers");
         }
-        String normalized = MAPPER.writeValueAsString(sortKeys(root)) + "\n";
+        String normalized = MAPPER.writeValueAsString(sortKeys(root)).replace("\r\n", "\n") + "\n";
 
         if (Boolean.getBoolean("updateOpenApiSnapshot")) {
             Files.createDirectories(SNAPSHOT_PATH.getParent());
@@ -57,12 +57,12 @@ class OpenApiContractSnapshotTest {
 
         if (!Files.exists(SNAPSHOT_PATH)) {
             fail("Missing OpenAPI snapshot at " + SNAPSHOT_PATH.toAbsolutePath()
-                    + ". Run ./scripts/check-openapi-contract.ps1 -Update to generate it.");
+                    + ". Run ./scripts/check-openapi-contract.sh --update to generate it.");
         }
 
         String expected = Files.readString(SNAPSHOT_PATH, StandardCharsets.UTF_8).replace("\r\n", "\n");
         assertThat(normalized)
-                .as("OpenAPI contract drifted! Run ./scripts/check-openapi-contract.ps1 -Update if intentional.")
+                .as("OpenAPI contract drifted! Run ./scripts/check-openapi-contract.sh --update if intentional.")
                 .isEqualTo(expected);
     }
 

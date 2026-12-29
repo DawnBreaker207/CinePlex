@@ -6,7 +6,7 @@
 | --- | --- |
 | Document | `docs/architecture/adr/adr-002-long-term-storage-and-archival.md` |
 | Date | 2026-12-29 |
-| Related | [adr-001-db-scale-redesign-100m.md](./adr-001-db-scale-redesign-100m.md), [archive-cold-export.ps1](../../../infra/scripts/archive-cold-export.ps1) |
+| Related | [adr-001-db-scale-redesign-100m.md](./adr-001-db-scale-redesign-100m.md), [archive-cold-export.sh](../../../infra/scripts/archive-cold-export.sh) |
 
 ## 1. 4-Tier Storage Architecture (Hot / Warm / Cold / Backup-PITR)
 
@@ -36,11 +36,11 @@ flowchart LR
 
 Historical records must remain readable even if master tables (`movie`, `theater`, `room`, `seat_template`) are renamed or deactivated:
 - **Already persisted in OLTP (`V5` + `V18`):** `ticket.price`, `ticket.seat_label`, `reservation.total_amount`, `reservation.combo_amount`, `reservation.discount_amount`, `reservation_combos.unit_price`.
-- **On Cold Archive export ([archive-cold-export.ps1](../../../infra/scripts/archive-cold-export.ps1)):** denormalize `movie_title`, `theater_name`, `room_name`, `show_date`, and `show_time` into exported records so they remain self-contained for 5–10 years without joining master tables.
+- **On Cold Archive export ([archive-cold-export.sh](../../../infra/scripts/archive-cold-export.sh)):** denormalize `movie_title`, `theater_name`, `room_name`, `show_date`, and `show_time` into exported records so they remain self-contained for 5–10 years without joining master tables.
 
 ## 4. Archive -> Verify -> Drop Partition -> Restore Flow
 
 1. **Monthly Export (`YYYY-MM`):** export `audit_log` and financial records (`reservation` + `ticket` + `payment` + `movie/theater/room` snapshots) into compressed archives with `manifest.sha256` and `manifest.json`.
 2. **Preserve `audit_log` SHA-256 Chain:** before `DROP PARTITION pYYYY_MM`, record `min_id`, `max_id`, `row_count`, `first_prev_hash`, and **`last_entry_hash`** in `manifest.json` (and durable checkpoint). `AuditLogService.verifyChain()` anchors hot-table verification against the archived `last_entry_hash`.
-3. **Upload & Verify Before Purge:** upload to SeaweedFS/S3 and run `-VerifyOnly` to confirm 100% checksum match before executing `DROP PARTITION`.
+3. **Upload & Verify Before Purge:** upload to SeaweedFS/S3 and run `--verify-only` to confirm 100% checksum match before executing `DROP PARTITION`.
 4. **Historical Lookup (> 1–3 years):** UI/API queries default to 1 year in MySQL to keep latency `< 10 ms`; older lookups query archived `year/month` files (via DuckDB / Athena over S3 Parquet).
