@@ -15,6 +15,7 @@ import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.LogConstant;
 import com.dawn.common.core.exception.ApiException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
+import com.dawn.common.core.utils.AfterCommit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -34,15 +35,31 @@ public class CampaignServiceImpl implements CampaignService {
     private final VoucherRepository voucherRepository;
     private final Clock clock;
 
+    private record CachedCampaigns(List<CampaignResponse> items, Instant expiresAt) {
+    }
+
+    private static final java.time.Duration PUBLIC_CACHE_TTL = java.time.Duration.ofSeconds(30);
+    private volatile CachedCampaigns publicCampaignCache;
+
+    private void invalidatePublicCache() {
+        this.publicCampaignCache = null;
+        AfterCommit.run("evict-public-campaigns", () -> this.publicCampaignCache = null);
+    }
+
     @Override
-    @Transactional(readOnly = true)
     public List<CampaignResponse> listPublicActive() {
         Instant now = clock.instant();
-        return campaignRepository
+        CachedCampaigns cached = this.publicCampaignCache;
+        if (cached != null && now.isBefore(cached.expiresAt())) {
+            return cached.items();
+        }
+        List<CampaignResponse> items = campaignRepository
                 .findByActiveTrueAndStartsAtLessThanEqualAndEndsAtGreaterThanEqualOrderByEndsAtAsc(now, now)
                 .stream()
                 .map(c -> toResponse(c, now))
                 .toList();
+        this.publicCampaignCache = new CachedCampaigns(items, now.plus(PUBLIC_CACHE_TTL));
+        return items;
     }
 
     @Override
@@ -79,6 +96,7 @@ public class CampaignServiceImpl implements CampaignService {
                 .active(Boolean.TRUE.equals(request.active()))
                 .perUserLimit(request.perUserLimit() != null ? request.perUserLimit() : 1)
                 .build());
+        invalidatePublicCache();
         return toResponse(saved, clock.instant());
     }
 
@@ -99,7 +117,9 @@ public class CampaignServiceImpl implements CampaignService {
         if (request.perUserLimit() != null) {
             campaign.setPerUserLimit(request.perUserLimit());
         }
-        return toResponse(campaignRepository.save(campaign), clock.instant());
+        Campaign saved = campaignRepository.save(campaign);
+        invalidatePublicCache();
+        return toResponse(saved, clock.instant());
     }
 
     @Override
@@ -110,6 +130,7 @@ public class CampaignServiceImpl implements CampaignService {
         Campaign campaign = findOrThrow(id);
         campaign.setActive(false);
         campaignRepository.save(campaign);
+        invalidatePublicCache();
     }
 
     @Override
@@ -120,6 +141,7 @@ public class CampaignServiceImpl implements CampaignService {
             throw new ResourceNotFoundException("Article not found");
         }
         campaignArticleRepository.save(new CampaignArticle(campaignId, articleId));
+        invalidatePublicCache();
         return toResponse(campaign, clock.instant());
     }
 
@@ -128,6 +150,7 @@ public class CampaignServiceImpl implements CampaignService {
     public CampaignResponse detachArticle(Long campaignId, Long articleId) {
         Campaign campaign = findOrThrow(campaignId);
         campaignArticleRepository.deleteByCampaignIdAndArticleId(campaignId, articleId);
+        invalidatePublicCache();
         return toResponse(campaign, clock.instant());
     }
 
@@ -139,6 +162,7 @@ public class CampaignServiceImpl implements CampaignService {
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.VOUCHER_NOT_FOUND.format()));
         voucher.setCampaignId(campaignId);
         voucherRepository.save(voucher);
+        invalidatePublicCache();
         return toResponse(campaign, clock.instant());
     }
 
@@ -151,6 +175,7 @@ public class CampaignServiceImpl implements CampaignService {
         if (campaignId.equals(voucher.getCampaignId())) {
             voucher.setCampaignId(null);
             voucherRepository.save(voucher);
+            invalidatePublicCache();
         }
         return toResponse(campaign, clock.instant());
     }

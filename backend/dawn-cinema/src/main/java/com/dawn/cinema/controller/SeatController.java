@@ -2,6 +2,7 @@ package com.dawn.cinema.controller;
 
 import com.dawn.cinema.dto.request.SeatRequest;
 import com.dawn.cinema.dto.response.SeatResponse;
+import com.dawn.cinema.service.SeatReadQueryService;
 import com.dawn.cinema.service.SeatService;
 import com.dawn.cinema.policy.SeatSuggestionEngine;
 import com.dawn.common.core.constant.security.AuthorizationExpressions;
@@ -24,11 +25,16 @@ import java.util.List;
 public class SeatController {
 
     private final SeatService seatService;
+    private final SeatReadQueryService seatReadQueryService;
 
     @GetMapping("/showtime/{showtimeId}")
     @Operation(summary = "Get all seats for a showtime", description = "Returns all seats for a specific showtime")
     public ResponseObject<List<SeatResponse>> getByShowtime(@PathVariable Long showtimeId) {
-        log.info("Fetching seats for showtime id: {}", showtimeId);
+        log.debug("Fetching seats for showtime id: {}", showtimeId);
+        List<SeatResponse> fast = seatReadQueryService.findSeatsFast(showtimeId);
+        if (!fast.isEmpty()) {
+            return ResponseObject.success(fast);
+        }
         return ResponseObject.success(seatService.getByShowtime(showtimeId));
     }
 
@@ -47,8 +53,12 @@ public class SeatController {
             @RequestParam(defaultValue = "3") int limit) {
         int clampedCount = Math.max(1, Math.min(count, 8));
         int clampedLimit = Math.max(1, Math.min(limit, 10));
+        List<SeatResponse> seats = seatReadQueryService.findSeatsFast(showtimeId);
+        if (seats.isEmpty()) {
+            seats = seatService.getByShowtime(showtimeId);
+        }
         return ResponseObject.success(
-                SeatSuggestionEngine.suggest(seatService.getByShowtime(showtimeId), clampedCount, clampedLimit)
+                SeatSuggestionEngine.suggest(seats, clampedCount, clampedLimit)
         );
     }
 
