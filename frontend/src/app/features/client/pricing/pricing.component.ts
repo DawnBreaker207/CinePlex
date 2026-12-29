@@ -21,7 +21,14 @@ interface PriceRow {
 })
 export class PricingComponent implements OnInit {
   private readonly merchandising = inject(MerchandisingService);
-  readonly liveBasePrices = signal<{ key: string; price: number }[]>([]);
+  readonly liveBasePrices = signal<{ key: string; label: string; price: number }[]>([]);
+
+  private readonly seatLabels: Record<string, string> = {
+    NORMAL: 'Ghế thường',
+    VIP: 'Ghế VIP',
+    COUPLE: 'Ghế đôi',
+    WHEELCHAIR: 'Ghế xe lăn',
+  };
 
   readonly rows: PriceRow[] = [
     { type: 'pricing.standard', day2d: 75000, day3d: 110000, end2d: 95000, end3d: 135000 },
@@ -33,7 +40,11 @@ export class PricingComponent implements OnInit {
     this.merchandising.getPublicBasePrices().subscribe({
       next: (map) =>
         this.liveBasePrices.set(
-          Object.entries(map).map(([key, price]) => ({ key, price })),
+          Object.entries(map).map(([key, price]) => ({
+            key,
+            label: this.seatLabels[key] ?? key,
+            price,
+          })),
         ),
       error: () => this.liveBasePrices.set([]),
     });
