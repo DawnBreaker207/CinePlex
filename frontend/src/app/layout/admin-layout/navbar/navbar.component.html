@@ -1,19 +1,20 @@
 <nz-header
   class="bg-surface-card/90 backdrop-blur-md border-b border-[var(--color-border)] transition-[background-color,backdrop-filter] duration-300 w-full"
 >
-  <div class="h-20 flex items-center justify-between px-6 lg:px-8 gap-6 w-full">
+  <div class="h-20 flex items-center justify-between px-4 sm:px-6 lg:px-8 gap-3 sm:gap-6 w-full">
     <!-- LEFT SIDE: Breadcrumb -->
-    <div class="flex items-center gap-6 flex-1">
-      <div class="hidden md:block">
+    <div class="flex items-center gap-4 min-w-0 flex-1">
+      <div class="hidden md:block truncate whitespace-nowrap">
         <nz-breadcrumb [nzSeparator]="iconTemplate">
           <ng-template #iconTemplate>
             <nz-icon
               nzType="right"
-              class="text-xs text-gray-500 dark:text-gray-400"
+              class="text-xs text-[var(--color-muted)]"
+              aria-hidden="true"
             />
           </ng-template>
-          <nz-breadcrumb-item>
-            <span class="text-gray-500 dark:text-gray-400">{{
+          <nz-breadcrumb-item class="hidden xl:inline">
+            <span class="text-[var(--color-muted)]">{{
               "adminLayout.title" | translate
             }}</span>
           </nz-breadcrumb-item>
@@ -21,14 +22,14 @@
             <nz-breadcrumb-item>
               @if (last) {
                 <span
-                  class="font-semibold text-gray-800 dark:text-gray-100"
+                  class="font-semibold text-[var(--color-surface)]"
                   aria-current="page"
                   >{{ crum.label }}</span
                 >
               } @else {
                 <a
                   [routerLink]="crum.url"
-                  class="text-gray-500 dark:text-gray-400 hover:text-primary transition-colors"
+                  class="text-[var(--color-muted)] hover:text-primary transition-colors"
                   >{{ crum.label }}</a
                 >
               }
@@ -39,36 +40,36 @@
     </div>
 
     <!-- RIGHT SIDE: Search - Notify - Profile -->
-    <div class="flex items-center gap-4 sm:gap-6">
+    <div class="flex items-center gap-3 sm:gap-5 shrink-0">
       <!-- SEARCH BAR -->
-      <div class="relative hidden md:block" #searchRoot>
+      <div class="relative hidden md:block w-56 lg:w-64 xl:w-[26rem] max-w-full" #searchRoot>
         <div
-          class="flex items-center w-[26rem] h-10 group"
+          class="flex items-center w-full h-10 group"
           [class.rounded-t-2xl]="suggestionsOpen()"
           [class.shadow-sm]="!suggestionsOpen()"
           [class.rounded-full]="!suggestionsOpen()"
         >
-            <div
-              class="flex items-center w-full h-full bg-[var(--color-surface-elevated)] hover:bg-[var(--color-card-hover)] border border-[var(--color-border)] rounded-full px-4 transition-[background-color,border-color,box-shadow] group-focus-within:bg-surface-card group-focus-within:border-primary group-focus-within:ring-2 group-focus-within:ring-primary/20"
-              [class.rounded-t-2xl]="suggestionsOpen()"
-              [class.rounded-b-none!]="suggestionsOpen()"
-            >
-              <nz-icon
-                nzType="search"
-                aria-hidden="true"
-                class="text-[var(--color-muted)] group-focus-within:text-primary transition-colors text-lg shrink-0"
-              />
-              <input
-                type="text"
-                [placeholder]="'layout.quickSearchPlaceholder' | translate"
-                [attr.aria-label]="'layout.quickSearch' | translate"
-                #quickSearch
-                (input)="onSearchInput(quickSearch.value)"
-                (keydown)="onKeydown($event)"
-                (blur)="closeSuggestions($event)"
-                class="w-full h-full bg-transparent border-none text-sm ml-3 text-[var(--color-surface)] placeholder-[var(--color-muted)] p-0 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded"
-              />
-            </div>
+          <div
+            class="flex items-center w-full h-full bg-[var(--color-surface-elevated)] hover:bg-[var(--color-card-hover)] border border-[var(--color-border)] rounded-full px-4 transition-[background-color,border-color,box-shadow] group-focus-within:bg-surface-card group-focus-within:border-primary group-focus-within:ring-2 group-focus-within:ring-primary/20"
+            [class.rounded-t-2xl]="suggestionsOpen()"
+            [class.rounded-b-none!]="suggestionsOpen()"
+          >
+            <nz-icon
+              nzType="search"
+              aria-hidden="true"
+              class="text-[var(--color-muted)] group-focus-within:text-primary transition-colors text-lg shrink-0"
+            />
+            <input
+              type="text"
+              [placeholder]="'layout.quickSearchPlaceholder' | translate"
+              [attr.aria-label]="'layout.quickSearch' | translate"
+              #quickSearch
+              (input)="onSearchInput(quickSearch.value)"
+              (keydown)="onKeydown($event)"
+              (blur)="closeSuggestions($event)"
+              class="w-full h-full bg-transparent border-none text-sm ml-3 text-[var(--color-surface)] placeholder-[var(--color-muted)] p-0 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded"
+            />
+          </div>
         </div>
 
         @if (suggestionsOpen() && suggestions().length) {
@@ -79,31 +80,31 @@
               <button
                 type="button"
                 [attr.aria-selected]="activeIndex() === i"
-                [class.bg-primary-light]="activeIndex() === i"
+                [ngClass]="{ 'bg-primary/10': activeIndex() === i }"
                 (mousedown)="select(story)"
                 (mouseenter)="activeIndex.set(i)"
-                class="w-full text-left px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-gray-700 flex items-center gap-3 transition-colors cursor-pointer"
+                class="w-full text-left px-4 py-2.5 hover:bg-[var(--color-surface-elevated)] flex items-center gap-3 transition-colors cursor-pointer"
               >
                 <span
                   class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
                   [ngClass]="{
-                    'bg-primary-light text-primary': story.kind === 'movie',
-                    'bg-success/10 text-success': story.kind === 'theater',
-                    'bg-slate-100 dark:bg-gray-700 text-slate-500 dark:text-gray-300': story.kind === 'page'
+                    'bg-primary/12 text-primary': story.kind === 'movie',
+                    'bg-success/12 text-success': story.kind === 'theater',
+                    'bg-[var(--color-surface-elevated)] text-[var(--color-text-secondary)]': story.kind === 'page'
                   }"
                 >
-                  <nz-icon [nzType]="story.icon" class="text-sm" />
+                  <nz-icon [nzType]="story.icon" class="text-sm" aria-hidden="true" />
                 </span>
                 <span class="min-w-0 flex-1">
                   <span
-                    class="block text-sm text-slate-800 dark:text-gray-100 truncate"
+                    class="block text-sm text-[var(--color-surface)] truncate"
                     [ngClass]="{ 'font-medium': story.kind !== 'page' }"
                   >
                     {{ story.title }}
                   </span>
                   @if (story.subtitle) {
                     <span
-                      class="block text-xs text-slate-500 dark:text-gray-400 truncate"
+                      class="block text-xs text-[var(--color-muted)] truncate"
                       >{{ story.subtitle }}</span
                     >
                   }
@@ -112,11 +113,13 @@
                   <nz-icon
                     nzType="enter"
                     class="text-xs text-primary shrink-0"
+                    aria-hidden="true"
                   />
                 } @else {
                   <nz-icon
                     nzType="arrow-right"
-                    class="text-xs text-slate-400 shrink-0"
+                    class="text-xs text-[var(--color-muted)] shrink-0"
+                    aria-hidden="true"
                   />
                 }
               </button>
@@ -127,7 +130,7 @@
 
       <button
         type="button"
-        class="relative w-10 h-10 min-w-10 min-h-10 rounded-full bg-slate-50 dark:bg-gray-800 border border-slate-100 dark:border-gray-700 flex items-center justify-center cursor-pointer text-slate-500 dark:text-gray-400 hover:text-primary hover:bg-primary-light transition-colors"
+        class="relative w-10 h-10 min-w-10 min-h-10 rounded-full bg-[var(--color-surface-elevated)] border border-[var(--color-border)] flex items-center justify-center cursor-pointer text-[var(--color-text-secondary)] hover:text-primary hover:bg-primary/10 transition-colors"
         nz-dropdown
         [nzDropdownMenu]="notifyMenu"
         nzTrigger="click"
@@ -142,21 +145,21 @@
           [nzStyle]="{ backgroundColor: 'var(--color-primary)' }"
           nzSize="small"
         >
-          <nz-icon nzType="bell" class="text-xl text-slate-500 dark:text-gray-400" aria-hidden="true" />
+          <nz-icon nzType="bell" class="text-xl text-[var(--color-text-secondary)]" aria-hidden="true" />
         </nz-badge>
       </button>
 
       <nz-dropdown-menu #notifyMenu="nzDropdownMenu">
         <div
-          class="bg-white dark:bg-surface-card w-80 rounded-xl shadow-xl border border-slate-100 dark:border-gray-700 py-2 mt-2"
+          class="bg-surface-card w-80 rounded-2xl shadow-xl border border-[var(--color-border)] py-2 mt-2"
         >
           <div
-            class="px-4 py-2 border-b border-slate-100 dark:border-gray-700 font-bold text-slate-700 dark:text-gray-100 flex justify-between"
+            class="px-4 py-2 border-b border-[var(--color-border)] font-bold text-[var(--color-surface)] flex justify-between items-center"
           >
             <span>{{ "navbar.notifications" | translate }}</span>
             <button
               type="button"
-              class="text-xs text-primary cursor-pointer bg-transparent border-none p-0"
+              class="text-xs text-primary cursor-pointer bg-transparent border-none p-0 hover:underline"
               (click)="markAllRead()"
             >
               {{ "navbar.markRead" | translate }}
@@ -167,31 +170,31 @@
               <li
                 role="button"
                 tabindex="0"
-                class="px-4 py-3 hover:bg-slate-50 dark:hover:bg-gray-700 cursor-pointer flex gap-3 items-start border-b border-slate-50 dark:border-gray-700"
+                class="px-4 py-3 hover:bg-[var(--color-surface-elevated)] cursor-pointer flex gap-3 items-start border-b border-[var(--color-border)] last:border-b-0"
                 (click)="markRead(insight)"
                 (keydown.enter)="markRead(insight)"
               >
                 <div
                   class="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
                   [ngClass]="{
-                    'bg-success/10 text-success': insight.severity === 'success',
-                    'bg-warning/10 text-warning': insight.severity === 'warning',
-                    'bg-primary-light text-primary': insight.severity === 'info'
+                    'bg-success/12 text-success': insight.severity === 'success',
+                    'bg-warning/12 text-warning': insight.severity === 'warning',
+                    'bg-primary/12 text-primary': insight.severity === 'info'
                   }"
                 >
-                  <nz-icon [nzType]="severityIcon(insight.severity)" />
+                  <nz-icon [nzType]="severityIcon(insight.severity)" aria-hidden="true" />
                 </div>
                 <div class="min-w-0 flex-1">
-                  <p class="text-sm text-slate-800 dark:text-gray-100 font-medium">
+                  <p class="text-sm text-[var(--color-surface)] font-medium m-0">
                     {{ insight.title }}
                   </p>
-                  <p class="text-xs text-slate-500 dark:text-gray-400 mt-1">
+                  <p class="text-xs text-[var(--color-muted)] mt-1 mb-0">
                     {{ insight.detail }}
                   </p>
                 </div>
               </li>
             } @empty {
-              <li class="px-4 py-8 text-center text-sm text-slate-500 dark:text-gray-400">
+              <li class="px-4 py-8 text-center text-sm text-[var(--color-muted)]">
                 {{ "navbar.noNotifications" | translate }}
               </li>
             }
@@ -200,7 +203,7 @@
       </nz-dropdown-menu>
 
       <!-- Divider -->
-      <div class="h-8 w-px bg-slate-200 dark:bg-gray-700 hidden sm:block"></div>
+      <div class="h-8 w-px bg-[var(--color-border)] hidden sm:block"></div>
 
       <app-auth-menu />
     </div>

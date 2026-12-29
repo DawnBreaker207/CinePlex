@@ -5,9 +5,10 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { NzModalRef } from 'ng-zorro-antd/modal';
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { NzTagComponent } from 'ng-zorro-antd/tag';
 import { StatusTagsPipe } from '@shared/pipes/status-tags.pipe';
+import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
 import { ReservationStore } from '@domain/reservation/data-access/reservation.store';
 import { LoadingComponent } from '@shared/components/loading/loading.component';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -16,7 +17,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   selector: 'app-form',
   imports: [
     DatePipe,
-    CurrencyPipe,
+    CurrencyFormatPipe,
     NzTagComponent,
     StatusTagsPipe,
     LoadingComponent,

@@ -1,18 +1,18 @@
 <div
   class="bento-card h-full p-5 sm:p-6 transition-colors hover:border-primary/40"
 >
-  <div class="flex justify-between items-start gap-3">
+  <div class="flex justify-between items-start gap-2 xl:gap-3">
     <div class="space-y-1.5 flex-1 min-w-0">
-      <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 m-0 truncate">
+      <p class="text-xs font-semibold uppercase text-[var(--color-muted)] m-0 truncate">
         {{ title() }}
       </p>
-      <h3 class="text-lg xl:text-[22px] font-bold font-mono tabular-nums text-slate-900 dark:text-white m-0 tracking-tight whitespace-nowrap">
+      <h3 class="text-base lg:text-lg xl:text-[22px] font-bold tabular-nums text-[var(--color-surface)] m-0 truncate" [title]="value()">
         {{ value() }}
       </h3>
       @if (trend() !== null) {
         <div class="pt-1.5 flex items-center gap-2">
           <span
-            class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-mono font-bold"
+            class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-bold tabular-nums"
             [class]="
               (trend() ?? 0) >= 0
                 ? 'bg-success/15 text-success'
@@ -25,16 +25,16 @@
             />
             {{ (trend() ?? 0) >= 0 ? '+' : '' }}{{ trend()!.toFixed(1) }}%
           </span>
-          <span class="text-xs text-gray-400 dark:text-gray-400">
+          <span class="text-xs text-[var(--color-muted)]">
             {{ "admin.dashboard.vsPrevious" | translate }}
           </span>
         </div>
       }
     </div>
     <div
-      class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0 shadow-inner"
+      class="w-9 h-9 xl:w-12 xl:h-12 rounded-xl xl:rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0"
     >
-      <i-lucide [name]="icon()" class="text-2xl" aria-hidden="true"></i-lucide>
+      <i-lucide [name]="icon()" class="text-lg xl:text-2xl" aria-hidden="true"></i-lucide>
     </div>
   </div>
 </div>

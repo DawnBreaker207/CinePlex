@@ -183,6 +183,9 @@ async function setupApiMocks(page: Page) {
         roles: ['ADMIN'],
       });
     }
+    if (url.includes('/permissions')) {
+      return json(['CONTENT', 'PRICING', 'FINANCE']);
+    }
     if (url.includes('/user/1')) {
       return json({
         userId: 1,
@@ -230,17 +233,6 @@ async function setupApiMocks(page: Page) {
         ],
         pagination: { pageNumber: 0, pageSize: 10, totalElements: 1, totalPages: 1 },
       });
-    }
-    if (url.includes('/permission')) {
-      return json([
-        {
-          userId: 2,
-          username: 'nhanvien01',
-          email: 'staff01@cineplex.vn',
-          role: 'STAFF',
-          permissions: ['POS', 'CHECKIN'],
-        },
-      ]);
     }
     if (url.includes('/seats/showtime')) return json(MOCK_SEATS);
 
@@ -322,8 +314,14 @@ async function setupApiMocks(page: Page) {
             id: 1,
             code: 'CINEWEEKEND',
             name: 'Ưu đãi cuối tuần giảm 30.000đ',
+            discountType: 'FIXED',
             discountValue: 30000,
+            quantityUsed: 42,
+            quantityTotal: 100,
+            startAt: TODAY,
             endAt: TODAY,
+            category: 'CAMPAIGN',
+            status: 'ACTIVE',
             isActive: true,
           },
         ],
@@ -626,7 +624,7 @@ test.describe('CinePlex 7-Screen Data-Rich Visual Audit', () => {
     await captureThemeShots(page, '05-admin-dashboard');
 
     await page.goto('/admin/pos');
-    await expect(page.getByText('Cụm rạp').first()).toBeVisible();
+    await expect(page.locator('h2').first()).toBeVisible();
     await page.waitForTimeout(800);
     await captureThemeShots(page, '06-admin-counter-sale');
 
@@ -656,8 +654,9 @@ test.describe('CinePlex 7-Screen Data-Rich Visual Audit', () => {
     for (const r of routes) {
       await page.goto(r.path);
       await expect(page.locator('h1').first()).toBeVisible();
-      await page.locator('.ant-spin-spinning').waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined);
-      await page.waitForTimeout(250);
+      await page.waitForLoadState('networkidle').catch(() => undefined);
+      await page.waitForTimeout(450);
+      await page.locator('.ant-spin-spinning').first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined);
       await captureThemeShots(page, r.shot);
     }
   });

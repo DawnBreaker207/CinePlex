@@ -235,9 +235,9 @@
               [nzPlaceHolder]="'admin.reservation.selectValue' | translate"
               class="rounded-lg"
             >
-              <nz-option [nzLabel]="'50,000đ'" [nzValue]="50000"></nz-option>
-              <nz-option [nzLabel]="'100,000đ'" [nzValue]="100000"></nz-option>
-              <nz-option [nzLabel]="'150,000đ'" [nzValue]="150000"></nz-option>
+              <nz-option [nzLabel]="(50000 | currencyFormat) ?? ''" [nzValue]="50000"></nz-option>
+              <nz-option [nzLabel]="(100000 | currencyFormat) ?? ''" [nzValue]="100000"></nz-option>
+              <nz-option [nzLabel]="(150000 | currencyFormat) ?? ''" [nzValue]="150000"></nz-option>
             </nz-select>
           </nz-form-control>
         </nz-form-item>

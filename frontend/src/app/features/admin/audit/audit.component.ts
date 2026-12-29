@@ -97,4 +97,18 @@ export class AuditComponent implements OnInit {
   isRisky(action: string): boolean {
     return /REFUND|DELETE|UPDATE|REMOVE|GRANT/i.test(action);
   }
+
+  statusColor(status: string): string {
+    if (status === 'OK' || status === 'SUCCESS') return 'success';
+    if (status === 'FAILED' || status === 'ERROR') return 'error';
+    if (status === 'PENDING') return 'warning';
+    return 'default';
+  }
+
+  statusLabelKey(status: string): string {
+    if (status === 'OK' || status === 'SUCCESS') return 'admin.audit.statusOk';
+    if (status === 'FAILED' || status === 'ERROR') return 'admin.audit.statusFailed';
+    if (status === 'PENDING') return 'admin.audit.statusPending';
+    return status;
+  }
 }

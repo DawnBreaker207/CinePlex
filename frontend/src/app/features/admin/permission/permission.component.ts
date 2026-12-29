@@ -6,6 +6,7 @@ import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { NzAvatarModule } from 'ng-zorro-antd/avatar';
+import { NzTableModule } from 'ng-zorro-antd/table';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { PermissionStore } from '@domain/permission/data-access/permission.store';
@@ -25,6 +26,7 @@ const KEY_ICONS: Record<PermissionKey, string> = {
     LoadingComponent,
     NzAlertComponent,
     NzTagModule,
+    NzTableModule,
     NzSwitchModule,
     NzIconDirective,
     NzAvatarModule,
@@ -49,7 +51,8 @@ export class PermissionComponent implements OnInit {
   }
 
   hasPerm(userId: number, key: PermissionKey): boolean {
-    return (this.store.permsByUser()[userId] ?? []).includes(key);
+    const perms = this.store.permsByUser()[userId];
+    return Array.isArray(perms) && perms.includes(key);
   }
 
   roleColor(role: string): string {

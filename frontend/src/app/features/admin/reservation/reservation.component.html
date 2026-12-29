@@ -4,7 +4,7 @@
     class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6"
   >
     <div>
-      <h1 class="text-2xl font-bold tracking-tight text-neutral-950 dark:text-white m-0">
+      <h1 class="text-2xl font-bold tracking-tight text-[var(--color-surface)] m-0">
         {{ "admin.reservation.manage" | translate }}
       </h1>
       <p class="text-[var(--color-text-secondary)] text-sm mt-1 mb-0">
@@ -15,17 +15,18 @@
 
   <!--  FILTER -->
   <div
-    class="bg-surface-card rounded-xl border border-[var(--color-border)] p-5 mb-6"
+    class="bg-surface-card rounded-2xl border border-[var(--color-border)] p-5 mb-6"
   >
     <form [formGroup]="form" (submit)="onSubmit()">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <!--  Search  -->
-        <div class="lg:col-span-1">
+        <div>
           <nz-form-label
-            class="font-semibold text-sm text-gray-700 dark:text-gray-300"
-            >{{ "common.search" | translate }}
-          </nz-form-label>
-          <nz-input-group nzPrefixIcon="search" class="w-full rounded-lg">
+            [nzNoColon]="true"
+            class="font-semibold text-sm text-[var(--color-text-secondary)]"
+            >{{ "common.search" | translate }}</nz-form-label
+          >
+          <nz-input-group nzPrefixIcon="search" class="w-full rounded-xl">
             <input
               formControlName="query"
               nz-input
@@ -35,12 +36,13 @@
         </div>
 
         <!--  User ID  -->
-        <div class="">
+        <div>
           <nz-form-label
-            class="font-semibold text-sm text-gray-700 dark:text-gray-300"
+            [nzNoColon]="true"
+            class="font-semibold text-sm text-[var(--color-text-secondary)]"
             >{{ "admin.reservation.userId" | translate }}</nz-form-label
           >
-          <nz-input-group nzPrefixIcon="user" class="w-full rounded-lg">
+          <nz-input-group nzPrefixIcon="user" class="w-full rounded-xl">
             <input
               formControlName="userId"
               nz-input
@@ -52,9 +54,10 @@
         </div>
 
         <!--  Status  -->
-        <div class="">
+        <div>
           <nz-form-label
-            class="font-semibold text-sm text-gray-700 dark:text-gray-300"
+            [nzNoColon]="true"
+            class="font-semibold text-sm text-[var(--color-text-secondary)]"
             >{{ "admin.reservation.orderStatus" | translate }}</nz-form-label
           >
           <nz-select
@@ -69,42 +72,13 @@
           </nz-select>
         </div>
 
-        <!--  Day filter -->
-        <div>
-          <nz-form-label
-            class="font-semibold text-sm text-gray-700 dark:text-gray-300"
-            >{{ "common.orderDate" | translate }}
-          </nz-form-label>
-          <nz-range-picker
-            formControlName="dateRange"
-            class="w-full"
-          ></nz-range-picker>
-        </div>
-
-        <!--  Total Amount -->
-        <div>
-          <nz-form-label
-            class="font-semibold text-sm text-gray-700 dark:text-gray-300"
-            >{{ "common.total" | translate }}
-          </nz-form-label>
-          <nz-input-group nzPrefixIcon="dollar" class="w-full rounded-lg">
-            <input
-              formControlName="totalAmount"
-              nz-input
-              [placeholder]="'common.price' | translate"
-              [attr.aria-label]="'common.total' | translate"
-              type="number"
-              class="w-full sm:min-w-[140px]"
-            />
-          </nz-input-group>
-        </div>
-
         <!--  Sort  -->
         <div>
           <nz-form-label
-            class="font-semibold text-sm text-gray-700 dark:text-gray-300"
-            >{{ "common.sortBy" | translate }}
-          </nz-form-label>
+            [nzNoColon]="true"
+            class="font-semibold text-sm text-[var(--color-text-secondary)]"
+            >{{ "common.sortBy" | translate }}</nz-form-label
+          >
           <nz-select formControlName="sortBy" class="w-full">
             <nz-option
               [nzLabel]="'admin.movie.sortNewest' | translate"
@@ -117,11 +91,47 @@
           </nz-select>
         </div>
 
+        <!--  Day filter -->
+        <div class="lg:col-span-2">
+          <nz-form-label
+            [nzNoColon]="true"
+            class="font-semibold text-sm text-[var(--color-text-secondary)]"
+            >{{ "common.orderDate" | translate }}</nz-form-label
+          >
+          <nz-range-picker
+            formControlName="dateRange"
+            class="w-full rounded-xl"
+            [nzPlaceHolder]="[
+              'admin.showtime.fromDate' | translate,
+              'admin.showtime.toDate' | translate,
+            ]"
+          ></nz-range-picker>
+        </div>
+
+        <!--  Total Amount -->
+        <div>
+          <nz-form-label
+            [nzNoColon]="true"
+            class="font-semibold text-sm text-[var(--color-text-secondary)]"
+            >{{ "common.total" | translate }}</nz-form-label
+          >
+          <nz-input-group nzPrefixIcon="dollar" class="w-full rounded-xl">
+            <input
+              formControlName="totalAmount"
+              nz-input
+              [placeholder]="'common.price' | translate"
+              [attr.aria-label]="'common.total' | translate"
+              type="number"
+              class="w-full"
+            />
+          </nz-input-group>
+        </div>
+
         <div class="flex items-end gap-2">
           <button
             nz-button
             nzType="primary"
-            class="flex-1 font-semibold"
+            class="flex-1 rounded-full font-semibold"
             type="submit"
             [nzLoading]="reservationStore.loading()"
             [disabled]="reservationStore.loading()"
@@ -134,7 +144,7 @@
             nzType="default"
             type="button"
             (click)="clearFilter()"
-            class="flex-1"
+            class="flex-1 rounded-full"
           >
             {{ "admin.reservation.clearFilters" | translate }}
           </button>
@@ -149,7 +159,7 @@
   <app-loading [isLoading]="reservationStore.loading()">
     @if (reservationStore.reservations(); as reservations) {
       <div
-        class="bg-white dark:bg-surface-card rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm p-6 overflow-x-auto"
+        class="bg-surface-card rounded-2xl border border-[var(--color-border)] p-5 overflow-x-auto"
       >
         <nz-table
           [nzData]="reservations"
@@ -162,24 +172,22 @@
           [nzNoResult]="'admin.reservation.empty' | translate"
           (nzQueryParams)="onQueryParamsChange($event)"
         >
-          <thead class="bg-gray-50 dark:bg-gray-800">
+          <thead>
             <tr>
               @for (item of headerColumn; track item) {
-                <th nzAlign="center" class="font-semibold text-gray-600 dark:text-gray-300">
+                <th nzAlign="center" class="font-semibold text-[var(--color-text-secondary)]">
                   {{ item | translate }}
                 </th>
               }
             </tr>
           </thead>
           <tbody>
-            @for (item of reservations; track item.id) {
-              <tr
-                class="group hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-700"
-              >
+            @for (item of reservations; track item.reservationCode || item.id) {
+              <tr class="group transition-colors">
                 <td
-                  class="font-mono text-center text-gray-700 dark:text-gray-300"
+                  class="font-mono tabular-nums text-center text-[var(--color-text-secondary)] whitespace-nowrap"
                 >
-                  {{ item.id }}
+                  {{ item.reservationCode || item.id }}
                 </td>
 
                 <td class="text-center">
@@ -192,14 +200,14 @@
                 </td>
 
                 <td
-                  class="text-center font-bold text-gray-800 dark:text-gray-100"
+                  class="text-center font-bold tabular-nums text-[var(--color-surface)] whitespace-nowrap"
                 >
-                  {{ item.totalAmount | currency: "VND" }}
+                  {{ item.totalAmount | currencyFormat }}
                 </td>
 
-                <td class="text-gray-600 dark:text-gray-400 text-center">
+                <td class="text-[var(--color-text-secondary)] tabular-nums text-center">
                   {{ item.createdAt | date: "dd/MM/yyyy" }}
-                  <div class="text-xs text-gray-500 dark:text-gray-400">
+                  <div class="text-xs text-[var(--color-muted)]">
                     {{ item.createdAt | date: "HH:mm" }}
                   </div>
                 </td>
@@ -213,8 +221,8 @@
                       [attr.aria-label]="'common.view' | translate"
                       nz-tooltip
                       [nzTooltipTitle]="'common.viewDetail' | translate"
-                      class="text-primary hover:bg-primary-light"
-                      (click)="openModal(item.id)"
+                      class="text-primary hover:bg-primary/10"
+                      (click)="openModal(item.reservationCode || item.id)"
                     >
                       <nz-icon
                         nzType="eye"

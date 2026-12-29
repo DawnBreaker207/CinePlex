@@ -1,5 +1,6 @@
 import { IconDefinition } from '@ant-design/icons-angular';
 import {
+  AccountBookOutline,
   AlertFill,
   AppstoreOutline,
   ArrowDownOutline,
@@ -99,12 +100,14 @@ import {
   QrcodeOutline,
   QuestionCircleOutline,
   RadarChartOutline,
+  ReadOutline,
   ReloadOutline,
   RightOutline,
   RobotOutline,
   SafetyCertificateOutline,
   ScanOutline,
   SearchOutline,
+  SecurityScanOutline,
   SendOutline,
   SettingOutline,
   ShopFill,
@@ -139,6 +142,7 @@ import {
  * Add new icons explicitly here when introducing a new <nz-icon nzType="...">.
  */
 export const nzIcons: IconDefinition[] = [
+  AccountBookOutline,
   AlertFill,
   AppstoreOutline,
   ArrowDownOutline,
@@ -238,12 +242,14 @@ export const nzIcons: IconDefinition[] = [
   QrcodeOutline,
   QuestionCircleOutline,
   RadarChartOutline,
+  ReadOutline,
   ReloadOutline,
   RightOutline,
   RobotOutline,
   SafetyCertificateOutline,
   ScanOutline,
   SearchOutline,
+  SecurityScanOutline,
   SendOutline,
   SettingOutline,
   ShopFill,

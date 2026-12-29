@@ -25,6 +25,7 @@ import { NzFormLabelComponent } from 'ng-zorro-antd/form';
 import { NzTooltipDirective } from 'ng-zorro-antd/tooltip';
 import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
 import { StatusTagsPipe } from '@shared/pipes/status-tags.pipe';
+import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
 import { formatDate } from '@shared/utils/date.helper';
 import { ReservationStatus } from '@core/constants/enum';
 import { FormReservationComponent } from '@features/admin/reservation/form/reservation-form.component';
@@ -47,6 +48,7 @@ import { HEADER_COLUMNS, RESERVATION_STATUS } from '@core/constants/column';
     ReactiveFormsModule,
     NzTagModule,
     StatusTagsPipe,
+    CurrencyFormatPipe,
     NzDropDownModule,
     NzAlertComponent,
     NzFormLabelComponent,

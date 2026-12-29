@@ -55,6 +55,16 @@ export const PermissionStore = signalStore(
             userService.getAll({ page: 0, size: 1000 }).pipe(
               switchMap(({ content }) => {
                 const staff = content.filter((u) => STAFF_ROLES.includes(u.role));
+                if (staff.length === 0) {
+                  patchState(store, {
+                    staff: [],
+                    permsByUser: {},
+                    denied: false,
+                    error: null,
+                    loading: false,
+                  });
+                  return of([]);
+                }
                 return forkJoin(
                   staff.map((u) =>
                     permissionService.list(u.userId).pipe(

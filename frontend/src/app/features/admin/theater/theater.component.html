@@ -3,14 +3,14 @@
     class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6"
   >
     <div>
-      <h1 class="text-2xl font-bold tracking-tight text-neutral-950 dark:text-white m-0">
+      <h1 class="text-2xl font-bold tracking-tight text-[var(--color-surface)] m-0">
         {{ "admin.theater.manage" | translate }}
       </h1>
     </div>
     <button
       nz-button
       nzType="primary"
-      class="h-9 px-4 rounded-lg font-semibold text-xs inline-flex items-center gap-1.5"
+      class="h-9 px-5 rounded-full font-semibold text-xs inline-flex items-center gap-1.5"
       (click)="openModal('add')"
     >
       <nz-icon nzType="plus" nzTheme="outline" aria-hidden="true" />
@@ -20,11 +20,12 @@
   <div
     class="mb-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3"
   >
-    <nz-input-group nzPrefixIcon="search" class="w-full max-w-[500px]">
+    <nz-input-group nzPrefixIcon="search" class="w-full max-w-[500px] rounded-xl">
       <input
         nz-input
         [formControl]="searchCtrl"
         [placeholder]="'common.search' | translate"
+        [attr.aria-label]="'common.search' | translate"
         class="w-full"
         type="text"
         maxlength="255"
@@ -34,6 +35,7 @@
       class="w-full sm:w-[150px]"
       [formControl]="sortCtrl"
       [nzPlaceHolder]="'common.sort' | translate"
+      [attr.aria-label]="'common.sort' | translate"
     >
       <nz-option
         [nzLabel]="'admin.movie.sortNewest' | translate"
@@ -48,7 +50,7 @@
   @let errorMsg = error();
   <app-loading [isLoading]="loading()">
     <div
-      class="bg-surface-card rounded-xl border border-[var(--color-border)] p-5 overflow-x-auto"
+      class="bg-surface-card rounded-2xl border border-[var(--color-border)] p-5 overflow-x-auto"
     >
       <nz-table
         [nzData]="filteredTheaters()"
@@ -85,8 +87,8 @@
                 }}</span>
               </td>
               <td>{{ item.capacity }}</td>
-              <td>{{ item.showtime.length }}</td>
-              <td>{{ item.createdAt | date: "dd/MM/yyyy" }}</td>
+              <td class="tabular-nums">{{ item.showtime?.length ?? 0 }}</td>
+              <td class="tabular-nums">{{ item.createdAt | date: "dd/MM/yyyy" }}</td>
               <td>
                 <div>
                   <nz-space>
@@ -112,6 +114,7 @@
                       [attr.aria-label]="'admin.room.title' | translate"
                       nz-tooltip
                       [nzTooltipTitle]="'admin.room.title' | translate"
+                      class="text-[var(--color-text-secondary)] hover:text-primary"
                       (click)="goRooms(item.id)"
                     >
                       <nz-icon

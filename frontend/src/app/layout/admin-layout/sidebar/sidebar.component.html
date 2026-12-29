@@ -7,11 +7,11 @@
   nzBreakpoint="lg"
   [nzCollapsedWidth]="76"
   nzTheme="light"
-  class="z-20 h-full border-r border-slate-200/80 dark:border-white/10 hidden md:block bg-white dark:bg-surface-card flex flex-col shadow-sm"
+  class="z-20 h-full border-r border-[var(--color-border)] hidden md:block bg-surface-card flex flex-col shadow-sm"
 >
   <!-- LOGO SECTION -->
   <div
-    class="h-18 shrink-0 flex items-center px-5 border-b border-slate-200/80 dark:border-white/10 sticky top-0 bg-white dark:bg-surface-card z-10"
+    class="h-18 shrink-0 flex items-center px-5 border-b border-[var(--color-border)] sticky top-0 bg-surface-card z-10"
   >
     <a routerLink="/admin/dashboard" class="flex items-center gap-3 text-decoration-none group">
       <div
@@ -31,7 +31,7 @@
         <span class="block text-xl font-black tracking-tight text-[var(--color-surface)] m-0">
           CINE<span class="text-primary">{{ "sidebar.brandSuffix" | translate }}</span>
         </span>
-        <p class="text-[10px] uppercase font-bold tracking-widest text-gray-400 m-0 leading-none mt-0.5">
+        <p class="text-[10px] uppercase font-bold tracking-widest text-[var(--color-muted)] m-0 leading-none mt-0.5">
           Workspace
         </p>
       </div>
@@ -55,19 +55,19 @@
           nz-menu-item
           [nzSelected]="isActive('/admin/dashboard')"
           [routerLink]="['/admin/dashboard']"
-          class="rounded-xl font-semibold text-slate-700 dark:text-gray-300 hover:text-primary transition-all mb-1"
+          class="rounded-xl font-semibold text-[var(--color-text-secondary)] hover:text-primary transition-all mb-1"
         >
-          <nz-icon nzType="dashboard" nzTheme="outline" class="text-lg" />
+          <nz-icon nzType="dashboard" nzTheme="outline" class="text-lg" aria-hidden="true" />
           <span>{{ "sidebar.statistics" | translate }}</span>
         </li>
         <li
           nz-menu-item
           [nzSelected]="isActive('/admin/ai-insights')"
           [routerLink]="['/admin/ai-insights']"
-          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all mb-1"
+          class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all mb-1"
         >
-        <nz-icon nzType="radar-chart" nzTheme="outline" class="text-lg" aria-hidden="true" />
-        <span>{{ "sidebar.aiInsights" | translate }}</span>
+          <nz-icon nzType="radar-chart" nzTheme="outline" class="text-lg" aria-hidden="true" />
+          <span>{{ "sidebar.aiInsights" | translate }}</span>
         </li>
       }
 
@@ -75,8 +75,8 @@
       @if (canManage()) {
         <li
           [class]="isCollapsed()
-            ? 'h-px my-2 mx-3 bg-slate-200 dark:bg-white/10 rounded-sm'
-            : 'text-[11px] font-black uppercase tracking-wider text-gray-400 dark:text-gray-400 px-3 pt-3 pb-1'"
+            ? 'h-px my-2 mx-3 bg-[var(--color-border)] rounded-sm'
+            : 'text-[11px] font-black uppercase tracking-wider text-[var(--color-muted)] px-3 pt-3 pb-1'"
           class="pointer-events-none select-none"
         >
           {{ isCollapsed() ? '' : ('sidebar.cinema' | translate) }}
@@ -85,27 +85,27 @@
           nz-menu-item
           [nzSelected]="isActive('/admin/movie')"
           [routerLink]="['/admin/movie']"
-          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+          class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
         >
-          <nz-icon nzType="play-square" nzTheme="outline" class="text-lg" />
+          <nz-icon nzType="play-square" nzTheme="outline" class="text-lg" aria-hidden="true" />
           <span>{{ "common.movies" | translate }}</span>
         </li>
-      <li
-        nz-menu-item
-        [nzSelected]="isActive('/admin/theater')"
-        [routerLink]="['/admin/theater']"
-        class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
-      >
-        <nz-icon nzType="bank" nzTheme="outline" class="text-lg" aria-hidden="true" />
-        <span>{{ "sidebar.theaters" | translate }}</span>
-      </li>
+        <li
+          nz-menu-item
+          [nzSelected]="isActive('/admin/theater')"
+          [routerLink]="['/admin/theater']"
+          class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
+        >
+          <nz-icon nzType="bank" nzTheme="outline" class="text-lg" aria-hidden="true" />
+          <span>{{ "sidebar.theaters" | translate }}</span>
+        </li>
         <li
           nz-menu-item
           [nzSelected]="isActive('/admin/showtime')"
           [routerLink]="['/admin/showtime']"
-          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+          class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
         >
-          <nz-icon nzType="calendar" nzTheme="outline" class="text-lg" />
+          <nz-icon nzType="calendar" nzTheme="outline" class="text-lg" aria-hidden="true" />
           <span>{{ "sidebar.showtimes" | translate }}</span>
         </li>
       }
@@ -113,8 +113,8 @@
       <!-- GROUP 3: OPERATIONS & BOX OFFICE -->
       <li
         [class]="isCollapsed()
-          ? 'h-px my-2 mx-3 bg-slate-200 dark:bg-white/10 rounded-sm'
-          : 'text-[11px] font-black uppercase tracking-wider text-gray-400 dark:text-gray-400 px-3 pt-3 pb-1'"
+          ? 'h-px my-2 mx-3 bg-[var(--color-border)] rounded-sm'
+          : 'text-[11px] font-black uppercase tracking-wider text-[var(--color-muted)] px-3 pt-3 pb-1'"
         class="pointer-events-none select-none"
       >
         {{ isCollapsed() ? '' : ('sidebar.operations' | translate) }}
@@ -124,9 +124,9 @@
           nz-menu-item
           [nzSelected]="isActive('/admin/reservation')"
           [routerLink]="['/admin/reservation']"
-          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+          class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
         >
-          <nz-icon nzType="ordered-list" nzTheme="outline" class="text-lg" />
+          <nz-icon nzType="ordered-list" nzTheme="outline" class="text-lg" aria-hidden="true" />
           <span>{{ "sidebar.bookings" | translate }}</span>
         </li>
       }
@@ -134,7 +134,7 @@
         nz-menu-item
         [nzSelected]="isActive('/admin/pos')"
         [routerLink]="['/admin/pos']"
-        class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+        class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
       >
         <nz-icon nzType="shopping-cart" nzTheme="outline" class="text-lg" aria-hidden="true" />
         <span>{{ "sidebar.pos" | translate }}</span>
@@ -143,9 +143,9 @@
         nz-menu-item
         [nzSelected]="isActive('/admin/checkin')"
         [routerLink]="['/admin/checkin']"
-        class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+        class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
       >
-        <nz-icon nzType="scan" nzTheme="outline" class="text-lg" />
+        <nz-icon nzType="scan" nzTheme="outline" class="text-lg" aria-hidden="true" />
         <span>{{ "sidebar.checkin" | translate }}</span>
       </li>
       @if (isPrivileged()) {
@@ -153,9 +153,9 @@
           nz-menu-item
           [nzSelected]="isActive('/admin/refund')"
           [routerLink]="['/admin/refund']"
-          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+          class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
         >
-          <nz-icon nzType="transaction" nzTheme="outline" class="text-lg" />
+          <nz-icon nzType="transaction" nzTheme="outline" class="text-lg" aria-hidden="true" />
           <span>{{ "sidebar.refunds" | translate }}</span>
         </li>
       }
@@ -164,9 +164,9 @@
           nz-menu-item
           [nzSelected]="isActive('/admin/voucher')"
           [routerLink]="['/admin/voucher']"
-          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+          class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
         >
-          <nz-icon nzType="tags" nzTheme="outline" class="text-lg" />
+          <nz-icon nzType="tags" nzTheme="outline" class="text-lg" aria-hidden="true" />
           <span>{{ "profile.voucher" | translate }}</span>
         </li>
       }
@@ -174,8 +174,8 @@
       <!-- GROUP 4: SYSTEM & SETTINGS -->
       <li
         [class]="isCollapsed()
-          ? 'h-px my-2 mx-3 bg-slate-200 dark:bg-white/10 rounded-sm'
-          : 'text-[11px] font-black uppercase tracking-wider text-gray-400 dark:text-gray-400 px-3 pt-3 pb-1'"
+          ? 'h-px my-2 mx-3 bg-[var(--color-border)] rounded-sm'
+          : 'text-[11px] font-black uppercase tracking-wider text-[var(--color-muted)] px-3 pt-3 pb-1'"
         class="pointer-events-none select-none"
       >
         {{ isCollapsed() ? '' : ('sidebar.system' | translate) }}
@@ -185,9 +185,9 @@
           nz-menu-item
           [nzSelected]="isActive('/admin/user')"
           [routerLink]="['/admin/user']"
-          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+          class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
         >
-          <nz-icon nzType="team" nzTheme="outline" class="text-lg" />
+          <nz-icon nzType="team" nzTheme="outline" class="text-lg" aria-hidden="true" />
           <span>{{ "sidebar.users" | translate }}</span>
         </li>
       }
@@ -195,9 +195,9 @@
         nz-menu-item
         [nzSelected]="isActive('/admin/article')"
         [routerLink]="['/admin/article']"
-        class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+        class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
       >
-        <nz-icon nzType="file-text" nzTheme="outline" class="text-lg" />
+        <nz-icon nzType="file-text" nzTheme="outline" class="text-lg" aria-hidden="true" />
         <span>{{ "sidebar.articles" | translate }}</span>
       </li>
       @if (isPrivileged()) {
@@ -205,18 +205,18 @@
           nz-menu-item
           [nzSelected]="isActive('/admin/audit-logs')"
           [routerLink]="['/admin/audit-logs']"
-          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+          class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
         >
-          <nz-icon nzType="audit" nzTheme="outline" class="text-lg" />
+          <nz-icon nzType="audit" nzTheme="outline" class="text-lg" aria-hidden="true" />
           <span>{{ "sidebar.audit" | translate }}</span>
         </li>
         <li
           nz-menu-item
           [nzSelected]="isActive('/admin/permission')"
           [routerLink]="['/admin/permission']"
-          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+          class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
         >
-          <nz-icon nzType="safety-certificate" nzTheme="outline" class="text-lg" />
+          <nz-icon nzType="safety-certificate" nzTheme="outline" class="text-lg" aria-hidden="true" />
           <span>{{ "sidebar.permissions" | translate }}</span>
         </li>
       }
@@ -225,10 +225,11 @@
 </nz-sider>
 
 <ng-template #triggerTemplate>
-  <div class="flex items-center justify-center w-full h-full text-slate-500 hover:text-primary">
+  <div class="flex items-center justify-center w-full h-full text-[var(--color-muted)] hover:text-primary">
     <nz-icon
       [nzType]="isCollapsed() ? 'double-right' : 'double-left'"
       class="text-base"
+      aria-hidden="true"
       nz-tooltip
       [nzTooltipTitle]="'navbar.toggleSidebar' | translate"
       [@iconFade]="isCollapsed() ? 'closed' : 'open'"

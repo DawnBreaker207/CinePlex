@@ -607,15 +607,15 @@ h6 {
 @media (min-width: 640px) {
   .dashboard-tabs .ant-tabs-nav {
     position: sticky;
-    top: 80px;
+    top: 0;
     z-index: 30;
-    background-color: var(--color-bg);
+    background-color: var(--color-bg-admin);
     border-bottom: 1px solid var(--color-border);
     box-shadow: 0 2px 8px rgba(17, 17, 21, 0.04);
     margin-bottom: 16px;
   }
   .dark .dashboard-tabs .ant-tabs-nav {
-    background-color: var(--color-bg);
+    background-color: var(--color-bg-admin);
     border-bottom-color: var(--color-border);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   }
@@ -805,10 +805,21 @@ h6 {
   background: var(--color-primary-dark);
 }
 
-/* Dashboard tables: dark mode sync */
-.dark .dashboard-tabs .ant-card {
+/* Cards & Dashboard tables: dark mode sync */
+.dark .ant-card {
   background: var(--color-surface-card);
   border-color: var(--color-border);
+  color: var(--color-surface);
+}
+.dark .ant-card-head {
+  border-bottom-color: var(--color-border);
+  color: var(--color-surface);
+}
+.dark .ant-card-head-title {
+  color: var(--color-surface);
+}
+.dark .ant-card-body {
+  color: var(--color-text-secondary);
 }
 .dark .dashboard-tabs .ant-table-thead > tr > th {
   background: var(--color-surface-elevated);
@@ -882,7 +893,7 @@ h6 {
   border: 1px solid var(--color-border);
   background: var(--color-surface-card);
   box-shadow: 0 1px 3px 0 rgba(17, 17, 21, 0.03), 0 1px 2px -1px rgba(17, 17, 21, 0.02);
-  transition: all 0.2s ease-in-out;
+  transition: border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
 }
 .dark .bento-card {
   border-color: var(--color-border);

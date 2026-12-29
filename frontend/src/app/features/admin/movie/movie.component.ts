@@ -132,8 +132,8 @@ export class MovieComponent {
 
   sortParam(): string {
     return this.sortCtrl.value === 'oldest'
-      ? 'releaseDate,asc'
-      : 'releaseDate,desc';
+      ? 'release_date,asc'
+      : 'release_date,desc';
   }
 
   onSortChange(): void {

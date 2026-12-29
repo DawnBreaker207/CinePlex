@@ -36,6 +36,7 @@ import {
 import { RoomService } from '@domain/theater/data-access/room.service';
 import { Room } from '@domain/theater/models/room.model';
 import { TranslatePipe } from '@ngx-translate/core';
+import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
 import {
   debouncedSearch,
   disableForm,
@@ -59,6 +60,7 @@ import {
     NzTagModule,
     NzButtonModule,
     SlicePipe,
+    CurrencyFormatPipe,
     TranslatePipe,
   ],
   templateUrl: './showtime-form.component.html',

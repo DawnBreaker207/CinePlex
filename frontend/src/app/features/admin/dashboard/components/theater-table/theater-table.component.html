@@ -2,9 +2,9 @@
   <nz-table nzTemplateMode class="w-full min-w-[300px]">
     <thead>
       <tr>
-        <th class="font-semibold text-gray-600 dark:text-gray-300">{{ "common.theater" | translate }}</th>
-        <th class="font-semibold text-gray-600 dark:text-gray-300">{{ "common.ticket" | translate }}</th>
-        <th class="font-semibold text-gray-600 dark:text-gray-300">{{ "admin.dashboard.revenue" | translate }}</th>
+        <th class="font-semibold text-[var(--color-muted)]">{{ "common.theater" | translate }}</th>
+        <th class="font-semibold text-[var(--color-muted)]">{{ "common.ticket" | translate }}</th>
+        <th class="font-semibold text-[var(--color-muted)]">{{ "admin.dashboard.revenue" | translate }}</th>
       </tr>
     </thead>
     <tbody>
@@ -16,8 +16,8 @@
                 class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold tabular-nums shrink-0"
                 [class]="
                   i < 3
-                    ? 'bg-gray-800 dark:bg-gray-200 text-white dark:text-gray-900'
-                    : 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
+                    ? 'bg-[var(--color-surface)] text-[var(--color-surface-card)]'
+                    : 'bg-[var(--color-surface-elevated)] text-[var(--color-text-secondary)]'
                 "
               >
                 {{ i + 1 }}
@@ -25,14 +25,14 @@
               <span class="truncate" [title]="item.theaterName">{{ item.theaterName }}</span>
             </div>
           </td>
-          <td class="font-mono tabular-nums">{{ item.ticketsSold }}</td>
-          <td class="font-mono tabular-nums">{{ item.totalRevenue | currencyFormat }}</td>
+          <td class="tabular-nums">{{ item.ticketsSold }}</td>
+          <td class="tabular-nums">{{ item.totalRevenue | currencyFormat }}</td>
         </tr>
       } @empty {
         <tr>
           <td
             colspan="3"
-            class="text-center text-gray-500 dark:text-gray-400 py-8"
+            class="text-center text-[var(--color-muted)] py-8"
           >
             {{ "common.noData" | translate }}
           </td>

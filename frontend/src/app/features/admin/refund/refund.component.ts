@@ -5,6 +5,7 @@ import { NzAlertComponent } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
 import { NzTagModule } from 'ng-zorro-antd/tag';
+import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -20,6 +21,7 @@ import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
     NzButtonModule,
     NzIconDirective,
     NzTagModule,
+    NzTableModule,
     NzToolTipModule,
     TranslatePipe,
     CurrencyFormatPipe,

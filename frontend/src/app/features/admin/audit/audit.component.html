@@ -1,6 +1,6 @@
 <div class="min-h-screen bg-[var(--color-bg-admin)] py-6 px-4 sm:px-6 lg:px-8">
   <div class="mb-6">
-    <h1 class="text-2xl font-bold tracking-tight text-neutral-950 dark:text-white m-0">
+    <h1 class="text-2xl font-bold tracking-tight text-[var(--color-surface)] m-0">
       {{ "admin.audit.title" | translate }}
     </h1>
     <p class="text-sm text-[var(--color-text-secondary)] mt-1 mb-0">
@@ -9,12 +9,12 @@
   </div>
 
   <div
-    class="mb-6 rounded-xl border border-[var(--color-border)] bg-surface-card p-4"
+    class="mb-6 rounded-2xl border border-[var(--color-border)] bg-surface-card p-4"
   >
     <div class="grid grid-cols-1 gap-3 md:grid-cols-4">
       <input
         nz-input
-        class="rounded-lg"
+        class="rounded-xl"
         [placeholder]="'admin.audit.action' | translate"
         [attr.aria-label]="'admin.audit.action' | translate"
         [ngModel]="action()"
@@ -22,7 +22,7 @@
       />
       <input
         nz-input
-        class="rounded-lg"
+        class="rounded-xl"
         [placeholder]="'admin.audit.entity' | translate"
         [attr.aria-label]="'admin.audit.entity' | translate"
         [ngModel]="entity()"
@@ -36,15 +36,15 @@
         (ngModelChange)="status.set($event)"
         nzAllowClear
       >
-        <nz-option nzValue="OK" nzLabel="OK" />
-        <nz-option nzValue="FAILED" nzLabel="FAILED" />
-        <nz-option nzValue="PENDING" nzLabel="PENDING" />
+        <nz-option nzValue="OK" [nzLabel]="'admin.audit.statusOk' | translate" />
+        <nz-option nzValue="FAILED" [nzLabel]="'admin.audit.statusFailed' | translate" />
+        <nz-option nzValue="PENDING" [nzLabel]="'admin.audit.statusPending' | translate" />
       </nz-select>
       <div class="flex gap-2">
-        <button nz-button nzType="primary" class="rounded-lg" (click)="load()">
+        <button nz-button nzType="primary" class="rounded-full px-5 font-semibold" (click)="load()">
           {{ "common.apply" | translate }}
         </button>
-        <button nz-button nzType="default" class="rounded-lg" (click)="clear()">
+        <button nz-button nzType="default" class="rounded-full px-4" (click)="clear()">
           {{ "admin.reservation.clearFilters" | translate }}
         </button>
       </div>
@@ -61,7 +61,7 @@
 
   <app-loading [isLoading]="loading()">
     <div
-      class="rounded-xl border border-[var(--color-border)] bg-surface-card p-5 overflow-x-auto"
+      class="rounded-2xl border border-[var(--color-border)] bg-surface-card p-5 overflow-x-auto"
     >
       <nz-table
         [nzData]="logs()"
@@ -74,32 +74,42 @@
       >
         <thead>
           <tr>
-            <th class="font-semibold text-gray-600 dark:text-gray-300">{{ "common.time" | translate }}</th>
-            <th class="font-semibold text-gray-600 dark:text-gray-300">{{ "admin.audit.actor" | translate }}</th>
-            <th class="font-semibold text-gray-600 dark:text-gray-300">{{ "admin.audit.action" | translate }}</th>
-            <th class="font-semibold text-gray-600 dark:text-gray-300">{{ "admin.audit.entity" | translate }}</th>
-            <th class="font-semibold text-gray-600 dark:text-gray-300">{{ "common.status" | translate }}</th>
+            <th class="font-semibold text-[var(--color-text-secondary)]">{{ "common.time" | translate }}</th>
+            <th class="font-semibold text-[var(--color-text-secondary)]">{{ "admin.audit.actor" | translate }}</th>
+            <th class="font-semibold text-[var(--color-text-secondary)]">{{ "admin.audit.action" | translate }}</th>
+            <th class="font-semibold text-[var(--color-text-secondary)]">{{ "admin.audit.entity" | translate }}</th>
+            <th class="font-semibold text-[var(--color-text-secondary)]">{{ "common.status" | translate }}</th>
           </tr>
         </thead>
         <tbody>
           @for (log of logs(); track log.id) {
             <tr>
               <td
-                class="font-mono text-xs whitespace-nowrap"
+                class="tabular-nums text-xs whitespace-nowrap text-[var(--color-text-secondary)]"
                 [title]="log.createdAt | date: 'dd/MM/yyyy HH:mm:ss'"
               >
                 {{ log.createdAt | date: "dd/MM/yyyy HH:mm" }}
               </td>
-              <td class="font-mono text-xs">#{{ log.actorId }}</td>
+              <td class="font-mono tabular-nums text-xs text-[var(--color-surface)]">
+                @if (log.actorId) {
+                  <nz-tag nzColor="default" class="font-mono m-0">#{{ log.actorId }}</nz-tag>
+                } @else {
+                  <nz-tag nzColor="blue" class="font-mono m-0">SYSTEM</nz-tag>
+                }
+              </td>
               <td>
-                <nz-tag [nzColor]="isRisky(log.action) ? 'orange' : 'default'" class="font-mono">
+                <nz-tag [nzColor]="isRisky(log.action) ? 'orange' : 'default'" class="font-mono m-0">
                   {{ log.action }}
                 </nz-tag>
               </td>
-              <td class="font-mono text-xs">
-                {{ log.entity }} {{ log.entityId }}
+              <td class="font-mono tabular-nums text-xs text-[var(--color-text-secondary)]">
+                {{ log.entity }}{{ log.entityId ? ' #' + log.entityId : '' }}
               </td>
-              <td>{{ log.status }}</td>
+              <td>
+                <nz-tag [nzColor]="statusColor(log.status)" class="m-0 font-semibold">
+                  {{ statusLabelKey(log.status) | translate }}
+                </nz-tag>
+              </td>
             </tr>
           }
         </tbody>

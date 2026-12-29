@@ -86,6 +86,39 @@ export function computeFilterRange(
   return { start, end };
 }
 
+export function computePreviousRange(
+  type: FilterType,
+  date: Date,
+  quarter: number,
+  quarterYear: number,
+): { start: Date; end: Date } {
+  switch (type) {
+    case 'week': {
+      const prevDate = new Date(date);
+      prevDate.setDate(prevDate.getDate() - 7);
+      return computeFilterRange('week', prevDate, quarter, quarterYear);
+    }
+    case 'month': {
+      const prevDate = new Date(date.getFullYear(), date.getMonth() - 1, 1);
+      return computeFilterRange('month', prevDate, quarter, quarterYear);
+    }
+    case 'quarter': {
+      const prevQuarter = quarter === 1 ? 4 : quarter - 1;
+      const prevYear = quarter === 1 ? quarterYear - 1 : quarterYear;
+      return computeFilterRange('quarter', date, prevQuarter, prevYear);
+    }
+    case 'year': {
+      const prevDate = new Date(date.getFullYear() - 1, 0, 1);
+      return computeFilterRange('year', prevDate, quarter, quarterYear);
+    }
+    default: {
+      const prevDate = new Date(date);
+      prevDate.setDate(prevDate.getDate() - 1);
+      return { start: prevDate, end: prevDate };
+    }
+  }
+}
+
 export const initialState: DashboardState = {
   isLoading: false,
   error: null,
@@ -122,6 +155,21 @@ export const DashboardStore = signalStore(
         endDate: formatDate(end),
       };
     }),
+    getPreviousFilterPayload: computed((): DashboardQuery => {
+      const date = store.selectedDate();
+      const quarter = store.selectedQuarter() || 1;
+      const quarterYear = store.selectedQuarterYear() || date.getFullYear();
+      const { start, end } = computePreviousRange(
+        store.filterType(),
+        date,
+        quarter,
+        quarterYear,
+      );
+      return {
+        startDate: formatDate(start),
+        endDate: formatDate(end),
+      };
+    }),
   })),
   withMethods(
     (
@@ -131,15 +179,18 @@ export const DashboardStore = signalStore(
       socketService = inject(SocketService),
       translate = inject(TranslateService),
     ) => {
-      const applySummary = (summary: {
-        metrics: DashboardMetrics;
-        revenues: RevenuePoint[];
-        movies: TopMovie[];
-        theaters: TopTheater[];
-        payments: PaymentDistribution[];
-      }) =>
-        patchState(store, (s) => ({
-          previousMetrics: s.metrics,
+      const applySummary = (
+        summary: {
+          metrics: DashboardMetrics;
+          revenues: RevenuePoint[];
+          movies: TopMovie[];
+          theaters: TopTheater[];
+          payments: PaymentDistribution[];
+        },
+        previousMetrics: DashboardMetrics | null,
+      ) =>
+        patchState(store, () => ({
+          previousMetrics,
           metrics: summary.metrics,
           revenues: summary.revenues ?? [],
           movies: summary.movies ?? [],
@@ -151,9 +202,14 @@ export const DashboardStore = signalStore(
         pipe(
           tap(() => patchState(store, { isLoading: true, error: null })),
           switchMap(() =>
-            dashboardService.getSummary(store.getFilterPayload()).pipe(
-              tap((summary) => {
-                applySummary(summary);
+            forkJoin({
+              current: dashboardService.getSummary(store.getFilterPayload()),
+              previous: dashboardService
+                .getSummary(store.getPreviousFilterPayload())
+                .pipe(catchError(() => of(null))),
+            }).pipe(
+              tap(({ current, previous }) => {
+                applySummary(current, previous?.metrics ?? null);
               }),
               catchError(() => {
                 patchState(store, { error: translate.instant('admin.dashboard.loadFailed') });

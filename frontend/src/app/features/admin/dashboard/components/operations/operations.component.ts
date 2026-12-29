@@ -12,6 +12,7 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 import {
   NzTableCellDirective,
   NzTableComponent,
+  NzTableModule,
   NzTbodyComponent,
   NzTheadComponent,
   NzThMeasureDirective,
@@ -31,6 +32,7 @@ type Filter = 'ALL' | Operation['type'];
     NgxEchartsDirective,
     NzIconModule,
     NzTableComponent,
+    NzTableModule,
     NzTbodyComponent,
     NzTheadComponent,
     NzThMeasureDirective,
@@ -84,6 +86,7 @@ export class OperationsComponent {
         axisLabel: { show: false },
         detail: {
           valueAnimation: true,
+          offsetCenter: [0, '68%'],
           fontSize: 24,
           fontWeight: 'bold',
           formatter: '{value}%',

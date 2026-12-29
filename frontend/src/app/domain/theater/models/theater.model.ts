@@ -6,7 +6,7 @@ export interface Theater extends DateModel, IsDeleted {
   name: string;
   location: string;
   capacity: number;
-  showtime: Showtime[];
+  showtime?: Showtime[];
 }
 
 export interface TheaterRequest {

@@ -1,23 +1,28 @@
-<nz-spin
-  class="relative w-full h-full min-h-[19rem] transition-opacity duration-300"
-  [nzSpinning]="!!isLoading() || loadingService.isLoading()"
-  [nzIndicator]="indicator"
-   [nzTip]="tip() | translate"
->
-  <ng-content></ng-content>
-</nz-spin>
-
-<ng-template #indicator>
+<div class="relative w-full h-full min-h-[19rem]">
   <div
-  class="absolute inset-0 flex flex-col items-center justify-center z-[60] bg-bg/60 dark:bg-black/50 backdrop-blur-[1px]"
+    class="w-full h-full transition-[filter,opacity] duration-300"
+    [class.blur-[4px]]="spinning()"
+    [class.opacity-50]="spinning()"
+    [class.pointer-events-none]="spinning()"
+    [attr.aria-busy]="spinning()"
   >
- <app-spinner />
- @if (tip()) {
- <p
- class="mt-4 text-sm font-medium text-gray-500 animate-pulse text-center px-4"
- >
-  {{ tip() | translate }}
- </p>
- }
- </div>
-</ng-template>
+    <ng-content></ng-content>
+  </div>
+
+  @if (spinning()) {
+    <div
+      class="ant-spin-spinning absolute inset-0 flex flex-col items-center justify-center z-[60] bg-bg/60 dark:bg-black/50 backdrop-blur-[1px]"
+      role="status"
+      aria-live="polite"
+    >
+      <app-spinner />
+      @if (tip()) {
+        <p
+          class="mt-4 text-sm font-medium text-[var(--color-text-secondary)] animate-pulse text-center px-4"
+        >
+          {{ tip() | translate }}
+        </p>
+      }
+    </div>
+  }
+</div>

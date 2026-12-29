@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 
 @Injectable({
   providedIn: 'root',
@@ -6,7 +6,7 @@ import { Injectable, signal } from '@angular/core';
 export class LoadingService {
   private loadingCount = signal(0);
 
-  isLoading = () => this.loadingCount() > 0;
+  readonly isLoading = computed(() => this.loadingCount() > 0);
 
   show() {
     this.loadingCount.update((v) => v + 1);

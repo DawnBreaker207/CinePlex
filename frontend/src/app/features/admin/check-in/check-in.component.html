@@ -18,8 +18,8 @@
     <!-- SCANNER SEARCH CARD -->
     <div class="bento-card p-6 shadow-sm mb-6">
       <div class="flex items-center justify-between mb-3">
-        <label for="checkin-code" class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 m-0">
-          Mã vé / Mã đơn đặt chỗ
+        <label for="checkin-code" class="block text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)] m-0">
+          {{ 'checkin.codeLabel' | translate }}
         </label>
         <button
           type="button"
@@ -27,7 +27,7 @@
           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[var(--color-surface-elevated)] hover:bg-[var(--color-card-hover)] text-[var(--color-surface)] border-0 cursor-pointer transition-colors"
         >
           <nz-icon [nzType]="cameraOpen() ? 'close-circle' : 'camera'" aria-hidden="true" />
-          {{ cameraOpen() ? 'Đóng camera' : 'Quét Camera / QR' }}
+          {{ (cameraOpen() ? 'checkin.closeCamera' : 'checkin.openCamera') | translate }}
         </button>
       </div>
 
@@ -60,7 +60,7 @@
           } @else {
             <div class="mt-auto mb-3 flex items-center gap-2 text-xs font-mono text-gray-200 z-10 bg-black/60 px-3 py-1 rounded-full border border-white/10">
               <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
-              QUÉT MÃ TRỰC TIẾP QUA CAMERA
+              {{ 'checkin.scanningLive' | translate }}
             </div>
           }
         </div>
@@ -87,8 +87,8 @@
           {{ 'common.search' | translate }}
         </button>
       </div>
-      <p class="mt-2.5 text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1.5 m-0">
-        <nz-icon nzType="info-circle" />
+      <p class="mt-2.5 text-xs text-[var(--color-text-secondary)] flex items-center gap-1.5 m-0">
+        <nz-icon nzType="info-circle" aria-hidden="true" />
         {{ 'checkin.hint' | translate }}
       </p>
     </div>
@@ -96,7 +96,7 @@
     <!-- ERROR RESULT -->
     @if (error(); as msg) {
       <div class="bento-card p-6 shadow-sm mb-6 animate-fade-in-up">
-        <nz-result nzStatus="warning" [nzTitle]="'Không tìm thấy vé'" [nzSubTitle]="msg">
+        <nz-result nzStatus="warning" [nzTitle]="'checkin.notFoundTitle' | translate" [nzSubTitle]="msg">
         </nz-result>
       </div>
     }
@@ -108,17 +108,17 @@
         @let win = checkinWindowStatus(res);
         <div class="bento-card p-4 flex flex-col sm:flex-row items-center justify-between gap-3 border shadow-sm" [ngClass]="win.badgeClass">
           <div class="flex items-center gap-3">
-            <nz-icon [nzType]="win.status === 'VALID' ? 'check-circle' : 'warning'" class="text-2xl shrink-0" />
+            <nz-icon [nzType]="win.status === 'VALID' ? 'check-circle' : 'warning'" class="text-2xl shrink-0" aria-hidden="true" />
             <div>
               <p class="font-bold text-sm m-0 leading-tight">{{ win.text }}</p>
-              <p class="text-xs text-gray-500 dark:text-gray-400 m-0 mt-0.5">
-                Suất chiếu: <span class="font-mono font-bold">{{ formatTime(res.showtime.showTime) }}</span> · Ngày: <span class="font-mono">{{ res.showtime.showDate | date: 'dd/MM/yyyy' }}</span>
+              <p class="text-xs text-[var(--color-text-secondary)] m-0 mt-0.5 tabular-nums">
+                {{ 'checkin.showtimeLabel' | translate }}: <span class="font-mono font-bold">{{ formatTime(res.showtime.showTime) }}</span> · {{ 'checkin.dateLabel' | translate }}: <span class="font-mono">{{ res.showtime.showDate | date: 'dd/MM/yyyy' }}</span>
               </p>
             </div>
           </div>
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border border-primary/40 bg-primary/10 text-primary shrink-0">
-            <nz-icon nzType="idcard" />
-            <span>KIỂM TRA TUỔI / CCCD</span>
+            <nz-icon nzType="idcard" aria-hidden="true" />
+            <span>{{ 'checkin.ageCheck' | translate }}</span>
           </div>
         </div>
 
@@ -127,7 +127,7 @@
           [title]="res.showtime.movieTitle"
           [subtitle]="res.showtime.theaterName"
           [code]="res.reservationCode || res.id"
-          [amount]="res.totalAmount.toLocaleString('vi-VN') + ' đ'"
+          [amount]="(res.totalAmount | currencyFormat) ?? ''"
           [meta]="ticketMeta(res)"
         />
 

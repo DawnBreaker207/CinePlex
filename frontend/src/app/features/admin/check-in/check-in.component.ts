@@ -20,6 +20,7 @@ import { ToastService } from '@core/services/toast/toast.service';
 import { ReservationService } from '@domain/reservation/data-access/reservation.service';
 import { Reservation } from '@domain/reservation/models/reservation.model';
 import { TicketStubComponent } from '@shared/components/ticket-stub/ticket-stub.component';
+import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
 
 @Component({
   selector: 'app-check-in',
@@ -33,6 +34,7 @@ import { TicketStubComponent } from '@shared/components/ticket-stub/ticket-stub.
     NzResultModule,
     NzSpinModule,
     TranslatePipe,
+    CurrencyFormatPipe,
     TicketStubComponent,
   ],
   templateUrl: './check-in.component.html',
@@ -89,7 +91,7 @@ export class CheckInComponent implements OnDestroy {
     this.cameraError.set(null);
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
-        this.cameraError.set('Trình duyệt không hỗ trợ camera. Vui lòng nhập mã thủ công.');
+        this.cameraError.set(this.translate.instant('checkin.cameraUnsupported'));
         return;
       }
       this.mediaStream = await navigator.mediaDevices.getUserMedia({
@@ -103,7 +105,7 @@ export class CheckInComponent implements OnDestroy {
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : '';
-      this.cameraError.set(message || 'Không thể truy cập camera.');
+      this.cameraError.set(message || this.translate.instant('checkin.cameraDenied'));
     }
   }
 
@@ -321,26 +323,26 @@ export class CheckInComponent implements OnDestroy {
       if (now < openWindow) {
         return {
           status: 'EARLY',
-          text: 'Chưa tới giờ vào cửa (Mở trước giờ chiếu 30p)',
+          text: this.translate.instant('checkin.windowEarly'),
           badgeClass: 'text-amber-500 bg-amber-500/10 border-amber-500/30',
         };
       }
       if (now > closeWindow) {
         return {
           status: 'LATE',
-          text: 'Đã quá thời gian vào cửa (Quá 20p sau giờ chiếu)',
+          text: this.translate.instant('checkin.windowLate'),
           badgeClass: 'text-red-500 bg-red-500/10 border-red-500/30',
         };
       }
       return {
         status: 'VALID',
-        text: 'Khung giờ vào cửa hợp lệ (-30p đến +20p)',
+        text: this.translate.instant('checkin.windowValid'),
         badgeClass: 'text-emerald-500 bg-emerald-500/10 border-emerald-500/30',
       };
     } catch {
       return {
         status: 'VALID',
-        text: 'Khung giờ vào cửa hợp lệ',
+        text: this.translate.instant('checkin.windowValidShort'),
         badgeClass: 'text-emerald-500 bg-emerald-500/10 border-emerald-500/30',
       };
     }

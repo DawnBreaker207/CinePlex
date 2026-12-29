@@ -45,7 +45,7 @@ import { NzModalModule } from 'ng-zorro-antd/modal';
 
 const nzConfig: NzConfig = {
   theme: {
-    primaryColor: '#e4002b',
+    primaryColor: '#e11d48',
   },
   message: {
     nzTop: 72,

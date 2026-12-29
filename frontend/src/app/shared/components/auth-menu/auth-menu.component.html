@@ -1,9 +1,9 @@
-<div class="flex items-center gap-2">
+<div class="flex items-center gap-1.5 sm:gap-2">
   @if (!authService.isAuthenticated()) {
     <!-- GUEST: CLEAN FLAT LOGIN BUTTON -->
     <a
       routerLink="/login"
-      class="inline-flex items-center gap-2 h-9 px-4 rounded-full text-sm font-semibold bg-primary hover:bg-primary-dark text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface-card)]"
+      class="inline-flex items-center gap-1.5 sm:gap-2 h-8 sm:h-9 px-3 sm:px-4 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap bg-primary hover:bg-primary-dark text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface-card)]"
     >
       <nz-icon nzType="user" aria-hidden="true" />
       <span>{{ 'header.login' | translate }}</span>
@@ -19,7 +19,7 @@
       nz-tooltip
       [nzTooltipTitle]="'settings.theme' | translate"
       [attr.aria-label]="'settings.theme' | translate"
-      class="w-9 h-9 rounded-full bg-[var(--color-surface-elevated)] hover:bg-[var(--color-card-hover)] flex items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-surface)] transition-colors cursor-pointer border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[var(--color-surface-elevated)] hover:bg-[var(--color-card-hover)] flex items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-surface)] transition-colors cursor-pointer border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus shrink-0"
     >
       <i-lucide name="settings-2" class="w-4 h-4" aria-hidden="true" />
     </button>

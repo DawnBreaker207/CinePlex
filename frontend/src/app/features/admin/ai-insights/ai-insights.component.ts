@@ -1,7 +1,8 @@
-import { catchError, forkJoin, of } from 'rxjs';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { getRuntimeConfig } from '@core/config/runtime-config';
 import { ApiRes } from '@core/models/common.model';
 import { PageHeaderComponent } from '@shared/components/page-header/page-header.component';
@@ -33,6 +34,7 @@ interface DemandSegment {
   selector: 'app-ai-insights',
   imports: [
     DecimalPipe,
+    TranslatePipe,
     PageHeaderComponent,
     AsyncViewComponent,
     NzTableModule,
@@ -41,79 +43,79 @@ interface DemandSegment {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-6 p-4 md:p-6">
+    <div class="min-h-screen bg-[var(--color-bg-admin)] space-y-6 py-6 px-4 sm:px-6 lg:px-8">
       <app-page-header
-        title="AI Anomaly & Demand Segments"
-        subtitle="Classical ML diagnostics for scalper/voucher-abuse detection and K-Means++ customer segmentation."
-        actionLabel="Refresh"
+        [title]="'admin.ai.title' | translate"
+        [subtitle]="'admin.ai.subtitle' | translate"
+        [actionLabel]="'admin.ai.refresh' | translate"
         actionIcon="reload"
         (actionClick)="reload()"
       />
 
-      <nz-card nzTitle="Customer Demand Segments">
+      <nz-card [nzTitle]="'admin.ai.segmentsTitle' | translate" class="rounded-2xl border-[var(--color-border)] bg-surface-card">
         <app-async-view
           [loading]="loading()"
           [error]="segmentsError()"
           [empty]="segments().length === 0"
-          emptyText="No segment snapshot available yet."
+          [emptyText]="'admin.ai.segmentsEmpty' | translate"
           (retry)="reload()"
         >
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             @for (seg of segments(); track seg.clusterId) {
-              <div class="rounded-xl border border-[var(--color-border)] p-4 bg-[var(--color-surface-elevated)]">
-                <div class="text-xs font-mono uppercase text-[var(--color-text-secondary)]">
-                  Cluster #{{ seg.clusterId }}
+              <div class="rounded-2xl border border-[var(--color-border)] p-4 bg-[var(--color-surface-elevated)]">
+                <div class="text-xs font-mono tabular-nums uppercase text-[var(--color-text-secondary)]">
+                  {{ 'admin.ai.cluster' | translate }} #{{ seg.clusterId }}
                 </div>
-                <div class="text-base font-semibold mt-1">{{ seg.label }}</div>
-                <div class="text-2xl font-bold text-primary mt-2">{{ seg.size }}</div>
-                <div class="text-xs text-[var(--color-text-secondary)]">customers</div>
+                <div class="text-base font-semibold text-[var(--color-surface)] mt-1">{{ seg.label }}</div>
+                <div class="text-2xl font-bold tabular-nums text-primary mt-2">{{ seg.size }}</div>
+                <div class="text-xs text-[var(--color-text-secondary)]">{{ 'admin.ai.customers' | translate }}</div>
               </div>
             }
           </div>
         </app-async-view>
       </nz-card>
 
-      <nz-card nzTitle="Anomaly Flags (Scalper / Voucher Abuse)">
+      <nz-card [nzTitle]="'admin.ai.flagsTitle' | translate" class="rounded-2xl border-[var(--color-border)] bg-surface-card">
         <app-async-view
           [loading]="loading()"
           [error]="flagsError()"
           [empty]="flags().length === 0"
-          emptyText="No anomaly flags detected."
+          [emptyText]="'admin.ai.flagsEmpty' | translate"
           (retry)="reload()"
         >
           <div class="overflow-x-auto">
-          <nz-table [nzData]="flags()" nzSize="middle" [nzShowPagination]="false">
-            <thead>
-              <tr>
-                <th>Type</th>
-                <th>Severity</th>
-                <th>Target</th>
-                <th>Score</th>
-                <th>Reason</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (flag of flags(); track flag.id) {
+            <nz-table [nzData]="flags()" nzSize="middle" [nzShowPagination]="false">
+              <thead>
                 <tr>
-                  <td class="font-mono text-xs">{{ flag.flagType }}</td>
-                  <td>
-                    <nz-tag [nzColor]="flag.severity === 'HIGH' ? 'red' : flag.severity === 'MEDIUM' ? 'orange' : 'blue'">
-                      {{ flag.severity }}
-                    </nz-tag>
-                  </td>
-                  <td class="font-mono text-xs">{{ flag.targetType }} #{{ flag.targetId }}</td>
-                  <td class="font-mono">{{ flag.score | number:'1.2-2' }}</td>
-                  <td class="text-sm">{{ flag.reason }}</td>
-                  <td>
-                    <nz-tag [nzColor]="flag.resolved ? 'green' : 'volcano'">
-                      {{ flag.resolved ? 'RESOLVED' : 'OPEN' }}
-                    </nz-tag>
-                  </td>
+                  <th>{{ 'admin.ai.colType' | translate }}</th>
+                  <th>{{ 'admin.ai.colSeverity' | translate }}</th>
+                  <th>{{ 'admin.ai.colTarget' | translate }}</th>
+                  <th>{{ 'admin.ai.colScore' | translate }}</th>
+                  <th>{{ 'admin.ai.colReason' | translate }}</th>
+                  <th>{{ 'admin.ai.colStatus' | translate }}</th>
                 </tr>
-              }
-            </tbody>
-          </nz-table>
+              </thead>
+              <tbody>
+                @for (flag of flags(); track flag.id) {
+                  <tr>
+                    <td class="font-mono text-xs">{{ flag.flagType }}</td>
+                    <td>
+                      <nz-tag [nzColor]="flag.severity === 'HIGH' ? 'red' : flag.severity === 'MEDIUM' ? 'orange' : 'blue'">
+                        {{ flag.severity }}
+                      </nz-tag>
+                    </td>
+                    <td class="font-mono tabular-nums text-xs">{{ flag.targetType }} #{{ flag.targetId }}</td>
+                    <td class="font-mono tabular-nums">{{ flag.score | number:'1.2-2' }}</td>
+                    <td class="text-sm">{{ flag.reason }}</td>
+                    <td>
+                      <nz-tag [nzColor]="flag.resolved ? 'green' : 'volcano'">
+                        {{ (flag.resolved ? 'admin.ai.statusResolved' : 'admin.ai.statusOpen') | translate }}
+                      </nz-tag>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </nz-table>
           </div>
         </app-async-view>
       </nz-card>
@@ -122,6 +124,7 @@ interface DemandSegment {
 })
 export class AiInsightsComponent implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly translate = inject(TranslateService);
   readonly loading = signal(false);
   readonly flagsError = signal<string | null>(null);
   readonly segmentsError = signal<string | null>(null);
@@ -139,22 +142,25 @@ export class AiInsightsComponent implements OnInit {
     this.segmentsError.set(null);
 
     forkJoin({
-      flags: this.http.get<ApiRes<AnomalyFlag[]>>(`${base}/ai/flags`).pipe(
+      flags: this.http.get<ApiRes<AnomalyFlag[] | { content?: AnomalyFlag[] }>>(`${base}/ai/flags`).pipe(
         catchError(() => {
-          this.flagsError.set('Unable to load anomaly flags.');
+          this.flagsError.set(this.translate.instant('admin.ai.flagsError'));
           return of(null);
         }),
       ),
-      segments: this.http.get<ApiRes<DemandSegment[]>>(`${base}/ai/analytics/segments`).pipe(
+      segments: this.http.get<ApiRes<DemandSegment[] | { content?: DemandSegment[] }>>(`${base}/ai/analytics/segments`).pipe(
         catchError(() => {
-          this.segmentsError.set('Unable to load demand segments.');
+          this.segmentsError.set(this.translate.instant('admin.ai.segmentsError'));
           return of(null);
         }),
       ),
-    }).subscribe(({ flags, segments }) => {
-      this.flags.set(flags?.data ?? []);
-      this.segments.set(segments?.data ?? []);
-      this.loading.set(false);
-    });
+    })
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe(({ flags, segments }) => {
+        const flagData = flags?.data;
+        const segData = segments?.data;
+        this.flags.set(Array.isArray(flagData) ? flagData : (flagData?.content ?? []));
+        this.segments.set(Array.isArray(segData) ? segData : (segData?.content ?? []));
+      });
   }
 }

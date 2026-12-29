@@ -66,6 +66,7 @@
               [class.ring-[var(--color-primary)]]="selectedIds().has(cell.seats[0].id)"
               [class.cursor-pointer]="editing()"
               [attr.aria-label]="coupleTooltip(group.row, cell.label)"
+              [attr.aria-pressed]="selectedIds().has(cell.seats[0].id)"
               [attr.data-seat-id]="cell.seats[0].id"
               [nzTooltipTitle]="coupleTooltip(group.row, cell.label)"
               nzTooltipPlacement="top"
@@ -120,6 +121,7 @@
               [class.ring-[var(--color-primary)]]="selectedIds().has(seat.id)"
               [class.cursor-pointer]="editing()"
               [attr.aria-label]="seatTooltip(seat)"
+              [attr.aria-pressed]="selectedIds().has(seat.id)"
               [attr.data-seat-id]="seat.id"
               [nzTooltipTitle]="seatTooltip(seat)"
               nzTooltipPlacement="top"
@@ -221,7 +223,7 @@
       <span class="w-8 shrink-0" aria-hidden="true"></span>
       <button
         type="button"
-        class="flex h-9 w-[652px] shrink-0 items-center justify-center rounded-lg border border-dashed border-blue-300 bg-blue-50/50 opacity-70 transition hover:bg-blue-100 hover:opacity-100 dark:border-blue-900 dark:bg-blue-950/30 dark:hover:bg-blue-900/40"
+        class="flex h-9 w-full max-w-[652px] shrink items-center justify-center rounded-lg border border-dashed border-blue-300 bg-blue-50/50 opacity-70 transition hover:bg-blue-100 hover:opacity-100 dark:border-blue-900 dark:bg-blue-950/30 dark:hover:bg-blue-900/40"
         (click)="rowAdd.emit()"
         [attr.aria-label]="'admin.room.addRow' | translate"
         [nzTooltipTitle]="'admin.room.addRow' | translate"

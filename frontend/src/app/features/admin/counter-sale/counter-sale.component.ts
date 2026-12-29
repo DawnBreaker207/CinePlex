@@ -18,7 +18,7 @@ import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzRadioModule } from 'ng-zorro-antd/radio';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ToastService } from '@core/services/toast/toast.service';
 import { TheaterService } from '@domain/theater/data-access/theater.service';
 import { ShowtimeService } from '@domain/showtime/data-access/showtime.service';
@@ -30,6 +30,7 @@ import { Seat } from '@domain/seat/models/seat.model';
 import { Reservation } from '@domain/reservation/models/reservation.model';
 import { SeatIconComponent } from '@shared/components/seat/seat.component';
 import { BarcodeComponent } from '@shared/components/barcode/barcode.component';
+import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
 import { buildFixedRow, trimOuterEmptyCells } from '@shared/utils/seat-layout';
 import { formatDate } from '@shared/utils/date.helper';
 import { calculatePosTotal } from './counter-sale.helpers';
@@ -49,6 +50,8 @@ import { calculatePosTotal } from './counter-sale.helpers';
     NzRadioModule,
     SeatIconComponent,
     BarcodeComponent,
+    CurrencyFormatPipe,
+    TranslatePipe,
   ],
   templateUrl: './counter-sale.component.html',
   styleUrls: ['./counter-sale.component.css'],
@@ -85,7 +88,7 @@ export class CounterSaleComponent implements OnInit {
   selectedSeats = signal<Seat[]>([]);
 
   // Checkout form
-  customerName = 'Khách mua tại quầy';
+  customerName = '';
   customerPhone = '';
   private readonly _paymentMethod = signal<string>('CASH');
   get paymentMethod(): string {
@@ -122,12 +125,13 @@ export class CounterSaleComponent implements OnInit {
       const d = new Date(today);
       d.setDate(today.getDate() + i);
       const iso = formatDate(d);
-      let label = `${d.getDate()}/${d.getMonth() + 1}`;
-      if (i === 0) label = `Hôm nay (${label})`;
-      else if (i === 1) label = `Ngày mai (${label})`;
+      const shortDate = `${d.getDate()}/${d.getMonth() + 1}`;
+      let label = shortDate;
+      if (i === 0) label = `${this.translate.instant('pos.today')} (${shortDate})`;
+      else if (i === 1) label = `${this.translate.instant('pos.tomorrow')} (${shortDate})`;
       else {
         const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-        label = `${dayNames[d.getDay()]} (${label})`;
+        label = `${dayNames[d.getDay()]} (${shortDate})`;
       }
       dates.push({ label, date: iso });
     }
@@ -150,8 +154,8 @@ export class CounterSaleComponent implements OnInit {
       error: () => {
         this.toast.createNotification({
           type: 'error',
-          title: 'Lỗi nạp danh sách rạp',
-          message: 'Không thể kết nối máy chủ để lấy dữ liệu cụm rạp.',
+          title: this.translate.instant('pos.errLoadTheatersTitle'),
+          message: this.translate.instant('pos.errLoadTheatersMsg'),
         });
       },
     });
@@ -220,8 +224,8 @@ export class CounterSaleComponent implements OnInit {
         this.loadingSeats.set(false);
         this.toast.createNotification({
           type: 'error',
-          title: 'Lỗi sơ đồ ghế',
-          message: 'Không thể tải trạng thái ghế của suất chiếu này.',
+          title: this.translate.instant('pos.errLoadSeatsTitle'),
+          message: this.translate.instant('pos.errLoadSeatsMsg'),
         });
       },
     });
@@ -276,8 +280,8 @@ export class CounterSaleComponent implements OnInit {
       if (currentSelected.length >= 8) {
         this.toast.createNotification({
           type: 'warning',
-          title: 'Giới hạn số lượng',
-          message: 'Mỗi lượt xuất vé tối đa 8 ghế.',
+          title: this.translate.instant('pos.warnMaxSeatsTitle'),
+          message: this.translate.instant('pos.warnMaxSeatsMsg'),
         });
         return;
       }
@@ -359,10 +363,6 @@ export class CounterSaleComponent implements OnInit {
     return Array.from(map.values());
   });
 
-  formatCurrency(val: number): string {
-    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
-  }
-
   formatTime(isoDate: string | Date | undefined): string {
     if (!isoDate) return '--:--';
     if (typeof isoDate === 'string' && /^\d{2}:\d{2}/.test(isoDate)) {
@@ -388,8 +388,8 @@ export class CounterSaleComponent implements OnInit {
     if (!st || selected.length === 0) {
       this.toast.createNotification({
         type: 'warning',
-        title: 'Chưa đủ thông tin',
-        message: 'Vui lòng chọn suất chiếu và ít nhất một ghế.',
+        title: this.translate.instant('pos.warnIncompleteTitle'),
+        message: this.translate.instant('pos.warnIncompleteMsg'),
       });
       return;
     }
@@ -397,8 +397,8 @@ export class CounterSaleComponent implements OnInit {
     if (this.paymentMethod === 'CASH' && this.cashGiven > 0 && this.cashGiven < this.totalPrice()) {
       this.toast.createNotification({
         type: 'warning',
-        title: 'Tiền khách đưa chưa đủ',
-        message: 'Số tiền khách đưa nhỏ hơn tổng giá trị vé.',
+        title: this.translate.instant('pos.warnCashShortTitle'),
+        message: this.translate.instant('pos.warnCashShortMsg'),
       });
       return;
     }
@@ -407,7 +407,7 @@ export class CounterSaleComponent implements OnInit {
       showtimeId: st.id,
       seatIds: selected.map((s) => s.id),
       paymentMethod: this.paymentMethod,
-      customerName: this.customerName.trim() || 'Khách mua tại quầy',
+      customerName: this.customerName.trim() || this.translate.instant('pos.walkInCustomer'),
       customerPhone: this.customerPhone.trim() || undefined,
     };
 
@@ -422,8 +422,8 @@ export class CounterSaleComponent implements OnInit {
         this.showSuccessModal.set(true);
         this.toast.createNotification({
           type: 'success',
-          title: 'Xuất vé thành công!',
-          message: `Mã vé: ${reservation.reservationCode}`,
+          title: this.translate.instant('pos.successTitle'),
+          message: `${this.translate.instant('pos.successCode')}: ${reservation.reservationCode}`,
         });
         // Reload seat status to reflect newly booked seats
         this.loadSeats(st.id);
@@ -433,8 +433,8 @@ export class CounterSaleComponent implements OnInit {
         this.submitting.set(false);
         this.toast.createNotification({
           type: 'error',
-          title: 'Xuất vé thất bại',
-          message: err?.message || 'Ghế đã bị đặt hoặc hệ thống gặp trục trặc.',
+          title: this.translate.instant('pos.errSubmitTitle'),
+          message: err?.message || this.translate.instant('pos.errSubmitMsg'),
         });
       },
     });
