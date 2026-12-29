@@ -184,7 +184,7 @@
 
                   <!-- Row Cells -->
                   <div class="flex items-center gap-1.5">
-                    @for (cell of rowGroup.cells; track $index) {
+                    @for (cell of rowGroup.cells; track cell.number) {
                       @if (cell.seats.length === 0) {
                         <!-- Empty gap cell -->
                         <div class="w-7 h-7"></div>

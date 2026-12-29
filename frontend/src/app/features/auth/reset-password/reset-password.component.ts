@@ -22,7 +22,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
     <section class="relative min-h-[calc(100vh-4rem)] w-full overflow-hidden bg-[var(--color-bg)] text-[var(--color-surface)] flex items-center">
       <div class="pointer-events-none absolute inset-0" aria-hidden="true">
         <div class="absolute inset-y-0 left-0 w-full lg:w-[66%] overflow-hidden bg-[#0a0a0c]">
-          <img [src]="heroBackdrop()" alt="" class="h-full w-full object-cover object-center" />
+          <img [src]="heroBackdrop()" alt="" loading="eager" class="h-full w-full object-cover object-center" />
           <div class="absolute inset-0 bg-gradient-to-t from-[#0a0a0c]/88 via-[#0a0a0c]/35 to-transparent"></div>
           <div class="hidden lg:block absolute inset-y-0 left-0 w-[68%] bg-gradient-to-r from-[#0a0a0c]/75 via-[#0a0a0c]/40 to-transparent"></div>
           <div

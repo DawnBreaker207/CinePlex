@@ -53,7 +53,7 @@
       class="flex-1 overflow-y-auto bg-[var(--color-bg)] p-4 space-y-4"
       #scrollBottom
     >
-      @for (msg of messages(); track $index) {
+      @for (msg of messages(); track msg) {
         <div
           class="flex w-full"
           [class.justify-end]="msg.sender === 'user'"
