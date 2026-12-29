@@ -221,13 +221,28 @@ h1, h2, h3, .font-display {
 }
 .dark .ant-modal-content,
 .dark .ant-modal-header,
-.dark .ant-drawer-content {
+.dark .ant-drawer-content,
+.dark .ant-drawer-header {
   background-color: var(--color-surface-card) !important;
+  border-color: var(--color-border) !important;
 }
 .dark .ant-modal-title,
 .dark .ant-modal-body,
+.dark .ant-drawer-title,
 .dark .ant-drawer-body {
   color: var(--color-surface) !important;
+}
+.dark .ant-drawer-close {
+  color: var(--color-muted) !important;
+}
+.dark .ant-drawer-close:hover {
+  color: var(--color-surface) !important;
+}
+.dark .ant-result-title {
+  color: var(--color-surface) !important;
+}
+.dark .ant-result-subtitle {
+  color: var(--color-muted) !important;
 }
 .dark .ant-pagination-item,
 .dark .ant-pagination-prev,

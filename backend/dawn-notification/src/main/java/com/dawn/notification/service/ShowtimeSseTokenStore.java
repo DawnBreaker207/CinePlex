@@ -1,5 +1,6 @@
 package com.dawn.notification.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
@@ -29,6 +30,7 @@ public class ShowtimeSseTokenStore {
 
     private record TokenEntry(Long showtimeId, Long userId, Instant expiresAt) {}
 
+    @Autowired
     public ShowtimeSseTokenStore(Clock clock) {
         this(clock, DEFAULT_TTL);
     }

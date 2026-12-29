@@ -97,7 +97,7 @@ public class AuthTokenFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return path.startsWith("/api/v1/notification/subscribe")
+        return ("GET".equalsIgnoreCase(request.getMethod()) && path.startsWith("/api/v1/notification/subscribe"))
                 || path.equals("/.well-known/jwks.json");
     }
 }

@@ -1,6 +1,8 @@
 spring:
   flyway:
     locations: classpath:db/migration,classpath:db/seed
+    # Local demo seeds use V100+ while schema migrations grow from V9+.
+    out-of-order: true
 
 dawn:
   app:

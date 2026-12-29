@@ -84,7 +84,7 @@ export interface BatchJobStatus {
                     [disabled]="job.status === 'RUNNING'"
                     (click)="confirmRun(job)"
                   >
-                    <nz-icon nzType="play-circle" aria-hidden="true" />
+                    <nz-icon nzType="play-circle" nzTheme="fill" aria-hidden="true" />
                     {{ 'admin.jobs.runNow' | translate }}
                   </button>
                 </td>

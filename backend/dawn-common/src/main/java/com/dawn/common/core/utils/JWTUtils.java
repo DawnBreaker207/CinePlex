@@ -64,13 +64,13 @@ public class JWTUtils {
     }
 
     public ResponseCookie generateJwtRefreshCookie(String refreshToken) {
-        return generateCookie(jwtRefreshCookie, refreshToken, "/api/v1/auth/refresh-token");
+        return generateCookie(jwtRefreshCookie, refreshToken, "/api/v1/auth");
     }
 
     public ResponseCookie clearJwtRefreshCookie() {
         return ResponseCookie
                 .from(jwtRefreshCookie, "")
-                .path("/api/v1/auth/refresh-token")
+                .path("/api/v1/auth")
                 .maxAge(0)
                 .httpOnly(true)
                 .secure(cookieSecure)

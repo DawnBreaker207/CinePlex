@@ -23,7 +23,7 @@ function Wait-ForHealth {
   return $false
 }
 
-$healthUrl = "http://127.0.0.1:$Port/api/v1/actuator/health"
+$healthUrl = "http://127.0.0.1:$Port/actuator/health"
 $proc = $null
 
 try {

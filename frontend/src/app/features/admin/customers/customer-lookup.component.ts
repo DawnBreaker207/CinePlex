@@ -79,7 +79,7 @@ import { errorMessage } from '@shared/utils/error.helper';
         >
           <thead>
             <tr>
-              <th class="font-semibold text-[var(--color-muted)]">{{ 'common.name' | translate }}</th>
+              <th class="font-semibold text-[var(--color-muted)]">{{ 'admin.customers.username' | translate }}</th>
               <th class="font-semibold text-[var(--color-muted)]">Email</th>
               <th class="font-semibold text-[var(--color-muted)]">{{ 'common.status' | translate }}</th>
               <th class="font-semibold text-right text-[var(--color-muted)]">{{ 'common.action' | translate }}</th>
@@ -92,7 +92,7 @@ import { errorMessage } from '@shared/utils/error.helper';
                 <td class="text-sm text-[var(--color-text-secondary)]">{{ u.email }}</td>
                 <td>
                   <nz-tag [nzColor]="u.isActive ? 'success' : 'default'" class="m-0 rounded-full">
-                    {{ (u.isActive ? 'status.active' : 'status.inactive') | translate }}
+                    {{ (u.isActive ? 'admin.customers.active' : 'admin.customers.inactive') | translate }}
                   </nz-tag>
                 </td>
                 <td class="text-right">
