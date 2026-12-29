@@ -3,8 +3,10 @@ package com.dawn.catalog.internal.impl;
 import com.dawn.catalog.constant.DiscountType;
 import com.dawn.catalog.dto.request.VoucherRequest;
 import com.dawn.catalog.dto.response.VoucherCalculation;
+import com.dawn.catalog.model.Campaign;
 import com.dawn.catalog.model.UserVoucher;
 import com.dawn.catalog.model.Voucher;
+import com.dawn.catalog.repository.CampaignRepository;
 import com.dawn.catalog.repository.UserVoucherRepository;
 import com.dawn.catalog.repository.VoucherRepository;
 import com.dawn.catalog.internal.VoucherService;
@@ -52,6 +54,9 @@ class VoucherServiceImplTest {
 
     @Mock
     UserVoucherRepository userVoucherRepository;
+
+    @Mock
+    CampaignRepository campaignRepository;
 
     @Mock
     PermissionService permissionService;
@@ -680,6 +685,60 @@ class VoucherServiceImplTest {
 
             assertThatThrownBy(() -> service.calculate("TEST10", new BigDecimal("50000"), 1L))
                     .isInstanceOf(InvalidRequestException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Campaign.perUserLimit enforcement")
+    class CampaignPerUserLimit {
+
+        @Test
+        @DisplayName("claimVoucher rejects when user already reached campaign perUserLimit across sibling vouchers")
+        void claimVoucher_exceedsCampaignLimit_throws() {
+            Voucher voucher = createVoucher(VoucherStatus.ACTIVE, DiscountType.FIXED,
+                    new BigDecimal("20000"), null, BigDecimal.ZERO,
+                    100, 0, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
+            voucher.setId(10L);
+            voucher.setCampaignId(77L);
+            voucher.setMaxPerUser(5);
+
+            Voucher sibling = Voucher.builder().id(11L).campaignId(77L).build();
+            Campaign campaign = Campaign.builder().id(77L).perUserLimit(1).build();
+
+            when(voucherRepository.findByCodeForUpdate("CAMP1")).thenReturn(Optional.of(voucher));
+            when(userVoucherRepository.countByUserIdAndVoucherIdAndClaimedTrue(42L, 10L)).thenReturn(0L);
+            when(campaignRepository.findByIdForUpdate(77L)).thenReturn(Optional.of(campaign));
+            when(voucherRepository.findByCampaignId(77L)).thenReturn(List.of(voucher, sibling));
+            when(userVoucherRepository.countByUserIdAndVoucherIdIn(42L, List.of(10L, 11L))).thenReturn(1L);
+
+            assertThatThrownBy(() -> service.claimVoucher("CAMP1", 42L))
+                    .isInstanceOf(InvalidRequestException.class);
+            verify(voucherRepository, never()).useVoucher(any(), any());
+        }
+
+        @Test
+        @DisplayName("tryRedeem returns false when public code hits campaign perUserLimit")
+        void tryRedeem_exceedsCampaignLimit_returnsFalse() {
+            Voucher voucher = createVoucher(VoucherStatus.ACTIVE, DiscountType.FIXED,
+                    new BigDecimal("20000"), null, BigDecimal.ZERO,
+                    100, 0, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
+            voucher.setId(10L);
+            voucher.setCampaignId(77L);
+            voucher.setMaxPerUser(5);
+
+            Campaign campaign = Campaign.builder().id(77L).perUserLimit(1).build();
+
+            when(voucherRepository.findByCodeForUpdate("CAMP1")).thenReturn(Optional.of(voucher));
+            when(userVoucherRepository.findFirstByUserIdAndCodeAndClaimedTrueAndStatusOrderByClaimedAtAsc(
+                    42L, "CAMP1", UserVoucherStatus.AVAILABLE)).thenReturn(Optional.empty());
+            when(userVoucherRepository.countByUserIdAndVoucherIdAndClaimedFalseAndStatus(
+                    42L, 10L, UserVoucherStatus.USED)).thenReturn(0L);
+            when(campaignRepository.findByIdForUpdate(77L)).thenReturn(Optional.of(campaign));
+            when(voucherRepository.findByCampaignId(77L)).thenReturn(List.of(voucher));
+            when(userVoucherRepository.countByUserIdAndVoucherIdIn(42L, List.of(10L))).thenReturn(1L);
+
+            assertThat(service.tryRedeem("CAMP1", 42L, "RES-99")).isFalse();
+            verify(voucherRepository, never()).useVoucher(any(), any());
         }
     }
 }

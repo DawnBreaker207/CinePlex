@@ -55,7 +55,7 @@ public class CounterSaleServiceImpl implements CounterSaleService {
 
     @Override
     @Transactional
-    @DistributedIdempotent(prefix = "idemp:counter:", key = "#request.showtimeId + ':' + T(java.lang.String).join(',', #request.seatIds.stream().map(T(java.lang.String)::valueOf).toList())", ttlSeconds = 15, failClosed = false)
+    @DistributedIdempotent(prefix = "idemp:counter:", key = "#request.showtimeId + ':' + T(java.lang.String).join(',', #request.seatIds.stream().map(T(java.lang.String)::valueOf).toList())", ttlSeconds = 15, failClosed = true)
     @AuditLog(action = LogConstant.Action.COUNTER_SALE, entity = LogConstant.Entity.RESERVATION,
             metadata = "'BOX_OFFICE showtimeId=' + #audit['showtimeId'] + ', seats=' + #audit['seats'] + ', total=' + #audit['total']")
     public ReservationResponse sell(CounterSaleRequest request, AuthenticatedUser staff) {

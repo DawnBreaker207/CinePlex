@@ -7,8 +7,10 @@ import com.dawn.catalog.dto.response.VoucherCalculation;
 import com.dawn.catalog.dto.response.VoucherResponse;
 import com.dawn.catalog.helper.VoucherMappingHelper;
 import com.dawn.catalog.policy.VoucherDiscountPolicy;
+import com.dawn.catalog.model.Campaign;
 import com.dawn.catalog.model.UserVoucher;
 import com.dawn.catalog.model.Voucher;
+import com.dawn.catalog.repository.CampaignRepository;
 import com.dawn.catalog.repository.UserVoucherRepository;
 import com.dawn.catalog.repository.VoucherRepository;
 import com.dawn.catalog.internal.VoucherService;
@@ -47,6 +49,7 @@ public class VoucherServiceImpl implements VoucherService {
 
     private final VoucherRepository voucherRepository;
     private final UserVoucherRepository userVoucherRepository;
+    private final CampaignRepository campaignRepository;
     private final Clock clock;
 
     private final PermissionService permissionService;
@@ -151,6 +154,27 @@ public class VoucherServiceImpl implements VoucherService {
         return VoucherMappingHelper.map(voucherRepository.save(voucher));
     }
 
+    private boolean exceedsCampaignLimit(Voucher voucher, Long userId) {
+        Long campaignId = voucher.getCampaignId();
+        if (campaignId == null || userId == null) {
+            return false;
+        }
+        // Pessimistic lock on parent campaign prevents concurrent claims/redemptions across
+        // different vouchers in the same campaign from bypassing perUserLimit.
+        Optional<Campaign> campaignOpt = campaignRepository.findByIdForUpdate(campaignId);
+        if (campaignOpt.isEmpty() || campaignOpt.orElseThrow().getPerUserLimit() == null) {
+            return false;
+        }
+        int limit = campaignOpt.orElseThrow().getPerUserLimit();
+        List<Long> campaignVoucherIds = voucherRepository.findByCampaignId(campaignId).stream()
+                .map(Voucher::getId)
+                .toList();
+        if (campaignVoucherIds.isEmpty()) {
+            return false;
+        }
+        return userVoucherRepository.countByUserIdAndVoucherIdIn(userId, campaignVoucherIds) >= limit;
+    }
+
     private boolean needsApproval(DiscountType type, BigDecimal value) {
         if (type == null || value == null) {
             return false;
@@ -217,6 +241,10 @@ public class VoucherServiceImpl implements VoucherService {
 
         if (userVoucherRepository.countByUserIdAndVoucherIdAndClaimedFalseAndStatus(
                 userId, voucher.getId(), UserVoucherStatus.USED) >= voucher.getMaxPerUser()) {
+            return false;
+        }
+        if (exceedsCampaignLimit(voucher, userId)) {
+            log.info("Voucher {} denied for user {}: campaign perUserLimit reached", code, userId);
             return false;
         }
 
@@ -301,6 +329,9 @@ public class VoucherServiceImpl implements VoucherService {
 
         long claimed = userVoucherRepository.countByUserIdAndVoucherIdAndClaimedTrue(userId, voucher.getId());
         if (claimed >= voucher.getMaxPerUser()) {
+            throw new InvalidRequestException(ErrorCode.VOUCHER_MAX_PER_USER.format());
+        }
+        if (exceedsCampaignLimit(voucher, userId)) {
             throw new InvalidRequestException(ErrorCode.VOUCHER_MAX_PER_USER.format());
         }
 

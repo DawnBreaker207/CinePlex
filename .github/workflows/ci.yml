@@ -46,6 +46,23 @@ jobs:
           name: jacoco-reports
           path: backend/*/target/site/jacoco/
 
+  backend-integration:
+    name: Backend Integration Tests (Testcontainers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run Testcontainers IT suite
+        run: chmod +x mvnw && ./mvnw test -Pintegration -pl dawn-booking,dawn-web -Dtest="*IT" -Dsurefire.failIfNoSpecifiedTests=false -Duser.timezone=UTC
+
   frontend-test:
     name: Frontend Typecheck, Lint, Build & Unit Tests
     runs-on: ubuntu-latest
@@ -77,11 +94,20 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Run Trivy vulnerability scanner
+      - name: Run Trivy CRITICAL gate (fail build)
         uses: aquasecurity/trivy-action@0.28.0
         with:
           scan-type: fs
           scan-ref: .
-          severity: CRITICAL,HIGH
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Run Trivy HIGH report (advisory)
+        if: always()
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH
           ignore-unfixed: true
           exit-code: '0'
