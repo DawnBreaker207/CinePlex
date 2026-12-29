@@ -1,4 +1,75 @@
--- Reference data: roles, genre, theater, room, seat_template
+-- V5__operations_and_seed.sql: Shift cashflow reconciliation (BL-13), loyalty (BL-08), waitlist (BL-11) & reference seeds
+SET FOREIGN_KEY_CHECKS = 0;
+
+CREATE TABLE `shift_reconciliation` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `shift_date` date NOT NULL,
+  `shift_label` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'FULL_DAY',
+  `expected_cash` decimal(14,2) NOT NULL DEFAULT '0.00',
+  `counted_cash` decimal(14,2) NOT NULL DEFAULT '0.00',
+  `cash_variance` decimal(14,2) NOT NULL DEFAULT '0.00',
+  `card_amount` decimal(14,2) NOT NULL DEFAULT '0.00',
+  `transfer_amount` decimal(14,2) NOT NULL DEFAULT '0.00',
+  `ticket_amount` decimal(14,2) NOT NULL DEFAULT '0.00',
+  `combo_amount` decimal(14,2) NOT NULL DEFAULT '0.00',
+  `refund_amount` decimal(14,2) NOT NULL DEFAULT '0.00',
+  `notes` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `closed_by` bigint NOT NULL,
+  `closed_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_shift_date_label` (`shift_date`,`shift_label`),
+  KEY `idx_shift_closed_at` (`closed_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `loyalty_account` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `balance` int NOT NULL DEFAULT '0',
+  `lifetime_earned` int NOT NULL DEFAULT '0',
+  `version` bigint DEFAULT '0',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_loyalty_account_user` (`user_id`),
+  CONSTRAINT `fk_loyalty_account_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `ck_loyalty_balance_non_neg` CHECK ((`balance` >= 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `loyalty_transaction` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `tx_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `points` int NOT NULL,
+  `reference_code` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_loyalty_tx_type_ref` (`tx_type`,`reference_code`),
+  KEY `idx_loyalty_tx_user_created` (`user_id`,`created_at`),
+  CONSTRAINT `fk_loyalty_tx_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `showtime_waitlist` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `showtime_id` bigint NOT NULL,
+  `user_id` bigint NOT NULL,
+  `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `seat_count` int NOT NULL DEFAULT '1',
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'WAITING',
+  `notified_at` datetime DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_waitlist_showtime_user` (`showtime_id`,`user_id`),
+  KEY `idx_waitlist_showtime_status` (`showtime_id`,`status`),
+  CONSTRAINT `fk_waitlist_showtime` FOREIGN KEY (`showtime_id`) REFERENCES `showtime` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_waitlist_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Reference seed data
 INSERT IGNORE INTO roles (name) VALUES
     ('OWNER'),
     ('USER'),
@@ -55,9 +126,16 @@ INSERT IGNORE INTO seat_template (room_id, row_label, seat_number, seat_type, po
 INSERT IGNORE INTO seat_template (room_id, row_label, seat_number, seat_type, pos_x, pos_y) SELECT 7, st.row_label, st.seat_number, st.seat_type, st.pos_x, st.pos_y FROM seat_template st WHERE st.room_id = 1 LIMIT 60;
 INSERT IGNORE INTO seat_template (room_id, row_label, seat_number, seat_type, pos_x, pos_y) SELECT 8, st.row_label, st.seat_number, st.seat_type, st.pos_x, st.pos_y FROM seat_template st WHERE st.room_id = 1 LIMIT 60;
 
--- Default F&B cinema combos (BR-12)
 INSERT IGNORE INTO combos (code, name, description, price, sort_order, is_active) VALUES
     ('COMBO-SOLO', 'Solo Bắp Nước', '1 bắp rang bơ vị ngọt/mặn cỡ vừa + 1 nước ngọt cỡ vừa', 79000.00, 1, TRUE),
     ('COMBO-DUO', 'Duo Couple', '1 bắp rang cỡ lớn (tùy chọn 2 vị) + 2 nước ngọt cỡ lớn', 139000.00, 2, TRUE),
     ('COMBO-FAMILY', 'Family Feast', '2 bắp rang cỡ lớn + 4 nước ngọt + 2 snack giòn', 219000.00, 3, TRUE),
     ('COMBO-DRINK', 'Nước Ngọt Lớn', '1 ly Coca-Cola / Sprite / Fanta ướp lạnh cỡ lớn', 35000.00, 4, TRUE);
+
+INSERT IGNORE INTO `seat_base_prices` (`seat_type`, `price`) VALUES
+    ('NORMAL', 75000.00),
+    ('VIP', 110000.00),
+    ('COUPLE', 180000.00),
+    ('WHEELCHAIR', 75000.00);
+
+SET FOREIGN_KEY_CHECKS = 1;
