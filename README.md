@@ -2,9 +2,9 @@
 
 **Single-brand cinema ticketing, box-office POS, and operations platform** built on a 10-module Java 21 / Spring Boot 3.5 Modular Monolith and an Angular 20 Zoneless frontend.
 
+[![CI](https://github.com/DawnBreaker207/CinePlex/actions/workflows/ci.yml/badge.svg)](https://github.com/DawnBreaker207/CinePlex/actions/workflows/ci.yml)
 ![Java 21](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot 3.5.3](https://img.shields.io/badge/Spring%20Boot-3.5.3-brightgreen)
-![Angular 20](https://img.shields.io/badge/Angular-20%20Zoneless-dd0031)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
 **Status:** Actively maintained (`feat/modular-monolith`) · **License:** [MIT](./LICENSE)
@@ -14,6 +14,14 @@
 > CinePlex keeps all 10 `dawn-*` domains in one deployable JAR with **ArchUnit-enforced module boundaries** (`*ModuleApi` + `dawn-common` events) so cross-module calls stay local and refactorable without distributed-transaction overhead, while hot paths still isolate contention via **Redis Lua atomic seat holds**, **Transactional Outbox** (RabbitMQ), and **`JdbcClient` + `daily_revenue_rollup`**.
 
 **Deliberate Scope (Non-Goals):** CinePlex is **Single-Brand B2C + B2E** only. Multi-tenant SaaS isolation, separate OAuth2 authorization servers, and mutating AI actions are intentionally excluded ([master-plan.md](./docs/architecture/master-plan.md)).
+
+---
+
+## Interface Preview
+
+| Client Booking Home | Admin Revenue & ECharts Dashboard | Box-Office POS & Check-In |
+| --- | --- | --- |
+| ![CinePlex client booking homepage with featured movie hero and showtime quick-finder](./docs/assets/client-home.png) | ![CinePlex admin dashboard with revenue KPI cards and ECharts payment/revenue analytics](./docs/assets/admin-dashboard.png) | ![CinePlex box-office POS workspace with showtimes, combo, check-in, and shift ledger tabs](./docs/assets/admin-pos.png) |
 
 ---
 
@@ -34,6 +42,7 @@ docker compose up -d
 ### 2. Run Backend (`:8888`)
 ```powershell
 Set-Location backend
+Copy-Item .env.example .env   # fill in local DB/Redis/RabbitMQ/JWT values
 .\mvnw.cmd test -q
 .\mvnw.cmd spring-boot:run -pl dawn-web "-Dspring-boot.run.profiles=dev,local"
 ```
@@ -55,14 +64,6 @@ npx.cmd ng serve --port 4200
 - **Client Web:** `http://localhost:4200` · **Admin / POS:** `http://localhost:4200/admin`
 - **Swagger UI:** `http://localhost:8888/api/v1/swagger-ui.html`
 - **Demo Accounts (`dev,local` only):** See [docs/operations/setup.md](./docs/operations/setup.md#6-seeded-demo-accounts-devlocal-only)
-
----
-
-## Interface Preview
-
-| Client Booking Home | Admin Revenue & ECharts Dashboard | Box-Office POS & Check-In |
-| --- | --- | --- |
-| ![CinePlex client booking homepage with featured movie hero and showtime quick-finder](./docs/assets/client-home.png) | ![CinePlex admin dashboard with revenue KPI cards and ECharts payment/revenue analytics](./docs/assets/admin-dashboard.png) | ![CinePlex box-office POS workspace with showtimes, combo, check-in, and shift ledger tabs](./docs/assets/admin-pos.png) |
 
 ---
 
