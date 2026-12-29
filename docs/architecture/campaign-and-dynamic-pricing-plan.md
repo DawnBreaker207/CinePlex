@@ -196,3 +196,42 @@ Các hạng mục dưới đây **không có route** trong `router.go` hiện t�
   - [ ] Chuyển **`2`** `@ViewChild()` decorator cũ còn lại sang `viewChild()` signal query.
   - [ ] Mở rộng `linkedSignal` (hiện `2`), `httpResource`/`rxResource` (hiện `1`), `model()` (hiện `0`) cho các màn/form mới.
   - [ ] Áp dụng đồng đều `app-page-header`, `app-async-view`, `app-data-table`, `injectUrlFilters`, `ServerErrorsDirective` và `dawnPreventDoubleClick` trên các màn Admin cũ.
+
+---
+
+## 9. Kỹ thuật & Design Patterns chuyên sâu từ `D:\Code\Auction` (phi-SaaS)
+
+> **Cập nhật:** 2026-12-29 — đọc trực tiếp source code `D:\Code\Auction` (đã loại toàn bộ SaaS/Multi-tenant) và kiểm chứng đối chiếu với code CinePlex.
+
+### 9.1. Backend — kiến trúc, hiệu năng & đồng thời
+- [ ] **Composite Read + `JdbcClient` + Virtual Threads fan-out** (`CompositeAuctionRoomService.java`): màn đọc nặng (chi tiết phim + lịch chiếu + ghế trống + combo + review; hoặc tổng quan dashboard) gom 4–5 truy vấn **đọc song song** bằng `Executors.newVirtualThreadPerTaskExecutor()` + `JdbcClient` nhẹ (bỏ overhead Hibernate entity graph). *(CinePlex hiện: `0` `JdbcClient`, `0` `newVirtualThreadPerTaskExecutor`.)*
+- [ ] **Single-Statement Conditional SQL + `statement_timestamp()`** (`03-realtime-and-concurrency.md` §3): đưa toàn bộ điều kiện nghiệp vụ (giờ cắt, trạng thái, hạn giữ ghế, giới hạn lượt) vào **một câu `UPDATE ... WHERE` nguyên tử**, không "đọc Java kiểm tra rồi mới UPDATE".
+- [ ] **Pure Policy / Rule Engine tách khỏi Service** (`AutoExtensionPolicyEngine`, `DynamicStepPolicy`, `BidderEligibilityPolicy`): nhận `record Context` → trả `record Decision` thuần (không I/O, không DB), unit test cực nhanh và cắm thẳng vào Pricing Rules (`BL-04`), chính sách hoàn/hủy vé, eligibility voucher (`BL-03`).
+- [ ] **CQRS nhẹ (`*QueryService` vs `*CommandService`)**: tách riêng truy vấn chỉ-đọc/DTO mapping (`AuctionCardQueryService`, `MyHistoryQueryService`, `OrgDashboardQueryService`) khỏi service ghi giao dịch để giữ class gọn < 300 dòng và tránh N+1.
+- [ ] **Hexagonal có chọn lọc (Port & Adapter)**: chỉ áp dụng Port/Adapter cho lõi phức tạp & tích hợp ngoài (thanh toán, lưu trữ, AI anomaly/estimator `AnomalyDetector`, `FlagStorePort`), không ép nghi thức thừa cho CRUD đơn giản.
+- [ ] **State-versioned realtime event (`stateSeq`)**: gắn số thứ tự tăng dần vào mọi sự kiện SSE/WS để client phát hiện gói tin mất hoặc đến sai thứ tự và tự resync snapshot.
+
+### 9.2. Frontend — bảo mật, độ bền & DX
+- [ ] **`SafeStorageService` (SSR-safe & Private-Mode-safe)** (`core/services/safe-storage.service.ts`): bọc `localStorage`/`sessionStorage` qua `InjectionToken` prefix + `try/catch` (tránh crash khi trình duyệt chặn storage/ẩn danh) + helper `getJson<T>`/`setJson<T>`. *(CinePlex chưa có.)*
+- [ ] **Functional Guard Factories** (`core/guards/guard-factories.ts`): gom `requireAuthGuard()`, `requireRoleGuard()`, `unsavedChangesGuard()` thành factory dùng lại, rõ ràng hơn lặp boilerplate ở nhiều guard rời. *(CinePlex chưa có.)*
+- [ ] **Centralized `PATHS` + Route `TitleStrategy` + Canonical URL Guard**: gom mọi path chuỗi vào `core/routes/paths.ts` (không nối chuỗi URL rải rác), tự dịch `<title>` theo i18n qua `TitleStrategy`, và chặn rời form chưa lưu với `pendingChangesGuard`. *(CinePlex chưa có.)*
+- [ ] **`WakeLockService` (Screen Wake Lock API)**: giữ màn hình sáng khi nhân viên **soát vé QR (`check-in`)** hoặc khách đang mở mã QR tại cổng rạp. *(CinePlex chưa có.)*
+- [ ] **`CspNonce` + `error-reasons.ts` mirror**: truyền CSP nonce an toàn và đồng bộ danh sách `ErrorCode.reason()` sang constant TypeScript ở `core/api/` để switch/dịch lỗi chặt kiểu. *(CinePlex chưa có.)*
+- [ ] **`SelectivePreloadingStrategy` (CinePlex đã có ✅)**: giữ nguyên cơ chế preload chọn lọc theo `Save-Data` / tốc độ mạng.
+
+### 9.3. Kiểm thử & bảo đảm chất lượng
+- [ ] **Test đếm số lượng query (`QueryCountTest`)** (`AuctionDataServiceQueryCountTest.java`): khóa chặt giới hạn số câu SQL thực thi cho các màn list/dashboard nhằm bắt ngay hồi quy N+1 khi sửa code. *(CinePlex hiện: `0`.)*
+- [ ] **Test bất biến chạy trên DB thật (`AuctionInvariants.java` + `AuctionRaceTest`)**: sau mỗi test đồng thời, chạy bộ SQL assert các bất biến hệ thống (`0` dòng vi phạm) và assert chính xác `== 1` người thắng (không dùng Mockito hay `>= 1`).
+- [ ] **Contract test cho Port & Adapter + `SecurityAuditTest` tham số hóa**: mọi adapter cùng cổng (VNPay/MoMo/VietQR/Mock) dùng chung 1 bộ test shape kết quả; quét ma trận role × endpoint đảm bảo không endpoint nào hở quyền.
+- [ ] **Tách Playwright `core` vs `feature`** (`BACKLOG.md` `TECH-71`): tách bộ smoke luồng lõi chạy nhanh trên CI khỏi bộ chi tiết/visual audit.
+
+### 9.4. Bổ sung sau khi quét 100% các module còn lại (`platform`, `result`, `notification`, `shared`, `infra`)
+- [ ] **`BoundedBatchRunner` (`platform/concurrency/`)**: chạy batch có trần đồng thời (`Semaphore` + Virtual Threads + `sealed interface ItemOutcome` (`Succeeded`/`Failed`) + `Collectors.teeing` gom kết quả 1 lượt). *(Lưu ý: `Gatherers.windowFixed` & `ScopedValue` thuộc Java 24/25; trên Java 21 dùng partition list + `Semaphore` + `sealed` + `teeing`.)*
+- [ ] **`NioExportStreamer` (`result/`)**: dùng `FileChannel.transferTo()` + off-heap `ByteBuffer.allocateDirect(64KB)` + Spring `StreamingResponseBody` + Scatter-Gather write kèm trailer `SHA-256` khi tải báo cáo PDF/Excel lớn trong `dawn-reporting` (tránh cấp phát cả `byte[]` trên heap).
+- [ ] **`StartupWarmUp` (`platform/config/`)**: `@Async @EventListener(ApplicationReadyEvent.class)` làm nóng HikariCP & JDBC lúc khởi động để giảm độ trễ request đầu tiên.
+- [ ] **`PaymentRegistry` & `ExportRenderer` (`platform/payment/`, `result/`)**: Registry/Strategy pattern thực thụ cho cổng thanh toán và renderer báo cáo (thêm format/cổng mới không phải sửa `switch`).
+- [ ] **`NotificationPreferenceService` (`notification/`)**: tham khảo thẳng khi làm `BL-06` (bật/tắt thông báo không bắt buộc theo kênh).
+- [ ] **FE `shared/utils/typed-query-params.ts`**: helper `parseListQueryParams` / `navigateWithQueryParams` chặn trần `size <= 100`, tự bỏ param rỗng khỏi URL.
+- [ ] **FE `shared/utils/rxjs-operators.ts`**: `filterNil<T>()`, `throttleFrame<T>(16ms)` (backpressure cho burst SSE sơ đồ ghế), `pollWhenVisible(intervalMs)` (tạm dừng polling khi tab ẩn).
+- [ ] **FE Directives & Pipes mới đáng bổ sung**: `auto-save-draft.directive.ts` (lưu nháp form vào `sessionStorage`, bỏ qua password), `currency-mask.directive.ts`, `debounce-click.directive.ts`, `in-viewport.directive.ts`, `time-ago.pipe.ts`.
+- [ ] **Infra `benchmark_1m_queries.sql`**: kịch bản đo `EXPLAIN ANALYZE` trên tập dữ liệu 1 triệu dòng trước khi tối ưu index/keyset pagination.
