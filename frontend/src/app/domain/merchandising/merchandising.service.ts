@@ -68,6 +68,12 @@ export class MerchandisingService {
   private readonly http = inject(HttpClient);
   private readonly api = environment.apiUrl;
 
+  listPublicCampaigns() {
+    return this.http.get<ApiRes<CampaignDto[]>>(`${this.api}/campaigns`).pipe(map((r) => r.data ?? []));
+  }
+  getPublicBasePrices() {
+    return this.http.get<ApiRes<Record<string, number>>>(`${this.api}/pricing`).pipe(map((r) => r.data ?? {}));
+  }
   listCampaigns() {
     return this.http.get<ApiRes<CampaignDto[]>>(`${this.api}/admin/campaigns`).pipe(map((r) => r.data ?? []));
   }

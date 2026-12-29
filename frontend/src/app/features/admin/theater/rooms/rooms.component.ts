@@ -330,6 +330,40 @@ export class RoomsComponent implements OnInit {
       });
   }
 
+  cloneRoom(room: Room) {
+    const newName = `${room.name} (Copy)`;
+    this.saving.set(true);
+    this.roomService
+      .clone(room.id, newName)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (created) => {
+          this.saving.set(false);
+          if (created) {
+            this.rooms.update((list) => [...list, created]);
+            this.selectedRoom.set(created);
+          } else {
+            this.loadRooms();
+          }
+          this.toast.createNotification({
+            type: 'success',
+            title: 'Đã nhân bản phòng',
+            message: newName,
+            position: 'top',
+          });
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.toast.createNotification({
+            type: 'error',
+            title: 'Nhân bản thất bại',
+            message: errorMessage(err),
+            position: 'top',
+          });
+        },
+      });
+  }
+
   deleteRoom(room: Room) {
     const modal: NzModalRef = this.modalService.create({
       nzTitle: this.translate.instant('admin.room.deleteTitle'),

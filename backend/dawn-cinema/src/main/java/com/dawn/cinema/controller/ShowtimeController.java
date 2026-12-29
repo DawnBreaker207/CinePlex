@@ -6,6 +6,7 @@ import com.dawn.cinema.dto.request.ShowtimeFilterRequest;
 import com.dawn.cinema.dto.request.ShowtimeRequest;
 import com.dawn.cinema.dto.response.ShowtimeResponse;
 import com.dawn.cinema.service.ShowtimeService;
+import com.dawn.cinema.service.ShowtimeSummaryReadService;
 import com.dawn.common.core.constant.security.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import com.dawn.common.core.dto.response.ResponsePage;
@@ -30,6 +31,7 @@ import java.util.List;
 public class ShowtimeController {
 
     private final ShowtimeService showtimeService;
+    private final ShowtimeSummaryReadService showtimeSummaryReadService;
     private final Clock clock;
 
     @GetMapping()
@@ -83,6 +85,14 @@ public class ShowtimeController {
     public ResponseObject<ShowtimeResponse> getShowtimeById(@PathVariable Long id) {
         log.info("Fetching showtime with id: {}", id);
         return ResponseObject.success(showtimeService.getById(id));
+    }
+
+    @GetMapping("/{id}/summary")
+    @Operation(summary = "Composite showtime summary", description = "Fetches showtime metadata, seat counts and base prices in parallel via JdbcClient + Virtual Threads")
+    public ResponseObject<ShowtimeSummaryReadService.ShowtimeSummary> getShowtimeSummary(@PathVariable Long id) {
+        return showtimeSummaryReadService.getSummary(id)
+                .map(ResponseObject::success)
+                .orElseGet(() -> ResponseObject.error(org.springframework.http.HttpStatus.NOT_FOUND, "Showtime not found"));
     }
 
     @PostMapping()

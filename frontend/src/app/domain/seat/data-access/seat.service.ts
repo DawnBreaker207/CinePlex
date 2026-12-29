@@ -31,6 +31,17 @@ export class SeatService {
       );
   }
 
+  suggestSeats(showtimeId: number, count: number, limit = 3) {
+    return this.http
+      .get<ApiRes<{ row: string; seatIds: number[]; seatNumbers: string[]; leavesOrphanSeat: boolean; score: number }[]>>(
+        `${this.URL_SEAT}/showtime/${showtimeId}/suggest?count=${count}&limit=${limit}`,
+      )
+      .pipe(
+        map((res) => res.data ?? []),
+        catchError(this.handleError<{ row: string; seatIds: number[]; seatNumbers: string[]; leavesOrphanSeat: boolean; score: number }[]>('suggestSeats')),
+      );
+  }
+
   private handleError<T>(_operation = 'operation') {
     return (error: unknown): Observable<T> => {
       return throwError(() => error);

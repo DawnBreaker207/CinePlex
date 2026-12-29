@@ -17,6 +17,7 @@ import { Article, ArticleStatus, ArticleType } from '@domain/article/models/arti
 import { VoucherService } from '@domain/voucher/data-access/voucher.service';
 import { VoucherStore } from '@domain/voucher/data-access/voucher.store';
 import { Voucher } from '@domain/voucher/model/voucher.model';
+import { CampaignDto, MerchandisingService } from '@domain/merchandising/merchandising.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '@core/auth/auth.service';
 import { Router, RouterLink } from '@angular/router';
@@ -52,12 +53,14 @@ const FALLBACK_BACKDROPS = [
 export class NewsComponent implements OnInit {
   private articleService = inject(ArticleService);
   private voucherService = inject(VoucherService);
+  private merchandisingService = inject(MerchandisingService);
   readonly voucherStore = inject(VoucherStore);
   private authService = inject(AuthService);
   private router = inject(Router);
 
   readonly articles = signal<Article[]>([]);
   readonly vouchers = signal<Voucher[]>([]);
+  readonly activeCampaigns = signal<CampaignDto[]>([]);
   readonly loading = signal(false);
   readonly articlesError = signal(false);
   readonly selectedCategory = signal<'ALL' | ArticleType>('ALL');
@@ -95,6 +98,10 @@ export class NewsComponent implements OnInit {
       next: (page) =>
         this.vouchers.set((page.content ?? []).filter((v) => v.isActive)),
       error: () => this.vouchers.set([]),
+    });
+    this.merchandisingService.listPublicCampaigns().subscribe({
+      next: (list) => this.activeCampaigns.set(list),
+      error: () => this.activeCampaigns.set([]),
     });
   }
 
