@@ -47,7 +47,8 @@ describe('NetworkService (S2 pending-payment survival)', () => {
   });
 
   it('creates without HTTP when no payment is pending', () => {
-    TestBed.inject(NetworkService);
+    const svc = TestBed.inject(NetworkService);
+    expect(svc).toBeTruthy();
     http.expectNone(recheckUrl('mock', 'ANY'));
   });
 

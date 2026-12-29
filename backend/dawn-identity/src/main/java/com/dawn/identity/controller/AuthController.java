@@ -87,6 +87,9 @@ public class AuthController {
 
     @PostMapping("/refresh-token")
     public ResponseObject<TokenRefreshResponse> refreshToken(@CookieValue(value = "${dawn.app.jwtRefreshCookieName}", required = false) String refreshToken) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            return ResponseObject.deleted();
+        }
         TokenRefreshResponse token = authService.refreshToken(refreshToken);
         return new ResponseObject<>(HttpStatus.OK, "Success", token,
                 new HttpHeaders() {{
