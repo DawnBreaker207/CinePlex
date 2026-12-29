@@ -17,6 +17,7 @@ import { NzResultModule } from 'ng-zorro-antd/result';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ToastService } from '@core/services/toast/toast.service';
+import { WakeLockService } from '@core/services/wake-lock.service';
 import { ReservationService } from '@domain/reservation/data-access/reservation.service';
 import { Reservation } from '@domain/reservation/models/reservation.model';
 import { TicketStubComponent } from '@shared/components/ticket-stub/ticket-stub.component';
@@ -44,6 +45,7 @@ export class CheckInComponent implements OnDestroy {
   private reservationService = inject(ReservationService);
   private translate = inject(TranslateService);
   private toast = inject(ToastService);
+  private wakeLock = inject(WakeLockService);
 
   readonly videoElement = viewChild<ElementRef<HTMLVideoElement>>('videoElement');
 
@@ -61,6 +63,7 @@ export class CheckInComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.stopCamera();
+    void this.wakeLock.release();
     if (this.audioCtx) {
       void this.audioCtx.close().catch(() => undefined);
       this.audioCtx = null;
@@ -81,9 +84,11 @@ export class CheckInComponent implements OnDestroy {
     const willOpen = !this.cameraOpen();
     this.cameraOpen.set(willOpen);
     if (willOpen) {
+      void this.wakeLock.acquire();
       setTimeout(() => this.startCamera(), 100);
     } else {
       this.stopCamera();
+      void this.wakeLock.release();
     }
   }
 

@@ -3,6 +3,7 @@ package com.dawn.cinema.controller;
 import com.dawn.cinema.dto.request.SeatRequest;
 import com.dawn.cinema.dto.response.SeatResponse;
 import com.dawn.cinema.service.SeatService;
+import com.dawn.cinema.policy.SeatSuggestionEngine;
 import com.dawn.common.core.constant.security.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import io.swagger.v3.oas.annotations.Operation;
@@ -36,6 +37,19 @@ public class SeatController {
     public ResponseObject<List<SeatResponse>> getAvailableSeatsByShowtime(@PathVariable Long showtimeId) {
         log.info("Fetching available seats for showtime id: {}", showtimeId);
         return ResponseObject.success(seatService.getAvailableSeatByShowtime(showtimeId));
+    }
+
+    @GetMapping("/showtime/{showtimeId}/suggest")
+    @Operation(summary = "Suggest adjacent seats for a showtime", description = "Returns best contiguous available seat blocks minimizing orphan single-seat gaps")
+    public ResponseObject<List<SeatSuggestionEngine.SeatSuggestion>> suggestSeats(
+            @PathVariable Long showtimeId,
+            @RequestParam(defaultValue = "2") int count,
+            @RequestParam(defaultValue = "3") int limit) {
+        int clampedCount = Math.max(1, Math.min(count, 8));
+        int clampedLimit = Math.max(1, Math.min(limit, 10));
+        return ResponseObject.success(
+                SeatSuggestionEngine.suggest(seatService.getByShowtime(showtimeId), clampedCount, clampedLimit)
+        );
     }
 
     @PostMapping("/showtime/{showtimeId}/create")
