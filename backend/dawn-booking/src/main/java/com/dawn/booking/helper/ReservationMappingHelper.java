@@ -29,6 +29,9 @@ public interface ReservationMappingHelper {
                         .isPaid(ReservationStatus.CONFIRMED.equals(reservation.getReservationStatus()) || ReservationStatus.REFUNDED.equals(reservation.getReservationStatus()))
                         .checkedIn(reservation.getCheckedIn())
                         .checkedInAt(reservation.getCheckedInAt())
+                        .collectedAt(reservation.getCollectedAt())
+                        .comboAmount(reservation.getComboAmount())
+                        .channel(reservation.getChannel() != null ? reservation.getChannel().name() : null)
                         .createdAt(reservation.getCreatedAt())
                         .updatedAt(reservation.getUpdatedAt())
                         .build();

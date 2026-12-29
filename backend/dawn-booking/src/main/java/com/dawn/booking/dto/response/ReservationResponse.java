@@ -39,4 +39,10 @@ public class ReservationResponse extends BaseResponse {
     private Boolean checkedIn;
 
     private Instant checkedInAt;
+
+    private Instant collectedAt;
+
+    private BigDecimal comboAmount;
+
+    private String channel;
 }

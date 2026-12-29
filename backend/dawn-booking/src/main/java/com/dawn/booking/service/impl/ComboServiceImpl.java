@@ -1,6 +1,8 @@
 package com.dawn.booking.service.impl;
 
+import com.dawn.booking.dto.request.AdminComboRequest;
 import com.dawn.booking.dto.request.ReservationCombosRequest;
+import com.dawn.booking.dto.response.AdminComboResponse;
 import com.dawn.booking.dto.response.ComboResponse;
 import com.dawn.booking.dto.response.ReservationComboSummary;
 import com.dawn.booking.exception.BookingException;
@@ -12,16 +14,23 @@ import com.dawn.booking.repository.ReservationComboRepository;
 import com.dawn.booking.repository.ReservationRepository;
 import com.dawn.booking.service.ComboService;
 import com.dawn.booking.service.ReservationQueryService;
+import com.dawn.common.core.annotation.AuditLog;
 import com.dawn.common.core.constant.ErrorCode;
+import com.dawn.common.core.constant.LogConstant;
 import com.dawn.common.core.constant.ReservationStatus;
+import com.dawn.common.core.exception.wrapper.ResourceAlreadyExistedException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
+import com.dawn.common.core.utils.AfterCommit;
+import com.dawn.common.infra.redis.service.TwoTierCache;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,17 +41,119 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ComboServiceImpl implements ComboService {
 
+    private static final String ACTIVE_COMBOS_CACHE_KEY = "catalog:combos:active";
+    private static final Duration ACTIVE_COMBOS_TTL = Duration.ofMinutes(10);
+
     private final ComboRepository comboRepository;
     private final ReservationComboRepository reservationComboRepository;
     private final ReservationRepository reservationRepository;
     private final ReservationQueryService queryService;
+    private final TwoTierCache twoTierCache;
 
     @Override
     @Transactional(readOnly = true)
     public List<ComboResponse> listActive() {
-        return comboRepository.findByIsActiveTrueOrderBySortOrderAscIdAsc().stream()
-                .map(c -> new ComboResponse(c.getId(), c.getCode(), c.getName(), c.getDescription(), c.getPrice(), c.getSortOrder()))
+        return twoTierCache.getOrLoad(
+                        ACTIVE_COMBOS_CACHE_KEY,
+                        ComboResponse[].class,
+                        ACTIVE_COMBOS_TTL,
+                        () -> comboRepository.findByIsActiveTrueOrderBySortOrderAscIdAsc().stream()
+                                .map(c -> new ComboResponse(c.getId(), c.getCode(), c.getName(), c.getDescription(), c.getPrice(), c.getSortOrder()))
+                                .toArray(ComboResponse[]::new))
+                .map(Arrays::asList)
+                .orElseGet(List::of);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AdminComboResponse> listAllAdmin() {
+        return comboRepository.findAllByOrderBySortOrderAscIdAsc().stream()
+                .map(ComboServiceImpl::toAdminResponse)
                 .toList();
+    }
+
+    @Override
+    @Transactional
+    @AuditLog(action = LogConstant.Action.COMBO_CREATE, entity = LogConstant.Entity.COMBO,
+            entityClass = Combo.class, toState = "#request.isActive() == false ? 'INACTIVE' : 'ACTIVE'",
+            metadata = "'CREATE code=' + #request.code() + ', price=' + #request.price()")
+    public AdminComboResponse create(AdminComboRequest request) {
+        String code = normalizeCode(request.code());
+        if (comboRepository.existsByCodeIgnoreCase(code)) {
+            throw new ResourceAlreadyExistedException(ErrorCode.COMBO_CODE_EXISTED.format());
+        }
+        Combo saved = comboRepository.save(Combo.builder()
+                .code(code)
+                .name(request.name().trim())
+                .description(blankToNull(request.description()))
+                .price(request.price())
+                .sortOrder(request.sortOrder() != null ? request.sortOrder() : 0)
+                .isActive(request.isActive() == null || request.isActive())
+                .build());
+        evictActiveCacheAfterCommit();
+        return toAdminResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    @AuditLog(action = LogConstant.Action.COMBO_UPDATE, entity = LogConstant.Entity.COMBO,
+            entityId = "#id", entityClass = Combo.class,
+            metadata = "'UPDATE code=' + #request.code() + ', price=' + #request.price()")
+    public AdminComboResponse update(Long id, AdminComboRequest request) {
+        Combo combo = comboRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.COMBO_NOT_FOUND.format()));
+        String code = normalizeCode(request.code());
+        if (comboRepository.existsByCodeIgnoreCaseAndIdNot(code, id)) {
+            throw new ResourceAlreadyExistedException(ErrorCode.COMBO_CODE_EXISTED.format());
+        }
+        combo.setCode(code);
+        combo.setName(request.name().trim());
+        combo.setDescription(blankToNull(request.description()));
+        combo.setPrice(request.price());
+        if (request.sortOrder() != null) {
+            combo.setSortOrder(request.sortOrder());
+        }
+        if (request.isActive() != null) {
+            combo.setIsActive(request.isActive());
+        }
+        AdminComboResponse response = toAdminResponse(comboRepository.save(combo));
+        evictActiveCacheAfterCommit();
+        return response;
+    }
+
+    @Override
+    @Transactional
+    @AuditLog(action = LogConstant.Action.COMBO_STATUS_UPDATE, entity = LogConstant.Entity.COMBO,
+            entityId = "#id", entityClass = Combo.class,
+            fromState = "#active ? 'INACTIVE' : 'ACTIVE'", toState = "#active ? 'ACTIVE' : 'INACTIVE'",
+            metadata = "'STATUS active=' + #active")
+    public AdminComboResponse updateStatus(Long id, boolean active) {
+        Combo combo = comboRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.COMBO_NOT_FOUND.format()));
+        combo.setIsActive(active);
+        AdminComboResponse response = toAdminResponse(comboRepository.save(combo));
+        evictActiveCacheAfterCommit();
+        return response;
+    }
+
+    private void evictActiveCacheAfterCommit() {
+        AfterCommit.run("evict-active-combos", () -> twoTierCache.evict(ACTIVE_COMBOS_CACHE_KEY));
+    }
+
+    private static AdminComboResponse toAdminResponse(Combo c) {
+        return new AdminComboResponse(
+                c.getId(), c.getCode(), c.getName(), c.getDescription(),
+                c.getPrice(), c.getSortOrder(), c.getIsActive(),
+                c.getCreatedAt(), c.getUpdatedAt()
+        );
+    }
+
+    private static String normalizeCode(String raw) {
+        return raw.trim().toUpperCase();
+    }
+
+    private static String blankToNull(String raw) {
+        return raw == null || raw.isBlank() ? null : raw.trim();
     }
 
     @Override

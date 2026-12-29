@@ -50,6 +50,40 @@
     </div>
   </div>
 
+  <!-- TAB SWITCHER -->
+  <div role="tablist" class="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-full bg-surface-card border border-[var(--color-border)]">
+    @for (
+      tab of [
+        { id: 'tickets', icon: 'shopping-cart', label: 'pos.tab.tickets' },
+        { id: 'combo', icon: 'gift', label: 'pos.tab.combo' },
+        { id: 'pickup', icon: 'inbox', label: 'pos.tab.pickup' },
+        { id: 'day', icon: 'dollar', label: 'pos.tab.day' }
+      ];
+      track tab.id
+    ) {
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === tab.id"
+        (click)="setActiveTab($any(tab.id))"
+        class="h-8 px-4 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border-0 cursor-pointer transition-colors"
+        [class]="activeTab() === tab.id
+          ? 'bg-primary text-white'
+          : 'bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-surface)]'"
+      >
+        <nz-icon [nzType]="tab.icon" nzTheme="outline" aria-hidden="true" />
+        <span>{{ tab.label | translate }}</span>
+      </button>
+    }
+  </div>
+
+  @if (activeTab() === 'combo') {
+    <app-pos-combo-tab />
+  } @else if (activeTab() === 'pickup') {
+    <app-pos-pickup-tab />
+  } @else if (activeTab() === 'day') {
+    <app-pos-day-summary-tab />
+  } @else {
   <!-- MAIN WORKSPACE: 2-COLUMN LAYOUT -->
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
@@ -408,6 +442,7 @@
     </div>
 
   </div>
+  }
 </div>
 
 <!-- ========================================== -->

@@ -8,5 +8,11 @@ import java.util.List;
 public interface ComboRepository extends JpaRepository<Combo, Long> {
     List<Combo> findByIsActiveTrueOrderBySortOrderAscIdAsc();
 
+    List<Combo> findAllByOrderBySortOrderAscIdAsc();
+
     List<Combo> findByIdInAndIsActiveTrue(List<Long> ids);
+
+    boolean existsByCodeIgnoreCase(String code);
+
+    boolean existsByCodeIgnoreCaseAndIdNot(String code, Long id);
 }

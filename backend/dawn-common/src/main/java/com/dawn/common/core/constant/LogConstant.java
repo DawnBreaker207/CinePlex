@@ -22,6 +22,12 @@ public final class LogConstant {
         public static final String ARTICLE_DELETE = "ARTICLE_DELETE";
         public static final String CHECK_IN = "CHECK_IN";
         public static final String COUNTER_SALE = "COUNTER_SALE";
+        public static final String TICKET_COLLECT = "TICKET_COLLECT";
+        public static final String COMBO_CREATE = "COMBO_CREATE";
+        public static final String COMBO_UPDATE = "COMBO_UPDATE";
+        public static final String COMBO_STATUS_UPDATE = "COMBO_STATUS_UPDATE";
+        public static final String COMBO_COUNTER_SALE = "COMBO_COUNTER_SALE";
+        public static final String COMBO_COLLECT = "COMBO_COLLECT";
 
         private Action() {
         }
@@ -32,6 +38,8 @@ public final class LogConstant {
         public static final String VOUCHER = "VOUCHER";
         public static final String ARTICLE = "ARTICLE";
         public static final String RESERVATION = "RESERVATION";
+        public static final String COMBO = "COMBO";
+        public static final String COMBO_ORDER = "COMBO_ORDER";
 
         private Entity() {
         }

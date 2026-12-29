@@ -10,6 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzInputModule } from 'ng-zorro-antd/input';
@@ -34,6 +35,9 @@ import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
 import { buildFixedRow, trimOuterEmptyCells } from '@shared/utils/seat-layout';
 import { formatDate } from '@shared/utils/date.helper';
 import { calculatePosTotal } from './counter-sale.helpers';
+import { PosComboTabComponent } from './tabs/pos-combo-tab.component';
+import { PosPickupTabComponent } from './tabs/pos-pickup-tab.component';
+import { PosDaySummaryTabComponent } from './tabs/pos-day-summary-tab.component';
 
 @Component({
   selector: 'app-counter-sale',
@@ -52,6 +56,9 @@ import { calculatePosTotal } from './counter-sale.helpers';
     TicketPrintSlipComponent,
     CurrencyFormatPipe,
     TranslatePipe,
+    PosComboTabComponent,
+    PosPickupTabComponent,
+    PosDaySummaryTabComponent,
   ],
   templateUrl: './counter-sale.component.html',
   styleUrls: ['./counter-sale.component.css'],
@@ -68,9 +75,22 @@ export class CounterSaleComponent implements OnInit {
   private toast = inject(ToastService);
   private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
 
   // States
+  readonly activeTab = signal<'tickets' | 'combo' | 'pickup' | 'day'>('tickets');
   theaters = signal<Theater[]>([]);
+
+  setActiveTab(tab: 'tickets' | 'combo' | 'pickup' | 'day'): void {
+    this.activeTab.set(tab);
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: tab === 'tickets' ? null : tab },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
 
   clearSelectedSeats(): void {
     this.selectedSeats.set([]);
@@ -114,6 +134,10 @@ export class CounterSaleComponent implements OnInit {
   selectedDate = signal<string>('');
 
   ngOnInit(): void {
+    const initialTab = this.route.snapshot.queryParamMap.get('tab');
+    if (initialTab === 'combo' || initialTab === 'pickup' || initialTab === 'day') {
+      this.activeTab.set(initialTab);
+    }
     this.initDates();
     this.loadTheaters();
   }

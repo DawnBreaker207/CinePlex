@@ -12,6 +12,7 @@ import com.dawn.booking.dto.response.SseDTO;
 import com.dawn.booking.dto.response.UserReservationResponse;
 import com.dawn.booking.dto.response.VoucherDiscountDTO;
 import com.dawn.booking.service.CheckInService;
+import com.dawn.booking.service.CounterOpsService;
 import com.dawn.booking.service.CounterSaleService;
 import com.dawn.booking.service.ReservationLifecycleService;
 import com.dawn.booking.service.ReservationQueryService;
@@ -54,6 +55,7 @@ public class ReservationController {
     private final ReservationQueryService queryService;
     private final ReservationLifecycleService lifecycleService;
     private final CheckInService checkInService;
+    private final CounterOpsService counterOpsService;
     private final CounterSaleService counterSaleService;
     private final SeatHoldService seatHoldService;
     private final VoucherApplicationService voucherApplicationService;
@@ -121,6 +123,15 @@ public class ReservationController {
     @Operation(summary = "Single-use entry check at the gate")
     public ResponseObject<ReservationResponse> reservationCheckIn(@PathVariable String reservationCode) {
         return ResponseObject.success(checkInService.checkIn(reservationCode));
+    }
+
+    @PostMapping("/{reservationCode}/collect")
+    @PreAuthorize("hasAnyRole('STAFF','MANAGER','ADMIN','OWNER')")
+    @Operation(summary = "Confirm paper ticket handover at the counter")
+    public ResponseObject<ReservationResponse> collectTickets(@PathVariable String reservationCode,
+                                                              Authentication authentication) {
+        AuthenticatedUser staff = (AuthenticatedUser) authentication.getPrincipal();
+        return ResponseObject.success(counterOpsService.collectTickets(reservationCode, staff));
     }
 
     @PostMapping("/staff/counter-sale")
