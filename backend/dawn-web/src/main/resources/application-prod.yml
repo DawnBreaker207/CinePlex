@@ -2,6 +2,12 @@ server:
   port: 8888
   shutdown: graceful
   forward-headers-strategy: native
+  http2:
+    enabled: true
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types: application/json,text/plain,text/css,application/javascript,application/xml
 
 spring:
   lifecycle:
@@ -24,6 +30,7 @@ spring:
         order_inserts: true
         order_updates: true
         batch_versioned_data: true
+        default_batch_fetch_size: 20
 
 springdoc:
   api-docs:
