@@ -45,14 +45,13 @@ CinePlex enables guests to browse movies and showtimes, authenticated users to b
 - **`BR-11` Soft-Delete History Preservation**: Deleting movies, theaters, rooms, seat templates, or articles marks them inactive; showtimes move to canceled; vouchers move to archived. Hard deletes that break ticket/transaction history are forbidden.
 - **`BR-12` Display-to-Gateway Price Parity**: Prices shown at every checkout step must reflect exact seat types (Standard, VIP, Couple), apply exact voucher discounts, and match the server-side quote sent to the payment gateway.
 
-## 4. Gaps vs Code (Historical Audit Notes)
+## 4. Operational Notes & Resolved Gaps
 
-The following historical gaps were recorded during the initial audit and addressed by the domain-sync roadmap:
-- Legacy screens showed a client-side Combo step before server-side combo persistence/pricing existed (`BR-12` -> temporarily hidden under `UC-06`, later resolved by `BL-01`).
-- Legacy counter sales lacked payment records and online hold conflict checks (`BR-10`).
-- Legacy showtime queries exposed canceled/past-cutoff showtimes (`BR-09`), sorted descending, and some delete flows used hard deletes (`BR-11`).
-- Enum/field mismatches between server and UI were aligned to [database-schema.md](../architecture/database-schema.md) and [endpoints.md](../api/endpoints.md).
-- Operational note: camera scanning in `UC-10` relies on the browser `BarcodeDetector` API (supported on Chrome/Edge); unsupported browsers fall back to manual code entry.
+All historical audit discrepancies (server-side combo pricing `BR-12`, counter-sale payment parity & Redis lock guard `BR-10`, active showtime cutoff filtering `BR-09`, soft-delete preservation `BR-11`, and enum parity against [database-schema.md](../architecture/database-schema.md) & [endpoints.md](../api/endpoints.md)) have been resolved across Phases 1–8 and `BL-01`..`BL-07`.
+
+Remaining operational notes:
+- **Camera scanning (`UC-10`)**: depends on the browser `BarcodeDetector` API (supported on Chrome/Edge); unsupported browsers fall back cleanly to manual reservation code entry.
+- **VAT E-Invoicing (`BL-14`)**: blocked externally pending tax-authority registration and e-invoice provider credentials.
 
 ## 5. Feature Backlog & Progress
 

@@ -6,12 +6,9 @@
 
 **Nginx** acts as the single entry point: terminating SSL/TLS, enforcing Content-Security-Policy (CSP) and security headers (`infra/nginx/security-headers.conf`), serving Angular SPA static assets, and proxying `/api/*` and SSE connections to the Spring Boot core.
 
-<div align="center">
-  <img src="./assets/Diagram.png" alt="System Architecture" width="100%"/>
-  <p>
-    <i>Figure 1: System interaction flow from Client through Nginx to Core Backend and Infrastructure</i>
-  </p>
-</div>
+![System Architecture](./assets/Diagram.png)
+
+*Figure 1: System interaction flow from Client through Nginx to Core Backend and Infrastructure*
 
 > **Why Modular Monolith?** Avoids network latency and distributed-transaction orchestration overhead of microservices while preserving strict module boundaries via automated architecture tests (`ModularArchitectureTest`).
 
