@@ -32,6 +32,9 @@ public class Ticket extends AbstractMappedEntity {
     @Column(name = "seat_instance_id", nullable = false)
     private Long seatInstanceId;
 
+    @Column(name = "seat_label", length = 16)
+    private String seatLabel;
+
     @Column(name = "ticket_type")
     private String ticketType;
 

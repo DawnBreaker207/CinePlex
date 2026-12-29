@@ -28,6 +28,7 @@ public class TicketServiceImpl implements TicketService {
                 .<Ticket>map(seat -> Ticket.builder()
                         .reservationId(reservation.getId())
                         .seatInstanceId(seat.getId())
+                        .seatLabel(seat.getSeatNumber())
                         .ticketType(seat.getSeatType() != null ? seat.getSeatType() : DEFAULT_TICKET_TYPE)
                         .price(seat.getPrice())
                         .build())

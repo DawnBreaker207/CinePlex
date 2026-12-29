@@ -51,6 +51,42 @@ public class DashboardRepository {
         );
     }
 
+    /**
+     * High-scale (10M-100M) hybrid revenue read: sums pre-aggregated {@code daily_revenue_rollup}
+     * for historical dates ({@code < today}) and adds live raw {@code payment} for {@code today}.
+     */
+    public Double getTotalRevenueFromRollup(LocalDate from, LocalDate to, Long movieId, Long theaterId) {
+        LocalDate today = LocalDate.now(clock);
+        LocalDate rollupEnd = (to == null || to.isAfter(today)) ? today : to;
+
+        double historical = 0.0;
+        if (from == null || from.isBefore(rollupEnd)) {
+            String rollupSql = """
+                    SELECT COALESCE(SUM(revenue), 0)
+                    FROM daily_revenue_rollup
+                    WHERE (:from IS NULL OR stat_date >= :from)
+                      AND stat_date < :rollupEnd
+                      AND (:movieId IS NULL OR movie_id = :movieId)
+                      AND (:theaterId IS NULL OR theater_id = :theaterId)
+                    """;
+            MapSqlParameterSource params = new MapSqlParameterSource()
+                    .addValue("from", from)
+                    .addValue("rollupEnd", rollupEnd)
+                    .addValue("movieId", movieId)
+                    .addValue("theaterId", theaterId);
+            Double h = jdbcTemplate.queryForObject(rollupSql, params, Double.class);
+            historical = h == null ? 0.0 : h;
+        }
+
+        double liveToday = 0.0;
+        if (to == null || !to.isBefore(today.plusDays(1))) {
+            LocalDate liveFrom = (from == null || from.isBefore(today)) ? today : from;
+            Double t = getTotalRevenue(liveFrom, to, movieId, theaterId);
+            liveToday = t == null ? 0.0 : t;
+        }
+        return historical + liveToday;
+    }
+
     public Long getTicketsSold(LocalDate from, LocalDate to, Long movieId, Long theaterId) {
         String sql = """
                 SELECT COUNT(ti.id) AS ticketsSold
