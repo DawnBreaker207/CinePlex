@@ -1,118 +1,97 @@
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<!-- FLAT KPI FILTER STRIP (zero pastel circles, zero glow rings) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
   <button
     type="button"
-    class="text-left bg-surface-card p-5 rounded-2xl border transition-colors"
+    class="text-left bg-surface-card px-4 py-3 rounded-[6px] border transition-colors cursor-pointer"
     [class]="
       filter() === 'FAILED_PAYMENT'
-        ? 'border-danger/40 ring-2 ring-danger/20'
-        : 'border-[var(--color-border)]'
+        ? 'border-danger bg-danger/5'
+        : 'border-[var(--color-border)] hover:bg-[var(--color-surface-elevated)]'
     "
     [attr.aria-pressed]="filter() === 'FAILED_PAYMENT'"
     (click)="setFilter(filter() === 'FAILED_PAYMENT' ? 'ALL' : 'FAILED_PAYMENT')"
   >
-    <div class="flex items-center justify-between">
-      <div>
-        <p class="text-[var(--color-text-secondary)] text-sm font-medium">
-          {{ "admin.dashboard.operations.failedPayments" | translate }}
-        </p>
-        <p class="text-2xl font-bold mt-1 text-danger tabular-nums">
-          {{ counts().FAILED_PAYMENT }}
-        </p>
-      </div>
-      <div
-        class="p-2.5 rounded-full bg-danger/10 text-danger flex items-center justify-center"
-      >
-        <nz-icon nzType="close-circle" nzTheme="fill" class="text-xl" aria-hidden="true" />
-      </div>
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-xs font-medium text-[var(--color-muted)]">
+        {{ "admin.dashboard.operations.failedPayments" | translate }}
+      </span>
+      <i-lucide name="x-circle" [size]="15" [strokeWidth]="1.75" class="text-danger shrink-0" aria-hidden="true" />
     </div>
+    <p class="text-xl font-semibold mt-1 mb-0 text-[var(--color-surface)] tabular-nums">
+      {{ counts().FAILED_PAYMENT }}
+    </p>
   </button>
 
   <button
     type="button"
-    class="text-left bg-surface-card p-5 rounded-2xl border transition-colors"
+    class="text-left bg-surface-card px-4 py-3 rounded-[6px] border transition-colors cursor-pointer"
     [class]="
       filter() === 'REFUND_REQUEST'
-        ? 'border-warning/40 ring-2 ring-warning/20'
-        : 'border-[var(--color-border)]'
+        ? 'border-warning bg-warning/5'
+        : 'border-[var(--color-border)] hover:bg-[var(--color-surface-elevated)]'
     "
     [attr.aria-pressed]="filter() === 'REFUND_REQUEST'"
     (click)="setFilter(filter() === 'REFUND_REQUEST' ? 'ALL' : 'REFUND_REQUEST')"
   >
-    <div class="flex items-center justify-between">
-      <div>
-        <p class="text-[var(--color-text-secondary)] text-sm font-medium">
-          {{ "admin.dashboard.operations.refundRequests" | translate }}
-        </p>
-        <p class="text-2xl font-bold mt-1 text-warning tabular-nums">
-          {{ counts().REFUND_REQUEST }}
-        </p>
-      </div>
-      <div
-        class="p-2.5 rounded-full bg-warning/10 text-warning flex items-center justify-center"
-      >
-        <nz-icon nzType="undo" class="text-xl" aria-hidden="true" />
-      </div>
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-xs font-medium text-[var(--color-muted)]">
+        {{ "admin.dashboard.operations.refundRequests" | translate }}
+      </span>
+      <i-lucide name="rotate-ccw" [size]="15" [strokeWidth]="1.75" class="text-warning shrink-0" aria-hidden="true" />
     </div>
+    <p class="text-xl font-semibold mt-1 mb-0 text-[var(--color-surface)] tabular-nums">
+      {{ counts().REFUND_REQUEST }}
+    </p>
   </button>
 </div>
 
-<div
-  class="bg-surface-card mt-4 p-6 rounded-2xl border border-[var(--color-border)]"
->
-  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-    <div class="xl:col-span-4">
-      <h4
-        class="text-base font-bold text-[var(--color-surface)] flex items-center gap-2 mb-4"
-      >
-        <nz-icon nzType="dashboard" nzTheme="fill" class="text-primary" aria-hidden="true" />
+<div class="bg-surface-card mt-3 p-4 rounded-[6px] border border-[var(--color-border)]">
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+    <div class="xl:col-span-4 xl:border-r xl:border-[var(--color-border)] xl:pr-4">
+      <h4 class="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)] m-0 mb-2">
         {{ "admin.dashboard.operations.occupancyTitle" | translate }}
       </h4>
-      <div echarts [options]="gaugeOptions()" class="w-full h-[220px]"></div>
-      <p class="mt-2 text-xs text-[var(--color-muted)] text-center">
+      <div echarts [options]="gaugeOptions()" class="w-full h-[210px]"></div>
+      <p class="mt-1 mb-0 text-xs text-[var(--color-muted)] text-center">
         {{ "admin.dashboard.operations.occupancyHint" | translate }}
       </p>
     </div>
 
-    <div class="xl:col-span-8">
-      <div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
+    <div class="xl:col-span-8 min-w-0">
+      <div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
         <div>
-          <h4
-            class="text-base font-bold text-[var(--color-surface)] flex items-center gap-2 m-0"
-          >
-            <nz-icon nzType="alert" nzTheme="fill" class="text-primary" aria-hidden="true" />
+          <h4 class="text-sm font-semibold text-[var(--color-surface)] m-0">
             {{ "admin.dashboard.operations.title" | translate }}
           </h4>
-          <p class="text-xs text-[var(--color-muted)] m-0 mt-1">
+          <p class="text-xs text-[var(--color-muted)] m-0 mt-0.5">
             {{ "admin.dashboard.operations.globalQueueHint" | translate }}
           </p>
         </div>
         @if (filter() !== 'ALL') {
-          <button nz-button nzSize="small" nzType="text" (click)="setFilter('ALL')">
+          <button nz-button nzSize="small" nzType="default" (click)="setFilter('ALL')">
             {{ "admin.dashboard.operations.all" | translate }}
           </button>
         }
       </div>
 
       @if (filtered().length === 0) {
-        <div
-          class="py-10 text-center text-[var(--color-muted)] flex flex-col items-center gap-2"
-        >
-          <nz-icon nzType="check-circle" nzTheme="outline" class="text-4xl" aria-hidden="true" />
+        <div class="py-10 text-center text-xs text-[var(--color-muted)] flex flex-col items-center gap-2 border border-dashed border-[var(--color-border)] rounded-[4px]">
+          <i-lucide name="check-circle-2" [size]="24" [strokeWidth]="1.5" aria-hidden="true" />
           <span>{{ "admin.dashboard.operations.empty" | translate }}</span>
         </div>
       } @else {
         <div class="overflow-x-auto">
           <nz-table
             #opsTable
+            class="admin-dense-table"
             [nzData]="filtered()"
             [nzFrontPagination]="true"
-            [nzPageSize]="6"
+            [nzPageSize]="8"
             [nzShowSizeChanger]="false"
-            class="w-full"
           >
             <thead>
               <tr>
-                <th>#</th>
+                <th class="w-10">#</th>
                 <th>{{ "admin.dashboard.operations.issue" | translate }}</th>
                 <th>{{ "admin.dashboard.operations.amount" | translate }}</th>
                 <th>{{ "admin.dashboard.operations.time" | translate }}</th>
@@ -129,44 +108,27 @@
                     <p class="font-mono text-xs font-medium text-[var(--color-surface)] m-0">{{ op.title }}</p>
                     <p class="text-xs text-[var(--color-muted)] m-0 mt-0.5">{{ op.detail }}</p>
                   </td>
-                  <td class="tabular-nums">
+                  <td class="tabular-nums whitespace-nowrap">
                     @if (op.amount) {
                       {{ op.amount | currencyFormat }}
                     } @else {
-                      <span class="text-[var(--color-muted)]">-</span>
+                      <span class="text-[var(--color-muted)]">—</span>
                     }
                   </td>
-                  <td class="text-xs">{{ op.time }}</td>
-                  <td>
-                    <div class="flex justify-end gap-2">
+                  <td class="text-xs tabular-nums text-[var(--color-muted)] whitespace-nowrap">{{ op.time }}</td>
+                  <td class="text-right whitespace-nowrap">
+                    <div class="inline-flex justify-end gap-1.5">
                       @switch (op.type) {
                         @case ("FAILED_PAYMENT") {
-                          <button
-                            nz-button
-                            nzSize="small"
-                            nzType="default"
-                            class="border-primary/40! text-primary! bg-transparent! hover:border-primary! hover:bg-primary/10!"
-                            (click)="act(op, 'retry')"
-                          >
+                          <button nz-button nzSize="small" nzType="default" (click)="act(op, 'retry')">
                             {{ "admin.dashboard.operations.retry" | translate }}
                           </button>
                         }
                         @case ("REFUND_REQUEST") {
-                          <button
-                            nz-button
-                            nzSize="small"
-                            nzType="primary"
-                            (click)="act(op, 'approve')"
-                          >
+                          <button nz-button nzSize="small" nzType="primary" (click)="act(op, 'approve')">
                             {{ "admin.dashboard.operations.approve" | translate }}
                           </button>
-                          <button
-                            nz-button
-                            nzSize="small"
-                            nzDanger
-                            class="rounded-full bg-transparent! border-danger/50! text-danger! hover:border-danger! hover:bg-danger/10!"
-                            (click)="act(op, 'reject')"
-                          >
+                          <button nz-button nzSize="small" nzDanger (click)="act(op, 'reject')">
                             {{ "admin.dashboard.operations.reject" | translate }}
                           </button>
                         }

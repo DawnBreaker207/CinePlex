@@ -19,4 +19,6 @@ public interface DashboardService {
     List<TopTheaterResponse> getTopTheaters(DashboardFilterRequest req);
 
     List<PaymentDistribution> getPaymentDistribution(DashboardFilterRequest req);
+
+    DashboardExtendedResponse getExtended(DashboardFilterRequest req);
 }

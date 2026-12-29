@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import type { EChartsCoreOption } from 'echarts/core';
-import { NzIconModule } from 'ng-zorro-antd/icon';
+import { LucideAngularModule } from 'lucide-angular';
 import {
   NzTableCellDirective,
   NzTableComponent,
@@ -30,7 +30,7 @@ type Filter = 'ALL' | Operation['type'];
   selector: 'app-operations',
   imports: [
     NgxEchartsDirective,
-    NzIconModule,
+    LucideAngularModule,
     NzTableComponent,
     NzTableModule,
     NzTbodyComponent,

@@ -1,19 +1,18 @@
 package com.dawn.ai.service;
 
-import java.time.Clock;
-
 import com.dawn.ai.dto.DailyForecast;
 import com.dawn.ai.dto.InsightResponse;
+import com.dawn.report.api.ReportingModuleApi;
 import com.dawn.report.dto.request.DashboardFilterRequest;
 import com.dawn.report.dto.response.DashboardResponse;
 import com.dawn.report.dto.response.PaymentDistribution;
 import com.dawn.report.dto.response.TopMovieResponse;
-import com.dawn.report.api.ReportingModuleApi;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.text.DecimalFormat;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
@@ -76,7 +75,7 @@ public class InsightService {
         }
     }
 
-    // Best/worst days of the upcoming week vs. today Ã¢â‚¬â€ tells the admin where
+    // Best/worst days of the upcoming week vs. today — tells the admin where
     // to staff up. Derived from the same day-of-week averages as the chart.
     private List<InsightResponse> forecastInsights(List<DailyForecast> forecast) {
         if (forecast == null || forecast.isEmpty()) {
@@ -92,14 +91,14 @@ public class InsightService {
                 "FORECAST_PEAK",
                 "success",
                 weekday(f.date()),
-                String.format("DÃ¡Â»Â± bÃƒÂ¡o doanh thu %s Ã„â€˜Ã¡ÂºÂ¡t %s VNÃ„Â Ã¢â‚¬â€ cao nhÃ¡ÂºÂ¥t 7 ngÃƒÂ y tÃ¡Â»â€ºi.",
+                String.format("Dự báo doanh thu %s đạt %s VNĐ — cao nhất 7 ngày tới.",
                         weekday(f.date()), formatVnd(f.projectedRevenue())))));
         worst.filter(f -> f.projectedRevenue() < best.map(DailyForecast::projectedRevenue).orElse(0.0))
                 .ifPresent(f -> out.add(trend(
                         "FORECAST_TROUGH",
                         "warning",
                         weekday(f.date()),
-                        String.format("DÃ¡Â»Â± bÃƒÂ¡o %s chÃ¡Â»â€° Ã„â€˜Ã¡ÂºÂ¡t %s VNÃ„Â, thÃ¡ÂºÂ¥p nhÃ¡ÂºÂ¥t tuÃ¡ÂºÂ§n Ã¢â‚¬â€ cÃƒÂ¢n nhÃ¡ÂºÂ¯c khuyÃ¡ÂºÂ¿n mÃƒÂ£i khung giÃ¡Â»Â vÃ¡ÂºÂ¯ng.",
+                        String.format("Dự báo %s chỉ đạt %s VNĐ, thấp nhất tuần — cân nhắc khuyến mãi khung giờ vắng.",
                                 weekday(f.date()), formatVnd(f.projectedRevenue())))));
         return out;
     }
@@ -114,7 +113,7 @@ public class InsightService {
                 "TOP_MOVIE",
                 "info",
                 top.getMovieName(),
-                String.format("Phim dÃ¡ÂºÂ«n Ã„â€˜Ã¡ÂºÂ§u 30 ngÃƒÂ y: %s Ã¢â‚¬â€ %d vÃƒÂ©, %s VNÃ„Â.",
+                String.format("Phim dẫn đầu 30 ngày: %s — %d vé, %s VNĐ.",
                         top.getMovieName(), top.getTicketSold(), formatVnd(top.getRevenue()))));
     }
 
@@ -139,7 +138,7 @@ public class InsightService {
                     "PAYMENT_DOMINANT",
                     "warning",
                     top.getMethod(),
-                    String.format("%s chiÃ¡ÂºÂ¿m %d%% tÃ¡Â»â€¢ng doanh thu Ã¢â‚¬â€ rÃ¡Â»Â§i ro tÃ¡ÂºÂ­p trung kÃƒÂªnh, nÃƒÂªn theo dÃƒÂµi phÃƒÂ­ giao dÃ¡Â»â€¹ch.",
+                    String.format("%s chiếm %d%% tổng doanh thu — rủi ro tập trung kênh, nên theo dõi phí giao dịch.",
                             top.getMethod(), Math.round(share * 100))));
         }
         return List.of();
@@ -154,16 +153,16 @@ public class InsightService {
             return List.of(trend(
                     "SATURATION_HIGH",
                     "success",
-                    "CÃƒÂ´ng suÃ¡ÂºÂ¥t ghÃ¡ÂºÂ¿",
-                    String.format("CÃƒÂ´ng suÃ¡ÂºÂ¥t ghÃ¡ÂºÂ¿ trung bÃƒÂ¬nh Ã„â€˜ang Ã¡Â»Å¸ mÃ¡Â»Â©c %d%% Ã¢â‚¬â€ giÃ¡Â»Â cao Ã„â€˜iÃ¡Â»Æ’m sÃ¡ÂºÂ¯p kÃƒÂ­n chÃ¡Â»â€”, hÃƒÂ£y mÃ¡Â»Å¸ thÃƒÂªm suÃ¡ÂºÂ¥t chiÃ¡ÂºÂ¿u.",
+                    "Công suất ghế",
+                    String.format("Công suất ghế trung bình đang ở mức %d%% — giờ cao điểm sắp kín chỗ, hãy mở thêm suất chiếu.",
                             Math.round(saturation))));
         }
         if (saturation <= LOW_SATURATION) {
             return List.of(trend(
                     "SATURATION_LOW",
                     "warning",
-                    "CÃƒÂ´ng suÃ¡ÂºÂ¥t ghÃ¡ÂºÂ¿",
-                    String.format("CÃƒÂ´ng suÃ¡ÂºÂ¥t ghÃ¡ÂºÂ¿ chÃ¡Â»â€° %d%% Ã¢â‚¬â€ cÃƒÂ¢n nhÃ¡ÂºÂ¯c gÃƒÂ³i khuyÃ¡ÂºÂ¿n mÃƒÂ£i Ã„â€˜Ã¡Â»Æ’ lÃ¡ÂºÂ¥p khung giÃ¡Â»Â vÃ¡ÂºÂ¯ng.",
+                    "Công suất ghế",
+                    String.format("Công suất ghế chỉ %d%% — cân nhắc gói khuyến mãi để lấp khung giờ vắng.",
                             Math.round(saturation))));
         }
         return List.of();

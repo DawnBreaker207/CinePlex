@@ -3,8 +3,11 @@ import {
   DestroyRef,
   computed,
   inject,
+  OnInit,
+  signal,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { CommonModule } from '@angular/common';
@@ -12,7 +15,6 @@ import { NzLayoutModule } from 'ng-zorro-antd/layout';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzCardComponent } from 'ng-zorro-antd/card';
-import { NzIconModule } from 'ng-zorro-antd/icon';
 import { FormsModule } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
@@ -28,11 +30,20 @@ import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
 import { MovieTableComponent } from '@features/admin/dashboard/components/movie-table/movie-table.component';
 import { TheaterTableComponent } from '@features/admin/dashboard/components/theater-table/theater-table.component';
 import { OperationsComponent } from '@features/admin/dashboard/components/operations/operations.component';
+import { AiInsightsComponent } from '@features/admin/ai-insights/ai-insights.component';
 import { PaymentChartComponent } from '@features/admin/dashboard/components/payment-chart/payment-chart.component';
 import { TheaterChartComponent } from '@features/admin/dashboard/components/theater-chart/theater-chart.component';
 import { MovieChartComponent } from '@features/admin/dashboard/components/movie-chart/movie-chart.component';
 import { RevenueChartComponent } from '@features/admin/dashboard/components/revenue-chart/revenue-chart.component';
+import { TicketComboChartComponent } from '@features/admin/dashboard/components/ticket-combo-chart/ticket-combo-chart.component';
+import { ChannelFunnelChartComponent } from '@features/admin/dashboard/components/channel-funnel-chart/channel-funnel-chart.component';
+import { PeakHourHeatmapComponent } from '@features/admin/dashboard/components/peak-hour-heatmap/peak-hour-heatmap.component';
+import { TopComboChartComponent } from '@features/admin/dashboard/components/top-combo-chart/top-combo-chart.component';
+import { GenreChartComponent } from '@features/admin/dashboard/components/genre-chart/genre-chart.component';
+import { SeatTypeChartComponent } from '@features/admin/dashboard/components/seat-type-chart/seat-type-chart.component';
+import { CashflowTrendChartComponent } from '@features/admin/dashboard/components/cashflow-trend-chart/cashflow-trend-chart.component';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
+import { LucideAngularModule } from 'lucide-angular';
 import { SettingsService } from '@core/services/ui/settings.service';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { ToastService } from '@core/services/ui/toast.service';
@@ -56,13 +67,19 @@ import {
     NzSwitchModule,
     NzCardComponent,
     NzGridModule,
-    NzIconModule,
     NzButtonModule,
     NzDatePickerModule,
     RevenueChartComponent,
     MovieChartComponent,
     TheaterChartComponent,
     PaymentChartComponent,
+    TicketComboChartComponent,
+    ChannelFunnelChartComponent,
+    PeakHourHeatmapComponent,
+    TopComboChartComponent,
+    GenreChartComponent,
+    SeatTypeChartComponent,
+    CashflowTrendChartComponent,
     TheaterTableComponent,
     MovieTableComponent,
     CurrencyFormatPipe,
@@ -71,17 +88,23 @@ import {
     NzDropDownModule,
     NzMenuModule,
     DashboardItemComponent,
+    LucideAngularModule,
     TranslatePipe,
     NzAlertModule,
     NzTabsModule,
   NzSpinModule,
     OperationsComponent,
+    AiInsightsComponent,
   ],
   templateUrl: './dashboard.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [NzModalService],
 })
-export class DashboardComponent {
+export class DashboardComponent implements OnInit {
+  private readonly TAB_KEYS = ['overview', 'analytics', 'operations', 'ai'] as const;
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  readonly selectedTabIndex = signal(0);
   readonly dashboardStore = inject(DashboardStore);
   private reportService = inject(ReportService);
   private paymentService = inject(PaymentService);
@@ -103,6 +126,23 @@ export class DashboardComponent {
   });
 
   years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
+
+  ngOnInit(): void {
+    const tab = this.route.snapshot.queryParamMap.get('tab');
+    const idx = this.TAB_KEYS.indexOf((tab ?? 'overview') as (typeof this.TAB_KEYS)[number]);
+    if (idx >= 0) this.selectedTabIndex.set(idx);
+  }
+
+  onTabIndexChange(index: number): void {
+    this.selectedTabIndex.set(index);
+    const key = this.TAB_KEYS[index] ?? 'overview';
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: key === 'overview' ? null : key },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
 
   readonly granularity = computed(() =>
     this.dashboardStore.filterType() === 'quarter' ||

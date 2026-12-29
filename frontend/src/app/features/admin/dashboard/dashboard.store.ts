@@ -1,4 +1,5 @@
 import {
+  DashboardExtended,
   DashboardMetrics,
   DashboardQuery,
   DailyForecast,
@@ -39,6 +40,7 @@ export interface DashboardState {
   payments: PaymentDistribution[];
   theaters: TopTheater[];
   movies: TopMovie[];
+  extended: DashboardExtended | null;
   operations: Operation[];
   isAutoUpdate: boolean;
 }
@@ -133,6 +135,7 @@ export const initialState: DashboardState = {
   movies: [],
   theaters: [],
   payments: [],
+  extended: null,
   operations: [],
   isAutoUpdate: false,
 };
@@ -188,6 +191,7 @@ export const DashboardStore = signalStore(
           payments: PaymentDistribution[];
         },
         previousMetrics: DashboardMetrics | null,
+        extended: DashboardExtended | null,
       ) =>
         patchState(store, () => ({
           previousMetrics,
@@ -196,6 +200,7 @@ export const DashboardStore = signalStore(
           movies: summary.movies ?? [],
           theaters: summary.theaters ?? [],
           payments: summary.payments ?? [],
+          extended,
         }));
 
       const loadSummary = rxMethod<void>(
@@ -207,9 +212,12 @@ export const DashboardStore = signalStore(
               previous: dashboardService
                 .getSummary(store.getPreviousFilterPayload())
                 .pipe(catchError(() => of(null))),
+              extended: dashboardService
+                .getExtended(store.getFilterPayload())
+                .pipe(catchError(() => of(null))),
             }).pipe(
-              tap(({ current, previous }) => {
-                applySummary(current, previous?.metrics ?? null);
+              tap(({ current, previous, extended }) => {
+                applySummary(current, previous?.metrics ?? null, extended);
               }),
               catchError(() => {
                 patchState(store, { error: translate.instant('admin.dashboard.loadFailed') });

@@ -1,0 +1,16 @@
+<div class="bg-surface-card rounded-[6px] border border-[var(--color-border)] p-4">
+  <div class="flex justify-between items-center mb-3">
+    <h4 class="text-sm font-semibold text-[var(--color-surface)] flex items-center gap-2 m-0">
+      <i-lucide name="bar-chart-3" [size]="15" [strokeWidth]="1.75" class="text-[var(--color-muted)]" aria-hidden="true" />
+      Cơ cấu Doanh thu Vé & Combo (F&B)
+    </h4>
+  </div>
+  @if (grouped().length === 0) {
+    <div class="h-[260px] sm:h-[300px] flex flex-col items-center justify-center gap-2 text-[var(--color-muted)]">
+      <i-lucide name="bar-chart-3" [size]="28" [strokeWidth]="1.5" class="opacity-60" aria-hidden="true" />
+      <span class="text-sm">Chưa có dữ liệu</span>
+    </div>
+  } @else {
+    <div echarts [options]="options()" class="w-full h-[260px] sm:h-[300px]"></div>
+  }
+</div>

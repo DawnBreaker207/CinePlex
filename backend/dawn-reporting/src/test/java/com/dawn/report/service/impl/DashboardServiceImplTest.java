@@ -2,6 +2,7 @@ package com.dawn.report.service.impl;
 
 import com.dawn.report.dto.request.DashboardFilterRequest;
 import com.dawn.report.dto.response.*;
+import com.dawn.report.repository.DashboardExtendedRepository;
 import com.dawn.report.repository.DashboardRepository;
 import com.dawn.report.service.DashboardService;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +31,9 @@ class DashboardServiceImplTest {
     DashboardRepository dashboardRepository;
 
     @Mock
+    DashboardExtendedRepository extendedRepository;
+
+    @Mock
     ObjectProvider<DashboardService> dashboardServiceProvider;
 
     DashboardServiceImpl service;
@@ -38,7 +42,7 @@ class DashboardServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        service = new DashboardServiceImpl(dashboardRepository, Clock.systemUTC(), dashboardServiceProvider);
+        service = new DashboardServiceImpl(dashboardRepository, extendedRepository, Clock.systemUTC(), dashboardServiceProvider);
         lenient().when(dashboardServiceProvider.getObject()).thenReturn(service);
         req = DashboardFilterRequest.builder()
                 .startDate(LocalDate.of(2026, 1, 1))

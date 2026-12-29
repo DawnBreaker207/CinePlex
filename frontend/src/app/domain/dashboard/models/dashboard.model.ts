@@ -62,3 +62,65 @@ export interface DailyForecast {
   projectedRevenue: number;
   sampleDays: number;
 }
+
+export interface ChannelPoint {
+  channel: string;
+  orders: number;
+  revenue: number;
+}
+
+export interface PaymentStatusPoint {
+  status: string;
+  count: number;
+  amount: number;
+}
+
+export interface TicketComboPoint {
+  date: string;
+  ticketRevenue: number;
+  comboRevenue: number;
+}
+
+export interface TopComboPoint {
+  comboName: string;
+  quantitySold: number;
+  revenue: number;
+}
+
+export interface PeakHourCell {
+  dayOfWeek: number;
+  hourSlot: number;
+  ticketsSold: number;
+}
+
+export interface GenreRevenuePoint {
+  genreName: string;
+  ticketsSold: number;
+  revenue: number;
+}
+
+export interface SeatTypePoint {
+  seatType: string;
+  ticketsSold: number;
+  revenue: number;
+}
+
+export interface CashflowTrendPoint {
+  shiftDate: string;
+  cashAmount: number;
+  cardAmount: number;
+  transferAmount: number;
+  refundAmount: number;
+  cashVariance: number;
+}
+
+export interface DashboardExtended {
+  channels: ChannelPoint[];
+  paymentStatuses: PaymentStatusPoint[];
+  ticketVsCombo: TicketComboPoint[];
+  topCombos: TopComboPoint[];
+  peakHours: PeakHourCell[];
+  genreRevenues: GenreRevenuePoint[];
+  seatTypes: SeatTypePoint[];
+  cashflowTrend: CashflowTrendPoint[];
+}

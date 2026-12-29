@@ -8,14 +8,14 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { EChartsCoreOption } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
-import { NzIconModule } from 'ng-zorro-antd/icon';
+import { LucideAngularModule } from 'lucide-angular';
 import { TopMovie } from '@domain/dashboard/models/dashboard.model';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CHART_COLORS } from '@shared/utils/colors';
 
 @Component({
   selector: 'app-movie-chart',
-  imports: [NgxEchartsDirective, NzIconModule, TranslatePipe],
+  imports: [NgxEchartsDirective, LucideAngularModule, TranslatePipe],
   templateUrl: './movie-chart.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -1,11 +1,9 @@
-import { Component, input, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
-import { NzIconModule } from 'ng-zorro-antd/icon';
-import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-dashboard-item',
-  imports: [LucideAngularModule, NzIconModule, TranslatePipe],
+  imports: [LucideAngularModule],
   templateUrl: './dashboard-item.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

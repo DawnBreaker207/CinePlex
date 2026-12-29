@@ -4,6 +4,7 @@ import java.time.Clock;
 
 import com.dawn.report.dto.request.DashboardFilterRequest;
 import com.dawn.report.dto.response.*;
+import com.dawn.report.repository.DashboardExtendedRepository;
 import com.dawn.report.repository.DashboardRepository;
 import com.dawn.report.service.DashboardService;
 import com.dawn.common.core.constant.Constants;
@@ -28,6 +29,7 @@ import java.util.concurrent.Executors;
 @Slf4j
 public class DashboardServiceImpl implements DashboardService {
     private final DashboardRepository dashboardRepository;
+    private final DashboardExtendedRepository extendedRepository;
     private final Clock clock;
     private final ObjectProvider<DashboardService> dashboardServiceProvider;
 
@@ -124,6 +126,46 @@ public class DashboardServiceImpl implements DashboardService {
 
         return dashboardRepository.getPaymentDistribution(start, end);
 
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DashboardExtendedResponse getExtended(DashboardFilterRequest req) {
+        LocalDate end = req.getEndDate() != null ? req.getEndDate() : LocalDate.now(clock);
+        LocalDate start = req.getStartDate() != null ? req.getStartDate() : end.minusDays(Constants.DEFAULT_DASHBOARD_DAYS);
+        Long movieId = req.getMovieId();
+        Long theaterId = req.getTheaterId();
+
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var channels = CompletableFuture.supplyAsync(() -> extendedRepository.getChannelBreakdown(start, end, movieId, theaterId), executor);
+            var statuses = CompletableFuture.supplyAsync(() -> extendedRepository.getPaymentStatusFunnel(start, end, movieId, theaterId), executor);
+            var ticketCombo = CompletableFuture.supplyAsync(() -> extendedRepository.getTicketVsComboOverTime(start, end, movieId, theaterId), executor);
+            var topCombos = CompletableFuture.supplyAsync(() -> extendedRepository.getTopCombos(start, end, movieId, theaterId), executor);
+            var peakHours = CompletableFuture.supplyAsync(() -> extendedRepository.getPeakHourHeatmap(start, end, movieId, theaterId), executor);
+            var genres = CompletableFuture.supplyAsync(() -> extendedRepository.getGenreRevenue(start, end, movieId, theaterId), executor);
+            var seatTypes = CompletableFuture.supplyAsync(() -> extendedRepository.getSeatTypeMix(start, end, movieId, theaterId), executor);
+            var cashflow = CompletableFuture.supplyAsync(() -> extendedRepository.getCashflowTrend(start, end), executor);
+
+            CompletableFuture.allOf(channels, statuses, ticketCombo, topCombos, peakHours, genres, seatTypes, cashflow).get();
+
+            return DashboardExtendedResponse.builder()
+                    .channels(channels.get())
+                    .paymentStatuses(statuses.get())
+                    .ticketVsCombo(ticketCombo.get())
+                    .topCombos(topCombos.get())
+                    .peakHours(peakHours.get())
+                    .genreRevenues(genres.get())
+                    .seatTypes(seatTypes.get())
+                    .cashflowTrend(cashflow.get())
+                    .build();
+        } catch (ExecutionException e) {
+            log.error("Error in extended dashboard: {}", e.getMessage(), e);
+            throw new InternalServiceException(ErrorCode.DASHBOARD_CAN_NOT_GET_DATA.format(), e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("Error in extended dashboard: {}", e.getMessage(), e);
+            throw new InternalServiceException(ErrorCode.DASHBOARD_CAN_NOT_GET_DATA.format(), e);
+        }
     }
 
 }

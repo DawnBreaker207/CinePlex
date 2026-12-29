@@ -3,6 +3,7 @@ import { catchError, map, Observable, throwError } from 'rxjs';
 import { environment } from '@env/environment';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import {
+  DashboardExtended,
   DashboardMetrics,
   DashboardQuery,
   DashboardSummary,
@@ -143,6 +144,23 @@ export class DashboardService {
       .pipe(
         map((res) => res.data ?? []),
         catchError(this.handleError<DailyForecast[]>('Revenue forecast')),
+      );
+  }
+
+  getExtended(query?: Partial<DashboardQuery>) {
+    let params = new HttpParams();
+    if (query) {
+      Object.entries(query).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          params = params.set(key, value.toString());
+        }
+      });
+    }
+    return this.http
+      .get<ApiRes<DashboardExtended>>(`${this.URL}/extended`, { params })
+      .pipe(
+        map((res) => res.data),
+        catchError(this.handleError<DashboardExtended>('Dashboard extended')),
       );
   }
 

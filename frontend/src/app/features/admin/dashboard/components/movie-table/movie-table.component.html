@@ -1,5 +1,5 @@
 <div class="overflow-x-auto">
-  <nz-table nzTemplateMode class="w-full min-w-[300px]">
+  <nz-table nzTemplateMode class="admin-dense-table w-full min-w-[300px]">
     <thead>
       <tr>
         <th class="font-semibold text-[var(--color-muted)]">{{ "common.movies" | translate }}</th>
@@ -8,15 +8,15 @@
       </tr>
     </thead>
     <tbody>
-      @for (item of data(); track item; let i = $index) {
+      @for (item of data(); track item.movieName; let i = $index) {
         <tr>
           <td>
             <div class="flex items-center gap-2 min-w-0">
               <span
-                class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold tabular-nums shrink-0"
+                class="inline-flex items-center justify-center w-5 h-5 rounded-[4px] text-xs font-semibold tabular-nums shrink-0"
                 [class]="
                   i < 3
-                    ? 'bg-[var(--color-surface)] text-[var(--color-surface-card)]'
+                    ? 'bg-[var(--color-surface)] text-[var(--color-bg)]'
                     : 'bg-[var(--color-surface-elevated)] text-[var(--color-text-secondary)]'
                 "
               >

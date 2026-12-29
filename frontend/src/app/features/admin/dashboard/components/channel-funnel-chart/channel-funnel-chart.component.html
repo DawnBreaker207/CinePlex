@@ -1,0 +1,26 @@
+<div class="bg-surface-card rounded-[6px] border border-[var(--color-border)] p-4">
+  <div class="flex justify-between items-center mb-3">
+    <h4 class="text-sm font-semibold text-[var(--color-surface)] flex items-center gap-2 m-0">
+      <i-lucide name="pie-chart" [size]="15" [strokeWidth]="1.75" class="text-[var(--color-muted)]" aria-hidden="true" />
+      Kênh bán & Trạng thái thanh toán
+    </h4>
+  </div>
+  @if (channels().length === 0 && paymentStatuses().length === 0) {
+    <div class="h-[260px] sm:h-[300px] flex flex-col items-center justify-center gap-2 text-[var(--color-muted)]">
+      <i-lucide name="pie-chart" [size]="28" [strokeWidth]="1.5" class="opacity-60" aria-hidden="true" />
+      <span class="text-sm">Chưa có dữ liệu</span>
+    </div>
+  } @else {
+    <div echarts [options]="options()" class="w-full h-[210px] sm:h-[240px]"></div>
+    <div class="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--color-border)]">
+      @for (st of statusCards(); track st.status) {
+        <div class="rounded-[4px] bg-[var(--color-surface-elevated)] px-2.5 py-1.5 text-center">
+          <div class="text-xs text-[var(--color-muted)] truncate">{{ st.label }}</div>
+          <div class="text-sm font-semibold tabular-nums" [class]="st.colorClass">
+            {{ st.count | number: '1.0-0' }} <span class="text-xs font-normal text-[var(--color-muted)]">({{ st.pct }}%)</span>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

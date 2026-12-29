@@ -1,13 +1,12 @@
-<nz-layout class="min-h-dvh bg-[var(--color-bg-admin)]">
-  <nz-header
-    style="height: auto; line-height: normal;"
-    class="bg-surface-card! p-0! border-b border-[var(--color-border)]"
-  >
-    <div
-      class="min-h-16 py-2.5 px-4 sm:px-6 flex items-center justify-between flex-wrap gap-2 sm:gap-4 w-full"
-    >
-      <!--  Filter  -->
-      <div class="flex flex-1 items-center gap-3 min-w-0 flex-wrap">
+<div class="admin-page space-y-5">
+  <!-- UNIFIED HEADER + FILTER BAR (single layer, no nested nz-header) -->
+  <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-4 border-b border-[var(--color-border)]">
+    <div class="flex flex-wrap items-center gap-3 min-w-0">
+      <h1 class="text-xl font-semibold tracking-tight text-[var(--color-surface)] m-0 shrink-0">
+        {{ "admin.dashboard" | translate }}
+      </h1>
+
+      <div class="flex flex-1 items-center gap-2 min-w-0 flex-wrap">
         <!-- Times  -->
         <nz-select
           [ngModel]="dashboardStore.filterType()"
@@ -67,7 +66,7 @@
         <!--   CASE QUARTER   -->
         @if (dashboardStore.filterType() === "quarter") {
           <div
-            class="flex items-center gap-2 bg-[var(--color-surface-elevated)] px-2 rounded-xl border border-[var(--color-border)]"
+            class="flex items-center gap-2 bg-[var(--color-surface-elevated)] px-2 rounded-[4px] border border-[var(--color-border)]"
           >
             <!--  SELECT QUARTER  -->
             <nz-select
@@ -111,38 +110,34 @@
       </div>
 
       <!-- RIGHT: SETTING OPTIONS   -->
-      <div class="flex items-center gap-2 shrink-0 ml-4">
+      <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
         <button
-          nz-button
-          nzSize="small"
-          nzType="text"
+          type="button"
           (click)="refreshData()"
           [title]="'admin.dashboard.refresh' | translate"
           [attr.aria-label]="'admin.dashboard.refresh' | translate"
-          class="text-[var(--color-text-secondary)] hover:text-primary transition-colors"
+          class="w-8 h-8 rounded-lg flex items-center justify-center border border-transparent hover:border-[var(--color-border)] bg-transparent hover:bg-[var(--color-surface-elevated)] text-[var(--color-muted)] hover:text-[var(--color-surface)] cursor-pointer transition-colors"
         >
-          <nz-icon nzType="reload" aria-hidden="true" />
+          <i-lucide name="refresh-cw" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
         </button>
         <button
-          nz-button
-          nzSize="small"
-          nzType="text"
+          type="button"
           (click)="resetFilters()"
           [title]="'admin.dashboard.resetFilter' | translate"
           [attr.aria-label]="'admin.dashboard.resetFilter' | translate"
-          class="text-[var(--color-text-secondary)] hover:text-primary transition-colors"
+          class="w-8 h-8 rounded-lg flex items-center justify-center border border-transparent hover:border-[var(--color-border)] bg-transparent hover:bg-[var(--color-surface-elevated)] text-[var(--color-muted)] hover:text-[var(--color-surface)] cursor-pointer transition-colors"
         >
-          <nz-icon nzType="undo" aria-hidden="true" />
+          <i-lucide name="rotate-ccw" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
         </button>
         <div
-          class="flex items-center gap-2 text-[var(--color-text-secondary)] px-3 h-[32px] rounded-full border whitespace-nowrap"
+          class="flex items-center gap-2 text-[var(--color-text-secondary)] px-3 h-8 rounded-lg border whitespace-nowrap"
           [ngClass]="
             dashboardStore.isAutoUpdate()
               ? 'bg-primary/10 border-primary/30'
               : 'bg-[var(--color-surface-elevated)] border-[var(--color-border)]'
           "
         >
-          <span class="text-sm font-medium">{{
+          <span class="text-xs font-medium">{{
             "admin.dashboard.realTime" | translate
           }}</span>
           <nz-switch
@@ -160,9 +155,9 @@
           [nzDropdownMenu]="exportMenu"
           [disabled]="isExporting"
           [nzLoading]="isExporting"
-          class="flex items-center gap-2 rounded-full bg-surface-card! border-[var(--color-border)]! text-[var(--color-surface)]! hover:border-primary! hover:text-primary!"
+          class="flex items-center gap-1.5 bg-surface-card! border-[var(--color-border)]! text-[var(--color-surface)]! hover:border-primary! hover:text-primary!"
         >
-          <nz-icon nzType="download" aria-hidden="true" />
+          <i-lucide name="download" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
           {{ "admin.dashboard.exportReport" | translate }}
         </button>
         <nz-dropdown-menu #exportMenu="nzDropdownMenu">
@@ -172,32 +167,26 @@
               tabindex="0"
               (click)="exportReport('pdf')"
               (keyup.enter)="exportReport('pdf')"
+              class="flex items-center gap-2"
             >
-              <nz-icon
-                nzType="file-pdf"
-                class="mr-2 text-danger"
-                aria-hidden="true"
-              />
-              PDF
+              <i-lucide name="file-text" [size]="14" [strokeWidth]="1.75" class="text-danger" aria-hidden="true" />
+              <span>PDF</span>
             </li>
             <li
               nz-menu-item
               tabindex="0"
               (click)="exportReport('excel')"
               (keyup.enter)="exportReport('excel')"
+              class="flex items-center gap-2"
             >
-              <nz-icon
-                nzType="file-excel"
-                class="mr-2 text-success"
-                aria-hidden="true"
-              />
-              Excel
+              <i-lucide name="file-spreadsheet" [size]="14" [strokeWidth]="1.75" class="text-success" aria-hidden="true" />
+              <span>Excel</span>
             </li>
           </ul>
         </nz-dropdown-menu>
       </div>
     </div>
-  </nz-header>
+  </div>
 
   @if (dashboardStore.error(); as errorMsg) {
     <nz-alert
@@ -205,15 +194,18 @@
       [nzMessage]="errorMsg"
       nzShowIcon
       nzCloseable
-      class="m-4"
       (nzOnClose)="dashboardStore.clearError()"
     >
     </nz-alert>
   }
 
   <nz-spin [nzSpinning]="dashboardStore.isLoading()">
-    <nz-content class="m-4 sm:ml-6">
-      <nz-tabs class="dashboard-tabs">
+    <div>
+      <nz-tabs
+        class="dashboard-tabs"
+        [nzSelectedIndex]="selectedTabIndex()"
+        (nzSelectedIndexChange)="onTabIndexChange($event)"
+      >
         <nz-tab [nzTitle]="'admin.dashboard.overview' | translate">
           <nz-row nzGutter="[12, 12]" aria-live="polite">
             <nz-col nzXs="24" nzSm="12" nzMd="12" nzLg="12" nzXl="6">
@@ -268,7 +260,7 @@
                 />
               } @placeholder {
                 <div
-                  class="h-[250px] sm:h-[350px] bg-[var(--color-surface-elevated)] rounded-2xl animate-pulse"
+                  class="h-[250px] sm:h-[350px] bg-[var(--color-surface-elevated)] border border-[var(--color-border)] rounded-[6px]"
                 ></div>
               }
             </nz-col>
@@ -277,7 +269,34 @@
                 <app-payment-chart [payments]="dashboardStore.payments()" />
               } @placeholder {
                 <div
-                  class="h-[250px] sm:h-[350px] bg-[var(--color-surface-elevated)] rounded-2xl animate-pulse"
+                  class="h-[250px] sm:h-[350px] bg-[var(--color-surface-elevated)] border border-[var(--color-border)] rounded-[6px]"
+                ></div>
+              }
+            </nz-col>
+          </nz-row>
+
+          <nz-row nzGutter="[16, 16]" class="mt-4">
+            <nz-col nzXs="24" nzMd="14">
+              @defer (on viewport) {
+                <app-ticket-combo-chart
+                  [data]="dashboardStore.extended()?.ticketVsCombo ?? []"
+                  [granularity]="granularity()"
+                />
+              } @placeholder {
+                <div
+                  class="h-[260px] sm:h-[300px] bg-[var(--color-surface-elevated)] border border-[var(--color-border)] rounded-[6px]"
+                ></div>
+              }
+            </nz-col>
+            <nz-col nzXs="24" nzMd="10">
+              @defer (on viewport) {
+                <app-channel-funnel-chart
+                  [channels]="dashboardStore.extended()?.channels ?? []"
+                  [paymentStatuses]="dashboardStore.extended()?.paymentStatuses ?? []"
+                />
+              } @placeholder {
+                <div
+                  class="h-[260px] sm:h-[300px] bg-[var(--color-surface-elevated)] border border-[var(--color-border)] rounded-[6px]"
                 ></div>
               }
             </nz-col>
@@ -285,13 +304,13 @@
         </nz-tab>
 
         <nz-tab [nzTitle]="'admin.dashboard.analytics' | translate">
-          <nz-row nzGutter="[16, 16]">
+          <nz-row nzGutter="[12, 12]">
             <nz-col nzXs="24" nzMd="8">
               @defer (on viewport) {
                 <app-theater-chart [theaters]="dashboardStore.theaters()" />
               } @placeholder {
                 <div
-                  class="h-[250px] bg-[var(--color-surface-elevated)] rounded-2xl animate-pulse"
+                  class="h-[250px] bg-[var(--color-surface-elevated)] border border-[var(--color-border)] rounded-[6px]"
                 ></div>
               }
             </nz-col>
@@ -300,18 +319,58 @@
                 <app-movie-chart [movies]="dashboardStore.movies()" />
               } @placeholder {
                 <div
-                  class="h-[250px] bg-[var(--color-surface-elevated)] rounded-2xl animate-pulse"
+                  class="h-[250px] bg-[var(--color-surface-elevated)] border border-[var(--color-border)] rounded-[6px]"
                 ></div>
               }
             </nz-col>
           </nz-row>
 
-          <nz-row nzGutter="[16, 16]" class="mt-4">
-            <nz-col nzXs="24" nzMd="12" class="h-full">
-              <nz-card class="h-full bento-card">
+          <nz-row nzGutter="[12, 12]" class="mt-3">
+            <nz-col nzXs="24" nzMd="14">
+              @defer (on viewport) {
+                <app-peak-hour-heatmap [data]="dashboardStore.extended()?.peakHours ?? []" />
+              } @placeholder {
                 <div
-                  class="font-bold text-xl text-[var(--color-surface)]"
-                >
+                  class="h-[270px] bg-[var(--color-surface-elevated)] border border-[var(--color-border)] rounded-[6px]"
+                ></div>
+              }
+            </nz-col>
+            <nz-col nzXs="24" nzMd="10">
+              @defer (on viewport) {
+                <app-top-combo-chart [data]="dashboardStore.extended()?.topCombos ?? []" />
+              } @placeholder {
+                <div
+                  class="h-[270px] bg-[var(--color-surface-elevated)] border border-[var(--color-border)] rounded-[6px]"
+                ></div>
+              }
+            </nz-col>
+          </nz-row>
+
+          <nz-row nzGutter="[12, 12]" class="mt-3">
+            <nz-col nzXs="24" nzMd="14">
+              @defer (on viewport) {
+                <app-genre-chart [data]="dashboardStore.extended()?.genreRevenues ?? []" />
+              } @placeholder {
+                <div
+                  class="h-[260px] bg-[var(--color-surface-elevated)] border border-[var(--color-border)] rounded-[6px]"
+                ></div>
+              }
+            </nz-col>
+            <nz-col nzXs="24" nzMd="10">
+              @defer (on viewport) {
+                <app-seat-type-chart [data]="dashboardStore.extended()?.seatTypes ?? []" />
+              } @placeholder {
+                <div
+                  class="h-[260px] bg-[var(--color-surface-elevated)] border border-[var(--color-border)] rounded-[6px]"
+                ></div>
+              }
+            </nz-col>
+          </nz-row>
+
+          <nz-row nzGutter="[12, 12]" class="mt-3">
+            <nz-col nzXs="24" nzMd="12" class="h-full">
+              <nz-card class="h-full rounded-[6px]! border-[var(--color-border)]! shadow-none!">
+                <div class="font-semibold text-sm text-[var(--color-surface)] mb-2">
                   {{ "admin.dashboard.movieAnalytics" | translate }}
                 </div>
                 <div class="min-h-[200px]">
@@ -319,17 +378,15 @@
                     <app-movie-table [data]="dashboardStore.movies()" />
                   } @placeholder {
                     <div
-                      class="h-[200px] bg-[var(--color-surface-elevated)] rounded-xl animate-pulse"
+                      class="h-[200px] bg-[var(--color-surface-elevated)] border border-[var(--color-border)] rounded-[4px]"
                     ></div>
                   }
                 </div>
               </nz-card>
             </nz-col>
             <nz-col nzXs="24" nzMd="12" class="h-full">
-              <nz-card class="h-full bento-card">
-                <div
-                  class="font-bold text-xl text-[var(--color-surface)]"
-                >
+              <nz-card class="h-full rounded-[6px]! border-[var(--color-border)]! shadow-none!">
+                <div class="font-semibold text-sm text-[var(--color-surface)] mb-2">
                   {{ "admin.dashboard.theaterPerformance" | translate }}
                 </div>
                 <div class="min-h-[200px]">
@@ -337,7 +394,7 @@
                     <app-theater-table [data]="dashboardStore.theaters()" />
                   } @placeholder {
                     <div
-                      class="h-[200px] bg-[var(--color-surface-elevated)] rounded-xl animate-pulse"
+                      class="h-[200px] bg-[var(--color-surface-elevated)] border border-[var(--color-border)] rounded-[4px]"
                     ></div>
                   }
                 </div>
@@ -347,13 +404,20 @@
         </nz-tab>
 
         <nz-tab [nzTitle]="'admin.dashboard.operations' | translate">
+          <app-cashflow-trend-chart [data]="dashboardStore.extended()?.cashflowTrend ?? []" />
           <app-operations
             [operations]="dashboardStore.operations()"
             [occupancy]="dashboardStore.metrics()?.seatUtilization ?? 0"
             (resolve)="resolveOperation($event)"
           />
         </nz-tab>
+
+        <nz-tab [nzTitle]="'sidebar.aiInsights' | translate">
+          @if (selectedTabIndex() === 3) {
+            <app-ai-insights [embedded]="true" />
+          }
+        </nz-tab>
       </nz-tabs>
-    </nz-content>
+    </div>
   </nz-spin>
-</nz-layout>
+</div>

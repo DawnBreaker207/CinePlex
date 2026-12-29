@@ -45,7 +45,7 @@ public class AIAgentController {
 
     private ResponseObject<String> chatFallback(ChatRequest question, Throwable cause) {
         log.warn("AI chat unavailable (fallback triggered): {}", cause.getClass().getSimpleName());
-        return ResponseObject.success("Trá»£ lÃ½ AI Ä‘ang táº¡m báº­n hoáº·c quÃ¡ táº£i. Vui lÃ²ng thá»­ láº¡i sau Ã­t phÃºt.");
+        return ResponseObject.success("Trợ lý AI đang tạm bận hoặc quá tải. Vui lòng thử lại sau ít phút.");
     }
 
     private String resolveMemoryId(String conversationId) {

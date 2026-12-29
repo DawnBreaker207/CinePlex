@@ -129,7 +129,7 @@ public class DashboardRepository {
 
     public Double getSeatUtilization(LocalDate from, LocalDate to, Long theaterId) {
         String sql = """
-                SELECT ROUND(AVG(utilization),2) AS seatUtilization
+                SELECT COALESCE(ROUND(AVG(utilization), 2), 0.0) AS seatUtilization
                 FROM (
                 SELECT
                     CASE

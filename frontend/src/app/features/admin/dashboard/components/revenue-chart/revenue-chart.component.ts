@@ -8,7 +8,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import type { EChartsCoreOption } from 'echarts/core';
-import { NzIconModule } from 'ng-zorro-antd/icon';
+import { LucideAngularModule } from 'lucide-angular';
 import { RevenuePoint, DailyForecast } from '@domain/dashboard/models/dashboard.model';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CHART_COLORS } from '@shared/utils/colors';
@@ -16,7 +16,7 @@ import dayjs from 'dayjs';
 
 @Component({
   selector: 'app-revenue-chart',
-  imports: [NgxEchartsDirective, NzIconModule, TranslatePipe],
+  imports: [NgxEchartsDirective, LucideAngularModule, TranslatePipe],
   templateUrl: './revenue-chart.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
