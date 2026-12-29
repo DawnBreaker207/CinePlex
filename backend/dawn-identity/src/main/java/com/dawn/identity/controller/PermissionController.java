@@ -6,6 +6,7 @@ import com.dawn.common.core.utils.SecurityUtils;
 import com.dawn.identity.service.PermissionService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Set;
@@ -13,6 +14,7 @@ import java.util.Set;
 @RestController
 @RequestMapping("/permissions")
 @Tag(name = "Permissions", description = "Owner-only permission grants")
+@PreAuthorize("hasRole('OWNER')")
 @RequiredArgsConstructor
 public class PermissionController {
 

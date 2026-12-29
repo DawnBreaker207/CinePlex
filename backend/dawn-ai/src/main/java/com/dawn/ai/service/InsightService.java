@@ -8,24 +8,19 @@ import com.dawn.report.dto.request.DashboardFilterRequest;
 import com.dawn.report.dto.response.DashboardResponse;
 import com.dawn.report.dto.response.PaymentDistribution;
 import com.dawn.report.dto.response.TopMovieResponse;
-import com.dawn.report.dto.response.TopTheaterResponse;
 import com.dawn.report.api.ReportingModuleApi;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.text.DecimalFormat;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
-import java.util.stream.Collectors;
 
 // Rule-based admin insights (no LLM): derive short advisory notes from the
 // same reporting data the dashboard shows. Every rule degrades to nothing
@@ -53,31 +48,27 @@ public class InsightService {
                     .endDate(end)
                     .build();
 
-            CompletableFuture<DashboardResponse> summary = CompletableFuture.supplyAsync(() -> {
-                try {
-                    return reportingApi.getSummary(filter);
-                } catch (RuntimeException e) {
-                    log.warn("Insights summary unavailable", e);
-                    return null;
-                }
-            });
-            CompletableFuture<List<DailyForecast>> forecast = CompletableFuture.supplyAsync(() -> {
-                try {
-                    return forecastService.forecastRevenue(FORECAST_DAYS);
-                } catch (RuntimeException e) {
-                    log.warn("Insights forecast unavailable", e);
-                    return List.of();
-                }
-            });
+            // Run on the calling request thread so SecurityContext and MDC stay intact.
+            DashboardResponse s = null;
+            try {
+                s = reportingApi.getSummary(filter);
+            } catch (RuntimeException e) {
+                log.warn("Insights summary unavailable", e);
+            }
+            List<DailyForecast> forecast = List.of();
+            try {
+                forecast = forecastService.forecastRevenue(FORECAST_DAYS);
+            } catch (RuntimeException e) {
+                log.warn("Insights forecast unavailable", e);
+            }
 
             List<InsightResponse> out = new ArrayList<>();
-            DashboardResponse s = summary.join();
             if (s != null) {
                 out.addAll(topMovieInsights(s));
                 out.addAll(paymentInsights(s));
                 out.addAll(saturationInsights(s));
             }
-            out.addAll(forecastInsights(forecast.join()));
+            out.addAll(forecastInsights(forecast));
             return out;
         } catch (RuntimeException e) {
             log.warn("Insights generation failed", e);
@@ -85,7 +76,7 @@ public class InsightService {
         }
     }
 
-    // Best/worst days of the upcoming week vs. today — tells the admin where
+    // Best/worst days of the upcoming week vs. today Ã¢â‚¬â€ tells the admin where
     // to staff up. Derived from the same day-of-week averages as the chart.
     private List<InsightResponse> forecastInsights(List<DailyForecast> forecast) {
         if (forecast == null || forecast.isEmpty()) {
@@ -101,14 +92,14 @@ public class InsightService {
                 "FORECAST_PEAK",
                 "success",
                 weekday(f.date()),
-                String.format("Dự báo doanh thu %s đạt %s VNĐ — cao nhất 7 ngày tới.",
+                String.format("DÃ¡Â»Â± bÃƒÂ¡o doanh thu %s Ã„â€˜Ã¡ÂºÂ¡t %s VNÃ„Â Ã¢â‚¬â€ cao nhÃ¡ÂºÂ¥t 7 ngÃƒÂ y tÃ¡Â»â€ºi.",
                         weekday(f.date()), formatVnd(f.projectedRevenue())))));
         worst.filter(f -> f.projectedRevenue() < best.map(DailyForecast::projectedRevenue).orElse(0.0))
                 .ifPresent(f -> out.add(trend(
                         "FORECAST_TROUGH",
                         "warning",
                         weekday(f.date()),
-                        String.format("Dự báo %s chỉ đạt %s VNĐ, thấp nhất tuần — cân nhắc khuyến mãi khung giờ vắng.",
+                        String.format("DÃ¡Â»Â± bÃƒÂ¡o %s chÃ¡Â»â€° Ã„â€˜Ã¡ÂºÂ¡t %s VNÃ„Â, thÃ¡ÂºÂ¥p nhÃ¡ÂºÂ¥t tuÃ¡ÂºÂ§n Ã¢â‚¬â€ cÃƒÂ¢n nhÃ¡ÂºÂ¯c khuyÃ¡ÂºÂ¿n mÃƒÂ£i khung giÃ¡Â»Â vÃ¡ÂºÂ¯ng.",
                                 weekday(f.date()), formatVnd(f.projectedRevenue())))));
         return out;
     }
@@ -123,7 +114,7 @@ public class InsightService {
                 "TOP_MOVIE",
                 "info",
                 top.getMovieName(),
-                String.format("Phim dẫn đầu 30 ngày: %s — %d vé, %s VNĐ.",
+                String.format("Phim dÃ¡ÂºÂ«n Ã„â€˜Ã¡ÂºÂ§u 30 ngÃƒÂ y: %s Ã¢â‚¬â€ %d vÃƒÂ©, %s VNÃ„Â.",
                         top.getMovieName(), top.getTicketSold(), formatVnd(top.getRevenue()))));
     }
 
@@ -148,7 +139,7 @@ public class InsightService {
                     "PAYMENT_DOMINANT",
                     "warning",
                     top.getMethod(),
-                    String.format("%s chiếm %d%% tổng doanh thu — rủi ro tập trung kênh, nên theo dõi phí giao dịch.",
+                    String.format("%s chiÃ¡ÂºÂ¿m %d%% tÃ¡Â»â€¢ng doanh thu Ã¢â‚¬â€ rÃ¡Â»Â§i ro tÃ¡ÂºÂ­p trung kÃƒÂªnh, nÃƒÂªn theo dÃƒÂµi phÃƒÂ­ giao dÃ¡Â»â€¹ch.",
                             top.getMethod(), Math.round(share * 100))));
         }
         return List.of();
@@ -163,16 +154,16 @@ public class InsightService {
             return List.of(trend(
                     "SATURATION_HIGH",
                     "success",
-                    "Công suất ghế",
-                    String.format("Công suất ghế trung bình đang ở mức %d%% — giờ cao điểm sắp kín chỗ, hãy mở thêm suất chiếu.",
+                    "CÃƒÂ´ng suÃ¡ÂºÂ¥t ghÃ¡ÂºÂ¿",
+                    String.format("CÃƒÂ´ng suÃ¡ÂºÂ¥t ghÃ¡ÂºÂ¿ trung bÃƒÂ¬nh Ã„â€˜ang Ã¡Â»Å¸ mÃ¡Â»Â©c %d%% Ã¢â‚¬â€ giÃ¡Â»Â cao Ã„â€˜iÃ¡Â»Æ’m sÃ¡ÂºÂ¯p kÃƒÂ­n chÃ¡Â»â€”, hÃƒÂ£y mÃ¡Â»Å¸ thÃƒÂªm suÃ¡ÂºÂ¥t chiÃ¡ÂºÂ¿u.",
                             Math.round(saturation))));
         }
         if (saturation <= LOW_SATURATION) {
             return List.of(trend(
                     "SATURATION_LOW",
                     "warning",
-                    "Công suất ghế",
-                    String.format("Công suất ghế chỉ %d%% — cân nhắc gói khuyến mãi để lấp khung giờ vắng.",
+                    "CÃƒÂ´ng suÃ¡ÂºÂ¥t ghÃ¡ÂºÂ¿",
+                    String.format("CÃƒÂ´ng suÃ¡ÂºÂ¥t ghÃ¡ÂºÂ¿ chÃ¡Â»â€° %d%% Ã¢â‚¬â€ cÃƒÂ¢n nhÃ¡ÂºÂ¯c gÃƒÂ³i khuyÃ¡ÂºÂ¿n mÃƒÂ£i Ã„â€˜Ã¡Â»Æ’ lÃ¡ÂºÂ¥p khung giÃ¡Â»Â vÃ¡ÂºÂ¯ng.",
                             Math.round(saturation))));
         }
         return List.of();
@@ -183,7 +174,7 @@ public class InsightService {
     }
 
     private String weekday(LocalDate date) {
-        String name = date.getDayOfWeek().getDisplayName(TextStyle.FULL, new Locale("vi"));
+        String name = date.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.of("vi"));
         return name.substring(0, 1).toUpperCase() + name.substring(1);
     }
 

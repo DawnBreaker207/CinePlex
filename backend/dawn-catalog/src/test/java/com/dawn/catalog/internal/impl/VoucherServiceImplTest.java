@@ -28,6 +28,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -100,6 +103,39 @@ class VoucherServiceImplTest {
                 .build();
     }
 
+    @Nested
+    @DisplayName("getAll")
+    class GetAll {
+
+        @Test
+        @DisplayName("public listing excludes archived and pending approval vouchers")
+        void publicListing_hidesNonPublicStatuses() {
+            Pageable pageable = PageRequest.of(0, 10);
+            Voucher voucher = createVoucher(VoucherStatus.ACTIVE, DiscountType.PERCENT,
+                    BigDecimal.TEN, null, BigDecimal.ZERO, 10, 0,
+                    Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
+            when(voucherRepository.findByStatusNotIn(
+                    List.of(VoucherStatus.ARCHIVED, VoucherStatus.PENDING_APPROVAL), pageable))
+                    .thenReturn(new PageImpl<>(List.of(voucher), pageable, 1));
+
+            var result = service.getAll(pageable, false);
+
+            assertThat(result.getContent()).hasSize(1);
+            verify(voucherRepository, never()).findAll(pageable);
+        }
+
+        @Test
+        @DisplayName("management listing includes all voucher statuses")
+        void managementListing_includesHiddenStatuses() {
+            Pageable pageable = PageRequest.of(0, 10);
+            when(voucherRepository.findAll(pageable))
+                    .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+            assertThat(service.getAll(pageable, true).getContent()).isEmpty();
+            verify(voucherRepository).findAll(pageable);
+        }
+    }
+
 
     @Nested
     @DisplayName("findByCode")
@@ -142,7 +178,7 @@ class VoucherServiceImplTest {
                     100, 0, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
             when(voucherRepository.findByCode("TEST10")).thenReturn(Optional.of(voucher));
 
-            VoucherCalculation result = service.calculate("TEST10", new BigDecimal("100000"));
+            VoucherCalculation result = service.calculate("TEST10", new BigDecimal("100000"), 1L);
 
             assertThat(result.getDiscountAmount()).isEqualByComparingTo(new BigDecimal("20000"));
             assertThat(result.getFinalAmount()).isEqualByComparingTo(new BigDecimal("80000"));
@@ -156,7 +192,7 @@ class VoucherServiceImplTest {
                     100, 0, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
             when(voucherRepository.findByCode("TEST10")).thenReturn(Optional.of(voucher));
 
-            VoucherCalculation result = service.calculate("TEST10", new BigDecimal("100000"));
+            VoucherCalculation result = service.calculate("TEST10", new BigDecimal("100000"), 1L);
 
             assertThat(result.getDiscountAmount()).isEqualByComparingTo(new BigDecimal("10000"));
             assertThat(result.getFinalAmount()).isEqualByComparingTo(new BigDecimal("90000"));
@@ -170,7 +206,7 @@ class VoucherServiceImplTest {
                     100, 0, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
             when(voucherRepository.findByCode("TEST10")).thenReturn(Optional.of(voucher));
 
-            VoucherCalculation result = service.calculate("TEST10", new BigDecimal("100000"));
+            VoucherCalculation result = service.calculate("TEST10", new BigDecimal("100000"), 1L);
 
             assertThat(result.getDiscountAmount()).isEqualByComparingTo(new BigDecimal("30000"));
             assertThat(result.getFinalAmount()).isEqualByComparingTo(new BigDecimal("70000"));
@@ -184,7 +220,7 @@ class VoucherServiceImplTest {
                     100, 0, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
             when(voucherRepository.findByCode("TEST10")).thenReturn(Optional.of(voucher));
 
-            assertThatThrownBy(() -> service.calculate("TEST10", new BigDecimal("30000")))
+            assertThatThrownBy(() -> service.calculate("TEST10", new BigDecimal("30000"), 1L))
                     .isInstanceOf(InvalidRequestException.class);
         }
 
@@ -196,7 +232,7 @@ class VoucherServiceImplTest {
                     100, 0, Instant.now().minus(2, ChronoUnit.DAYS), Instant.now().minus(1, ChronoUnit.DAYS));
             when(voucherRepository.findByCode("TEST10")).thenReturn(Optional.of(voucher));
 
-            assertThatThrownBy(() -> service.calculate("TEST10", new BigDecimal("50000")))
+            assertThatThrownBy(() -> service.calculate("TEST10", new BigDecimal("50000"), 1L))
                     .isInstanceOf(InvalidRequestException.class);
         }
 
@@ -208,8 +244,28 @@ class VoucherServiceImplTest {
                     100, 100, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
             when(voucherRepository.findByCode("TEST10")).thenReturn(Optional.of(voucher));
 
-            assertThatThrownBy(() -> service.calculate("TEST10", new BigDecimal("50000")))
+            assertThatThrownBy(() -> service.calculate("TEST10", new BigDecimal("50000"), 1L))
                     .isInstanceOf(InvalidRequestException.class);
+        }
+
+        @Test
+        @DisplayName("exhausted stock remains usable from the user's claimed wallet")
+        void calculate_exhaustedWithClaim_shouldSucceed() {
+            Voucher voucher = createVoucher(VoucherStatus.ACTIVE, DiscountType.FIXED,
+                    new BigDecimal("10000"), null, BigDecimal.ZERO,
+                    100, 100, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
+            when(voucherRepository.findByCode("TEST10")).thenReturn(Optional.of(voucher));
+            when(userVoucherRepository.findFirstByUserIdAndCodeAndClaimedTrueAndStatusOrderByClaimedAtAsc(
+                    1L, "TEST10", UserVoucherStatus.AVAILABLE))
+                    .thenReturn(Optional.of(UserVoucher.builder()
+                            .userId(1L).voucherId(1L).code("TEST10")
+                            .status(UserVoucherStatus.AVAILABLE)
+                            .claimedAt(Instant.now()).expiredAt(Instant.now().plus(1, ChronoUnit.DAYS))
+                            .build()));
+
+            VoucherCalculation result = service.calculate("TEST10", new BigDecimal("50000"), 1L);
+
+            assertThat(result.getFinalAmount()).isEqualByComparingTo(new BigDecimal("40000"));
         }
     }
 
@@ -227,7 +283,10 @@ class VoucherServiceImplTest {
                     .claimedAt(Instant.now())
                     .expiredAt(Instant.now().plus(1, ChronoUnit.DAYS))
                     .build();
-            when(userVoucherRepository.findFirstByUserIdAndCodeAndStatusOrderByClaimedAtAsc(
+            when(voucherRepository.findByCodeForUpdate("TEST10")).thenReturn(Optional.of(
+                    createVoucher(VoucherStatus.ACTIVE, DiscountType.FIXED, BigDecimal.TEN, null, BigDecimal.ZERO,
+                            100, 0, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS))));
+            when(userVoucherRepository.findFirstByUserIdAndCodeAndClaimedTrueAndStatusOrderByClaimedAtAsc(
                     eq(1L), eq("TEST10"), eq(UserVoucherStatus.AVAILABLE)))
                     .thenReturn(Optional.of(uv));
 
@@ -242,7 +301,10 @@ class VoucherServiceImplTest {
         @Test
         @DisplayName("public code exhausted → returns false")
         void useVoucher_exhausted_shouldThrow() {
-            when(userVoucherRepository.findFirstByUserIdAndCodeAndStatusOrderByClaimedAtAsc(
+            when(voucherRepository.findByCodeForUpdate("TEST10")).thenReturn(Optional.of(
+                    createVoucher(VoucherStatus.ACTIVE, DiscountType.FIXED, BigDecimal.TEN, null, BigDecimal.ZERO,
+                            100, 0, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS))));
+            when(userVoucherRepository.findFirstByUserIdAndCodeAndClaimedTrueAndStatusOrderByClaimedAtAsc(
                     eq(1L), eq("TEST10"), eq(UserVoucherStatus.AVAILABLE)))
                     .thenReturn(Optional.empty());
             when(voucherRepository.useVoucher(eq("TEST10"), any())).thenReturn(0);
@@ -255,7 +317,10 @@ class VoucherServiceImplTest {
         @Test
         @DisplayName("public code active → returns true")
         void useVoucher_inactive_shouldThrow() {
-            when(userVoucherRepository.findFirstByUserIdAndCodeAndStatusOrderByClaimedAtAsc(
+            when(voucherRepository.findByCodeForUpdate("TEST10")).thenReturn(Optional.of(
+                    createVoucher(VoucherStatus.ACTIVE, DiscountType.FIXED, BigDecimal.TEN, null, BigDecimal.ZERO,
+                            100, 0, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS))));
+            when(userVoucherRepository.findFirstByUserIdAndCodeAndClaimedTrueAndStatusOrderByClaimedAtAsc(
                     eq(1L), eq("TEST10"), eq(UserVoucherStatus.AVAILABLE)))
                     .thenReturn(Optional.empty());
             when(voucherRepository.useVoucher(eq("TEST10"), any())).thenReturn(1);
@@ -263,6 +328,43 @@ class VoucherServiceImplTest {
             boolean ok = service.tryRedeem("TEST10", 1L, "RES-001");
 
             assertThat(ok).isTrue();
+        }
+
+        @Test
+        @DisplayName("public code enforces max_per_user across prior redemptions")
+        void useVoucher_publicLimitReached_shouldNotTakeStock() {
+            Voucher voucher = createVoucher(VoucherStatus.ACTIVE, DiscountType.FIXED, BigDecimal.TEN,
+                    null, BigDecimal.ZERO, 100, 0,
+                    Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
+            voucher.setMaxPerUser(1);
+            when(voucherRepository.findByCodeForUpdate("TEST10")).thenReturn(Optional.of(voucher));
+            when(userVoucherRepository.findFirstByUserIdAndCodeAndClaimedTrueAndStatusOrderByClaimedAtAsc(
+                    1L, "TEST10", UserVoucherStatus.AVAILABLE)).thenReturn(Optional.empty());
+            when(userVoucherRepository.countByUserIdAndVoucherIdAndClaimedFalseAndStatus(
+                    1L, 1L, UserVoucherStatus.USED)).thenReturn(1L);
+
+            assertThat(service.tryRedeem("TEST10", 1L, "RES-002")).isFalse();
+            verify(voucherRepository, never()).useVoucher(anyString(), any());
+        }
+
+        @Test
+        @DisplayName("public redemption is tracked for per-user limits")
+        void useVoucher_publicCode_shouldPersistRedemption() {
+            Voucher voucher = createVoucher(VoucherStatus.ACTIVE, DiscountType.FIXED, BigDecimal.TEN,
+                    null, BigDecimal.ZERO, 100, 0,
+                    Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
+            when(voucherRepository.findByCodeForUpdate("TEST10")).thenReturn(Optional.of(voucher));
+            when(userVoucherRepository.findFirstByUserIdAndCodeAndClaimedTrueAndStatusOrderByClaimedAtAsc(
+                    1L, "TEST10", UserVoucherStatus.AVAILABLE)).thenReturn(Optional.empty());
+            when(voucherRepository.useVoucher(eq("TEST10"), any())).thenReturn(1);
+
+            assertThat(service.tryRedeem("TEST10", 1L, "RES-001")).isTrue();
+
+            ArgumentCaptor<UserVoucher> captor = ArgumentCaptor.forClass(UserVoucher.class);
+            verify(userVoucherRepository).save(captor.capture());
+            assertThat(captor.getValue().isClaimed()).isFalse();
+            assertThat(captor.getValue().getStatus()).isEqualTo(UserVoucherStatus.USED);
+            assertThat(captor.getValue().getReservationId()).isEqualTo("RES-001");
         }
     }
 
@@ -280,7 +382,7 @@ class VoucherServiceImplTest {
 
             service.releaseRedemption("TEST10", 1L, "RES-001");
 
-            verify(voucherRepository).releaseVoucher("TEST10");
+            verify(voucherRepository).releaseVoucher(eq("TEST10"), any());
         }
     }
 
@@ -295,8 +397,8 @@ class VoucherServiceImplTest {
             Voucher voucher = createVoucher(VoucherStatus.ACTIVE, DiscountType.FIXED,
                     BigDecimal.TEN, null, BigDecimal.ZERO,
                     100, 10, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
-            when(voucherRepository.findByCode("TEST10")).thenReturn(Optional.of(voucher));
-            when(userVoucherRepository.countByUserIdAndVoucherIdAndStatus(1L, 1L, UserVoucherStatus.AVAILABLE))
+            when(voucherRepository.findByCodeForUpdate("TEST10")).thenReturn(Optional.of(voucher));
+            when(userVoucherRepository.countByUserIdAndVoucherIdAndClaimedTrue(1L, 1L))
                     .thenReturn(0L);
             when(voucherRepository.useVoucher(anyString(), any())).thenReturn(1);
 
@@ -315,8 +417,8 @@ class VoucherServiceImplTest {
                     BigDecimal.TEN, null, BigDecimal.ZERO,
                     100, 10, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
             voucher.setMaxPerUser(2);
-            when(voucherRepository.findByCode("TEST10")).thenReturn(Optional.of(voucher));
-            when(userVoucherRepository.countByUserIdAndVoucherIdAndStatus(1L, 1L, UserVoucherStatus.AVAILABLE))
+            when(voucherRepository.findByCodeForUpdate("TEST10")).thenReturn(Optional.of(voucher));
+            when(userVoucherRepository.countByUserIdAndVoucherIdAndClaimedTrue(1L, 1L))
                     .thenReturn(2L);
 
             assertThatThrownBy(() -> service.claimVoucher("TEST10", 1L))
@@ -329,7 +431,7 @@ class VoucherServiceImplTest {
             Voucher voucher = createVoucher(VoucherStatus.EXPIRED, DiscountType.FIXED,
                     BigDecimal.TEN, null, BigDecimal.ZERO,
                     100, 0, Instant.now().minus(2, ChronoUnit.DAYS), Instant.now().minus(1, ChronoUnit.DAYS));
-            when(voucherRepository.findByCode("TEST10")).thenReturn(Optional.of(voucher));
+            when(voucherRepository.findByCodeForUpdate("TEST10")).thenReturn(Optional.of(voucher));
 
             assertThatThrownBy(() -> service.claimVoucher("TEST10", 1L))
                     .isInstanceOf(InvalidRequestException.class);
@@ -341,7 +443,7 @@ class VoucherServiceImplTest {
             Voucher voucher = createVoucher(VoucherStatus.ACTIVE, DiscountType.FIXED,
                     BigDecimal.TEN, null, BigDecimal.ZERO,
                     100, 100, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
-            when(voucherRepository.findByCode("TEST10")).thenReturn(Optional.of(voucher));
+            when(voucherRepository.findByCodeForUpdate("TEST10")).thenReturn(Optional.of(voucher));
 
             assertThatThrownBy(() -> service.claimVoucher("TEST10", 1L))
                     .isInstanceOf(InvalidRequestException.class);
@@ -367,9 +469,9 @@ class VoucherServiceImplTest {
                     .expiredAt(Instant.now().plus(1, ChronoUnit.DAYS))
                     .build();
 
-            when(userVoucherRepository.findByUserIdOrderByClaimedAtDesc(1L))
+            when(userVoucherRepository.findByUserIdAndClaimedTrueOrderByClaimedAtDesc(1L))
                     .thenReturn(List.of(uv));
-            when(voucherRepository.findById(1L)).thenReturn(Optional.of(voucher));
+            when(voucherRepository.findAllById(List.of(1L))).thenReturn(List.of(voucher));
 
             var results = service.getUserVouchers(1L);
 
@@ -381,12 +483,13 @@ class VoucherServiceImplTest {
         @Test
         @DisplayName("user has no vouchers → empty list")
         void getUserVouchers_noVouchers_shouldReturnEmpty() {
-            when(userVoucherRepository.findByUserIdOrderByClaimedAtDesc(1L))
+            when(userVoucherRepository.findByUserIdAndClaimedTrueOrderByClaimedAtDesc(1L))
                     .thenReturn(List.of());
 
             var results = service.getUserVouchers(1L);
 
             assertThat(results).isEmpty();
+            verifyNoInteractions(voucherRepository);
         }
     }
 
@@ -469,6 +572,24 @@ class VoucherServiceImplTest {
 
             assertThat(result.getStatus()).isEqualTo(VoucherStatus.ACTIVE);
             verify(permissionService).hasPermission(2L, PermissionKey.PRICING);
+        }
+
+        @Test
+        @DisplayName("OWNER may approve a voucher without explicit PRICING permission")
+        void approve_owner_shouldActivate() {
+            login(9L);
+            Voucher voucher = createVoucher(VoucherStatus.PENDING_APPROVAL, DiscountType.PERCENT,
+                    new BigDecimal("60"), null, BigDecimal.ZERO,
+                    100, 0, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
+            voucher.setCreatedByAdminId(1L);
+            when(voucherRepository.findById(1L)).thenReturn(Optional.of(voucher));
+            when(permissionService.isOwner(9L)).thenReturn(true);
+            when(voucherRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            var result = service.approveVoucher(1L);
+
+            assertThat(result.getStatus()).isEqualTo(VoucherStatus.ACTIVE);
+            verify(permissionService, never()).hasPermission(any(), any());
         }
 
         @Test
@@ -557,7 +678,7 @@ class VoucherServiceImplTest {
                     100, 0, Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
             when(voucherRepository.findByCode("TEST10")).thenReturn(Optional.of(voucher));
 
-            assertThatThrownBy(() -> service.calculate("TEST10", new BigDecimal("50000")))
+            assertThatThrownBy(() -> service.calculate("TEST10", new BigDecimal("50000"), 1L))
                     .isInstanceOf(InvalidRequestException.class);
         }
     }

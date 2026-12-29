@@ -4,16 +4,21 @@ public class RabbitMQConstants {
 
     // Notification Flow
     public static final String EXCHANGE_NOTIFICATION = "notification.exchange";
+    public static final String EXCHANGE_NOTIFICATION_DLX = "notification.dlx";
     public static final String RK_NOTIFICATION_RESERVATION_COMPLETED = "notification.booking.completed";
     public static final String QUEUE_NOTIFICATION_RESERVATION_COMPLETED = "notification.booking.completed";
+    public static final String QUEUE_NOTIFICATION_RESERVATION_COMPLETED_DLQ = "notification.booking.completed.dlq";
     public static final String RK_NOTIFICATION_EMAIL_VERIFICATION = "notification.email.verification";
     public static final String QUEUE_NOTIFICATION_EMAIL_VERIFICATION = "notification.email.verification";
+    public static final String QUEUE_NOTIFICATION_EMAIL_VERIFICATION_DLQ = "notification.email.verification.dlq";
     public static final String RK_NOTIFICATION_PASSWORD_RESET = "notification.password.reset";
     public static final String QUEUE_NOTIFICATION_PASSWORD_RESET = "notification.password.reset";
+    public static final String QUEUE_NOTIFICATION_PASSWORD_RESET_DLQ = "notification.password.reset.dlq";
 
     // Dashboard Flow
     public static final String RK_DASHBOARD_REFRESH = "dashboard.refresh";
     public static final String QUEUE_DASHBOARD = "dashboard.refresh";
+    public static final String QUEUE_DASHBOARD_DLQ = "dashboard.refresh.dlq";
 
     // Payment flow
     public static final String EXCHANGE_PAYMENT = "payment.exchange";
@@ -39,4 +44,9 @@ public class RabbitMQConstants {
     // Notification Flow
     public static final String RK_NOTIFICATION_SHOWTIME_CANCELED = "notification.showtime.canceled";
     public static final String QUEUE_NOTIFICATION_SHOWTIME_CANCELED = "notification.showtime.canceled";
+    public static final String QUEUE_NOTIFICATION_SHOWTIME_CANCELED_DLQ = "notification.showtime.canceled.dlq";
+
+    // Showtime cancellation listener
+    public static final String EXCHANGE_CINEMA_DLX = "cinema.dlx";
+    public static final String QUEUE_CINEMA_SHOWTIME_CANCELED_DLQ = "cinema.showtime.canceled.dlq";
 }

@@ -33,7 +33,6 @@ public interface UserMappingHelper {
         return User
                 .builder()
                 .username(u.getUsername())
-                .avatar(u.getAvatar())
                 .address(u.getAddress())
                 .phone(u.getPhone())
                 .build();

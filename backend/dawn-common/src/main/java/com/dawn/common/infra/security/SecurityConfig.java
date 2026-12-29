@@ -19,8 +19,10 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.security.web.authentication.logout.LogoutHandler;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 
 @Configuration
 @EnableMethodSecurity(securedEnabled = true, jsr250Enabled = true)
@@ -60,13 +62,15 @@ public class SecurityConfig {
         http
                 .cors(cors -> cors.configurationSource(corsConfig.config()))
                 .csrf(CsrfConfigurer::disable)
+                .headers(this::configHeaders)
                 .exceptionHandling(this::configExceptionHandling)
                 .sessionManagement(this::configSession)
                 .logout(this::configLogout);
 
         if (securityPolicy.isEnabled()) {
             http.authorizeHttpRequests(this::configAuth);
-            http.addFilterBefore(authTokenFilter, UsernamePasswordAuthenticationFilter.class);
+            // Run before LogoutFilter so SignOutHandler sees SecurityContext and revokes refresh tokens.
+            http.addFilterBefore(authTokenFilter, LogoutFilter.class);
         } else {
             http.authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
         }
@@ -85,15 +89,32 @@ public class SecurityConfig {
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS);
     }
 
+    private void configHeaders(HeadersConfigurer<HttpSecurity> headers) {
+        headers
+                .frameOptions(HeadersConfigurer.FrameOptionsConfig::deny)
+                .contentTypeOptions(options -> {})
+                .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                .httpStrictTransportSecurity(hsts -> hsts
+                        .includeSubDomains(true)
+                        .maxAgeInSeconds(31_536_000))
+                .addHeaderWriter(new StaticHeadersWriter(
+                        "Permissions-Policy",
+                        "camera=(), microphone=(), geolocation=(), payment=(self)"));
+    }
+
     private void configAuth(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry config) {
         config
+                .requestMatchers("/api/v1/auth/mfa/setup", "/api/v1/auth/mfa/enable", "/api/v1/auth/mfa/disable", "/api/v1/auth/mfa/backup-codes/**").authenticated()
                 .requestMatchers("/api/v1/auth/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/.well-known/jwks.json", "/api/v1/.well-known/jwks.json").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/notification/subscribe/showtime/**").permitAll()
-                .requestMatchers("/api/v1/payment/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/payment/callback/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/payment/callback/vietqr").permitAll()
                 .requestMatchers("/ws/**").permitAll()
-                .requestMatchers("/api/v1/report/**", "/api/v1/dashboard/**").hasAnyRole("ADMIN", "OWNER")
-                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/v1/movie/batch").permitAll()
+                .requestMatchers("/api/v1/report/**", "/api/v1/dashboard/**").hasAnyRole("MANAGER", "ADMIN", "OWNER")
+                .requestMatchers("/actuator/health", "/actuator/info", "/actuator/prometheus").permitAll()
+                .requestMatchers("/api-docs/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/movie/tmdb/**").authenticated()
                 .requestMatchers(HttpMethod.GET,
                         "/api/v1/movie/**",
                         "/api/v1/article/**",
@@ -103,6 +124,7 @@ public class SecurityConfig {
                         "/api/v1/ai/recommendations",
                         "/api/v1/voucher",
                         "/api/v1/voucher/calculate",
+                        "/api/v1/combos",
                         "/api/v1/rooms/**").permitAll()
                 .anyRequest().authenticated();
     }

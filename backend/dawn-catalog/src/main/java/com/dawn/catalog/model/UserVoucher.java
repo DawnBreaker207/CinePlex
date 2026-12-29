@@ -36,6 +36,10 @@ public class UserVoucher extends AbstractMappedEntity {
     @Column(name = "voucher_id", nullable = false)
     private Long voucherId;
 
+    @Column(name = "is_claimed", nullable = false)
+    @Builder.Default
+    private boolean claimed = true;
+
     @Column(name = "code", nullable = false, length = 50)
     private String code;
 

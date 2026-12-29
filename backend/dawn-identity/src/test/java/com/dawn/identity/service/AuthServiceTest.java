@@ -4,10 +4,12 @@ import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.URole;
 import com.dawn.common.core.exception.wrapper.InvalidRequestException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
+import com.dawn.common.core.exception.wrapper.ResourceAlreadyExistedException;
 import com.dawn.common.core.service.AuditLogService;
 import com.dawn.common.core.utils.JWTUtils;
 import com.dawn.common.infra.redis.service.RedisService;
 import com.dawn.common.infra.redis.service.VelocityGuard;
+import com.dawn.common.infra.security.TokenRevocationService;
 import com.dawn.identity.dto.request.LoginRequest;
 import com.dawn.identity.dto.request.RegisterRequest;
 import com.dawn.identity.model.Role;
@@ -69,6 +71,10 @@ class AuthServiceTest {
     VelocityGuard velocityGuard;
     @Mock
     LoginLockoutService loginLockoutService;
+    @Mock
+    TokenRevocationService tokenRevocationService;
+    @Mock
+    TotpService totpService;
 
     @InjectMocks
     AuthServiceImpl service;
@@ -113,6 +119,23 @@ class AuthServiceTest {
             assertThat(captor.getValue().getEmailVerified()).isFalse();
             verify(redisService).set(anyString(), anyString(), any());
             verify(rabbitTemplate).convertAndSend(anyString(), anyString(), (Object) any());
+        }
+
+        @Test
+        @DisplayName("inactive account cannot be reactivated by registering again")
+        void inactiveAccount_reRegistrationIsRejected() {
+            User inactive = User.builder()
+                    .id(9L)
+                    .username("newuser")
+                    .email("new@example.com")
+                    .isActive(false)
+                    .build();
+            when(userRepository.findByEmail("new@example.com")).thenReturn(Optional.of(inactive));
+
+            assertThatThrownBy(() -> service.register(registerRequest()))
+                    .isInstanceOf(ResourceAlreadyExistedException.class);
+            verify(userRepository, never()).save(any(User.class));
+            verify(redisService, never()).set(anyString(), anyString(), any());
         }
 
         @Test
@@ -276,7 +299,7 @@ class AuthServiceTest {
         @Test
         @DisplayName("short password → throws")
         void shortPassword_throws() {
-            assertThatThrownBy(() -> service.resetPassword("t-1", "123"))
+            assertThatThrownBy(() -> service.resetPassword("t-1", "1234567"))
                     .isInstanceOf(InvalidRequestException.class)
                     .matches(e -> ((InvalidRequestException) e).getErrorCode() == ErrorCode.PASSWORD_TOO_SHORT);
         }

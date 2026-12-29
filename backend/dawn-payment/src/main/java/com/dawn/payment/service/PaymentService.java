@@ -6,6 +6,7 @@ import com.dawn.payment.dto.response.PaymentHandlerResponse;
 import com.dawn.payment.dto.response.PaymentRefundDTO;
 import com.dawn.payment.dto.response.PaymentResponse;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,4 +29,6 @@ public interface PaymentService {
     List<PaymentRefundDTO> listFailedPayments();
 
     Optional<PaymentDetailDTO> findPaymentByReservationId(String reservationId);
+
+    void recordCounterSalePayment(String reservationCode, BigDecimal amount, String method, List<Long> seatIds);
 }

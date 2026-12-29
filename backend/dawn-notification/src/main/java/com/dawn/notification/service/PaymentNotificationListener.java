@@ -18,7 +18,8 @@ public class PaymentNotificationListener {
     private final EmailService emailService;
     private final ProcessedEventRepository dedupRepository;
 
-    @RabbitListener(queues = RabbitMQConstants.QUEUE_NOTIFICATION_RESERVATION_COMPLETED)
+    @RabbitListener(queues = RabbitMQConstants.QUEUE_NOTIFICATION_RESERVATION_COMPLETED,
+            containerFactory = "notificationListenerContainerFactory")
     @Transactional
     public void handleBookingComplete(BookingCompleteEvent event) {
         String eventId = event.reservationCode();
@@ -33,7 +34,7 @@ public class PaymentNotificationListener {
             log.info("[Notification] Confirmation email sent for reservation: {}", eventId);
         } catch (DataIntegrityViolationException e) {
             log.info("Notification event {} already processed concurrently, skipping", eventId);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.error("[Notification] Failed to send email for reservation {}: {}",
                     eventId, e.getMessage(), e);
             throw e;

@@ -30,6 +30,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -81,6 +82,9 @@ public class ReservationNotificationHelper {
 
     /** Asks the payment module to move the captured payment into the refund queue. */
     public void requestRefund(String reservationCode) {
+        if (outboxRepository.existsByEventTypeAndAggregateId("REFUND_REQUESTED", reservationCode)) {
+            return;
+        }
         enqueue(RabbitMQConstants.EXCHANGE_PAYMENT, RabbitMQConstants.RK_PAYMENT_REFUND_REQUESTED,
                 "REFUND_REQUESTED", reservationCode,
                 RefundRequestedEvent.builder().reservationCode(reservationCode).build());
@@ -104,23 +108,30 @@ public class ReservationNotificationHelper {
                 () -> newTransaction.executeWithoutResult(s -> enqueueShowtimeCanceled(reservation, movieTitle, showtimeInfo)));
     }
 
-    public void seatsChangedAfterCommit(Long showtimeId, Long userId, String event) {
+    public void seatsChangedAfterCommit(Long showtimeId, Long userId, List<Long> seatIds, String event) {
         AfterCommit.run("seat broadcast " + event + " showtime " + showtimeId,
-                () -> broadcastSeats(showtimeId, userId, event));
+                () -> broadcastSeats(showtimeId, userId, event, seatIds));
     }
 
-    /** Publishes the current lock map of a showtime; {@code event} is {@link Constants#SSE_SEAT_HOLD} or {@link Constants#SSE_SEAT_RELEASE}. */
+    /** Publishes a seat-state snapshot and the IDs changed by the event. */
     public void broadcastSeats(Long showtimeId, Long userId, String event) {
+        broadcastSeats(showtimeId, userId, event, null);
+    }
+
+    private void broadcastSeats(Long showtimeId, Long userId, String event, List<Long> changedSeatIds) {
         List<Long> showtimeSeatIds = cinemaApi.findSeatsByShowtime(showtimeId).stream().map(SeatResponse::getId).toList();
-        List<SseDTO> seatInfo = reservationRedisService.getLockedSeatsByShowtime(showtimeId, showtimeSeatIds);
-        Map<String, Object> payload = userId == null
-                ? Map.of(Constants.SSE_FIELD_EVENT, event,
-                        Constants.SSE_FIELD_SHOWTIME_ID, showtimeId,
-                        Constants.SSE_FIELD_SEAT_IDS, seatInfo)
-                : Map.of(Constants.SSE_FIELD_EVENT, event,
-                        Constants.SSE_FIELD_SHOWTIME_ID, showtimeId,
-                        Constants.SSE_FIELD_USER_ID, userId,
-                        Constants.SSE_FIELD_SEAT_IDS, seatInfo);
+        List<SseDTO> seatReservations = reservationRedisService.getLockedSeatsByShowtime(showtimeId, showtimeSeatIds);
+        List<Long> seatIds = changedSeatIds != null
+                ? List.copyOf(changedSeatIds)
+                : seatReservations.stream().map(SseDTO::getSeatId).toList();
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put(Constants.SSE_FIELD_EVENT, event);
+        payload.put(Constants.SSE_FIELD_SHOWTIME_ID, showtimeId);
+        payload.put(Constants.SSE_FIELD_SEAT_IDS, seatIds);
+        payload.put(Constants.SSE_FIELD_SEAT_RESERVATIONS, seatReservations);
+        if (userId != null) {
+            payload.put(Constants.SSE_FIELD_ACTOR_USER_ID, userId);
+        }
         reservationRedisService.publishSeatEvent(showtimeId, payload);
     }
 

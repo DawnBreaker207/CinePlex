@@ -30,6 +30,8 @@ public enum ErrorCode {
     // Showtime
     SHOWTIME_NOT_FOUND("Showtime not found"),
     SHOWTIME_OVERLAP("Showtime overlaps with an existing showtime in this room"),
+    SHOWTIME_CANCELED("Showtime has been canceled"),
+    SHOWTIME_HAS_RESERVATIONS("Showtime cannot be deleted while it has pending or confirmed reservations"),
 
     // Theater
     THEATER_NOT_FOUND("Theater not found"),
@@ -108,7 +110,9 @@ public enum ErrorCode {
     EMAIL_NOT_VERIFIED("Email not verified, please check your inbox"),
     EMAIL_VERIFICATION_INVALID("Verification link expired or invalid"),
     PASSWORD_RESET_INVALID("Password reset link expired or invalid"),
-    PASSWORD_TOO_SHORT("Password must be at least 6 characters"),
+    PASSWORD_TOO_SHORT("Password must be at least 8 characters"),
+    INVALID_IMAGE("Only PNG, JPEG, GIF, and WebP images are allowed"),
+    IMAGE_TOO_LARGE("Image must not exceed 10MB"),
     REGISTER_TOO_MANY_ATTEMPTS("Too many registration attempts, please try again later"),
     INVALID_STATE_TRANSITION("Invalid state transition from {0} to {1}"),
 
@@ -122,7 +126,18 @@ public enum ErrorCode {
     // Anti-abuse & Rate Limit
     VOUCHER_RATE_LIMITED("Too many voucher application attempts, please try again later"),
     CONFLICT_DUPLICATE_REQUEST("Request is already being processed or was already completed"),
-    SERVICE_UNAVAILABLE_IDEMPOTENCY("Idempotency service temporarily unavailable, please retry");
+    SERVICE_UNAVAILABLE_IDEMPOTENCY("Idempotency service temporarily unavailable, please retry"),
+
+    // MFA (TOTP)
+    MFA_REQUIRED("Two-factor authentication code is required"),
+    MFA_INVALID_CODE("Invalid two-factor authentication code"),
+    MFA_NOT_ENABLED("Two-factor authentication is not enabled"),
+    MFA_ALREADY_ENABLED("Two-factor authentication is already enabled"),
+    MFA_SETUP_REQUIRED("Two-factor authentication setup is required for privileged accounts"),
+
+    // VietQR / Audit / Storage
+    VIETQR_NOT_CONFIGURED("VietQR bank details are not configured"),
+    AUDIT_CHAIN_BROKEN("Audit log hash chain verification failed");
 
     private final String template;
 

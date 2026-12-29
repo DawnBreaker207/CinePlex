@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
@@ -16,7 +17,8 @@ import java.util.Optional;
 @Repository
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
 
-    Optional<Reservation> findByReservationCode(String reservationCode);
+    @Query("SELECT r FROM Reservation r WHERE r.reservationCode = :reservationCode AND r.isDeleted = false")
+    Optional<Reservation> findByReservationCode(@Param("reservationCode") String reservationCode);
 
     @Query(value = """
               SELECT DISTINCT r FROM Reservation AS r
@@ -30,20 +32,40 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
                             OR ( r.createdAt  BETWEEN :#{#startDate} AND :#{#endDate}) )
                          AND (:#{#reservation.getTotalAmount()} IS NULL OR r.totalAmount = :#{#reservation.getTotalAmount()})
                          AND (:#{#reservation.getIsPaid()} IS NULL OR r.isPaid = :#{#reservation.getIsPaid()})
+                         AND r.isDeleted = false
                     ORDER BY
                         CASE WHEN :#{#reservation.getSortBy()} = 'oldest' THEN r.createdAt END ASC,
                         CASE WHEN :#{#reservation.getSortBy()} = 'newest' THEN r.createdAt END DESC
             """)
     Page<Reservation> findAllWithFilter(ReservationFilterRequest reservation, Instant startDate, Instant endDate, Pageable pageable);
 
-    Page<Reservation> findAllByUserIdAndReservationStatusOrderByCreatedAtDesc(Long userId, ReservationStatus status, Pageable pageable);
+    @Query("""
+            SELECT r FROM Reservation r
+            WHERE r.userId = :userId AND r.reservationStatus = :status AND r.isDeleted = false
+            ORDER BY r.createdAt DESC
+            """)
+    Page<Reservation> findAllByUserIdAndReservationStatusOrderByCreatedAtDesc(
+            @Param("userId") Long userId, @Param("status") ReservationStatus status, Pageable pageable);
 
-    List<Reservation> findByShowtimeIdAndReservationStatusIn(Long showtimeId,
-            List<ReservationStatus> statuses);
+    @Query("""
+            SELECT r FROM Reservation r
+            WHERE r.showtimeId = :showtimeId AND r.reservationStatus IN :statuses AND r.isDeleted = false
+            """)
+    List<Reservation> findByShowtimeIdAndReservationStatusIn(
+            @Param("showtimeId") Long showtimeId, @Param("statuses") List<ReservationStatus> statuses);
 
-    Optional<Reservation> findByIdempotencyKey(String idempotencyKey);
+    @Query("""
+            SELECT CASE WHEN COUNT(r) > 0 THEN true ELSE false END FROM Reservation r
+            WHERE r.showtimeId = :showtimeId AND r.reservationStatus IN :statuses AND r.isDeleted = false
+            """)
+    boolean existsByShowtimeIdAndReservationStatusIn(
+            @Param("showtimeId") Long showtimeId, @Param("statuses") List<ReservationStatus> statuses);
+
+    @Query("SELECT r FROM Reservation r WHERE r.idempotencyKey = :idempotencyKey AND r.isDeleted = false")
+    Optional<Reservation> findByIdempotencyKey(@Param("idempotencyKey") String idempotencyKey);
 
     // Bounded batch; each row is expired in its own transaction by ExpirationJob.
-    List<Reservation> findTop200ByReservationStatusAndExpiredAtBeforeOrderByExpiredAtAsc(ReservationStatus status, Instant now);
+    List<Reservation> findTop200ByIsDeletedFalseAndReservationStatusAndExpiredAtBeforeOrderByExpiredAtAsc(
+            ReservationStatus status, Instant now);
 }
 

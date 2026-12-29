@@ -20,4 +20,7 @@ public class LoginRequest {
     @Size(min = 8, message = "Password is required 8 characters above")
     private String password;
 
+    @Size(max = 16)
+    private String totpCode;
+
 }

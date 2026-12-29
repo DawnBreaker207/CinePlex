@@ -2,6 +2,7 @@ package com.dawn.booking.service;
 
 import com.dawn.booking.helper.ReservationNotificationHelper;
 import com.dawn.booking.model.Reservation;
+import com.dawn.booking.model.ReservationChannel;
 import com.dawn.booking.repository.ReservationRepository;
 import com.dawn.catalog.api.CatalogModuleApi;
 import com.dawn.catalog.dto.response.MovieResponse;
@@ -30,7 +31,8 @@ public class ShowtimeCanceledListener {
     private final CinemaModuleApi cinemaApi;
     private final CatalogModuleApi catalogApi;
 
-    @RabbitListener(queues = RabbitMQConstants.QUEUE_CINEMA_SHOWTIME_CANCELED)
+    @RabbitListener(queues = RabbitMQConstants.QUEUE_CINEMA_SHOWTIME_CANCELED,
+            containerFactory = "cinemaListenerContainerFactory")
     public void handleCanceledShowtime(ShowtimeCanceledEvent event) {
         List<Reservation> reservations = reservationRepository
                 .findByShowtimeIdAndReservationStatusIn(event.showtimeId(),
@@ -54,10 +56,13 @@ public class ShowtimeCanceledListener {
                 // forceCancel releases seats/voucher and queues the refund of a paid booking
                 // in one transaction; for a PENDING hold it is a plain release.
                 lifecycleService.forceCancel(reservation.getReservationCode());
-                notificationHelper.showtimeCanceledAfterCommit(reservation, movieTitle, showtimeInfo);
-            } catch (Exception e) {
+                if (reservation.getChannel() != ReservationChannel.COUNTER) {
+                    notificationHelper.showtimeCanceledAfterCommit(reservation, movieTitle, showtimeInfo);
+                }
+            } catch (RuntimeException e) {
                 log.error("Failed to release reservation {} of canceled showtime {}",
                         reservation.getReservationCode(), event.showtimeId(), e);
+                throw e;
             }
         }
     }

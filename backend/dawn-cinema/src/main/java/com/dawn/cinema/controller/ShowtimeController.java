@@ -34,21 +34,25 @@ public class ShowtimeController {
 
     @GetMapping()
     @Operation(summary = "Get showtime by date", description = "Returns showtime for a specific date")
-    public ResponseObject<List<ShowtimeResponse>> getShowtimeByDate(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDate date) {
+    public ResponseObject<List<ShowtimeResponse>> getShowtimeByDate(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         log.info("Fetching showtime for date: {}", date);
         return ResponseObject.success(showtimeService.getByDate(date));
     }
 
     @PostMapping("/batch")
+    @PreAuthorize("isAuthenticated()")
     public ResponseObject<List<ShowtimeResponse>> findAllByIds(@RequestBody List<Long> ids) {
         return ResponseObject.success(showtimeService.findAllByIds(ids));
     }
 
     @GetMapping("/movies/{movieId}")
     @Operation(summary = "Get showtime by movie", description = "Returns showtime for a specific movie")
-    public ResponseObject<ResponsePage<ShowtimeResponse>> getShowtimeByMovie(@PathVariable Long movieId, Pageable pageable) {
-        log.info("Fetching showtime for movie id: {}", movieId);
-        return ResponseObject.success(showtimeService.getByMovie(movieId, pageable));
+    public ResponseObject<ResponsePage<ShowtimeResponse>> getShowtimeByMovie(
+            @PathVariable Long movieId,
+            @RequestParam(defaultValue = "false") boolean includePast,
+            Pageable pageable) {
+        log.info("Fetching showtime for movie id: {} (includePast={})", movieId, includePast);
+        return ResponseObject.success(showtimeService.getByMovie(movieId, includePast, pageable));
     }
 
     @GetMapping("/theaters/{theaterId}")

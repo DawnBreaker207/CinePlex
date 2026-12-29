@@ -19,7 +19,8 @@ public class ShowtimeCanceledMailListener {
     private final EmailService emailService;
     private final ProcessedEventRepository dedupRepository;
 
-    @RabbitListener(queues = RabbitMQConstants.QUEUE_NOTIFICATION_SHOWTIME_CANCELED)
+    @RabbitListener(queues = RabbitMQConstants.QUEUE_NOTIFICATION_SHOWTIME_CANCELED,
+            containerFactory = "notificationListenerContainerFactory")
     @Transactional
     public void handleShowtimeCanceled(ShowtimeCanceledMailEvent event) {
         String eventId = "showtime-canceled:" + event.reservationCode();
@@ -34,7 +35,7 @@ public class ShowtimeCanceledMailListener {
             log.info("[Notification] Showtime-canceled email sent for reservation: {}", event.reservationCode());
         } catch (DataIntegrityViolationException e) {
             log.info("Showtime-canceled mail {} already processed concurrently, skipping", eventId);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.error("[Notification] Failed to send showtime-canceled email for reservation {}: {}",
                     event.reservationCode(), e.getMessage(), e);
             throw e;

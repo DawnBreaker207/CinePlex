@@ -13,6 +13,8 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     List<Payment> findAllByStatusOrderByCreatedAtDesc(PaymentStatus status);
 
+    Optional<Payment> findByTxnRef(String txnRef);
+
     Optional<Payment> findByGatewayTxnRef(String gatewayTxnRef);
 
     Optional<Payment> findFirstByReservationIdOrderByCreatedAtDesc(String reservationId);

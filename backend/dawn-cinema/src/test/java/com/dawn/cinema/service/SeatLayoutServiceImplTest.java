@@ -22,6 +22,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -160,6 +161,19 @@ class SeatLayoutServiceImplTest {
     }
 
     @Test
+    @DisplayName("update → template from another room is not addressable")
+    void update_templateFromAnotherRoom_shouldNotBeFound() {
+        when(roomRepository.findById(1L)).thenReturn(Optional.of(buildRoom(1L)));
+        when(seatTemplateRepository.findById(5L)).thenReturn(Optional.of(SeatTemplate.builder()
+                .id(5L).roomId(2L).rowLabel("A").seatNumber(1).seatType("NORMAL").isActive(true).build()));
+
+        assertThatThrownBy(() -> service.update(1L, 5L,
+                SeatTemplateRequest.builder().rowLabel("A").seatNumber(1).build()))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage(ErrorCode.SEAT_TEMPLATE_NOT_FOUND.format());
+    }
+
+    @Test
     @DisplayName("remove → soft delete + sync totalSeats")
     void remove_shouldSoftDeleteAndSync() {
         Room room = buildRoom(1L);
@@ -176,6 +190,18 @@ class SeatLayoutServiceImplTest {
     }
 
     @Test
+    @DisplayName("remove → template from another room is not addressable")
+    void remove_templateFromAnotherRoom_shouldNotBeFound() {
+        when(roomRepository.findById(1L)).thenReturn(Optional.of(buildRoom(1L)));
+        when(seatTemplateRepository.findById(5L)).thenReturn(Optional.of(SeatTemplate.builder()
+                .id(5L).roomId(2L).rowLabel("A").seatNumber(1).seatType("NORMAL").isActive(true).build()));
+
+        assertThatThrownBy(() -> service.remove(1L, 5L))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage(ErrorCode.SEAT_TEMPLATE_NOT_FOUND.format());
+    }
+
+    @Test
     @DisplayName("replaceLayout → soft-deletes old, inserts new, syncs totalSeats")
     void replaceLayout_shouldReplaceAndSync() {
         Room room = buildRoom(1L);
@@ -183,7 +209,7 @@ class SeatLayoutServiceImplTest {
         SeatTemplate old2 = buildTemplate(6L, "A", 2, "NORMAL");
         when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
         when(seatTemplateRepository.findByRoomId(1L)).thenReturn(
-                List.of(old1, old2), List.of(SeatTemplate.builder().id(201L).roomId(1L).rowLabel("B").seatNumber(1).build()));
+                List.of(old1, old2), List.of(old1, old2), List.of(buildTemplate(201L, "B", 1, "NORMAL")));
         when(seatTemplateRepository.saveAll(anyList())).thenAnswer(inv ->
                 inv.<List<SeatTemplate>>getArgument(0).stream()
                         .map(t -> SeatTemplate.builder()
@@ -201,5 +227,20 @@ class SeatLayoutServiceImplTest {
         assertThat(responses).hasSize(1);
         assertThat(responses.getFirst().getRowLabel()).isEqualTo("B");
         assertThat(room.getTotalSeats()).isEqualTo(1);
+        verify(auditLogService, never()).record(eq("SEAT_TEMPLATE_REACTIVATED"), any(), any(), any(),
+                any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("replaceLayout → duplicate requested positions throw")
+    void replaceLayout_duplicatePositions_shouldThrow() {
+        when(roomRepository.findById(1L)).thenReturn(Optional.of(buildRoom(1L)));
+        when(seatTemplateRepository.findByRoomId(1L)).thenReturn(List.of());
+
+        assertThatThrownBy(() -> service.replaceLayout(1L, List.of(
+                SeatTemplateRequest.builder().rowLabel("A").seatNumber(1).build(),
+                SeatTemplateRequest.builder().rowLabel("a").seatNumber(1).build())))
+                .isInstanceOf(ApiException.class)
+                .hasMessage(ErrorCode.SEAT_TEMPLATE_DUPLICATE.format("a", 1));
     }
 }

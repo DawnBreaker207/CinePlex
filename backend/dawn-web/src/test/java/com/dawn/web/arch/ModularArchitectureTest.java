@@ -127,4 +127,17 @@ public class ModularArchitectureTest {
                 .orShould().beDeclaredInClassesThat().haveSimpleNameEndingWith("Publisher")
                 .check(classes);
     }
+
+    @Test
+    void noStaticNowBypassingClock() {
+        noClasses()
+                .that().resideInAPackage("com.dawn..")
+                .and().resideOutsideOfPackage("..config..")
+                .should().callMethod(java.time.Instant.class, "now")
+                .orShould().callMethod(java.time.LocalDate.class, "now")
+                .orShould().callMethod(java.time.LocalDateTime.class, "now")
+                .orShould().callMethod(java.time.ZonedDateTime.class, "now")
+                .orShould().callMethod(java.time.OffsetDateTime.class, "now")
+                .check(classes);
+    }
 }

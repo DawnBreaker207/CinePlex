@@ -3,12 +3,14 @@ package com.dawn.identity.service;
 import com.dawn.common.core.constant.URole;
 import com.dawn.common.core.exception.wrapper.PermissionDeniedException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
+import com.dawn.common.infra.security.TokenRevocationService;
 import com.dawn.identity.dto.request.UserRequest;
 import com.dawn.identity.dto.response.UserResponse;
 import com.dawn.identity.model.Role;
 import com.dawn.identity.model.User;
 import com.dawn.identity.repository.UserRepository;
 import com.dawn.identity.service.impl.UserServiceImpl;
+import com.dawn.identity.service.RefreshTokenService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,6 +34,10 @@ import static org.mockito.Mockito.*;
 public class UserServiceTests {
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private RefreshTokenService refreshTokenService;
+    @Mock
+    private TokenRevocationService tokenRevocationService;
 
     @InjectMocks
     private UserServiceImpl userService;
@@ -153,7 +159,6 @@ public class UserServiceTests {
         UserRequest updateDetails = UserRequest
                 .builder()
                 .username("updatedUser")
-                .avatar("updated@gmail.com")
                 .build();
 
         when(userRepository
@@ -168,7 +173,7 @@ public class UserServiceTests {
 
         assertNotNull(result);
         assertEquals("updatedUser", result.getUsername());
-        assertEquals("updated@gmail.com", result.getAvatar());
+        assertNull(result.getAvatar());
         assertEquals("test@gmail.com", result.getEmail());
         verify(userRepository, times(1))
                 .findById(1L);
@@ -177,11 +182,22 @@ public class UserServiceTests {
     }
 
     @Test
+    public void updateAvatar_GivenValidIdAndUrl_WhenUpdated_ThenReturnsUpdatedUserDto() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserResponse result = userService.updateAvatar(1L, "https://cdn.example/avatar.webp");
+
+        assertEquals("https://cdn.example/avatar.webp", result.getAvatar());
+        verify(userRepository).save(user);
+    }
+
+    @Test
     public void updateUser_GivenInvalidId_WhenNotFound_ThenThrowResourceNotFoundException() {
         UserRequest updatedDetails = UserRequest
                 .builder()
                 .username("updatedUser")
-                .avatar("updated@gmail.com")
                 .build();
 
         when(userRepository
@@ -223,5 +239,6 @@ public class UserServiceTests {
         userService.updateStatus(1L, false);
 
         verify(userRepository, times(1)).save(any(User.class));
+        verify(refreshTokenService).revokeAllForUser(1L);
     }
 }

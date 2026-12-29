@@ -18,6 +18,8 @@ public interface ShowtimeService {
 
     ResponsePage<ShowtimeResponse> getByMovie(Long movieId, Pageable pageable);
 
+    ResponsePage<ShowtimeResponse> getByMovie(Long movieId, boolean includePast, Pageable pageable);
+
     ResponsePage<ShowtimeResponse> getByTheater(ShowtimeFilterRequest req, Pageable pageable);
 
     List<ShowtimeResponse> getAvailableShowtime(LocalDate date);

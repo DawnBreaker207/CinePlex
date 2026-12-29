@@ -53,6 +53,7 @@ public class TheaterServiceTests {
         theater.setId(1L);
         theater.setName("Grand Cinema");
         theater.setLocation("HaNoi");
+        theater.setIsActive(true);
 
         theaterRequest = TheaterRequest
                 .builder()
@@ -64,7 +65,7 @@ public class TheaterServiceTests {
     @Test
     void findAll_GivenTheaterExist_WhenCalled_ThenReturnTheaterList() {
         Pageable pageable = PageRequest.of(0, 10);
-        when(theaterRepository.findAll(pageable))
+        when(theaterRepository.findByIsActiveTrue(pageable))
                 .thenReturn(new PageImpl<>(List.of(theater), pageable, 1));
         when(showtimeRepository.findShowtimeByTheaterIds(List.of(1L)))
                 .thenReturn(List.<Object[]>of(new Object[]{1L, 10L}));
@@ -83,7 +84,7 @@ public class TheaterServiceTests {
     @Test
     void findAll_GivenNoTheaterExist_WhenCalled_ThenReturnEmptyList() {
         Pageable pageable = PageRequest.of(0, 10);
-        when(theaterRepository.findAll(pageable))
+        when(theaterRepository.findByIsActiveTrue(pageable))
                 .thenReturn(new PageImpl<>(Collections.emptyList(), pageable, 0));
 
         List<TheaterResponse> result = theaterService
@@ -97,7 +98,7 @@ public class TheaterServiceTests {
 
     @Test
     void findOne_GivenValidId_WhenCalled_ThenReturnTheaterDto() {
-        when(theaterRepository.findById(1L)).thenReturn(Optional.of(theater));
+        when(theaterRepository.findByIdAndIsActiveTrue(1L)).thenReturn(Optional.of(theater));
         when(showtimeRepository.findShowtimeByTheaterId(1L)).thenReturn(List.of(10L));
         when(roomRepository.sumTotalSeatsByTheaterIds(List.of(1L))).thenReturn(List.of());
 
@@ -106,12 +107,12 @@ public class TheaterServiceTests {
         assertNotNull(result);
         assertEquals("Grand Cinema", result.getName());
         assertEquals(List.of(10L), result.getShowtime());
-        verify(theaterRepository, times(1)).findById(1L);
+        verify(theaterRepository, times(1)).findByIdAndIsActiveTrue(1L);
     }
 
     @Test
     void findOne_GivenInvalidId_WhenNotFound_ThenThrowResourceNotFoundException() {
-        when(theaterRepository.findById(999L)).thenReturn(Optional.empty());
+        when(theaterRepository.findByIdAndIsActiveTrue(999L)).thenReturn(Optional.empty());
 
         ResourceNotFoundException exception = assertThrows(
                 ResourceNotFoundException.class,
@@ -123,7 +124,7 @@ public class TheaterServiceTests {
     @Test
     void findByLocation_GivenLocation_WhenCalled_ThenReturnTheaterDto() {
         Pageable pageable = PageRequest.of(0, 10);
-        when(theaterRepository.findByLocationContainingIgnoreCase("HaNoi", pageable))
+        when(theaterRepository.findByLocationContainingIgnoreCaseAndIsActiveTrue("HaNoi", pageable))
                 .thenReturn(new PageImpl<>(List.of(theater), pageable, 1));
         when(showtimeRepository.findShowtimeByTheaterIds(List.of(1L)))
                 .thenReturn(List.of());
@@ -137,7 +138,7 @@ public class TheaterServiceTests {
         assertEquals(1, result.size());
         assertEquals("Grand Cinema", result.getFirst().getName());
         verify(theaterRepository, times(1))
-                .findByLocationContainingIgnoreCase("HaNoi", pageable);
+                .findByLocationContainingIgnoreCaseAndIsActiveTrue("HaNoi", pageable);
     }
 
     @Test
@@ -153,20 +154,20 @@ public class TheaterServiceTests {
 
     @Test
     void update_GivenValidId_WhenCalled_ThenReturnUpdatedTheater() {
-        when(theaterRepository.findById(1L)).thenReturn(Optional.of(theater));
+        when(theaterRepository.findByIdAndIsActiveTrue(1L)).thenReturn(Optional.of(theater));
         when(theaterRepository.save(any(Theater.class))).thenReturn(theater);
 
         TheaterResponse result = theaterService.update(1L, theaterRequest);
 
         assertNotNull(result);
         assertEquals("Grand Cinema", result.getName());
-        verify(theaterRepository, times(1)).findById(1L);
+        verify(theaterRepository, times(1)).findByIdAndIsActiveTrue(1L);
         verify(theaterRepository, times(1)).save(theater);
     }
 
     @Test
     void update_GivenInvalidId_WhenNotFound_ThenThrowResourceNotFoundException() {
-        when(theaterRepository.findById(999L)).thenReturn(Optional.empty());
+        when(theaterRepository.findByIdAndIsActiveTrue(999L)).thenReturn(Optional.empty());
 
         ResourceNotFoundException exception = assertThrows(
                 ResourceNotFoundException.class,
@@ -178,17 +179,19 @@ public class TheaterServiceTests {
 
     @Test
     void remove_GivenValidId_WhenCalled_ThenDeleteTheater() {
-        when(theaterRepository.findById(1L)).thenReturn(Optional.of(theater));
+        when(theaterRepository.findByIdAndIsActiveTrue(1L)).thenReturn(Optional.of(theater));
 
         theaterService.remove(1L);
 
-        verify(theaterRepository, times(1)).findById(1L);
-        verify(theaterRepository, times(1)).deleteById(1L);
+        verify(theaterRepository, times(1)).findByIdAndIsActiveTrue(1L);
+        verify(theaterRepository, times(1)).save(theater);
+        verify(theaterRepository, never()).deleteById(any());
+        assertEquals(Boolean.FALSE, theater.getIsActive());
     }
 
     @Test
     void remove_GivenInvalidId_WhenNotFound_ThenThrowResourceNotFoundException() {
-        when(theaterRepository.findById(999L)).thenReturn(Optional.empty());
+        when(theaterRepository.findByIdAndIsActiveTrue(999L)).thenReturn(Optional.empty());
 
         ResourceNotFoundException exception = assertThrows(
                 ResourceNotFoundException.class,

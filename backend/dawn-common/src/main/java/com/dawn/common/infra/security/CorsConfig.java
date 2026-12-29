@@ -13,7 +13,7 @@ import java.util.List;
 public class CorsConfig {
     // Comma-separated in CORS_ALLOWED_ORIGINS. Prod MUST set the real FE
     // origin here — the localhost defaults below are dev-only.
-    @Value("${cors.allowed-origins:http://localhost:3000,http://localhost:4200,http://localhost:5173,http://127.0.0.1:4200}")
+    @Value("${app.cors.allowed-origins:${cors.allowed-origins:http://localhost:3000,http://localhost:4200,http://localhost:5173,http://127.0.0.1:4200}}")
     private String allowedOrigins;
 
     private List<String> allowedDomains() {

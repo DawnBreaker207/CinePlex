@@ -3,6 +3,7 @@ package com.dawn.payment.service;
 import com.dawn.common.core.outbox.Outbox;
 import com.dawn.common.core.outbox.OutboxRepository;
 import com.dawn.common.core.service.AuditLogService;
+import com.dawn.common.core.scheduling.DistributedSchedulerLock;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -26,9 +27,14 @@ public class ReconciliationJob {
     private final OutboxRepository outboxRepository;
     private final AuditLogService auditLogService;
     private final Clock clock;
+    private final DistributedSchedulerLock schedulerLock;
 
     @Scheduled(fixedDelayString = "${app.reconciliation.scan-interval-ms:300000}")
     public void alertStaleOutbox() {
+        schedulerLock.executeIfAcquired("cineplex:outbox-reconciliation", this::reconcile);
+    }
+
+    private void reconcile() {
         Instant cutoff = Instant.now(clock).minus(STALE_MINUTES, ChronoUnit.MINUTES);
         List<Outbox> stale = outboxRepository.findByStatusInAndUpdatedAtBefore(List.of("PENDING", "FAILED"), cutoff);
         if (stale.isEmpty()) {

@@ -59,8 +59,9 @@ public class SeatLayoutServiceImpl implements SeatLayoutService {
         List<SeatTemplate> toSave = requests.stream()
                 .map(r -> toTemplate(roomId, r, existing, inactiveByKey))
                 .toList();
+        long reactivatedCount = countReactivated(toSave);
         List<SeatTemplate> saved = seatTemplateRepository.saveAll(toSave);
-        auditReactivated(roomId, saved);
+        auditReactivated(roomId, reactivatedCount);
         syncTotalSeats(roomId);
         return saved.stream().map(this::toResponse).toList();
     }
@@ -69,7 +70,7 @@ public class SeatLayoutServiceImpl implements SeatLayoutService {
     @Transactional
     public SeatTemplateResponse update(Long roomId, Long templateId, SeatTemplateRequest request) {
         findRoom(roomId);
-        SeatTemplate template = findTemplate(templateId);
+        SeatTemplate template = findTemplate(templateId, roomId);
         String newKey = key(request.getRowLabel().trim(), request.getSeatNumber());
         boolean positionChanged = !template.getRowLabel().equalsIgnoreCase(request.getRowLabel().trim())
                 || !template.getSeatNumber().equals(request.getSeatNumber());
@@ -94,7 +95,7 @@ public class SeatLayoutServiceImpl implements SeatLayoutService {
     @Transactional
     public void remove(Long roomId, Long templateId) {
         findRoom(roomId);
-        SeatTemplate template = findTemplate(templateId);
+        SeatTemplate template = findTemplate(templateId, roomId);
         //  Soft delete: seat_instance rows keep their seatTemplateId reference
         template.setIsActive(false);
         seatTemplateRepository.save(template);
@@ -110,11 +111,13 @@ public class SeatLayoutServiceImpl implements SeatLayoutService {
         }
         seatTemplateRepository.findByRoomId(roomId).forEach(t -> t.setIsActive(false));
         Map<String, SeatTemplate> inactiveByKey = findInactiveByKey(roomId);
+        Set<String> requestedPositions = new HashSet<>();
         List<SeatTemplate> toSave = requests.stream()
-                .map(r -> toTemplate(roomId, r, null, inactiveByKey))
+                .map(r -> toTemplate(roomId, r, requestedPositions, inactiveByKey))
                 .toList();
+        long reactivatedCount = countReactivated(toSave);
         List<SeatTemplate> saved = seatTemplateRepository.saveAll(toSave);
-        auditReactivated(roomId, saved);
+        auditReactivated(roomId, reactivatedCount);
         syncTotalSeats(roomId);
         return saved.stream().map(this::toResponse).toList();
     }
@@ -127,8 +130,11 @@ public class SeatLayoutServiceImpl implements SeatLayoutService {
         return byKey;
     }
 
-    private void auditReactivated(Long roomId, List<SeatTemplate> saved) {
-        long reactivated = saved.stream().filter(t -> t.getId() != null).count();
+    private long countReactivated(List<SeatTemplate> templates) {
+        return templates.stream().filter(template -> template.getId() != null).count();
+    }
+
+    private void auditReactivated(Long roomId, long reactivated) {
         if (reactivated > 0) {
             auditLogService.record("SEAT_TEMPLATE_REACTIVATED", "SEAT_TEMPLATE", String.valueOf(roomId), null,
                     "INACTIVE", "ACTIVE", "roomId=" + roomId + ", count=" + reactivated,
@@ -172,9 +178,9 @@ public class SeatLayoutServiceImpl implements SeatLayoutService {
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ROOM_NOT_FOUND.format()));
     }
 
-    private SeatTemplate findTemplate(Long templateId) {
+    private SeatTemplate findTemplate(Long templateId, Long roomId) {
         return seatTemplateRepository.findById(templateId)
-                .filter(t -> Boolean.TRUE.equals(t.getIsActive()))
+                .filter(t -> Boolean.TRUE.equals(t.getIsActive()) && roomId.equals(t.getRoomId()))
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.SEAT_TEMPLATE_NOT_FOUND.format()));
     }
 

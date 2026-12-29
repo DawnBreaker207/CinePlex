@@ -33,5 +33,8 @@ public class ShowtimeRequest {
     @Positive
     private BigDecimal price;
 
+    @Positive
+    private BigDecimal vipPrice;
+
     private Integer totalSeats;
 }

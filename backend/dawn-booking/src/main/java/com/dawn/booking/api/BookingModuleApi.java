@@ -31,5 +31,7 @@ public interface BookingModuleApi {
 
     void forceCancelReservation(String reservationCode);
 
+    void markRefunded(String reservationCode);
+
     ResponsePage<UserReservationResponse> findReservationHistory(ReservationUserRequest request, Pageable pageable);
 }

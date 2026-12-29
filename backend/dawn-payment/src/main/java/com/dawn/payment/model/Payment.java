@@ -10,7 +10,6 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
-import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
@@ -46,6 +45,9 @@ public class Payment extends AbstractMappedEntity {
 
     @Column(name = "payment_intent_id", nullable = false)
     private String paymentIntentId;
+
+    @Column(name = "txn_ref", nullable = false, unique = true, length = 64)
+    private String txnRef;
 
     @Column(name = "amount", nullable = false)
     private BigDecimal amount;

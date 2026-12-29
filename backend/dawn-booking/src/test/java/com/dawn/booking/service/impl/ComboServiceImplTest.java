@@ -1,0 +1,116 @@
+package com.dawn.booking.service.impl;
+
+import com.dawn.booking.dto.request.ReservationCombosRequest;
+import com.dawn.booking.dto.response.ReservationComboSummary;
+import com.dawn.booking.exception.BookingException;
+import com.dawn.booking.model.Combo;
+import com.dawn.booking.model.Reservation;
+import com.dawn.booking.model.ReservationCombo;
+import com.dawn.booking.repository.ComboRepository;
+import com.dawn.booking.repository.ReservationComboRepository;
+import com.dawn.booking.repository.ReservationRepository;
+import com.dawn.booking.service.ReservationQueryService;
+import com.dawn.common.core.constant.ReservationStatus;
+import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class ComboServiceImplTest {
+
+    @Mock
+    private ComboRepository comboRepository;
+    @Mock
+    private ReservationComboRepository reservationComboRepository;
+    @Mock
+    private ReservationRepository reservationRepository;
+    @Mock
+    private ReservationQueryService queryService;
+
+    @InjectMocks
+    private ComboServiceImpl service;
+
+    @Test
+    void replaceForReservation_computesPricesStrictlyFromDatabase() {
+        Reservation reservation = Reservation.builder()
+                .id(10L)
+                .reservationCode("CP-100")
+                .userId(7L)
+                .reservationStatus(ReservationStatus.PENDING)
+                .build();
+        Combo solo = Combo.builder().id(1L).code("COMBO-SOLO").name("Solo").price(new BigDecimal("79000.00")).build();
+        ReservationCombo saved = ReservationCombo.builder()
+                .id(100L)
+                .reservationId(10L)
+                .comboId(1L)
+                .quantity(2)
+                .unitPrice(new BigDecimal("79000.00"))
+                .subtotal(new BigDecimal("158000.00"))
+                .build();
+
+        when(reservationRepository.findByReservationCode("CP-100")).thenReturn(Optional.of(reservation));
+        when(comboRepository.findByIdInAndIsActiveTrue(List.of(1L))).thenReturn(List.of(solo));
+        when(reservationComboRepository.findByReservationIdOrderByIdAsc(10L)).thenReturn(List.of(saved));
+        when(comboRepository.findAllById(List.of(1L))).thenReturn(List.of(solo));
+
+        ReservationComboSummary summary = service.replaceForReservation(
+                "CP-100",
+                7L,
+                new ReservationCombosRequest(List.of(new ReservationCombosRequest.Item(1L, 2)))
+        );
+
+        assertThat(summary.comboAmount()).isEqualByComparingTo("158000.00");
+        assertThat(reservation.getComboAmount()).isEqualByComparingTo("158000.00");
+        assertThat(summary.items()).hasSize(1);
+        verify(reservationComboRepository).deleteByReservationId(10L);
+        verify(reservationRepository).save(any(Reservation.class));
+    }
+
+    @Test
+    void replaceForReservation_rejectsNonPendingReservation() {
+        Reservation confirmed = Reservation.builder()
+                .id(11L)
+                .reservationCode("CP-101")
+                .userId(7L)
+                .reservationStatus(ReservationStatus.CONFIRMED)
+                .build();
+        when(reservationRepository.findByReservationCode("CP-101")).thenReturn(Optional.of(confirmed));
+
+        assertThatThrownBy(() -> service.replaceForReservation(
+                "CP-101",
+                7L,
+                new ReservationCombosRequest(List.of(new ReservationCombosRequest.Item(1L, 1)))
+        )).isInstanceOf(BookingException.class);
+    }
+
+    @Test
+    void replaceForReservation_rejectsMissingOrInactiveCombo() {
+        Reservation pending = Reservation.builder()
+                .id(12L)
+                .reservationCode("CP-102")
+                .userId(7L)
+                .reservationStatus(ReservationStatus.PENDING)
+                .build();
+        when(reservationRepository.findByReservationCode("CP-102")).thenReturn(Optional.of(pending));
+        when(comboRepository.findByIdInAndIsActiveTrue(List.of(999L))).thenReturn(List.of());
+
+        assertThatThrownBy(() -> service.replaceForReservation(
+                "CP-102",
+                7L,
+                new ReservationCombosRequest(List.of(new ReservationCombosRequest.Item(999L, 1)))
+        )).isInstanceOf(ResourceNotFoundException.class);
+    }
+}

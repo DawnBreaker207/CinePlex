@@ -1,5 +1,6 @@
 package com.dawn.booking.service;
 
+import com.dawn.booking.api.PaymentAttemptGuard;
 import com.dawn.booking.dto.response.ReservationDetailResponse;
 import com.dawn.booking.dto.response.ReservationRedisDTO;
 import com.dawn.booking.exception.BookingException;
@@ -46,6 +47,9 @@ class PaymentCompletedListenerTest {
 
     @Mock
     ReservationRedisService reservationRedisService;
+
+    @Mock
+    PaymentAttemptGuard paymentAttemptGuard;
 
     @InjectMocks
     PaymentCompletedListener listener;
@@ -204,6 +208,16 @@ class PaymentCompletedListenerTest {
             listener.onPaymentFailed(failedEvent("RES-1"));
 
             verify(reservationService).fail("RES-1");
+        }
+
+        @Test
+        @DisplayName("newer pending or paid attempt → do not fail reservation")
+        void pendingAttempt_skipsFailure() {
+            when(paymentAttemptGuard.hasPendingOrPaidAttempt("RES-1")).thenReturn(true);
+
+            listener.onPaymentFailed(failedEvent("RES-1"));
+
+            verify(reservationService, never()).fail(any());
         }
     }
 }

@@ -2,6 +2,7 @@ package com.dawn.catalog.service.impl;
 
 import com.dawn.catalog.dto.request.ArticleRequest;
 import com.dawn.catalog.dto.response.ArticleResponse;
+import com.dawn.catalog.constant.ArticleStatus;
 import com.dawn.catalog.helper.ArticleMappingHelper;
 import com.dawn.catalog.model.Article;
 import com.dawn.catalog.repository.ArticleRepository;
@@ -10,6 +11,7 @@ import com.dawn.common.core.annotation.AuditLog;
 import com.dawn.common.core.constant.LogConstant;
 import com.dawn.common.core.dto.response.ResponsePage;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
+import com.dawn.common.core.exception.wrapper.ResourceAlreadyExistedException;
 import com.dawn.common.core.service.AuditLogService;
 import com.dawn.common.core.utils.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -31,14 +33,14 @@ public class ArticleServiceImpl implements ArticleService {
     @Override
     public ResponsePage<ArticleResponse> getAll(Pageable pageable) {
         return ResponsePage.of(articleRepository
-                .findAll(pageable)
+                .findByStatusAndIsActiveTrue(ArticleStatus.PUBLISHED, pageable)
                 .map(ArticleMappingHelper::map));
     }
 
     @Override
     public ArticleResponse getById(Long id) {
         return articleRepository
-                .findById(id)
+                .findByIdAndIsActiveTrue(id)
                 .map(ArticleMappingHelper::map)
                 .orElseThrow(() -> new ResourceNotFoundException("Article not found"));
     }
@@ -49,13 +51,13 @@ public class ArticleServiceImpl implements ArticleService {
     public ArticleResponse create(ArticleRequest req) {
         String slug = generateSlug(req.getTitle());
         Optional<Article> existing = articleRepository.findBySlug(slug);
-        if (existing.isPresent() && existing.get().getIsActive()) {
-            // slug already used by an active article; let the UNIQUE constraint reject the duplicate
-            return ArticleMappingHelper.map(articleRepository.save(ArticleMappingHelper.map(req)));
+        Article existingArticle = existing.orElse(null);
+        if (existingArticle != null && existingArticle.getIsActive()) {
+            throw new ResourceAlreadyExistedException("Article slug already exists");
         }
-        if (existing.isPresent()) {
+        if (existingArticle != null) {
             // Reactivate soft-deleted article with the same slug; created_at is preserved
-            Article article = existing.get();
+            Article article = existingArticle;
             article.setTitle(req.getTitle());
             article.setSlug(slug);
             article.setSummary(req.getSummary());
@@ -89,10 +91,17 @@ public class ArticleServiceImpl implements ArticleService {
         Article article = articleRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Article not found"));
-        article.setSlug(generateSlug(article.getTitle()));
+        String slug = generateSlug(req.getTitle());
+        Optional<Article> slugOwner = articleRepository.findBySlug(slug);
+        if (slugOwner.map(Article::getId).filter(ownerId -> !ownerId.equals(id)).isPresent()) {
+            throw new ResourceAlreadyExistedException("Article slug already exists");
+        }
+        article.setSlug(slug);
         article.setTitle(req.getTitle());
         article.setSummary(req.getSummary());
+        article.setThumbnail(req.getThumbnail());
         article.setContent(req.getContent());
+        article.setType(req.getType());
         article.setStatus(req.getStatus());
         return ArticleMappingHelper.map(articleRepository.save(article));
     }
@@ -102,11 +111,11 @@ public class ArticleServiceImpl implements ArticleService {
     @AuditLog(action = LogConstant.Action.ARTICLE_DELETE, entity = LogConstant.Entity.ARTICLE,
             entityId = "#id", entityClass = Article.class)
     public void delete(Long id) {
-        if (!articleRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Article not found");
-        }
+        Article article = articleRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Article not found"));
 
-        articleRepository.deleteById(id);
+        article.setIsActive(false);
+        articleRepository.save(article);
     }
 
     private String generateSlug(String title) {

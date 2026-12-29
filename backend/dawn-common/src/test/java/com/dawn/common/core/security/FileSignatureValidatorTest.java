@@ -17,6 +17,20 @@ class FileSignatureValidatorTest {
     }
 
     @Test
+    void validImageSignatures_areSafe() {
+        assertThat(FileSignatureValidator.isSafe(new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF})).isTrue();
+        assertThat(FileSignatureValidator.isSafe("GIF89a".getBytes(StandardCharsets.US_ASCII))).isTrue();
+        assertThat(FileSignatureValidator.isSafe(new byte[]{
+                'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'E', 'B', 'P'
+        })).isTrue();
+    }
+
+    @Test
+    void unrecognizedImagePayload_isRejected() {
+        assertThat(FileSignatureValidator.isSafe("not an image".getBytes(StandardCharsets.UTF_8))).isFalse();
+    }
+
+    @Test
     void windowsPeExecutable_isRejected() {
         assertThat(FileSignatureValidator.isSafe(new byte[]{0x4D, 0x5A, 0x00, 0x01})).isFalse();
     }

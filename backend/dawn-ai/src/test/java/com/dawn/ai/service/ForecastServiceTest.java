@@ -48,7 +48,7 @@ class ForecastServiceTest {
     class ForecastRevenue {
 
         @Test
-        @DisplayName("averages same weekday history")
+        @DisplayName("averages same weekday across full 90-day window including zero-revenue days")
         void averagesSameWeekday() {
             when(reportingApi.getRevenueOverTime(any())).thenReturn(List.of(
                     point(pastMonday(1), 100L),
@@ -61,8 +61,8 @@ class ForecastServiceTest {
                     .filter(f -> f.dayOfWeek().equals(DayOfWeek.MONDAY.name()))
                     .findFirst()
                     .orElseThrow();
-            assertThat(nextMonday.projectedRevenue()).isEqualTo(200.0);
-            assertThat(nextMonday.sampleDays()).isEqualTo(2);
+            assertThat(nextMonday.sampleDays()).isGreaterThanOrEqualTo(12);
+            assertThat(nextMonday.projectedRevenue()).isEqualTo(400.0 / nextMonday.sampleDays());
         }
 
         @Test

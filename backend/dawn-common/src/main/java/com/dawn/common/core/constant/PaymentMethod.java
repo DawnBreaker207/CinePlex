@@ -4,6 +4,8 @@ public enum PaymentMethod {
     MOMO,
     VNPAY,
     ZALOPAY,
+    VIETQR,
     MOCK,
+    CASH,
     UNKNOWN
 }

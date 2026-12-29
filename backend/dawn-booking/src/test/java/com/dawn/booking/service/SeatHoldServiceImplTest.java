@@ -15,6 +15,7 @@ import com.dawn.booking.service.impl.SeatHoldServiceImpl;
 import com.dawn.common.core.aspect.AuditLogAspect;
 import com.dawn.common.core.constant.SeatStatus;
 import com.dawn.common.core.exception.ApiException;
+import com.dawn.common.core.exception.wrapper.InvalidRequestException;
 import com.dawn.common.core.exception.wrapper.SeatUnavailableException;
 import com.dawn.common.core.service.AuditLogService;
 import com.dawn.common.infra.redis.service.VelocityGuard;
@@ -166,6 +167,7 @@ class SeatHoldServiceImplTest {
 
             assertThat(response.getReservationCode()).isNotEqualTo("CP-OLD").isNotBlank();
             assertThat(response.getTtl()).isEqualTo(900L);
+            verify(reservationRedisService).deleteIdempotencyIndex("IDEM-EXPIRED");
         }
     }
 
@@ -238,11 +240,13 @@ class SeatHoldServiceImplTest {
             stubValidReservationData("RES-001", 1L, 10L);
 
             var pastShowtime = ReservationTestData.buildShowtime(10L);
-            pastShowtime.setShowDate(LocalDate.now().minusDays(1));
+            java.time.LocalDateTime past = java.time.LocalDateTime.now(clock).minusDays(1);
+            pastShowtime.setShowDate(past.toLocalDate());
+            pastShowtime.setShowTime(past.toLocalTime());
             when(cinemaApi.findShowtimeById(10L)).thenReturn(pastShowtime);
 
             assertThatThrownBy(() -> service.holdSeats(request))
-                    .isInstanceOf(IllegalStateException.class)
+                    .isInstanceOf(InvalidRequestException.class)
                     .hasMessageContaining("past showtime");
         }
 
@@ -257,7 +261,7 @@ class SeatHoldServiceImplTest {
             when(cinemaApi.findShowtimeById(10L)).thenReturn(showtime);
 
             assertThatThrownBy(() -> service.holdSeats(request))
-                    .isInstanceOf(IllegalStateException.class)
+                    .isInstanceOf(InvalidRequestException.class)
                     .hasMessageContaining("Not enough available seats");
         }
 

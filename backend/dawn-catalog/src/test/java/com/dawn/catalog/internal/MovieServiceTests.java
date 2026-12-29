@@ -155,7 +155,7 @@ public class MovieServiceTests {
     @Test
     void findOne_GivenValidId_WhenFound_ThenReturnMovieDto() {
         when(movieRepository
-                .findById(1L))
+                .findByIdAndIsActiveTrue(1L))
                 .thenReturn(Optional.of(movie));
         MovieResponse dto = MovieResponse
                 .builder()
@@ -176,14 +176,14 @@ public class MovieServiceTests {
         assertEquals("12345", result.getFilmId());
 
         verify(movieRepository, times(1))
-                .findById(1L);
+                .findByIdAndIsActiveTrue(1L);
     }
 
     @Test
     void findOne_GivenNullId_WhenNotFound_ThenThrowResourceNotFoundException() {
         when(movieRepository
-                .findById(null))
-                .thenReturn(Optional.of(movie));
+                .findByIdAndIsActiveTrue(null))
+                .thenReturn(Optional.empty());
 
         ResourceNotFoundException exception = assertThrows(
                 ResourceNotFoundException.class,
@@ -191,14 +191,14 @@ public class MovieServiceTests {
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
         verify(movieRepository, times(1))
-                .findById(null);
+                .findByIdAndIsActiveTrue(null);
     }
 
     @Test
     void findOne_GivenInvalidId_WhenNotFound_ThenThrowResourceNotFoundException() {
         when(movieRepository
-                .findById(999L))
-                .thenReturn(Optional.of(movie));
+                .findByIdAndIsActiveTrue(999L))
+                .thenReturn(Optional.empty());
 
         ResourceNotFoundException exception = assertThrows(
                 ResourceNotFoundException.class,
@@ -206,13 +206,13 @@ public class MovieServiceTests {
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
         verify(movieRepository, times(1))
-                .findById(999L);
+                .findByIdAndIsActiveTrue(999L);
     }
 
     @Test
     void findByMovieId_GivenValidId_WhenFound_ThenReturnMovieDto() {
         when(movieRepository
-                .findByFilmId("12345"))
+                .findByFilmIdAndIsActiveTrue("12345"))
                 .thenReturn(Optional.of(movie));
         MovieResponse dto = MovieResponse
                 .builder()
@@ -229,14 +229,14 @@ public class MovieServiceTests {
         assertNotNull(result);
         assertEquals("12345", result.getFilmId());
         verify(movieRepository, times(1))
-                .findByFilmId("12345");
+                .findByFilmIdAndIsActiveTrue("12345");
     }
 
     @Test
     void findByMovieId_GivenInvalidId_WhenNotFound_ThenThrowResourceNotFoundException() {
         when(movieRepository
-                .findByFilmId("99999"))
-                .thenReturn(Optional.of(movie));
+                .findByFilmIdAndIsActiveTrue("99999"))
+                .thenReturn(Optional.empty());
 
         ResourceNotFoundException exception = assertThrows(
                 ResourceNotFoundException.class,
@@ -244,7 +244,7 @@ public class MovieServiceTests {
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
         verify(movieRepository, times(1))
-                .findByFilmId("99999");
+                .findByFilmIdAndIsActiveTrue("99999");
     }
 
     @Test
@@ -395,7 +395,10 @@ public class MovieServiceTests {
         verify(movieRepository, times(1))
                 .findById(1L);
         verify(movieRepository, times(1))
+                .save(movie);
+        verify(movieRepository, never())
                 .deleteById(1L);
+        org.assertj.core.api.Assertions.assertThat(movie.getIsActive()).isFalse();
     }
 
     @Test

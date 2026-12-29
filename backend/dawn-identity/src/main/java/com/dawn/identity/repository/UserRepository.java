@@ -17,8 +17,10 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
 
+    @EntityGraph(attributePaths = "roles")
     Page<User> findAll(Pageable pageable);
 
+    @EntityGraph(attributePaths = "roles")
     List<User> findByIdIn(List<Long> ids);
 
     @Override
@@ -31,6 +33,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @EntityGraph(attributePaths = "roles")
     Optional<User> findByUsername(String username);
 
+    @EntityGraph(attributePaths = "roles")
     @Query("SELECT u FROM User u WHERE u.username LIKE %:keyword% OR u.email LIKE %:keyword%")
     List<User> searchByKeyword(@Param("keyword") String keyword);
 

@@ -12,6 +12,8 @@ import java.util.List;
 public interface RoomRepository extends JpaRepository<Room, Long> {
     List<Room> findByTheaterId(Long theaterId);
 
+    List<Room> findByTheaterIdAndIsActiveTrue(Long theaterId);
+
     interface TheaterCapacity {
         Long getTheaterId();
         Long getCapacity();

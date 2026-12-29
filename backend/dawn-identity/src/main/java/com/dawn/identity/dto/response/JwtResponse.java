@@ -21,4 +21,8 @@ public class JwtResponse {
     private String username;
 
     private String email;
+
+    private Boolean mfaRequired;
+
+    private Boolean mfaSetupRequired;
 }

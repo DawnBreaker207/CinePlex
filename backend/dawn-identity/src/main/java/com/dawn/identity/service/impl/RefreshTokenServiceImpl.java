@@ -44,7 +44,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = RefreshTokenReuseException.class)
     public RefreshToken rotateRefreshToken(String rawPresentedToken) {
         String presentedHash = TokenUtils.hashToken(rawPresentedToken);
         RefreshToken presented = refreshTokenRepository
@@ -56,7 +56,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
             throw new RefreshTokenReuseException(ErrorCode.REFRESH_TOKEN_REUSE_DETECTED.format());
         }
 
-        if (presented.isExpired()) {
+        if (presented.isExpired(clock)) {
             throw new RefreshTokenExpiredException(ErrorCode.REFRESH_TOKEN_EXPIRED.format());
         }
 

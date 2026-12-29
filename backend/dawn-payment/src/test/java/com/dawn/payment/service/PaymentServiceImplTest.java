@@ -10,12 +10,14 @@ import com.dawn.common.core.outbox.Outbox;
 import com.dawn.common.core.outbox.OutboxRepository;
 import com.dawn.common.core.service.AuditLogService;
 import com.dawn.common.core.utils.SecurityUtils;
+import com.dawn.booking.dto.response.PaymentQuote;
 import com.dawn.identity.api.IdentityModuleApi;
 import com.dawn.payment.dto.request.PaymentRequest;
 import com.dawn.payment.dto.response.PaymentHandlerResponse;
 import com.dawn.payment.dto.response.PaymentRefundDTO;
 import com.dawn.payment.dto.response.PaymentResponse;
 import com.dawn.payment.handler.CheckoutRequest;
+import com.dawn.payment.handler.GatewayStatus;
 import com.dawn.payment.handler.PaymentHandler;
 import com.dawn.payment.model.Payment;
 import com.dawn.payment.repository.PaymentRepository;
@@ -77,8 +79,17 @@ class PaymentServiceImplTest {
         lenient().when(vnpayHandler.supports(MOMO)).thenReturn(false);
         lenient().when(momoHandler.supports(MOMO)).thenReturn(true);
         lenient().when(momoHandler.supports(VNPAY)).thenReturn(false);
+        lenient().when(vnpayHandler.getStatus(anyMap())).thenReturn(GatewayStatus.SUCCESS);
+        lenient().when(momoHandler.getStatus(anyMap())).thenReturn(GatewayStatus.SUCCESS);
 
         lenient().when(bookingApi.getHoldTtlSeconds(anyString())).thenReturn(900L);
+        lenient().when(bookingApi.quoteForPayment(anyString(), nullable(Long.class)))
+                .thenAnswer(invocation -> PaymentQuote.builder()
+                        .reservationCode(invocation.getArgument(0))
+                        .userId(invocation.getArgument(1))
+                        .seatIds(List.of(11L, 12L))
+                        .finalAmount(new BigDecimal("100000"))
+                        .build());
 
         service = new PaymentServiceImpl(
                 List.of(vnpayHandler, momoHandler),
@@ -145,8 +156,9 @@ class PaymentServiceImplTest {
 
             Payment first = captor.getAllValues().get(0);
             Payment second = captor.getAllValues().get(1);
-            assertThat(first.getGatewayTxnRef()).startsWith("CP").isNotEqualTo(RES_ID);
-            assertThat(second.getGatewayTxnRef()).startsWith("CP").isNotEqualTo(first.getGatewayTxnRef());
+            assertThat(first.getTxnRef()).startsWith("CP").isNotEqualTo(RES_ID);
+            assertThat(second.getTxnRef()).startsWith("CP").isNotEqualTo(first.getTxnRef());
+            assertThat(first.getGatewayTxnRef()).isNull();
         }
 
         @Test
@@ -220,6 +232,29 @@ class PaymentServiceImplTest {
             ArgumentCaptor<Payment> captor = ArgumentCaptor.forClass(Payment.class);
             verify(paymentRepository).save(captor.capture());
             assertThat(captor.getValue().getSeatSnapshot()).isEqualTo("[11,12]");
+        }
+
+        @Test
+        @DisplayName("price and seats are taken from the owned server-side quote")
+        void createPayment_ignoresClientPriceAndSeats() {
+            when(bookingApi.quoteForPayment(RES_ID, null)).thenReturn(PaymentQuote.builder()
+                    .reservationCode(RES_ID)
+                    .seatIds(List.of(99L))
+                    .finalAmount(new BigDecimal("75000"))
+                    .build());
+            when(vnpayHandler.createPaymentUrl(any(CheckoutRequest.class))).thenReturn("https://vnpay.test/pay");
+
+            PaymentRequest request = buildRequest(VNPAY, 1);
+            request.setSeatIds(List.of(1L));
+            service.createPayment(request, "127.0.0.1");
+
+            ArgumentCaptor<Payment> paymentCaptor = ArgumentCaptor.forClass(Payment.class);
+            verify(paymentRepository).save(paymentCaptor.capture());
+            assertThat(paymentCaptor.getValue().getAmount()).isEqualByComparingTo("75000");
+            assertThat(paymentCaptor.getValue().getSeatSnapshot()).isEqualTo("[99]");
+            ArgumentCaptor<CheckoutRequest> checkoutCaptor = ArgumentCaptor.forClass(CheckoutRequest.class);
+            verify(vnpayHandler).createPaymentUrl(checkoutCaptor.capture());
+            assertThat(checkoutCaptor.getValue().amount()).isEqualTo(75000);
         }
     }
 
@@ -451,6 +486,26 @@ class PaymentServiceImplTest {
 
             verify(outboxRepository).save(any(Outbox.class));
         }
+
+        @Test
+        @DisplayName("signed gateway decline is not treated as a successful payment")
+        void processCallback_gatewayDeclined_shouldFailPayment() {
+            Map<String, String> params = Map.of("vnp_TxnRef", RES_ID);
+            when(vnpayHandler.getTxnRef(params)).thenReturn(RES_ID);
+            when(vnpayHandler.verifySignature(params)).thenReturn(true);
+            when(vnpayHandler.getStatus(params)).thenReturn(GatewayStatus.FAILED);
+
+            Payment pending = buildPayment(RES_ID, PaymentStatus.PENDING, PaymentMethod.VNPAY);
+            when(paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(RES_ID))
+                    .thenReturn(Optional.of(pending));
+
+            PaymentHandlerResponse response = service.processCallback(VNPAY, params);
+
+            assertThat(response.isSuccess()).isFalse();
+            assertThat(pending.getStatus()).isEqualTo(PaymentStatus.FAILED);
+            assertThat(pending.getPaidAt()).isNull();
+            verify(outboxRepository).save(any(Outbox.class));
+        }
     }
 
 
@@ -463,27 +518,55 @@ class PaymentServiceImplTest {
         void manualCheck_paid_shouldReturnTrue() {
             Payment paid = buildPayment(RES_ID, PaymentStatus.PAID, PaymentMethod.VNPAY);
             paid.setGatewayTxnRef(RES_ID);
+            when(bookingApi.findReservationDetailByCode(RES_ID))
+                    .thenReturn(Optional.of(com.dawn.booking.dto.response.ReservationDetailResponse.builder()
+                            .reservationCode(RES_ID).userId(7L).build()));
             when(paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(RES_ID)).thenReturn(Optional.of(paid));
 
-            Boolean result = service.manualCheck(VNPAY, RES_ID);
+            try (MockedStatic<SecurityUtils> mocked = mockStatic(SecurityUtils.class)) {
+                mocked.when(SecurityUtils::getCurrentUserId).thenReturn(7L);
+                Boolean result = service.manualCheck(VNPAY, RES_ID);
+                assertThat(result).isTrue();
+            }
+        }
 
-            assertThat(result).isTrue();
+        @Test
+        @DisplayName("user khác không có FINANCE/OWNER → manualCheck bị từ chối")
+        void manualCheck_otherUser_denied() {
+            when(bookingApi.findReservationDetailByCode(RES_ID))
+                    .thenReturn(Optional.of(com.dawn.booking.dto.response.ReservationDetailResponse.builder()
+                            .reservationCode(RES_ID).userId(99L).build()));
+            when(identityModuleApi.isOwner(7L)).thenReturn(false);
+            when(identityModuleApi.hasPermission(7L, PermissionKey.FINANCE)).thenReturn(false);
+
+            try (MockedStatic<SecurityUtils> mocked = mockStatic(SecurityUtils.class)) {
+                mocked.when(SecurityUtils::getCurrentUserId).thenReturn(7L);
+                assertThatThrownBy(() -> service.manualCheck(VNPAY, RES_ID))
+                        .isInstanceOf(PermissionDeniedException.class);
+            }
+            verify(paymentRepository, never()).findFirstByReservationIdOrderByCreatedAtDesc(any());
         }
 
         @Test
         @DisplayName("payment PENDING → manualCheck trả về false")
         void manualCheck_pending_shouldReturnFalse() {
             Payment pending = buildPayment(RES_ID, PaymentStatus.PENDING, PaymentMethod.VNPAY);
+            when(bookingApi.findReservationDetailByCode(RES_ID))
+                    .thenReturn(Optional.of(com.dawn.booking.dto.response.ReservationDetailResponse.builder()
+                            .reservationCode(RES_ID).userId(7L).build()));
             when(paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(RES_ID)).thenReturn(Optional.of(pending));
 
-            Boolean result = service.manualCheck(VNPAY, RES_ID);
-
-            assertThat(result).isFalse();
+            try (MockedStatic<SecurityUtils> mocked = mockStatic(SecurityUtils.class)) {
+                mocked.when(SecurityUtils::getCurrentUserId).thenReturn(7L);
+                Boolean result = service.manualCheck(VNPAY, RES_ID);
+                assertThat(result).isFalse();
+            }
         }
 
         @Test
         @DisplayName("không có payment → manualCheck trả về false")
         void manualCheck_noPayment_shouldReturnFalse() {
+            when(bookingApi.findReservationDetailByCode(RES_ID)).thenReturn(Optional.empty());
             when(paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(RES_ID)).thenReturn(Optional.empty());
 
             Boolean result = service.manualCheck(VNPAY, RES_ID);
@@ -692,8 +775,26 @@ List.of(vnpayHandler, momoHandler, weirdHandler),
                 ArgumentCaptor<Payment> captor = ArgumentCaptor.forClass(Payment.class);
                 verify(paymentRepository).save(captor.capture());
                 assertThat(captor.getValue().getStatus()).isEqualTo(PaymentStatus.REFUNDED);
+                verify(bookingApi).markRefunded(RES_ID);
                 verify(auditLogService).record(eq("REFUND_APPROVED"), any(), any(), any(),
                         any(), any(), any(), any(), any(), any(), any());
+            }
+        }
+
+        @Test
+        @DisplayName("OWNER without explicit FINANCE row → approved + marks reservation REFUNDED")
+        void owner_withoutFinancePermission_approved() {
+            Payment pending = buildPayment(RES_ID, PaymentStatus.REFUND_PENDING, PaymentMethod.VNPAY);
+            try (MockedStatic<SecurityUtils> mocked = mockStatic(SecurityUtils.class)) {
+                mocked.when(SecurityUtils::getCurrentUserId).thenReturn(1L);
+                when(identityModuleApi.isOwner(1L)).thenReturn(true);
+                when(paymentRepository.findFirstByReservationIdOrderByCreatedAtDesc(RES_ID)).thenReturn(Optional.of(pending));
+
+                service.approveRefund(RES_ID);
+
+                assertThat(pending.getStatus()).isEqualTo(PaymentStatus.REFUNDED);
+                verify(paymentRepository).save(pending);
+                verify(bookingApi).markRefunded(RES_ID);
             }
         }
     }

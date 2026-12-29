@@ -1,5 +1,5 @@
 package com.dawn.common.core.constant;
 
 public enum TicketType {
-    NORMAL, VIP, COUPLE
+    NORMAL, VIP, COUPLE, WHEELCHAIR
 }

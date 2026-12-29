@@ -2,6 +2,8 @@ package com.dawn.booking.service;
 
 import com.dawn.booking.model.Reservation;
 import com.dawn.booking.repository.ReservationRepository;
+import com.dawn.common.core.scheduling.DistributedSchedulerLock;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,17 +33,29 @@ class ExpirationJobTest {
     @Mock
     ReservationLifecycleService lifecycleService;
 
+    @Mock
+    DistributedSchedulerLock schedulerLock;
+
     @org.mockito.Spy
     Clock clock = Clock.fixed(Instant.parse("2026-12-28T08:00:00Z"), ZoneOffset.UTC);
 
     @InjectMocks
     ExpirationJob job;
 
+    @BeforeEach
+    void acquireLockInTests() {
+        org.mockito.Mockito.when(schedulerLock.executeIfAcquired(any(), any()))
+                .thenAnswer(invocation -> {
+                    ((Runnable) invocation.getArgument(1)).run();
+                    return true;
+                });
+    }
+
     @Test
     @DisplayName("expired PENDING reservation  release")
     void expirePending_shouldRelease() {
         Reservation reservation = ReservationTestData.buildReservation("CP-1", false);
-        when(reservationRepository.findTop200ByReservationStatusAndExpiredAtBeforeOrderByExpiredAtAsc(any(), any(Instant.class)))
+        when(reservationRepository.findTop200ByIsDeletedFalseAndReservationStatusAndExpiredAtBeforeOrderByExpiredAtAsc(any(), any(Instant.class)))
                 .thenReturn(List.of(reservation));
 
         job.expirePendingReservations();
@@ -54,7 +68,7 @@ class ExpirationJobTest {
     void expirePending_optimisticLockOnOne_shouldSkipAndContinue() {
         Reservation r1 = ReservationTestData.buildReservation("CP-1", false);
         Reservation r2 = ReservationTestData.buildReservation("CP-2", false);
-        when(reservationRepository.findTop200ByReservationStatusAndExpiredAtBeforeOrderByExpiredAtAsc(any(), any(Instant.class)))
+        when(reservationRepository.findTop200ByIsDeletedFalseAndReservationStatusAndExpiredAtBeforeOrderByExpiredAtAsc(any(), any(Instant.class)))
                 .thenReturn(List.of(r1, r2));
         doThrow(new ObjectOptimisticLockingFailureException(Reservation.class.getName(), "CP-1"))
                 .when(lifecycleService).expire("CP-1");

@@ -11,6 +11,7 @@ import com.dawn.common.core.annotation.AuditLog;
 import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.LogConstant;
 import com.dawn.common.core.constant.ReservationStatus;
+import com.dawn.common.core.constant.ShowtimeStatus;
 import com.dawn.common.core.exception.ApiException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +49,9 @@ public class CheckInServiceImpl implements CheckInService {
 
         // Fail closed: without a showtime there is no entry window, so there is no entry.
         ShowtimeResponse showtime = cinemaApi.findShowtimeById(reservation.getShowtimeId());
+        if (ShowtimeStatus.CANCELED.name().equals(showtime.getStatus())) {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.SHOWTIME_CANCELED.format());
+        }
         LocalDateTime start = LocalDateTime.of(showtime.getShowDate(), showtime.getShowTime());
         LocalDateTime now = LocalDateTime.now(clock);
         if (now.isBefore(start.minus(OPENS_BEFORE_START))) {

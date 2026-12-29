@@ -116,7 +116,7 @@ public class ReservationRedisService {
     public void refreshSeatLockIfOwner(Long seatId, String ownerKey, Duration ttl) {
         String key = RedisKeyHelper.seatLockKey(seatId);
         String current = getSeatOwner(seatId);
-        if (ownerKey.equals(current)) {
+        if (current != null && (current.equals(ownerKey) || current.startsWith(ownerKey + ":"))) {
             redisService.expire(key, ttl);
         }
     }
@@ -127,14 +127,9 @@ public class ReservationRedisService {
     }
 
     public void publishSeatEvent(Long showtimeId, Map<String, Object> event) {
-        try {
-            String channel = RedisKeyHelper.showtimeChannel(showtimeId);
-            redisPublisher.publish(channel, event);
-            log.info("Successfully publish event {} to channel {}", event.get("event"), channel);
-        } catch (Exception ex) {
-            log.error("Failed to serialize event", ex);
-            throw new RedisStorageException(ErrorCode.FAILED_STORE_SEAT.format());
-        }
+        String channel = RedisKeyHelper.showtimeChannel(showtimeId);
+        redisPublisher.publish(channel, event);
+        log.info("Successfully publish event {} to channel {}", event.get("event"), channel);
     }
 
     public List<Long> acquireSeatLock(List<Long> seatIds, List<SeatResponse> seats, String redisKey) {
@@ -346,6 +341,8 @@ public class ReservationRedisService {
 
         if (data.getVoucherCode() != null) {
             updates.put(Constants.REDIS_VOUCHER_CODE, data.getVoucherCode());
+        } else {
+            redisService.deleteHashField(key, Constants.REDIS_VOUCHER_CODE);
         }
 
         try {
@@ -355,6 +352,12 @@ public class ReservationRedisService {
         }
 
         redisService.putHash(key, updates, HOLD_TIMEOUT);
+        if (data.getSeatsIds() != null && !data.getSeatsIds().isEmpty()) {
+            String ownerKey = RedisKeyHelper.reservationHoldKey(data.getId());
+            for (Long seatId : data.getSeatsIds()) {
+                refreshSeatLockIfOwner(seatId, ownerKey, HOLD_TIMEOUT);
+            }
+        }
         log.info("Updated Redis for reservation {}: Voucher={}, TTL Reset", data.getId(), data.getVoucherCode());
     }
 

@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.util.Map;
 
 @Slf4j
@@ -44,9 +45,9 @@ public final class MomoUtils {
                 hexString.append(hex);
             }
             return hexString.toString();
-        } catch (Exception e) {
+        } catch (GeneralSecurityException e) {
             log.error("Failed to sign HMAC SHA256", e);
-            throw new InternalServiceException(e.getMessage());
+            throw new InternalServiceException("Failed to sign HMAC SHA256", e);
         }
     }
 

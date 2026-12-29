@@ -12,7 +12,7 @@ import java.util.List;
 
 public interface VoucherService {
 
-    ResponsePage<VoucherResponse> getAll(Pageable pageable);
+    ResponsePage<VoucherResponse> getAll(Pageable pageable, boolean includeHidden);
 
     VoucherResponse findByCode(String code);
 
@@ -30,7 +30,7 @@ public interface VoucherService {
     /** Undoes {@link #tryRedeem} for that booking (e.g. a confirmed booking that is canceled). */
     void releaseRedemption(String code, Long userId, String reservationCode);
 
-    VoucherCalculation calculate(String code, BigDecimal total);
+    VoucherCalculation calculate(String code, BigDecimal total, Long userId);
 
     UserVoucherResponse claimVoucher(String code, Long userId);
 

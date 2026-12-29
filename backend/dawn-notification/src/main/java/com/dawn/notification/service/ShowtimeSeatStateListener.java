@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -38,14 +39,15 @@ public class ShowtimeSeatStateListener implements SseSubscriptionListener {
             Map<String, Object> initialState = Map.of(
                     Constants.SSE_FIELD_EVENT, Constants.SSE_SEAT_STATE_INIT,
                     Constants.SSE_FIELD_SHOWTIME_ID, showtimeId,
-                    Constants.SSE_FIELD_SEAT_IDS, lockedSeats
+                    Constants.SSE_FIELD_SEAT_IDS, lockedSeats.stream().map(SseDTO::getSeatId).toList(),
+                    Constants.SSE_FIELD_SEAT_RESERVATIONS, lockedSeats
             );
 
             emitter.send(SseEmitter.event()
                     .name(Constants.SSE_SEAT_STATE_INIT)
                     .data(objectMapper.writeValueAsString(initialState)));
             log.info("Sent initial seat state to new client, {} seats hold", lockedSeats);
-        } catch (Exception e) {
+        } catch (IOException | RuntimeException e) {
             log.debug("Emitter disconnected before receiving initial state.");
             log.error("Failed to fetch/send initial seat state for channel {}", channel, e);
             registry.remove(channel, clientId, emitter);

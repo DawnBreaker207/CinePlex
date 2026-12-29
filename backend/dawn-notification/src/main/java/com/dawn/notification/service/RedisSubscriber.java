@@ -1,6 +1,7 @@
 package com.dawn.notification.service;
 
 import com.dawn.common.core.constant.Constants;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +33,7 @@ public class RedisSubscriber implements MessageListener {
                     ? node.get(Constants.SSE_FIELD_EVENT).asText()
                     : DEFAULT_EVENT_NAME;
             sseService.broadcastToChannel(channel, eventName, node);
-        } catch (Exception e) {
+        } catch (JsonProcessingException | RuntimeException e) {
             log.error("Failed to broadcast message to channel {}: {}", channel, e.getMessage(), e);
         }
     }

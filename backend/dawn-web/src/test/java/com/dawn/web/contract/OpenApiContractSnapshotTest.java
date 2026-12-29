@@ -69,7 +69,7 @@ class OpenApiContractSnapshotTest {
     private static JsonNode sortKeys(JsonNode node) {
         if (node instanceof ObjectNode obj) {
             Map<String, JsonNode> sorted = new TreeMap<>();
-            obj.fields().forEachRemaining(e -> sorted.put(e.getKey(), sortKeys(e.getValue())));
+            obj.properties().forEach(e -> sorted.put(e.getKey(), sortKeys(e.getValue())));
             ObjectNode out = MAPPER.createObjectNode();
             sorted.forEach(out::set);
             return out;

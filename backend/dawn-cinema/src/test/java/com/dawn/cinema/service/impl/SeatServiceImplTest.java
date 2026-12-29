@@ -11,6 +11,7 @@ import com.dawn.cinema.repository.SeatInstanceRepository;
 import com.dawn.cinema.repository.SeatTemplateRepository;
 import com.dawn.cinema.repository.ShowtimeRepository;
 import com.dawn.common.core.constant.SeatStatus;
+import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
 import com.dawn.common.core.exception.wrapper.SeatUnavailableException;
 import org.junit.jupiter.api.DisplayName;
@@ -178,7 +179,9 @@ class SeatServiceImplTest {
             Showtime showtime = Showtime.builder().id(10L).roomId(1L).price(new BigDecimal("100000")).build();
             when(showtimeRepository.findById(10L)).thenReturn(Optional.of(showtime));
             when(seatInstanceRepository.findAllByShowtimeId(10L)).thenReturn(List.of());
-            when(roomRepository.findById(1L)).thenReturn(Optional.of(new Room()));
+            when(showtimeRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(showtime));
+            when(roomRepository.findById(1L)).thenReturn(Optional.of(Room.builder().id(1L).isActive(true).build()));
+            when(seatTemplateRepository.findByRoomIdAndIsActiveTrue(1L)).thenReturn(List.of(template(5L)));
             when(seatTemplateRepository.findByRoomId(1L)).thenReturn(List.of(template(5L)));
             when(seatInstanceRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -195,6 +198,16 @@ class SeatServiceImplTest {
 
             assertThatThrownBy(() -> service.getByShowtime(99L))
                     .isInstanceOf(ResourceNotFoundException.class);
+        }
+
+        @Test
+        @DisplayName("available seats: showtime not found → SHOWTIME_NOT_FOUND")
+        void availableSeats_showtimeNotFound_shouldThrowShowtimeNotFound() {
+            when(showtimeRepository.findById(99L)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.getAvailableSeatByShowtime(99L))
+                    .isInstanceOf(ResourceNotFoundException.class)
+                    .hasMessage(ErrorCode.SHOWTIME_NOT_FOUND.format());
         }
     }
 }

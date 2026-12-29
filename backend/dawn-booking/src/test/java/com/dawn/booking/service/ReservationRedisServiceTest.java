@@ -279,10 +279,9 @@ class ReservationRedisServiceTest {
             when(redisService.getHash(key)).thenReturn(existing);
             service.updateReservationSeats("RES-001", List.of(101L, 102L));
 
-            @SuppressWarnings("unchecked")
-            ArgumentCaptor<Map<String, String>> captor = ArgumentCaptor.forClass(Map.class);
+            ArgumentCaptor<Map<?, ?>> captor = ArgumentCaptor.forClass(Map.class);
             verify(redisService).putHash(eq(key), captor.capture(), any());
-            assertThat(captor.getValue()).containsEntry("voucherCode", "DAWN10");
+            assertThat(captor.getValue().get("voucherCode")).isEqualTo("DAWN10");
         }
 
         @Test
@@ -295,10 +294,29 @@ class ReservationRedisServiceTest {
 
             service.updateReservationSeats("RES-001", List.of(101L, 102L));
 
-            @SuppressWarnings("unchecked")
-            ArgumentCaptor<Map<String, String>> captor = ArgumentCaptor.forClass(Map.class);
+            ArgumentCaptor<Map<?, ?>> captor = ArgumentCaptor.forClass(Map.class);
             verify(redisService).putHash(eq(key), captor.capture(), any());
-            assertThat(captor.getValue()).doesNotContainKey("voucherCode");
+            assertThat(captor.getValue().containsKey("voucherCode")).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("saveVoucher")
+    class SaveVoucher {
+
+        @Test
+        @DisplayName("null voucher → remove the old voucher hash field")
+        void nullVoucher_removesExistingValue() {
+            String key = RedisKeyHelper.reservationHoldKey("RES-001");
+
+            service.saveVoucher(ReservationRedisDTO.builder()
+                    .id("RES-001")
+                    .seatsIds(List.of())
+                    .voucherCode(null)
+                    .build());
+
+            verify(redisService).deleteHashField(key, "voucherCode");
+            verify(redisService).putHash(eq(key), anyMap(), any());
         }
     }
 

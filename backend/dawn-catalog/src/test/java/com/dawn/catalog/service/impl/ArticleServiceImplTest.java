@@ -7,6 +7,7 @@ import com.dawn.catalog.dto.response.ArticleResponse;
 import com.dawn.catalog.model.Article;
 import com.dawn.catalog.repository.ArticleRepository;
 import com.dawn.common.core.dto.response.ResponsePage;
+import com.dawn.common.core.exception.wrapper.ResourceAlreadyExistedException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
 import com.dawn.common.core.service.AuditLogService;
 import com.dawn.common.core.utils.SecurityUtils;
@@ -51,7 +52,8 @@ class ArticleServiceImplTest {
     void getAll_returnsPage() {
         Article article = buildArticle(1L, "News Title", "news-title", true);
         PageRequest pageable = PageRequest.of(0, 10);
-        when(articleRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(article), pageable, 1));
+        when(articleRepository.findByStatusAndIsActiveTrue(ArticleStatus.PUBLISHED, pageable))
+                .thenReturn(new PageImpl<>(List.of(article), pageable, 1));
 
         ResponsePage<ArticleResponse> page = service.getAll(pageable);
 
@@ -63,8 +65,8 @@ class ArticleServiceImplTest {
     @DisplayName("getById returns article when present and throws when missing")
     void getById_foundAndNotFound() {
         Article article = buildArticle(1L, "News Title", "news-title", true);
-        when(articleRepository.findById(1L)).thenReturn(Optional.of(article));
-        when(articleRepository.findById(99L)).thenReturn(Optional.empty());
+        when(articleRepository.findByIdAndIsActiveTrue(1L)).thenReturn(Optional.of(article));
+        when(articleRepository.findByIdAndIsActiveTrue(99L)).thenReturn(Optional.empty());
 
         ArticleResponse found = service.getById(1L);
         assertThat(found.getId()).isEqualTo(1L);
@@ -112,33 +114,51 @@ class ArticleServiceImplTest {
     }
 
     @Test
+    @DisplayName("create rejects an active duplicate slug")
+    void create_activeDuplicateSlug_throws() {
+        Article active = buildArticle(5L, "Promo Event", "promo-event", true);
+        when(articleRepository.findBySlug("promo-event")).thenReturn(Optional.of(active));
+
+        assertThatThrownBy(() -> service.create(buildRequest("Promo Event")))
+                .isInstanceOf(ResourceAlreadyExistedException.class);
+        verify(articleRepository, never()).save(any(Article.class));
+    }
+
+    @Test
     @DisplayName("update updates fields when found and throws when missing")
     void update_foundAndNotFound() {
         Article existing = buildArticle(1L, "Old Title", "old-title", true);
         ArticleRequest req = buildRequest("Updated Title");
         when(articleRepository.findById(1L)).thenReturn(Optional.of(existing));
         when(articleRepository.findById(99L)).thenReturn(Optional.empty());
+        when(articleRepository.findBySlug("updated-title")).thenReturn(Optional.empty());
         when(articleRepository.save(any(Article.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ArticleResponse updated = service.update(1L, req);
 
         assertThat(updated.getTitle()).isEqualTo("Updated Title");
+        assertThat(updated.getSlug()).isEqualTo("updated-title");
+        assertThat(updated.getThumbnail()).isEqualTo(req.getThumbnail());
+        assertThat(updated.getType()).isEqualTo(req.getType());
         assertThatThrownBy(() -> service.update(99L, req))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
-    @DisplayName("delete removes article when exists and throws when missing")
+    @DisplayName("delete soft-deletes article when exists and throws when missing")
     void delete_existsAndNotFound() {
-        when(articleRepository.existsById(1L)).thenReturn(true);
-        when(articleRepository.existsById(99L)).thenReturn(false);
+        Article existing = Article.builder().id(1L).title("T").isActive(true).build();
+        when(articleRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(articleRepository.findById(99L)).thenReturn(Optional.empty());
+        when(articleRepository.save(any(Article.class))).thenAnswer(inv -> inv.getArgument(0));
 
         service.delete(1L);
-        verify(articleRepository).deleteById(1L);
+        assertThat(existing.getIsActive()).isFalse();
+        verify(articleRepository).save(existing);
+        verify(articleRepository, never()).deleteById(any());
 
         assertThatThrownBy(() -> service.delete(99L))
                 .isInstanceOf(ResourceNotFoundException.class);
-        verify(articleRepository, never()).deleteById(99L);
     }
 
     private ArticleRequest buildRequest(String title) {

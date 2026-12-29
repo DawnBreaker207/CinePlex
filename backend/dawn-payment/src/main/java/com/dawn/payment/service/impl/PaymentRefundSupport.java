@@ -1,5 +1,6 @@
 package com.dawn.payment.service.impl;
 
+import com.dawn.booking.api.BookingModuleApi;
 import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.PermissionKey;
 import com.dawn.common.core.exception.wrapper.InvalidRequestException;
@@ -27,6 +28,7 @@ class PaymentRefundSupport {
 
     private final PaymentRepository paymentRepository;
     private final IdentityModuleApi identityModuleApi;
+    private final BookingModuleApi bookingApi;
     private final AuditLogService auditLogService;
 
     void markRefundPending(String reservationId) {
@@ -48,6 +50,7 @@ class PaymentRefundSupport {
         }
         payment.setStatus(PaymentStatus.REFUNDED);
         paymentRepository.save(payment);
+        bookingApi.markRefunded(reservationId);
         auditLogService.record("REFUND_APPROVED", "PAYMENT", reservationId, null,
                 PaymentStatus.REFUND_PENDING.name(), PaymentStatus.REFUNDED.name(),
                 "approver=" + approverId, "SUCCESS", AuditLogService.clientIp(), null, null);
@@ -83,7 +86,8 @@ class PaymentRefundSupport {
 
     private Long requireFinancePermission() {
         Long currentId = SecurityUtils.getCurrentUserId();
-        if (!identityModuleApi.hasPermission(currentId, PermissionKey.FINANCE)) {
+        if (!identityModuleApi.isOwner(currentId)
+                && !identityModuleApi.hasPermission(currentId, PermissionKey.FINANCE)) {
             throw new PermissionDeniedException(ErrorCode.PERMISSION_NOT_ENOUGH);
         }
         return currentId;

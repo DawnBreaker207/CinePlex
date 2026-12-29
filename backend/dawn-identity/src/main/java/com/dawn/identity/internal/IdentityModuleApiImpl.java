@@ -34,6 +34,11 @@ public class IdentityModuleApiImpl implements IdentityModuleApi {
     }
 
     @Override
+    public boolean isOwner(Long userId) {
+        return permissionService.isOwner(userId);
+    }
+
+    @Override
     public List<UserResponse> searchUsers(String keyword) {
         return userService.searchUsers(keyword);
     }

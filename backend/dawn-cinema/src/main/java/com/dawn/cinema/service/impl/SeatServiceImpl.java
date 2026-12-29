@@ -2,7 +2,6 @@ package com.dawn.cinema.service.impl;
 
 import com.dawn.cinema.dto.request.SeatRequest;
 import com.dawn.cinema.dto.response.SeatResponse;
-import com.dawn.cinema.helper.SeatMappingHelper;
 import com.dawn.cinema.model.Room;
 import com.dawn.cinema.model.SeatInstance;
 import com.dawn.cinema.model.SeatTemplate;
@@ -14,7 +13,6 @@ import com.dawn.cinema.repository.ShowtimeRepository;
 import com.dawn.cinema.service.SeatService;
 import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.SeatStatus;
-import com.dawn.common.core.exception.wrapper.InternalServiceException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
 import com.dawn.common.core.exception.wrapper.SeatUnavailableException;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +40,7 @@ public class SeatServiceImpl implements SeatService {
     private final ShowtimeRepository showtimeRepository;
 
     @Override
+    @Transactional
     public List<SeatResponse> getByShowtime(Long showtimeId) {
         log.info("Fetching seats for showtime id: {}", showtimeId);
         Showtime showtime = showtimeRepository
@@ -52,12 +51,12 @@ public class SeatServiceImpl implements SeatService {
 
         if (seats.isEmpty()) {
             log.warn("No seats found for showtime id: {}. Creating seats automatically.", showtimeId);
-            try {
+            showtime = showtimeRepository.findByIdForUpdate(showtimeId)
+                    .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.SHOWTIME_NOT_FOUND.format()));
+            seats = seatInstanceRepository.findAllByShowtimeId(showtimeId);
+            if (seats.isEmpty()) {
                 seats = create(showtime);
                 log.info("Successfully created {} seats for showtime id: {}", seats.size(), showtimeId);
-            } catch (Exception e) {
-                log.error("Failed to create seats for showtime id: {}, Error: {}", showtimeId, e.getMessage(), e);
-                throw new InternalServiceException("Failed to create seats for showtime: " + e.getMessage());
             }
         }
 
@@ -68,21 +67,22 @@ public class SeatServiceImpl implements SeatService {
     }
 
     @Override
+    @Transactional
     public List<SeatResponse> getAvailableSeatByShowtime(Long showtimeId) {
         log.info("Fetching available seats for showtime id: {}", showtimeId);
 
         Showtime showtime = showtimeRepository
                 .findById(showtimeId)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.THEATER_NOT_FOUND.format()));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.SHOWTIME_NOT_FOUND.format()));
 
         List<SeatInstance> allSeats = seatInstanceRepository.findAllByShowtimeId(showtimeId);
         if (allSeats.isEmpty()) {
             log.warn("No seats found for showtime id: {}. Creating seats before fetching available ones.", showtimeId);
-            try {
+            showtime = showtimeRepository.findByIdForUpdate(showtimeId)
+                    .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.SHOWTIME_NOT_FOUND.format()));
+            allSeats = seatInstanceRepository.findAllByShowtimeId(showtimeId);
+            if (allSeats.isEmpty()) {
                 create(showtime);
-            } catch (Exception e) {
-                log.error("Failed to create seats for showtime id: {}, Error: {}", showtimeId, e.getMessage(), e);
-                throw new InternalServiceException("Failed to create seats for showtime: " + e.getMessage());
             }
         }
 
@@ -220,6 +220,7 @@ public class SeatServiceImpl implements SeatService {
     }
 
     @Override
+    @Transactional
     public List<SeatInstance> create(Showtime showtime) {
         if (showtime == null) {
             throw new IllegalArgumentException("Showtime cannot be null");
@@ -227,9 +228,10 @@ public class SeatServiceImpl implements SeatService {
 
         Long roomId = showtime.getRoomId();
         Room room = roomRepository.findById(roomId)
+                .filter(r -> Boolean.TRUE.equals(r.getIsActive()))
                 .orElseThrow(() -> new IllegalArgumentException("Room not found: " + roomId));
 
-        List<SeatTemplate> templates = seatTemplateRepository.findByRoomId(roomId);
+        List<SeatTemplate> templates = seatTemplateRepository.findByRoomIdAndIsActiveTrue(roomId);
         if (templates.isEmpty()) {
             throw new IllegalArgumentException("No seat templates found for room: " + roomId);
         }

@@ -9,6 +9,7 @@ import com.dawn.booking.model.Reservation;
 import com.dawn.booking.model.ReservationChannel;
 import com.dawn.booking.repository.ReservationRepository;
 import com.dawn.booking.service.CounterSaleService;
+import com.dawn.booking.service.ReservationRedisService;
 import com.dawn.booking.service.TicketService;
 import com.dawn.cinema.api.CinemaModuleApi;
 import com.dawn.cinema.dto.response.SeatResponse;
@@ -20,7 +21,9 @@ import com.dawn.common.core.constant.Constants;
 import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.LogConstant;
 import com.dawn.common.core.constant.ReservationStatus;
+import com.dawn.common.core.constant.ShowtimeStatus;
 import com.dawn.common.core.model.AuthenticatedUser;
+import com.dawn.common.core.service.CounterSalePaymentRecorder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -43,6 +46,8 @@ public class CounterSaleServiceImpl implements CounterSaleService {
 
     private final ReservationRepository reservationRepository;
     private final CinemaModuleApi cinemaApi;
+    private final CounterSalePaymentRecorder paymentRecorder;
+    private final ReservationRedisService reservationRedisService;
     private final TicketService ticketService;
     private final ReservationViewAssembler assembler;
     private final ReservationNotificationHelper notifications;
@@ -55,11 +60,21 @@ public class CounterSaleServiceImpl implements CounterSaleService {
             metadata = "'BOX_OFFICE showtimeId=' + #audit['showtimeId'] + ', seats=' + #audit['seats'] + ', total=' + #audit['total']")
     public ReservationResponse sell(CounterSaleRequest request, AuthenticatedUser staff) {
         ShowtimeResponse showtime = cinemaApi.findShowtimeById(request.getShowtimeId());
-        if (LocalDateTime.of(showtime.getShowDate(), showtime.getShowTime()).isBefore(LocalDateTime.now(clock))) {
+        if (ShowtimeStatus.CANCELED.name().equals(showtime.getStatus())) {
+            throw BookingException.permanent(ErrorCode.SHOWTIME_CANCELED, HttpStatus.BAD_REQUEST);
+        }
+        LocalDateTime counterCutoff = LocalDateTime.of(showtime.getShowDate(), showtime.getShowTime())
+                .plusMinutes(Constants.COUNTER_SALE_GRACE_MINUTES);
+        if (LocalDateTime.now(clock).isAfter(counterCutoff)) {
             throw BookingException.permanent(ErrorCode.RESERVATION_PAST_SHOWTIME, HttpStatus.BAD_REQUEST);
         }
 
         List<Long> seatIds = request.getSeatIds();
+        for (Long seatId : seatIds) {
+            if (reservationRedisService.getSeatOwner(seatId) != null) {
+                throw BookingException.permanent(ErrorCode.SEAT_UNAVAILABLE, HttpStatus.CONFLICT);
+            }
+        }
         List<SeatResponse> seats = cinemaApi.findSeatsByIds(seatIds);
         if (seats.size() != seatIds.size()
                 || seats.stream().anyMatch(s -> !Objects.equals(s.getShowtimeId(), showtime.getId()))) {
@@ -91,9 +106,12 @@ public class CounterSaleServiceImpl implements CounterSaleService {
             throw BookingException.permanent(ErrorCode.SEAT_UNAVAILABLE, HttpStatus.CONFLICT);
         }
         ticketService.createTickets(reservation, seats);
+        paymentRecorder.recordCounterSalePayment(
+                reservation.getReservationCode(), total, request.getPaymentMethod(), seatIds);
 
         // Online buyers watching this showtime see the seats disappear.
-        notifications.seatsChangedAfterCommit(showtime.getId(), null, Constants.SSE_SEAT_RELEASE);
+        notifications.seatsChangedAfterCommit(
+                showtime.getId(), staff.getId(), seatIds, Constants.SSE_SEAT_BOOKED);
         notifications.dashboardRefreshAfterCommit(reservation.getReservationCode());
 
         AuditLogContext.set("showtimeId", showtime.getId());

@@ -55,8 +55,8 @@ public class CatalogModuleApiImpl implements CatalogModuleApi {
     }
 
     @Override
-    public VoucherCalculation calculateVoucher(String code, BigDecimal totalAmount) {
-        return voucherService.calculate(code, totalAmount);
+    public VoucherCalculation calculateVoucher(String code, BigDecimal totalAmount, Long userId) {
+        return voucherService.calculate(code, totalAmount, userId);
     }
 
     @Override

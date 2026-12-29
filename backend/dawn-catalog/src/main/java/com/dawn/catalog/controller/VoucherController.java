@@ -32,7 +32,8 @@ public class VoucherController {
     @GetMapping
     @Operation(summary = "Get all vouchers")
     public ResponseObject<ResponsePage<VoucherResponse>> findAll(Pageable pageable) {
-        return ResponseObject.success(voucherService.getAll(pageable));
+        boolean includeHidden = securityPolicy.hasAnyRole("MANAGER", "ADMIN", "OWNER");
+        return ResponseObject.success(voucherService.getAll(pageable, includeHidden));
     }
 
     @GetMapping("/{code}")
@@ -46,7 +47,8 @@ public class VoucherController {
     public ResponseObject<VoucherCalculation> calculateVoucher(
             @RequestParam(name = "code") String code,
             @RequestParam(name = "total") BigDecimal total) {
-        return ResponseObject.success(voucherService.calculate(code, total));
+        return ResponseObject.success(
+                voucherService.calculate(code, total, securityPolicy.requireAuthenticated()));
     }
 
     @PostMapping
@@ -79,6 +81,7 @@ public class VoucherController {
     }
 
     @PostMapping("/claim")
+    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Claim a voucher for current user")
     public ResponseObject<UserVoucherResponse> claimVoucher(@RequestParam String code) {
         return ResponseObject.success(voucherService.claimVoucher(code, securityPolicy.requireAuthenticated()));

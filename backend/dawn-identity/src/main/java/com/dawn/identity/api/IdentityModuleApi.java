@@ -13,5 +13,7 @@ public interface IdentityModuleApi {
 
     boolean hasPermission(Long userId, PermissionKey key);
 
+    boolean isOwner(Long userId);
+
     List<UserResponse> searchUsers(String keyword);
 }

@@ -43,7 +43,7 @@ public class Article extends AbstractMappedEntity {
     @Column(name = "content")
     private String content;
 
-    @Column(name = "author_id", nullable = false)
+    @Column(name = "author_id")
     private Long authorId;
 
     @Column(name = "status")

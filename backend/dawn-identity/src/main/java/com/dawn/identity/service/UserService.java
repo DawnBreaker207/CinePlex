@@ -15,6 +15,8 @@ public interface UserService {
 
     UserResponse update(Long id, UserRequest userDetails);
 
+    UserResponse updateAvatar(Long id, String avatarUrl);
+
     UserResponse updateStatus(Long id, Boolean status);
 
     UserResponse findByEmail(String email);

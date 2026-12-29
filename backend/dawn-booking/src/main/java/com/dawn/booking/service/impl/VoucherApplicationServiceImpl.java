@@ -2,7 +2,6 @@ package com.dawn.booking.service.impl;
 
 import com.dawn.booking.dto.response.ReservationRedisDTO;
 import com.dawn.booking.dto.response.VoucherDiscountDTO;
-import com.dawn.booking.model.Reservation;
 import com.dawn.booking.repository.ReservationRepository;
 import com.dawn.booking.service.ReservationRedisService;
 import com.dawn.booking.service.VoucherApplicationService;
@@ -27,7 +26,6 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -78,7 +76,7 @@ public class VoucherApplicationServiceImpl implements VoucherApplicationService 
                 .map(SeatResponse::getPrice)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        VoucherCalculation calc = catalogApi.calculateVoucher(code, seatTotal);
+        VoucherCalculation calc = catalogApi.calculateVoucher(code, seatTotal, redisData.getUserId());
         VoucherDiscountDTO discount = VoucherDiscountDTO.builder()
                 .code(calc.getCode())
                 .originalAmount(calc.getOriginalAmount())

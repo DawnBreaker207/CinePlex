@@ -3,12 +3,14 @@ package com.dawn.cinema.controller;
 import com.dawn.cinema.dto.request.SeatRequest;
 import com.dawn.cinema.dto.response.SeatResponse;
 import com.dawn.cinema.service.SeatService;
+import com.dawn.common.core.constant.security.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -37,6 +39,7 @@ public class SeatController {
     }
 
     @PostMapping("/showtime/{showtimeId}/create")
+    @PreAuthorize(AuthorizationExpressions.ROLE_ADMIN_OR_OWNER)
     @Operation(summary = "Create seat for a showtime", description = "Manually create seats for a specific showtime (Admin only)")
     public ResponseObject<List<SeatResponse>> createSeatsForShowtime(@PathVariable Long showtimeId) {
         log.info("Manually creating seats for showtime id: {}", showtimeId);
@@ -50,6 +53,7 @@ public class SeatController {
 
 
     @PostMapping("/saveAll")
+    @PreAuthorize(AuthorizationExpressions.ROLE_ADMIN_OR_OWNER)
     public ResponseObject<Void> saveAllSeat(@RequestBody @Valid List<SeatRequest> seats) {
         seatService.saveAllSeat(seats);
         return ResponseObject.deleted();

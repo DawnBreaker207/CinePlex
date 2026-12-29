@@ -3,6 +3,7 @@ package com.dawn.booking.service;
 import com.dawn.booking.model.Reservation;
 import com.dawn.booking.repository.ReservationRepository;
 import com.dawn.common.core.constant.ReservationStatus;
+import com.dawn.common.core.scheduling.DistributedSchedulerLock;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -28,11 +29,17 @@ public class ExpirationJob {
     private final ReservationRepository reservationRepository;
     private final ReservationLifecycleService lifecycleService;
     private final Clock clock;
+    private final DistributedSchedulerLock schedulerLock;
 
     @Scheduled(fixedDelayString = "${app.expiration.scan-interval-ms:60000}")
     public void expirePendingReservations() {
+        schedulerLock.executeIfAcquired("cineplex:reservation-expiration", this::expireBatch);
+    }
+
+    private void expireBatch() {
         List<Reservation> expired = reservationRepository
-                .findTop200ByReservationStatusAndExpiredAtBeforeOrderByExpiredAtAsc(ReservationStatus.PENDING, clock.instant());
+                .findTop200ByIsDeletedFalseAndReservationStatusAndExpiredAtBeforeOrderByExpiredAtAsc(
+                        ReservationStatus.PENDING, clock.instant());
         if (expired.isEmpty()) {
             return;
         }

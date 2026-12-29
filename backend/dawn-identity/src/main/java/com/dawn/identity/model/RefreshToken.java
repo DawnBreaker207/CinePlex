@@ -7,11 +7,11 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
-import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.time.Instant;
+import java.time.Clock;
 
 
 @Entity
@@ -46,7 +46,7 @@ public class RefreshToken extends AbstractMappedEntity {
     @Column(name = "revoked_at")
     private Instant revokedAt;
 
-    // In-memory only (never persisted) — the value to put in the refresh cookie.
+    // In-memory only (never persisted) â€” the value to put in the refresh cookie.
     @Transient
     private String rawToken;
 
@@ -54,7 +54,7 @@ public class RefreshToken extends AbstractMappedEntity {
         return revokedAt != null;
     }
 
-    public boolean isExpired() {
-        return expiryDate.isBefore(Instant.now());
+    public boolean isExpired(Clock clock) {
+        return expiryDate.isBefore(Instant.now(clock));
     }
 }

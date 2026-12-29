@@ -3,7 +3,6 @@ package com.dawn.cinema.service.impl;
 import com.dawn.cinema.dto.request.RoomRequest;
 import com.dawn.cinema.dto.response.RoomResponse;
 import com.dawn.cinema.model.Room;
-import com.dawn.cinema.model.SeatTemplate;
 import com.dawn.cinema.repository.RoomRepository;
 import com.dawn.cinema.repository.SeatTemplateRepository;
 import com.dawn.cinema.repository.TheaterRepository;
@@ -19,6 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -33,24 +34,37 @@ public class RoomServiceImpl implements RoomService {
     @Override
     @Transactional(readOnly = true)
     public List<RoomResponse> findByTheaterId(Long theaterId) {
-        return roomRepository.findByTheaterId(theaterId).stream()
-                .filter(r -> Boolean.TRUE.equals(r.getIsActive()))
-                .map(this::toResponse)
+        theaterRepository.findById(theaterId)
+                .filter(t -> Boolean.TRUE.equals(t.getIsActive()))
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.THEATER_NOT_FOUND.format()));
+        List<Room> rooms = roomRepository.findByTheaterIdAndIsActiveTrue(theaterId);
+        if (rooms.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, Integer> seatCounts = seatTemplateRepository.countActiveByRoomIds(
+                        rooms.stream().map(Room::getId).toList())
+                .stream()
+                .collect(Collectors.toMap(
+                        SeatTemplateRepository.RoomSeatCount::getRoomId,
+                        count -> count.getSeatCount().intValue()));
+        return rooms.stream()
+                .map(room -> toResponse(room, seatCounts.getOrDefault(room.getId(), 0)))
                 .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public RoomResponse findOne(Long id) {
-        return toResponse(findRoom(id));
+        Room room = findRoom(id);
+        return toResponse(room, (int) seatTemplateRepository.countByRoomIdAndIsActiveTrue(room.getId()));
     }
 
     @Override
     @Transactional
     public RoomResponse create(Long theaterId, RoomRequest request) {
-        theaterRepository.findById(theaterId)
+        theaterRepository.findByIdAndIsActiveTrue(theaterId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.THEATER_NOT_FOUND.format()));
-        assertUniqueName(theaterId, request.getName(), null);
+        assertUniqueName(theaterId, request.getName(), null, false);
         Room existing = roomRepository.findByTheaterId(theaterId).stream()
                 .filter(r -> !Boolean.TRUE.equals(r.getIsActive()))
                 .filter(r -> r.getName().equalsIgnoreCase(request.getName().trim()))
@@ -66,7 +80,8 @@ public class RoomServiceImpl implements RoomService {
             auditLogService.record("ROOM_REACTIVATED", "ROOM", reactivated.getId().toString(), null,
                     "INACTIVE", "ACTIVE", "theaterId=" + theaterId + ", name=" + request.getName(),
                     "SUCCESS", AuditLogService.clientIp(), null, null);
-            return toResponse(reactivated);
+            return toResponse(reactivated,
+                    (int) seatTemplateRepository.countByRoomIdAndIsActiveTrue(reactivated.getId()));
         }
         Room room = Room.builder()
                 .theaterId(theaterId)
@@ -77,7 +92,7 @@ public class RoomServiceImpl implements RoomService {
                 .totalSeats(request.getTotalSeats() != null ? request.getTotalSeats() : 0)
                 .isActive(true)
                 .build();
-        return toResponse(roomRepository.save(room));
+        return toResponse(roomRepository.save(room), 0);
     }
 
     @Override
@@ -85,7 +100,7 @@ public class RoomServiceImpl implements RoomService {
     public RoomResponse update(Long id, RoomRequest request) {
         Room room = findRoom(id);
         if (!room.getName().equalsIgnoreCase(request.getName().trim())) {
-            assertUniqueName(room.getTheaterId(), request.getName(), id);
+            assertUniqueName(room.getTheaterId(), request.getName(), id, true);
         }
         room.setName(request.getName().trim());
         if (request.getRoomType() != null && !request.getRoomType().isBlank()) {
@@ -94,7 +109,9 @@ public class RoomServiceImpl implements RoomService {
         if (request.getTotalSeats() != null) {
             room.setTotalSeats(request.getTotalSeats());
         }
-        return toResponse(roomRepository.save(room));
+        Room updated = roomRepository.save(room);
+        return toResponse(updated,
+                (int) seatTemplateRepository.countByRoomIdAndIsActiveTrue(updated.getId()));
     }
 
     @Override
@@ -112,9 +129,9 @@ public class RoomServiceImpl implements RoomService {
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ROOM_NOT_FOUND.format()));
     }
 
-    private void assertUniqueName(Long theaterId, String name, Long excludeId) {
+    private void assertUniqueName(Long theaterId, String name, Long excludeId, boolean includeInactive) {
         boolean exists = roomRepository.findByTheaterId(theaterId).stream()
-                .filter(r -> Boolean.TRUE.equals(r.getIsActive()))
+                .filter(r -> includeInactive || Boolean.TRUE.equals(r.getIsActive()))
                 .filter(r -> excludeId == null || !r.getId().equals(excludeId))
                 .anyMatch(r -> r.getName().equalsIgnoreCase(name.trim()));
         if (exists) {
@@ -122,9 +139,7 @@ public class RoomServiceImpl implements RoomService {
         }
     }
 
-    private RoomResponse toResponse(Room room) {
-        List<SeatTemplate> templates = seatTemplateRepository.findByRoomId(room.getId());
-        int seatCount = (int) templates.stream().filter(t -> Boolean.TRUE.equals(t.getIsActive())).count();
+    private RoomResponse toResponse(Room room, int seatCount) {
         return RoomResponse.builder()
                 .id(room.getId())
                 .theaterId(room.getTheaterId())

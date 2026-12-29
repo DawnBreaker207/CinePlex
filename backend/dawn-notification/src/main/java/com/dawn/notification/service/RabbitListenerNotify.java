@@ -18,7 +18,8 @@ public class RabbitListenerNotify {
 
     private final SimpMessagingTemplate messagingTemplate;
 
-    @RabbitListener(queues = RabbitMQConstants.QUEUE_DASHBOARD)
+    @RabbitListener(queues = RabbitMQConstants.QUEUE_DASHBOARD,
+            containerFactory = "notificationListenerContainerFactory")
     public void handleUpdateDashboard() {
         Map<String, String> payload = Collections.singletonMap(Constants.SSE_FIELD_ACTION, "REFRESH");
         messagingTemplate.convertAndSend("/topic/dashboard/update", payload);

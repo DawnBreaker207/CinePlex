@@ -138,7 +138,7 @@ public class AuditMessageBuilder {
         JsonNode o = oldNode.get(field);
         JsonNode n = newNode.get(field);
         if (o == null || n == null || o.isNull() || n.isNull()) return;
-        if (o.isObject() && n.isObject() && (o.isEmpty() || n.isEmpty())) return;
+        if (o.isObject() && n.isObject() && (o.size() == 0 || n.size() == 0)) return;
         String ov = prettyValue(o);
         String nv = prettyValue(n);
         if (!ov.equals(nv)) {
@@ -208,8 +208,7 @@ public class AuditMessageBuilder {
     private void removeSensitive(JsonNode node) {
         if (node instanceof ObjectNode obj) {
             List<String> toRemove = new ArrayList<>();
-            for (Iterator<Map.Entry<String, JsonNode>> it = obj.fields(); it.hasNext(); ) {
-                Map.Entry<String, JsonNode> e = it.next();
+            for (Map.Entry<String, JsonNode> e : obj.properties()) {
                 if (isSensitiveField(e.getKey())) {
                     toRemove.add(e.getKey());
                 } else {

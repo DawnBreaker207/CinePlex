@@ -67,6 +67,11 @@ public class BookingModuleApiImpl implements BookingModuleApi {
     }
 
     @Override
+    public void markRefunded(String reservationCode) {
+        lifecycleService.markRefunded(reservationCode);
+    }
+
+    @Override
     public ResponsePage<UserReservationResponse> findReservationHistory(ReservationUserRequest request, Pageable pageable) {
         return queryService.findByUser(request, pageable);
     }

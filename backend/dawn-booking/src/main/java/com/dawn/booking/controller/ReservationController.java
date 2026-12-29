@@ -17,6 +17,7 @@ import com.dawn.booking.service.ReservationLifecycleService;
 import com.dawn.booking.service.ReservationQueryService;
 import com.dawn.booking.service.SeatHoldService;
 import com.dawn.booking.service.VoucherApplicationService;
+import com.dawn.common.core.constant.security.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import com.dawn.common.core.dto.response.ResponsePage;
 import com.dawn.common.core.model.AuthenticatedUser;
@@ -48,7 +49,7 @@ import java.util.List;
 @Validated
 public class ReservationController {
 
-    private static final String[] STAFF_ROLES = {"STAFF", "MANAGER", "ADMIN", "OWNER", "MODERATOR"};
+    private static final String[] STAFF_ROLES = {"STAFF", "MANAGER", "ADMIN", "OWNER"};
 
     private final ReservationQueryService queryService;
     private final ReservationLifecycleService lifecycleService;
@@ -60,7 +61,7 @@ public class ReservationController {
     private final SecurityPolicy securityPolicy;
 
     @GetMapping("")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('MODERATOR')")
+    @PreAuthorize(AuthorizationExpressions.CAN_VIEW_REPORTS)
     @Operation(summary = "List reservations with filters (admin)")
     public ResponseObject<ResponsePage<ReservationResponse>> getAll(@ModelAttribute ReservationFilterRequest o, Pageable pageable) {
         return ResponseObject.success(queryService.findAll(o, pageable));
@@ -76,7 +77,7 @@ public class ReservationController {
     }
 
     @GetMapping("/me")
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Bookings of the current user")
     public ResponseObject<ResponsePage<UserReservationResponse>> getAllByUser(@ModelAttribute ReservationUserRequest request,
                                                                               Pageable pageable) {
@@ -99,7 +100,7 @@ public class ReservationController {
     }
 
     @PostMapping("/init")
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Open a hold for a showtime and return its code")
     public ResponseObject<ReservationInitResponse> reservationInit(@Valid @RequestBody ReservationInitRequest request) {
         request.setUserId(securityPolicy.requireAuthenticated());
@@ -107,7 +108,7 @@ public class ReservationController {
     }
 
     @PostMapping("/seatHold")
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Replace the seats held by a reservation")
     public ResponseObject<Void> reservationHoldSeat(@Valid @RequestBody ReservationHoldSeatRequest request) {
         request.setUserId(securityPolicy.requireAuthenticated());
@@ -132,7 +133,7 @@ public class ReservationController {
     }
 
     @PostMapping("/{reservationCode}/cancel")
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Abandon your own unpaid hold")
     public ResponseObject<Void> reservationCancel(@PathVariable String reservationCode) {
         lifecycleService.cancelByCustomer(reservationCode, securityPolicy.requireAuthenticated());

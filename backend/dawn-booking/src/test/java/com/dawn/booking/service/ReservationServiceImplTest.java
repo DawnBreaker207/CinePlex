@@ -6,7 +6,9 @@ import com.dawn.booking.exception.BookingException;
 import com.dawn.booking.helper.ReservationNotificationHelper;
 import com.dawn.booking.helper.ReservationViewAssembler;
 import com.dawn.booking.model.Reservation;
+import com.dawn.booking.model.Ticket;
 import com.dawn.booking.repository.ReservationRepository;
+import com.dawn.booking.repository.TicketRepository;
 import com.dawn.booking.service.impl.ReservationLifecycleServiceImpl;
 import com.dawn.catalog.api.CatalogModuleApi;
 import com.dawn.catalog.dto.response.VoucherCalculation;
@@ -17,6 +19,7 @@ import com.dawn.identity.api.IdentityModuleApi;
 import com.dawn.identity.dto.response.UserResponse;
 import com.dawn.common.core.aspect.AuditLogAspect;
 import com.dawn.common.core.aspect.AuditMessageBuilder;
+import com.dawn.common.core.constant.Constants;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.dawn.common.core.constant.ReservationStatus;
 import com.dawn.common.core.constant.SeatStatus;
@@ -30,6 +33,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -54,6 +58,10 @@ class ReservationServiceImplTest {
 
     @Mock
     ReservationRepository reservationRepository;
+    @Mock
+    TicketRepository ticketRepository;
+    @Mock
+    com.dawn.booking.repository.ReservationComboRepository comboRepository;
     @Mock
     CinemaModuleApi cinemaApi;
     @Mock
@@ -222,7 +230,7 @@ class ReservationServiceImplTest {
                     .discountAmount(new BigDecimal("10000"))
                     .finalAmount(new BigDecimal("90000"))
                     .build();
-            when(catalogApi.calculateVoucher(eq("DAWN10"), any())).thenReturn(discount);
+            when(catalogApi.calculateVoucher(eq("DAWN10"), any(), eq(1L))).thenReturn(discount);
             when(catalogApi.tryRedeemVoucher(eq("DAWN10"), eq(1L), anyString())).thenReturn(true);
 
             Reservation saved = ReservationTestData.buildReservation("RES-001", true);
@@ -286,7 +294,7 @@ class ReservationServiceImplTest {
             ShowtimeResponse showtime = ReservationTestData.buildShowtime(10L);
             when(cinemaApi.findShowtimeById(10L)).thenReturn(showtime);
             when(cinemaApi.bookSeats(10L, List.of(101L), 1L)).thenReturn(1);
-            when(catalogApi.calculateVoucher(any(), any())).thenReturn(
+            when(catalogApi.calculateVoucher(any(), any(), any())).thenReturn(
                     VoucherCalculation.builder()
                             .discountAmount(BigDecimal.ZERO)
                             .finalAmount(new BigDecimal("100000"))
@@ -352,7 +360,8 @@ class ReservationServiceImplTest {
             verify(reservationRepository).save(captor.capture());
             assertThat(captor.getValue().getReservationStatus()).isEqualTo(ReservationStatus.CANCELED);
             assertThat(captor.getValue().getIsPaid()).isFalse();
-            verify(notificationHelper).seatsChangedAfterCommit(eq(10L), eq(1L), anyString());
+            verify(notificationHelper).seatsChangedAfterCommit(
+                    eq(10L), eq(1L), eq(List.of(101L, 102L)), eq(Constants.SSE_SEAT_RELEASE));
         }
 
         @Test
@@ -364,14 +373,20 @@ class ReservationServiceImplTest {
                     .thenReturn(Optional.of(existing));
             when(cinemaApi.findSeatsByReservationId(existing.getId()))
                     .thenReturn(List.of(ReservationTestData.buildSeat(101L, 10L)));
+            List<Ticket> tickets = List.of(Ticket.builder().id(1L).reservationId(existing.getId())
+                    .seatInstanceId(101L).build());
+            when(ticketRepository.findByReservationId(existing.getId())).thenReturn(tickets);
 
             service.forceCancel("RES-001");
 
-            verify(cinemaApi).unbookSeats(1L, List.of(101L));
+            InOrder cleanupOrder = inOrder(ticketRepository, cinemaApi);
+            cleanupOrder.verify(ticketRepository).deleteAll(tickets);
+            cleanupOrder.verify(cinemaApi).unbookSeats(1L, List.of(101L));
             verify(catalogApi).releaseVoucherRedemption("DAWN10", 1L, "RES-001");
             verify(auditLogService).record(eq("RESERVATION_CANCELED"), eq("RESERVATION"), anyString(), any(),
                     eq("CONFIRMED"), eq("CANCELED"), anyString(), eq("SUCCESS"), any(), any(), any());
-            verify(notificationHelper).seatsChangedAfterCommit(eq(10L), eq(1L), anyString());
+            verify(notificationHelper).seatsChangedAfterCommit(
+                    eq(10L), eq(1L), eq(List.of(101L)), eq(Constants.SSE_SEAT_RELEASE));
         }
     }
 

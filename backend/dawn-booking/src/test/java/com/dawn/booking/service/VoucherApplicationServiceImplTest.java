@@ -75,7 +75,7 @@ class VoucherApplicationServiceImplTest {
         when(cinemaApi.findSeatsByIds(List.of(101L, 102L))).thenReturn(List.of(
                 ReservationTestData.buildSeat(101L, 10L),
                 ReservationTestData.buildSeat(102L, 10L)));
-        when(catalogApi.calculateVoucher(eq("DAWN10"), eq(new BigDecimal("200000"))))
+        when(catalogApi.calculateVoucher(eq("DAWN10"), eq(new BigDecimal("200000")), eq(1L)))
                 .thenReturn(VoucherCalculation.builder()
                         .code("DAWN10")
                         .originalAmount(new BigDecimal("200000"))
@@ -102,7 +102,7 @@ class VoucherApplicationServiceImplTest {
         assertThatThrownBy(() -> service.applyVoucher("RES-001", "DAWN10"))
                 .isInstanceOf(ApiException.class);
 
-        verify(catalogApi, never()).calculateVoucher(anyString(), any());
+        verify(catalogApi, never()).calculateVoucher(anyString(), any(), any());
     }
 
     @Test

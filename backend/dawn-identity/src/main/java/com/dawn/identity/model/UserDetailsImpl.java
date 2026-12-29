@@ -30,6 +30,9 @@ public class UserDetailsImpl implements UserDetails, AuthenticatedUser {
     @JsonIgnore
     private String password;
 
+    @Builder.Default
+    private Boolean active = true;
+
     private Collection<? extends GrantedAuthority> authorities;
 
     public static UserDetailsImpl build(User user) {
@@ -47,6 +50,7 @@ public class UserDetailsImpl implements UserDetails, AuthenticatedUser {
                 .username(user.getUsername())
                 .email(user.getEmail())
                 .password(user.getPassword())
+                .active(user.getIsActive())
                 .authorities(authorities)
                 .build();
     }
@@ -68,6 +72,6 @@ public class UserDetailsImpl implements UserDetails, AuthenticatedUser {
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return !Boolean.FALSE.equals(active);
     }
 }

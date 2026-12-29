@@ -11,11 +11,14 @@ import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Qualifier;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.retry.backoff.ExponentialBackOffPolicy;
 import org.springframework.retry.policy.SimpleRetryPolicy;
 import org.springframework.retry.support.RetryTemplate;
 
 @Configuration
+@Slf4j
 public class RabbitMQConfig {
 
     @Bean
@@ -27,6 +30,10 @@ public class RabbitMQConfig {
     public RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory) {
         RabbitTemplate rabbitTemplate = new RabbitTemplate(connectionFactory);
         rabbitTemplate.setMessageConverter(converter());
+        rabbitTemplate.setMandatory(true);
+        rabbitTemplate.setReturnsCallback(returned -> log.error(
+                "RabbitMQ returned unroutable message (exchange={}, routingKey={}, replyCode={})",
+                returned.getExchange(), returned.getRoutingKey(), returned.getReplyCode()));
         return rabbitTemplate;
     }
 
@@ -70,7 +77,9 @@ public class RabbitMQConfig {
     @Bean
     public SimpleRabbitListenerContainerFactory paymentListenerContainerFactory(
             ConnectionFactory connectionFactory,
+            @Qualifier("paymentRetryTemplate")
             RetryTemplate paymentRetryTemplate,
+            @Qualifier("paymentMessageRecoverer")
             MessageRecoverer paymentMessageRecoverer) {
         SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
         factory.setConnectionFactory(connectionFactory);

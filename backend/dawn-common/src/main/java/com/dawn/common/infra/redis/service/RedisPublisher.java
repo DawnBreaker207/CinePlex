@@ -13,12 +13,7 @@ public class RedisPublisher {
     private final RedisTemplate<String, Object> redisTemplate;
 
     public void publish(String channel, Object message) {
-        try {
-            redisTemplate.convertAndSend(channel, message);
-            log.info("Successfully publish event {} to channel {}", message.getClass().getSimpleName(), channel);
-        } catch (Exception e) {
-            log.error("Failed to publish message", e);
-            throw e;
-        }
+        redisTemplate.convertAndSend(channel, message);
+        log.info("Successfully publish event {} to channel {}", message.getClass().getSimpleName(), channel);
     }
 }

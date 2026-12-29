@@ -4,6 +4,7 @@ import com.dawn.common.core.dto.response.ResponseObject;
 import com.dawn.common.core.utils.JWTUtils;
 import com.dawn.identity.dto.request.LoginRequest;
 import com.dawn.identity.dto.request.RegisterRequest;
+import com.dawn.identity.dto.request.ResetPasswordRequest;
 import com.dawn.identity.dto.response.JwtResponse;
 import com.dawn.identity.dto.response.TokenRefreshResponse;
 import com.dawn.identity.service.AuthService;
@@ -49,8 +50,8 @@ public class AuthController {
     }
 
     @PostMapping("/reset-password")
-    public ResponseObject<String> resetPassword(@RequestParam String token, @RequestParam String newPassword) {
-        authService.resetPassword(token, newPassword);
+    public ResponseObject<String> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request.getToken(), request.getNewPassword());
         return ResponseObject.success("Password reset");
     }
 

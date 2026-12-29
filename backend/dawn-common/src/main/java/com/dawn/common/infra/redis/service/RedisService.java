@@ -3,7 +3,9 @@ package com.dawn.common.infra.redis.service;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.dawn.common.core.exception.wrapper.RedisStorageException;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -27,16 +29,20 @@ public class RedisService {
 
     private DefaultRedisScript<Long> scriptDeleteIfEquals;
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
     @PostConstruct
     public void initScript() {
         this.scriptLockMulti = new DefaultRedisScript<>();
         this.scriptLockMulti.setLocation(new ClassPathResource("script/lock_seat.lua"));
-        this.scriptLockMulti.setResultType((Class) List.class);
+        this.scriptLockMulti.setResultType(listResultType());
 
         this.scriptDeleteIfEquals = new DefaultRedisScript<>();
         this.scriptDeleteIfEquals.setLocation(new ClassPathResource("script/unlock_seat.lua"));
         this.scriptDeleteIfEquals.setResultType(Long.class);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Class<List<Object>> listResultType() {
+        return (Class<List<Object>>) (Class<?>) List.class;
     }
 
 
@@ -59,6 +65,10 @@ public class RedisService {
 
     public void put(String key, String field, Object value) {
         redisTemplate.opsForHash().put(key, field, value);
+    }
+
+    public Long deleteHashField(String key, String field) {
+        return redisTemplate.opsForHash().delete(key, field);
     }
 
     public Boolean setIfAbsent(String key, Object value, Duration ttl) {
@@ -102,6 +112,9 @@ public class RedisService {
                     keys,
                     token,
                     String.valueOf(ttl.getSeconds()));
+            if (result == null) {
+                throw new RedisStorageException("Redis returned no seat lock result");
+            }
             if (result != null && !result.isEmpty() && Long.valueOf(1L).equals(result.getFirst())) {
                 keys.forEach(key -> {
                     Long ttlLeft = getTimeToLive(key);
@@ -111,9 +124,9 @@ public class RedisService {
                 });
             }
             return result;
-        } catch (Exception e) {
+        } catch (DataAccessException e) {
             log.error("Redis error: {}", e.getMessage(), e);
-            return Arrays.asList(0L, keys.getFirst(), "System_error");
+            throw new RedisStorageException("Failed to acquire seat locks", e);
         }
     }
 
@@ -126,9 +139,9 @@ public class RedisService {
                     Collections.singletonList(key),
                     expectedOwner);
             return Long.valueOf(1L).equals(result);
-        } catch (Exception e) {
+        } catch (DataAccessException e) {
             log.error("Redis error: {}", e.getMessage(), e);
-            return false;
+            throw new RedisStorageException("Failed to release seat lock", e);
         }
     }
 
@@ -136,14 +149,16 @@ public class RedisService {
         if (keys == null || keys.isEmpty()) return Collections.emptyList();
         try {
             List<String> values = stringRedisTemplate.opsForValue().multiGet(keys);
-            if (values == null) return List.of();
+            if (values == null || values.size() != keys.size()) {
+                throw new RedisStorageException("Redis returned an incomplete seat lock result");
+            }
             return values
                     .stream()
                     .map(v -> (Object) v)
                     .collect(Collectors.toList());
-        } catch (Exception e) {
-            log.error("Redis multiGet error for key {}: {}", keys, e.getMessage());
-            return Collections.nCopies(keys.size(), null);
+        } catch (DataAccessException e) {
+            log.error("Redis multiGet error for keys {}", keys, e);
+            throw new RedisStorageException("Failed to read seat locks", e);
         }
     }
 }

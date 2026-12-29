@@ -19,27 +19,29 @@ public class VerificationMailListener {
     @Value("${service.url.frontend}")
     private String frontendUrl;
 
-    @RabbitListener(queues = RabbitMQConstants.QUEUE_NOTIFICATION_EMAIL_VERIFICATION)
+    @RabbitListener(queues = RabbitMQConstants.QUEUE_NOTIFICATION_EMAIL_VERIFICATION,
+            containerFactory = "notificationListenerContainerFactory")
     public void handleEmailVerification(EmailVerificationEvent event) {
         try {
             String link = frontendUrl + "/verify-email?token=" + event.token();
             emailService.sendVerificationEmail(event.to(), link);
-            log.info("[Notification] Verification email sent to {}", event.to());
-        } catch (Exception e) {
-            log.error("[Notification] Failed to send verification email to {}: {}",
-                    event.to(), e.getMessage(), e);
+            log.info("[Notification] Verification email sent");
+        } catch (RuntimeException e) {
+            log.error("[Notification] Failed to send verification email: {}", e.getClass().getSimpleName());
+            throw e;
         }
     }
 
-    @RabbitListener(queues = RabbitMQConstants.QUEUE_NOTIFICATION_PASSWORD_RESET)
+    @RabbitListener(queues = RabbitMQConstants.QUEUE_NOTIFICATION_PASSWORD_RESET,
+            containerFactory = "notificationListenerContainerFactory")
     public void handlePasswordReset(PasswordResetEvent event) {
         try {
             String link = frontendUrl + "/reset-password?token=" + event.token();
             emailService.sendPasswordResetEmail(event.to(), link);
-            log.info("[Notification] Password reset email sent to {}", event.to());
-        } catch (Exception e) {
-            log.error("[Notification] Failed to send password reset email to {}: {}",
-                    event.to(), e.getMessage(), e);
+            log.info("[Notification] Password reset email sent");
+        } catch (RuntimeException e) {
+            log.error("[Notification] Failed to send password reset email: {}", e.getClass().getSimpleName());
+            throw e;
         }
     }
 }

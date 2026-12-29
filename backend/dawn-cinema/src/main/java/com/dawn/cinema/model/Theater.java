@@ -29,7 +29,7 @@ public class Theater extends AbstractMappedEntity {
     @Column(name = "name", nullable = false)
     private String name;
 
-    @Column(name = "location", nullable = false)
+    @Column(name = "location")
     private String location;
 
     @Column(name = "is_active", nullable = false)

@@ -2,6 +2,8 @@ package com.dawn.notification.service;
 
 import com.dawn.report.dto.response.ReportResponse;
 import com.dawn.report.service.ReportService;
+import com.dawn.common.core.scheduling.DistributedSchedulerLock;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -15,12 +17,13 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.time.ZoneId;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("ReportMailJob")
@@ -30,12 +33,23 @@ class ReportMailJobTest {
     ReportService reportService;
     @Mock
     EmailService emailService;
+    @Mock
+    DistributedSchedulerLock schedulerLock;
 
     @org.mockito.Spy
-    Clock clock = Clock.fixed(Instant.parse("2026-12-28T07:00:00Z"), ZoneOffset.UTC);
+    Clock clock = Clock.fixed(Instant.parse("2026-12-28T17:30:00Z"), ZoneOffset.UTC);
 
     @InjectMocks
     ReportMailJob job;
+
+    @BeforeEach
+    void acquireLockInTests() {
+        when(schedulerLock.executeIfAcquired(any(), any())).thenAnswer(invocation -> {
+            ((Runnable) invocation.getArgument(1)).run();
+            return true;
+        });
+        ReflectionTestUtils.setField(job, "zone", "Asia/Ho_Chi_Minh");
+    }
 
     @Nested
     @DisplayName("sendDailyReport")
@@ -59,7 +73,7 @@ class ReportMailJobTest {
             ReportResponse report = ReportResponse.builder()
                     .data(new byte[]{1, 2}).filename("report.pdf").contentType("application/pdf")
                     .build();
-            LocalDate yesterday = LocalDate.now(clock).minusDays(1);
+            LocalDate yesterday = LocalDate.now(clock.withZone(ZoneId.of("Asia/Ho_Chi_Minh"))).minusDays(1);
             when(reportService.exportReport(eq("pdf"), eq(yesterday), eq(yesterday))).thenReturn(report);
 
             job.sendDailyReport();

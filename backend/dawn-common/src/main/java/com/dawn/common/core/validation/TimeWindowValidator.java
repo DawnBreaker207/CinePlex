@@ -21,7 +21,6 @@ public class TimeWindowValidator implements ConstraintValidator<ValidTimeWindow,
     }
 
     @Override
-    @SuppressWarnings({"rawtypes", "unchecked"})
     public boolean isValid(Object value, ConstraintValidatorContext context) {
         if (value == null) {
             return true;
@@ -32,10 +31,15 @@ public class TimeWindowValidator implements ConstraintValidator<ValidTimeWindow,
         if (start == null || end == null) {
             return true;
         }
-        if (start instanceof Comparable s && end.getClass().isInstance(start)) {
-            int cmp = s.compareTo(end);
+        if (start instanceof Comparable<?> comparable && end.getClass().isInstance(start)) {
+            int cmp = compare(comparable, end);
             return allowEqual ? cmp <= 0 : cmp < 0;
         }
         return true;
+    }
+
+    @SuppressWarnings("unchecked")
+    private int compare(Comparable<?> start, Object end) {
+        return ((Comparable<Object>) start).compareTo(end);
     }
 }

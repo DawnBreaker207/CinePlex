@@ -3,11 +3,13 @@ package com.dawn.report.service.impl;
 import com.dawn.report.dto.request.DashboardFilterRequest;
 import com.dawn.report.dto.response.*;
 import com.dawn.report.repository.DashboardRepository;
+import com.dawn.report.service.DashboardService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.ObjectProvider;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -17,6 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -26,13 +29,17 @@ class DashboardServiceImplTest {
     @Mock
     DashboardRepository dashboardRepository;
 
+    @Mock
+    ObjectProvider<DashboardService> dashboardServiceProvider;
+
     DashboardServiceImpl service;
 
     DashboardFilterRequest req;
 
     @BeforeEach
     void setUp() {
-        service = new DashboardServiceImpl(dashboardRepository, Clock.systemUTC());
+        service = new DashboardServiceImpl(dashboardRepository, Clock.systemUTC(), dashboardServiceProvider);
+        lenient().when(dashboardServiceProvider.getObject()).thenReturn(service);
         req = DashboardFilterRequest.builder()
                 .startDate(LocalDate.of(2026, 1, 1))
                 .endDate(LocalDate.of(2026, 6, 30))

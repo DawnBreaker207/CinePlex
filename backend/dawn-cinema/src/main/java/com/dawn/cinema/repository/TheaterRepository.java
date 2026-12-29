@@ -5,10 +5,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface TheaterRepository extends JpaRepository<Theater, Long> {
-    Page<Theater> findAll(Pageable pageable);
+import java.util.Optional;
 
-    Page<Theater> findByLocationContainingIgnoreCase(String location, Pageable pageable);
+public interface TheaterRepository extends JpaRepository<Theater, Long> {
+    Page<Theater> findByIsActiveTrue(Pageable pageable);
+
+    Page<Theater> findByLocationContainingIgnoreCaseAndIsActiveTrue(String location, Pageable pageable);
+
+    Optional<Theater> findByIdAndIsActiveTrue(Long id);
 
     Theater findByName(String theaterName);
 }

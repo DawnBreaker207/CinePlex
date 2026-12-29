@@ -5,10 +5,11 @@ import com.dawn.common.core.dto.response.ResponseObject;
 import com.dawn.common.core.dto.response.ResponsePage;
 import com.dawn.common.core.model.AuditLog;
 import com.dawn.common.core.service.AuditLogService;
+import com.dawn.common.core.service.AuditLogService.AuditChainVerificationResult;
+import com.dawn.common.infra.web.PageSpec;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,9 +35,15 @@ public class AuditLogController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
-            @PageableDefault Pageable pageable) {
+            @PageSpec(defaultSize = 20, maxSize = 100, defaultSort = "id", descending = true) Pageable pageable) {
 
         Page<AuditLog> logs = auditLogService.search(action, entity, userId, status, from, to, pageable);
         return ResponseObject.success(ResponsePage.of(logs));
+    }
+
+    @GetMapping("/verify")
+    @PreAuthorize(AuthorizationExpressions.ROLE_ADMIN)
+    public ResponseObject<AuditChainVerificationResult> verifyChain() {
+        return ResponseObject.success(auditLogService.verifyChain());
     }
 }

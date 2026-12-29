@@ -3,6 +3,7 @@ package com.dawn.cinema.service.impl;
 import com.dawn.catalog.api.CatalogModuleApi;
 import com.dawn.catalog.dto.response.MovieResponse;
 import com.dawn.cinema.dto.request.ShowtimeRequest;
+import com.dawn.cinema.api.ShowtimeReservationGuard;
 import com.dawn.cinema.model.Room;
 import com.dawn.cinema.model.Showtime;
 import com.dawn.cinema.model.Theater;
@@ -12,6 +13,7 @@ import com.dawn.cinema.repository.SeatTemplateRepository;
 import com.dawn.cinema.repository.ShowtimeRepository;
 import com.dawn.cinema.repository.TheaterRepository;
 import com.dawn.common.core.exception.wrapper.InvalidRequestException;
+import com.dawn.common.core.constant.ErrorCode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -24,12 +26,14 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -54,6 +58,10 @@ class ShowtimeServiceImplTest {
     SeatInstanceRepository seatInstanceRepository;
     @Mock
     RabbitTemplate rabbitTemplate;
+    @Mock
+    ShowtimeReservationGuard reservationGuard;
+    @Mock
+    Clock clock;
 
     @InjectMocks
     ShowtimeServiceImpl service;
@@ -70,9 +78,9 @@ class ShowtimeServiceImplTest {
     }
 
     private void stubCatalog() {
-        when(theaterRepository.findById(5L))
+        when(theaterRepository.findByIdAndIsActiveTrue(5L))
                 .thenReturn(Optional.of(Theater.builder().id(5L).name("T").build()));
-        when(roomRepository.findByTheaterId(5L))
+        when(roomRepository.findByTheaterIdAndIsActiveTrue(5L))
                 .thenReturn(List.of(Room.builder().id(9L).theaterId(5L).name("R1").build()));
         when(catalogModuleApi.findMovieById(1L)).thenReturn(movie(1L, 120));
         when(catalogModuleApi.findMoviesByIds(List.of(2L))).thenReturn(List.of(movie(2L, 120)));
@@ -92,6 +100,7 @@ class ShowtimeServiceImplTest {
         @DisplayName("overlapping showtime in same room → throw")
         void overlapping_throws() {
             stubCatalog();
+            when(showtimeRepository.findByRoomIdAndShowDate(9L, DAY.minusDays(1))).thenReturn(List.of());
             when(showtimeRepository.findByRoomIdAndShowDate(9L, DAY))
                     .thenReturn(List.of(show(55L, 9L, 2L, LocalTime.of(10, 0))));
 
@@ -101,17 +110,33 @@ class ShowtimeServiceImplTest {
         }
 
         @Test
-        @DisplayName("back-to-back (end == start) → allowed")
+        @DisplayName("back-to-back after cleaning buffer → allowed")
         void backToBack_allowed() {
             stubCatalog();
+            when(showtimeRepository.findByRoomIdAndShowDate(9L, DAY.minusDays(1))).thenReturn(List.of());
             when(showtimeRepository.findByRoomIdAndShowDate(9L, DAY))
                     .thenReturn(List.of(show(55L, 9L, 2L, LocalTime.of(10, 0))));
             when(showtimeRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-            when(seatTemplateRepository.findByRoomId(9L)).thenReturn(List.of());
+            when(seatTemplateRepository.findByRoomIdAndIsActiveTrue(9L)).thenReturn(List.of());
 
-            service.add(request(LocalTime.of(12, 0)));
+            service.add(request(LocalTime.of(12, 15)));
 
             verify(showtimeRepository).save(any());
+        }
+
+        @Test
+        @DisplayName("overlap with a late show from the previous day → throw")
+        void previousDayOverlap_throws() {
+            stubCatalog();
+            Showtime previousDayShow = show(55L, 9L, 2L, LocalTime.of(23, 0));
+            previousDayShow.setShowDate(DAY.minusDays(1));
+            when(showtimeRepository.findByRoomIdAndShowDate(9L, DAY.minusDays(1)))
+                    .thenReturn(List.of(previousDayShow));
+            when(showtimeRepository.findByRoomIdAndShowDate(9L, DAY)).thenReturn(List.of());
+
+            assertThatThrownBy(() -> service.add(request(LocalTime.of(0, 30))))
+                    .isInstanceOf(InvalidRequestException.class);
+            verify(showtimeRepository, never()).save(any());
         }
     }
 
@@ -161,13 +186,36 @@ class ShowtimeServiceImplTest {
             Showtime self = show(100L, 9L, 1L, LocalTime.of(10, 0));
             when(showtimeRepository.findById(100L)).thenReturn(Optional.of(self));
             when(catalogModuleApi.findMovieById(1L)).thenReturn(movie(1L, 120));
+            when(roomRepository.findById(9L))
+                    .thenReturn(Optional.of(Room.builder().id(9L).theaterId(5L).isActive(true).build()));
+            when(theaterRepository.findByIdAndIsActiveTrue(5L))
+                    .thenReturn(Optional.of(Theater.builder().id(5L).isActive(true).build()));
+            when(showtimeRepository.findByRoomIdAndShowDate(9L, DAY.minusDays(1))).thenReturn(List.of());
             when(showtimeRepository.findByRoomIdAndShowDate(9L, DAY)).thenReturn(List.of(self));
             when(showtimeRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
             var res = service.update(100L, ShowtimeRequest.builder().movieId(1L).build());
 
             assertThat(res).isNotNull();
+            assertThat(self.getEndTime()).isEqualTo(LocalTime.of(12, 15));
+            assertThat(self.getVipPrice()).isEqualByComparingTo("110000");
             verify(showtimeRepository).save(any());
+            verify(seatInstanceRepository).updatePricesForShowtime(100L,
+                    self.getPrice(), self.getVipPrice());
         }
+    }
+
+    @Test
+    @DisplayName("delete → reservation guard blocks pending/confirmed showtimes")
+    void delete_withReservations_shouldBlock() {
+        when(showtimeRepository.findById(100L))
+                .thenReturn(Optional.of(show(100L, 9L, 1L, LocalTime.of(10, 0))));
+        when(reservationGuard.hasPendingOrConfirmedReservations(100L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.delete(100L))
+                .isInstanceOf(InvalidRequestException.class)
+                .hasMessage(ErrorCode.SHOWTIME_HAS_RESERVATIONS.format());
+        verify(showtimeRepository, never()).delete(any(Showtime.class));
+        verify(seatInstanceRepository, never()).deleteAll(anyList());
     }
 }

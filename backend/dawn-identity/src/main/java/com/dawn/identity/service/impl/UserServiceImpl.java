@@ -9,6 +9,7 @@ import com.dawn.common.core.exception.wrapper.InvalidRequestException;
 import com.dawn.common.core.exception.wrapper.PermissionDeniedException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
 import com.dawn.common.core.utils.SecurityUtils;
+import com.dawn.common.infra.security.TokenRevocationService;
 import com.dawn.identity.dto.request.UserRequest;
 import com.dawn.identity.dto.response.UserResponse;
 import com.dawn.identity.helper.UserMappingHelper;
@@ -17,10 +18,10 @@ import com.dawn.identity.model.User;
 import com.dawn.identity.repository.RoleRepository;
 import com.dawn.identity.repository.UserRepository;
 import com.dawn.identity.service.UserService;
+import com.dawn.identity.service.RefreshTokenService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -35,6 +36,8 @@ public class UserServiceImpl implements UserService {
     public static final String USER_CACHE = "user";
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
+    private final RefreshTokenService refreshTokenService;
+    private final TokenRevocationService tokenRevocationService;
 
     @Override
     @Cacheable(value = USER_CACHE)
@@ -76,7 +79,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    @CachePut(value = USER_CACHE, key = "'id:' + #id")
+    @CacheEvict(value = USER_CACHE, allEntries = true)
     @AuditLog(action = LogConstant.Action.UPDATE_INFO, entity = LogConstant.Entity.USER,
             entityId = "#id", entityClass = User.class, metadata = "'username=' + #userDetails.username")
     public UserResponse update(Long id, UserRequest userDetails) {
@@ -85,13 +88,31 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.USER_NOT_FOUND.format()));
         assertCanModify(user);
         user.setUsername(userDetails.getUsername());
-        user.setAvatar(userDetails.getAvatar());
+        if (userDetails.getPhone() != null) {
+            user.setPhone(userDetails.getPhone());
+        }
+        if (userDetails.getAddress() != null) {
+            user.setAddress(userDetails.getAddress());
+        }
         return UserMappingHelper.map(userRepository.save(user));
     }
 
     @Override
     @Transactional
-    @CacheEvict(value = USER_CACHE, key = "'id:' + #id + 'status' + #status")
+    @CacheEvict(value = USER_CACHE, allEntries = true)
+    @AuditLog(action = LogConstant.Action.UPDATE_INFO, entity = LogConstant.Entity.USER,
+            entityId = "#id", entityClass = User.class, metadata = "'avatar updated'")
+    public UserResponse updateAvatar(Long id, String avatarUrl) {
+        var user = userRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.USER_NOT_FOUND.format()));
+        user.setAvatar(avatarUrl);
+        return UserMappingHelper.map(userRepository.save(user));
+    }
+
+    @Override
+    @Transactional
+    @CacheEvict(value = USER_CACHE, allEntries = true)
     @AuditLog(action = LogConstant.Action.UPDATE_STATUS, entity = LogConstant.Entity.USER,
             entityId = "#id", entityClass = User.class, metadata = "'isActive=' + #status")
     public UserResponse updateStatus(Long id, Boolean status) {
@@ -103,7 +124,12 @@ public class UserServiceImpl implements UserService {
             throw new PermissionDeniedException(ErrorCode.CANNOT_REMOVE_LAST_ADMIN);
         }
         user.setIsActive(status);
-        return UserMappingHelper.map(userRepository.save(user));
+        User saved = userRepository.save(user);
+        if (Boolean.FALSE.equals(status)) {
+            refreshTokenService.revokeAllForUser(id);
+            tokenRevocationService.revokeUser(id);
+        }
+        return UserMappingHelper.map(saved);
     }
 
     private boolean isPrivileged(User user) {
@@ -159,14 +185,16 @@ public class UserServiceImpl implements UserService {
     }
 
     private void assertCanModify(User target) {
-        boolean targetIsAdmin = target.getRoles().stream().anyMatch(r -> r.getName() == URole.ADMIN);
-        if (!targetIsAdmin) return;
+        boolean targetIsPrivileged = target.getRoles().stream()
+                .anyMatch(r -> r.getName() == URole.ADMIN || r.getName() == URole.OWNER);
+        if (!targetIsPrivileged) return;
         Long actorId = SecurityUtils.getCurrentUserId();
-        boolean actorIsAdmin = actorId != null
+        boolean actorIsPrivileged = actorId != null
                 && userRepository.findById(actorId)
-                        .map(u -> u.getRoles().stream().anyMatch(r -> r.getName() == URole.ADMIN))
+                        .map(u -> u.getRoles().stream()
+                                .anyMatch(r -> r.getName() == URole.ADMIN || r.getName() == URole.OWNER))
                         .orElse(false);
-        if (!actorIsAdmin) {
+        if (!actorIsPrivileged) {
             throw new PermissionDeniedException(ErrorCode.CANNOT_UPDATE_ADMIN_ACCOUNT);
         }
     }

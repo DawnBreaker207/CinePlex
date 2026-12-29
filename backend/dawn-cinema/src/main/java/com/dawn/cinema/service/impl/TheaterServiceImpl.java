@@ -15,7 +15,6 @@ import com.dawn.common.core.service.AuditLogService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -67,21 +66,22 @@ public class TheaterServiceImpl implements TheaterService {
     @Override
     @Cacheable(value = THEATER_CACHE)
     public ResponsePage<TheaterResponse> findAll(Pageable pageable) {
-        return mapPage(theaterRepository.findAll(pageable));
+        return mapPage(theaterRepository.findByIsActiveTrue(pageable));
     }
 
     @Override
-    @Cacheable(value = THEATER_CACHE, key = "'location:' + #location")
+    @Cacheable(value = THEATER_CACHE,
+            key = "'location:' + #location + ':' + #pageable.pageNumber + ':' + #pageable.pageSize + ':' + #pageable.sort")
     public ResponsePage<TheaterResponse> findByLocation(String location, Pageable pageable) {
         log.info("Search theater by location {}", location);
-        return mapPage(theaterRepository.findByLocationContainingIgnoreCase(location, pageable));
+        return mapPage(theaterRepository.findByLocationContainingIgnoreCaseAndIsActiveTrue(location, pageable));
     }
 
     @Override
     @Cacheable(value = THEATER_CACHE, key = "'id:' + #id")
     public TheaterResponse findOne(Long id) {
         return theaterRepository
-                .findById(id)
+                .findByIdAndIsActiveTrue(id)
                 .map(theater -> TheaterMappingHelper.map(
                         theater,
                         showtimeRepository.findShowtimeByTheaterId(theater.getId()),
@@ -91,7 +91,7 @@ public class TheaterServiceImpl implements TheaterService {
 
     @Override
     @Transactional
-    @CachePut(value = THEATER_CACHE, key = "'id:' + #result.id")
+    @CacheEvict(value = THEATER_CACHE, allEntries = true)
     public TheaterResponse create(TheaterRequest request) {
         log.info("Add new theater: {}", request);
         Theater existing = theaterRepository.findByName(request.getName());
@@ -112,10 +112,10 @@ public class TheaterServiceImpl implements TheaterService {
 
     @Override
     @Transactional
-    @CachePut(value = THEATER_CACHE, key = "'id:' + #id")
+    @CacheEvict(value = THEATER_CACHE, allEntries = true)
     public TheaterResponse update(Long id, TheaterRequest theaterDetails) {
         Theater theater = theaterRepository
-                .findById(id)
+                .findByIdAndIsActiveTrue(id)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.THEATER_NOT_FOUND.format()));
         theater.setName(theaterDetails.getName());
         theater.setLocation(theaterDetails.getLocation());
@@ -124,12 +124,13 @@ public class TheaterServiceImpl implements TheaterService {
 
     @Override
     @Transactional
-    @CacheEvict(value = THEATER_CACHE, key = "'id:' + #id")
+    @CacheEvict(value = THEATER_CACHE, allEntries = true)
     public void remove(Long id) {
-        theaterRepository
-                .findById(id)
+        Theater theater = theaterRepository
+                .findByIdAndIsActiveTrue(id)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.THEATER_NOT_FOUND.format()));
-        theaterRepository.deleteById(id);
+        theater.setIsActive(false);
+        theaterRepository.save(theater);
     }
 
 

@@ -18,7 +18,7 @@ public interface CatalogModuleApi {
 
     ResponsePage<MovieResponse> findAllMovies(Pageable pageable);
 
-    VoucherCalculation calculateVoucher(String code, BigDecimal totalAmount);
+    VoucherCalculation calculateVoucher(String code, BigDecimal totalAmount, Long userId);
 
     /**
      * Redeems a voucher for a confirmed booking. Returns false instead of throwing when the voucher

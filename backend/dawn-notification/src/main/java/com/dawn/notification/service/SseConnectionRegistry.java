@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -48,8 +49,8 @@ public class SseConnectionRegistry {
                 channelEmitters.forEach((clientId, emitter) -> {
                     try {
                         emitter.send(SseEmitter.event().name("HEARTBEAT").data("ping"));
-                    } catch (Exception e) {
-                        log.debug("SSE heartbeat failed for client [{}] on [{}], removing", clientId, channel);
+                    } catch (IOException e) {
+                        log.debug("SSE heartbeat failed for client [{}] on [{}], removing", clientId, channel, e);
                         remove(channel, clientId, emitter);
                     }
                 }));

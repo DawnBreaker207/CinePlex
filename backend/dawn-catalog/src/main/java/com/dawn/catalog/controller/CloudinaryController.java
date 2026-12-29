@@ -1,6 +1,7 @@
 package com.dawn.catalog.controller;
 
 import com.dawn.catalog.service.CloudinaryService;
+import com.dawn.common.core.constant.security.AuthorizationExpressions;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,7 +22,7 @@ public class CloudinaryController {
     private final CloudinaryService cloudinaryService;
 
     @PostMapping("")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('MODERATOR')")
+    @PreAuthorize(AuthorizationExpressions.CAN_MANAGE_CONTENT)
     public ResponseEntity<Map<String, Object>> uploadImage(@RequestParam("image") MultipartFile file) {
         Map<String, Object> data = this.cloudinaryService.upload(file);
         return new ResponseEntity<>(data, HttpStatus.OK);

@@ -53,7 +53,6 @@ class DistributedIdempotencyAspectTest {
     private DistributedIdempotencyAspect aspect;
     private MeterRegistry registry;
 
-    @SuppressWarnings("unused")
     static class SampleService {
         @DistributedIdempotent(prefix = "idemp:pay:", key = "#reservationId", ttlSeconds = 30, failClosed = true)
         public String pay(String reservationId) {

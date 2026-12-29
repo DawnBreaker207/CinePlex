@@ -4,6 +4,7 @@ import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.Constants;
 import com.dawn.common.core.constant.RabbitMQConstants;
 import com.dawn.common.core.constant.URole;
+import com.dawn.common.core.utils.AfterCommit;
 import com.dawn.common.core.dto.event.EmailVerificationEvent;
 import com.dawn.common.core.dto.event.PasswordResetEvent;
 import com.dawn.common.core.exception.wrapper.InvalidRequestException;
@@ -14,6 +15,8 @@ import com.dawn.common.core.service.AuditLogService;
 import com.dawn.common.core.utils.JWTUtils;
 import com.dawn.common.infra.redis.service.RedisService;
 import com.dawn.common.infra.redis.service.VelocityGuard;
+import com.dawn.common.infra.security.TokenRevocationService;
+import com.dawn.common.infra.web.ClientIps;
 import com.dawn.identity.dto.request.LoginRequest;
 import com.dawn.identity.dto.request.RegisterRequest;
 import com.dawn.identity.dto.response.JwtResponse;
@@ -27,6 +30,7 @@ import com.dawn.identity.repository.UserRepository;
 import com.dawn.identity.service.AuthService;
 import com.dawn.identity.service.LoginLockoutService;
 import com.dawn.identity.service.RefreshTokenService;
+import com.dawn.identity.service.TotpService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -71,6 +75,10 @@ public class AuthServiceImpl implements AuthService {
 
     private final LoginLockoutService loginLockoutService;
 
+    private final TokenRevocationService tokenRevocationService;
+
+    private final TotpService totpService;
+
     private static final String VERIFY_EMAIL_PREFIX = "verify:email:";
     private static final Duration VERIFY_EMAIL_TTL = Duration.ofHours(24);
     private static final String RESET_PASSWORD_PREFIX = "reset:password:";
@@ -85,63 +93,28 @@ public class AuthServiceImpl implements AuthService {
             throw new InvalidRequestException(ErrorCode.REGISTER_TOO_MANY_ATTEMPTS);
         }
 
-        User existing = null;
-
-        var byEmail = userRepository.findByEmail(newUser.getEmail());
-        if (byEmail.isPresent()) {
-            if (byEmail.get().getIsActive()) {
-                throw new ResourceAlreadyExistedException(ErrorCode.EMAIL_EXISTED.format());
-            }
-            existing = byEmail.get();
+        if (userRepository.findByEmail(newUser.getEmail()).isPresent()) {
+            throw new ResourceAlreadyExistedException(ErrorCode.EMAIL_EXISTED.format());
         }
-
-        var byUsername = userRepository.findByUsername(newUser.getUsername());
-        if (byUsername.isPresent()) {
-            if (byUsername.get().getIsActive()) {
-                throw new ResourceAlreadyExistedException(ErrorCode.USERNAME_EXISTED.format());
-            }
-            if (existing != null && !existing.getId().equals(byUsername.get().getId())) {
-                throw new ResourceAlreadyExistedException(ErrorCode.EMAIL_EXISTED.format());
-            }
-            existing = byUsername.get();
+        if (userRepository.findByUsername(newUser.getUsername()).isPresent()) {
+            throw new ResourceAlreadyExistedException(ErrorCode.USERNAME_EXISTED.format());
         }
 
         Role userRole = roleRepository
                 .findByName(URole.USER)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ROLE_NOT_FOUND.format()));
 
-        if (existing == null) {
-            User user = User
-                    .builder()
-                    .username(newUser.getUsername())
-                    .email(newUser.getEmail())
-                    .password(passwordEncoder.encode(newUser.getPassword()))
-                    .emailVerified(false)
-                    .build();
+        User user = User.builder()
+                .username(newUser.getUsername())
+                .email(newUser.getEmail())
+                .password(passwordEncoder.encode(newUser.getPassword()))
+                .emailVerified(false)
+                .build();
+        user.setRoles(Set.of(userRole));
 
-            user.setRoles(Set.of(userRole));
-
-            User saved = userRepository.save(user);
-            issueVerificationEmail(saved);
-
-            log.info("User registered successfully: {}", newUser.getUsername());
-            return;
-        }
-
-        existing.setUsername(newUser.getUsername());
-        existing.setEmail(newUser.getEmail());
-        existing.setPassword(passwordEncoder.encode(newUser.getPassword()));
-        existing.setIsActive(true);
-        existing.setEmailVerified(false);
-        existing.getRoles().clear();
-        existing.getRoles().add(userRole);
-        userRepository.save(existing);
-        issueVerificationEmail(existing);
-
-        auditLogService.record("USER_REACTIVATED", "USER", existing.getId().toString(), null,
-                "INACTIVE", "ACTIVE", "username=" + newUser.getUsername(),
-                "SUCCESS", AuditLogService.clientIp(), null, null);
-        log.info("User reactivated: {}", newUser.getUsername());
+        User saved = userRepository.save(user);
+        AfterCommit.run("verification email user " + saved.getId(), () -> issueVerificationEmail(saved));
+        log.info("User registered successfully: {}", newUser.getUsername());
     }
 
     @Override
@@ -209,7 +182,7 @@ public class AuthServiceImpl implements AuthService {
             log.info("Password reset requested for unknown email");
             return;
         }
-        User user = userOpt.get();
+        User user = userOpt.orElseThrow();
         try {
             String token = UUID.randomUUID().toString();
             redisService.set(RESET_PASSWORD_PREFIX + token, user.getId().toString(), RESET_PASSWORD_TTL);
@@ -225,7 +198,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public void resetPassword(String token, String newPassword) {
-        if (newPassword == null || newPassword.length() < 6) {
+        if (newPassword == null || newPassword.length() < 8) {
             throw new InvalidRequestException(ErrorCode.PASSWORD_TOO_SHORT);
         }
         Object raw = null;
@@ -242,6 +215,8 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.EMAIL_NOT_FOUND.format()));
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
+        refreshTokenService.revokeAllForUser(user.getId());
+        tokenRevocationService.revokeUser(user.getId());
         try {
             redisService.delete(RESET_PASSWORD_PREFIX + token);
         } catch (RuntimeException e) {
@@ -253,18 +228,27 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public JwtResponse login(LoginRequest user) {
         String identifier = user.getIdentifier().trim().toLowerCase();
-        loginLockoutService.checkAllowed(identifier);
+        String clientIp = ClientIps.currentRequestIp();
+        loginLockoutService.checkAllowed(identifier, clientIp);
         try {
-            JwtResponse response = doLogin(identifier, user.getPassword());
-            loginLockoutService.clearFailures(identifier);
+            JwtResponse response = doLogin(identifier, user.getPassword(), user.getTotpCode());
+            loginLockoutService.clearFailures(identifier, clientIp);
             return response;
+        } catch (InvalidRequestException e) {
+            if (e.getErrorCode() == ErrorCode.EMAIL_NOT_VERIFIED
+                    || e.getErrorCode() == ErrorCode.MFA_REQUIRED
+                    || e.getErrorCode() == ErrorCode.MFA_SETUP_REQUIRED) {
+                throw e;
+            }
+            loginLockoutService.recordFailure(identifier, clientIp);
+            throw e;
         } catch (RuntimeException e) {
-            loginLockoutService.recordFailure(identifier);
+            loginLockoutService.recordFailure(identifier, clientIp);
             throw e;
         }
     }
 
-    private JwtResponse doLogin(String identifier, String rawPassword) {
+    private JwtResponse doLogin(String identifier, String rawPassword, String totpCode) {
         String loginKey = identifier.contains("@")
                 ? userRepository
                 .findByEmail(identifier)
@@ -284,6 +268,17 @@ public class AuthServiceImpl implements AuthService {
             throw new InvalidRequestException(ErrorCode.EMAIL_NOT_VERIFIED);
         }
 
+        if (totpService.isEnabled(loginUser.getId())) {
+            if (totpCode == null || totpCode.isBlank()) {
+                throw new InvalidRequestException(ErrorCode.MFA_REQUIRED);
+            }
+            if (!totpService.verifyUserCodeOrBackup(loginUser.getId(), totpCode)) {
+                throw new InvalidRequestException(ErrorCode.MFA_INVALID_CODE);
+            }
+        } else if (totpService.requiresSetup(loginUser)) {
+            throw new InvalidRequestException(ErrorCode.MFA_SETUP_REQUIRED);
+        }
+
         List<String> roles = userDetails
                 .getAuthorities()
                 .stream()
@@ -293,7 +288,7 @@ public class AuthServiceImpl implements AuthService {
                         : role)
                 .toList();
 
-        String jwt = jWTUtils.generateToken(userDetails.getUsername(), userDetails.getEmail(), roles);
+        String jwt = jWTUtils.generateToken(userDetails.getId(), userDetails.getUsername(), userDetails.getEmail(), roles);
 
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(userDetails.getId());
         return JwtResponse
@@ -316,21 +311,28 @@ public class AuthServiceImpl implements AuthService {
 
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
+        refreshTokenService.revokeAllForUser(user.getId());
+        tokenRevocationService.revokeUser(user.getId());
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = {com.dawn.common.core.exception.wrapper.RefreshTokenReuseException.class, PermissionDeniedException.class})
     public TokenRefreshResponse refreshToken(String refreshToken) {
         if (refreshToken == null || refreshToken.isEmpty()) {
             throw new ResourceNotFoundException(ErrorCode.REFRESH_TOKEN_EXPIRED.format());
         }
         RefreshToken rotated = refreshTokenService.rotateRefreshToken(refreshToken);
         User user = rotated.getUser();
+        if (Boolean.FALSE.equals(user.getIsActive())) {
+            refreshTokenService.revokeAllForUser(user.getId());
+            tokenRevocationService.revokeUser(user.getId());
+            throw new PermissionDeniedException(ErrorCode.PERMISSION_FORBIDDEN.format());
+        }
         List<String> roles = user.getRoles() == null ? List.of() : user.getRoles()
                 .stream()
                 .map(r -> r.getName().name())
                 .toList();
-        String jwtCookie = jWTUtils.generateToken(user.getUsername(), user.getEmail(), roles);
+        String jwtCookie = jWTUtils.generateToken(user.getId(), user.getUsername(), user.getEmail(), roles);
         return TokenRefreshResponse
                 .builder()
                 .accessToken(jwtCookie)

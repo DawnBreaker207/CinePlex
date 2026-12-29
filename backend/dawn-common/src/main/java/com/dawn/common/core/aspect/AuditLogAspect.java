@@ -16,6 +16,7 @@ import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
+import org.springframework.expression.ExpressionException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -23,6 +24,8 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.lang.reflect.InvocationTargetException;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -72,18 +75,22 @@ public class AuditLogAspect {
             String newValue = messageBuilder.sanitize(serializeResult(result));
             String message = buildMessage(auditLog, pjp, username, entityId, oldValue, newValue, LogConstant.Status.SUCCESS, null);
             String finalEntityId = entityId;
+            String action = evaluate(auditLog.action(), pjp);
+            String entity = evaluate(auditLog.entity(), pjp);
+            String fromState = evaluate(auditLog.fromState(), pjp);
+            String toState = evaluate(auditLog.toState(), pjp);
             if (TransactionSynchronizationManager.isActualTransactionActive()) {
                 TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                     @Override
                     public void afterCommit() {
-                        auditLogService.record(evaluate(auditLog.action(), pjp), evaluate(auditLog.entity(), pjp),
-                                finalEntityId, actorId, evaluate(auditLog.fromState(), pjp), evaluate(auditLog.toState(), pjp),
+                        auditLogService.record(action, entity,
+                                finalEntityId, actorId, fromState, toState,
                                 message, LogConstant.Status.SUCCESS, ip, oldValue, newValue);
                     }
                 });
             } else {
-                auditLogService.record(evaluate(auditLog.action(), pjp), evaluate(auditLog.entity(), pjp),
-                        finalEntityId, actorId, evaluate(auditLog.fromState(), pjp), evaluate(auditLog.toState(), pjp),
+                auditLogService.record(action, entity,
+                        finalEntityId, actorId, fromState, toState,
                         message, LogConstant.Status.SUCCESS, ip, oldValue, newValue);
             }
             return result;
@@ -93,7 +100,7 @@ public class AuditLogAspect {
                 auditLogService.record(evaluate(auditLog.action(), pjp), evaluate(auditLog.entity(), pjp),
                         entityId, actorId, evaluate(auditLog.fromState(), pjp), evaluate(auditLog.toState(), pjp),
                         message, LogConstant.Status.FAILED, ip, oldValue, null);
-            } catch (Exception ex) {
+            } catch (RuntimeException ex) {
                 log.warn("Failed to write FAILED audit log", ex);
             }
             throw e;
@@ -135,7 +142,8 @@ public class AuditLogAspect {
         try {
             Object value = parser.parseExpression(expression).getValue(buildContext(pjp));
             return value != null ? String.valueOf(value) : null;
-        } catch (Exception e) {
+        } catch (ExpressionException e) {
+            log.warn("Could not evaluate audit expression {}", expression, e);
             return expression;
         }
     }
@@ -154,8 +162,8 @@ public class AuditLogAspect {
                 return null;
             }
             return messageBuilder.sanitize(objectMapper.writeValueAsString(entity));
-        } catch (Exception e) {
-            log.warn("Failed to capture old value for {}: {}", entityClass.getSimpleName(), e.getMessage());
+        } catch (JsonProcessingException | RuntimeException e) {
+            log.warn("Failed to capture old value for {}", entityClass.getSimpleName(), e);
             return null;
         }
     }
@@ -173,8 +181,8 @@ public class AuditLogAspect {
         }
         try {
             return objectMapper.writeValueAsString(result);
-        } catch (Exception e) {
-            log.warn("Failed to serialize result: {}", e.getMessage());
+        } catch (JsonProcessingException | RuntimeException e) {
+            log.warn("Failed to serialize result", e);
             return null;
         }
     }
@@ -197,7 +205,7 @@ public class AuditLogAspect {
             }
             Optional<Long> id = tryExtractId(arg, "getId");
             if (id.isPresent()) {
-                return id.get().toString();
+                return id.orElseThrow().toString();
             }
         }
         return null;
@@ -217,15 +225,22 @@ public class AuditLogAspect {
     }
 
     private Optional<Long> tryExtractId(Object obj, String methodName) {
+        java.lang.reflect.Method method;
         try {
-            var m = obj.getClass().getMethod(methodName);
-            if (m.getReturnType() != Void.TYPE && m.getParameterCount() == 0) {
-                Object val = m.invoke(obj);
-                if (val instanceof Number n) {
-                    return Optional.of(n.longValue());
-                }
+            method = obj.getClass().getMethod(methodName);
+        } catch (NoSuchMethodException e) {
+            return Optional.empty();
+        }
+        if (method.getReturnType() == Void.TYPE || method.getParameterCount() != 0) {
+            return Optional.empty();
+        }
+        try {
+            Object val = method.invoke(obj);
+            if (val instanceof Number n) {
+                return Optional.of(n.longValue());
             }
-        } catch (Exception ignored) {
+        } catch (IllegalAccessException | InvocationTargetException e) {
+            log.debug("Could not read audit identifier via {}", methodName, e);
         }
         return Optional.empty();
     }
@@ -256,7 +271,8 @@ public class AuditLogAspect {
                 }
             }
             return request.getRemoteAddr();
-        } catch (Exception e) {
+        } catch (IllegalStateException | ClassCastException e) {
+            log.debug("Client IP unavailable for audit record", e);
             return "";
         }
     }
@@ -264,7 +280,7 @@ public class AuditLogAspect {
     private boolean isValidIp(String ip) {
         try {
             return InetAddress.getByName(ip).getHostAddress().equals(ip);
-        } catch (Exception e) {
+        } catch (UnknownHostException | SecurityException e) {
             return false;
         }
     }

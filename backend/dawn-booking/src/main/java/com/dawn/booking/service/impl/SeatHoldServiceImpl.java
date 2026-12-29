@@ -16,6 +16,8 @@ import com.dawn.common.core.constant.Constants;
 import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.ReservationStatus;
 import com.dawn.common.core.constant.SeatStatus;
+import com.dawn.common.core.constant.ShowtimeStatus;
+import com.dawn.common.core.exception.wrapper.InvalidRequestException;
 import com.dawn.common.core.exception.wrapper.PermissionDeniedException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
 import com.dawn.common.core.exception.wrapper.SeatUnavailableException;
@@ -123,6 +125,15 @@ public class SeatHoldServiceImpl implements SeatHoldService {
             }
         }
         ShowtimeResponse showtime = cinemaApi.findShowtimeById(o.getShowtimeId());
+        if (ShowtimeStatus.CANCELED.name().equals(showtime.getStatus())) {
+            throw new InvalidRequestException(ErrorCode.SHOWTIME_CANCELED);
+        }
+        if (showtime.getShowDate() != null
+                && showtime.getShowTime() != null
+                && LocalDateTime.of(showtime.getShowDate(), showtime.getShowTime())
+                        .isBefore(LocalDateTime.now(clock).plusMinutes(Constants.ONLINE_BOOKING_CUTOFF_MINUTES))) {
+            throw new InvalidRequestException(ErrorCode.RESERVATION_PAST_SHOWTIME);
+        }
         Map<String, String> initialData = new HashMap<>(Map.of(
                 Constants.REDIS_RESERVATION_ID, reservationId,
                 Constants.REDIS_USER_ID, o.getUserId().toString(),
@@ -168,6 +179,7 @@ public class SeatHoldServiceImpl implements SeatHoldService {
         Long ttl = reservationRedisService.getReservationTtl(reservationId);
         if (ttl == null || ttl <= 0) {
             log.warn("Reservation {} for idempotency key {} already expired, generating new one", reservationId, idempotencyKey);
+            reservationRedisService.deleteIdempotencyIndex(idempotencyKey);
             return null;
         }
         return ReservationInitResponse.builder()
@@ -193,8 +205,16 @@ public class SeatHoldServiceImpl implements SeatHoldService {
 
         Map<Object, Object> reservationData = reservationRedisService.getReservationData(reservationId);
         validateReservationOwnership(reservationData, reservationId, userId);
+        String sessionShowtimeId = (String) reservationData.get(Constants.REDIS_SHOWTIME_ID);
+        if (sessionShowtimeId == null || !sessionShowtimeId.equals(String.valueOf(showtimeId))) {
+            throw new InvalidRequestException(ErrorCode.RESERVATION_INVALID_DATA);
+        }
         validateShowtimeAndAvailability(showtimeId, seatIds.size());
 
+        List<SeatResponse> seats = cinemaApi.findSeatsByIds(seatIds);
+        validateSeatsForReservation(seats, showtimeId, seatIds);
+
+        reservationRedisService.acquireSeatLock(seatIds, seats, redisKey);
 
         List<Long> oldSeatIds = reservationRedisService.parseSeatIdsFromReservationData(reservationData);
         List<Long> seatRelease = oldSeatIds
@@ -204,11 +224,6 @@ public class SeatHoldServiceImpl implements SeatHoldService {
         if (!seatRelease.isEmpty()) {
             reservationRedisService.deleteSeatLocks(seatRelease, reservationId);
         }
-
-        List<SeatResponse> seats = cinemaApi.findSeatsByIds(seatIds);
-        validateSeatsForReservation(seats, showtimeId, seatIds);
-
-        reservationRedisService.acquireSeatLock(seatIds, seats, redisKey);
 
         try {
             Map<Long, BigDecimal> priceSnapshot = seats.stream()
@@ -245,9 +260,14 @@ public class SeatHoldServiceImpl implements SeatHoldService {
             reservationNotificationHelper.broadcastSeats(showtimeId, userId, Constants.SSE_SEAT_HOLD);
             log.info("Successfully hold {} seats with user id {} for reservation {}: {} ", seatIds.size(), userId, reservationId, seatIds);
 
-        } catch (Exception e) {
-            log.error("Error after locking seats, processing unlocking for reservation: {}", reservationId);
-            reservationRedisService.deleteSeatLocks(seatIds, reservationId);
+        } catch (RuntimeException e) {
+            log.error("Error after locking seats for reservation {}", reservationId, e);
+            try {
+                reservationRedisService.deleteSeatLocks(seatIds, reservationId);
+            } catch (RuntimeException cleanupFailure) {
+                e.addSuppressed(cleanupFailure);
+                log.error("Failed to clean up seat locks for reservation {}", reservationId, cleanupFailure);
+            }
             throw e;
         }
     }
@@ -306,12 +326,17 @@ public class SeatHoldServiceImpl implements SeatHoldService {
 
     private void validateShowtimeAndAvailability(Long showtimeId, int requestSeats) {
         ShowtimeResponse showtime = cinemaApi.findShowtimeById(showtimeId);
-        if (LocalDateTime.of(showtime.getShowDate(), showtime.getShowTime()).isBefore(LocalDateTime.now(clock))) {
-            throw new IllegalStateException(ErrorCode.RESERVATION_PAST_SHOWTIME.format());
+        if (ShowtimeStatus.CANCELED.name().equals(showtime.getStatus())) {
+            throw new InvalidRequestException(ErrorCode.SHOWTIME_CANCELED);
+        }
+        if (LocalDateTime.of(showtime.getShowDate(), showtime.getShowTime())
+                .isBefore(LocalDateTime.now(clock).plusMinutes(Constants.ONLINE_BOOKING_CUTOFF_MINUTES))) {
+            throw new InvalidRequestException(ErrorCode.RESERVATION_PAST_SHOWTIME);
         }
 
         if (showtime.getAvailableSeats() < requestSeats) {
-            throw new IllegalStateException(ErrorCode.RESERVATION_NOT_ENOUGH_SEATS.format( requestSeats, showtime.getAvailableSeats()));
+            throw new InvalidRequestException(
+                    ErrorCode.RESERVATION_NOT_ENOUGH_SEATS, requestSeats, showtime.getAvailableSeats());
         }
     }
 }

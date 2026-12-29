@@ -25,6 +25,7 @@ import com.dawn.common.core.aspect.AuditLogContext;
 import com.dawn.common.core.constant.Constants;
 import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.ReservationStatus;
+import com.dawn.common.core.constant.ShowtimeStatus;
 import com.dawn.common.core.exception.ApiException;
 import com.dawn.common.core.exception.wrapper.PermissionDeniedException;
 import com.dawn.common.core.exception.wrapper.ReservationExpiredException;
@@ -37,6 +38,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -53,8 +56,11 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
     private final ReservationNotificationHelper notifications;
     private final ReservationViewAssembler assembler;
     private final TicketService ticketService;
+    private final com.dawn.booking.repository.TicketRepository ticketRepository;
+    private final com.dawn.booking.repository.ReservationComboRepository comboRepository;
     private final CinemaModuleApi cinemaApi;
     private final CatalogModuleApi catalogApi;
+    private final Clock clock;
 
     // ------------------------------------------------------------------ pricing
 
@@ -71,13 +77,24 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
             throw new PermissionDeniedException(ErrorCode.PERMISSION_FORBIDDEN);
         }
         List<Long> seatIds = requireSeats(hold);
+        redis.validateSeatLocks(reservationCode, seatIds);
+        ShowtimeResponse showtime = cinemaApi.findShowtimeById(hold.getShowtimeId());
+        if (ShowtimeStatus.CANCELED.name().equals(showtime.getStatus())) {
+            throw BookingException.permanent(ErrorCode.SHOWTIME_CANCELED, HttpStatus.CONFLICT);
+        }
+        if (showtime.getShowDate() != null
+                && showtime.getShowTime() != null
+                && LocalDateTime.of(showtime.getShowDate(), showtime.getShowTime())
+                        .isBefore(LocalDateTime.now(clock).plusMinutes(Constants.ONLINE_BOOKING_CUTOFF_MINUTES))) {
+            throw BookingException.permanent(ErrorCode.RESERVATION_PAST_SHOWTIME, HttpStatus.CONFLICT);
+        }
         Reservation reservation = reservationRepository.findByReservationCode(reservationCode)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.RESERVATION_NOT_FOUND.format()));
         if (reservation.getReservationStatus() != ReservationStatus.PENDING) {
             throw BookingException.permanent(ErrorCode.RESERVATION_INVALID_STATUS, HttpStatus.CONFLICT);
         }
 
-        Price price = price(hold, seatIds);
+        Price price = price(hold, seatIds, reservation.getId());
         price.applyTo(reservation, hold.getVoucherCode());
         reservationRepository.save(reservation);
 
@@ -102,11 +119,12 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
                     + " + ', voucherOverRedeemed=' + #audit['voucherOverRedeemed']")
     public ReservationResponse confirm(String reservationCode, BigDecimal paidAmount) {
         Optional<Reservation> existing = reservationRepository.findByReservationCode(reservationCode);
-        if (existing.isPresent()) {
-            ReservationStatus status = existing.get().getReservationStatus();
+        Reservation existingReservation = existing.orElse(null);
+        if (existingReservation != null) {
+            ReservationStatus status = existingReservation.getReservationStatus();
             if (status == ReservationStatus.CONFIRMED) {
                 log.info("Reservation {} already confirmed, returning it", reservationCode);
-                return assembler.toResponse(existing.get());
+                return assembler.toResponse(existingReservation);
             }
             if (!ReservationStateMachine.canTransition(status, Action.CONFIRM)) {
                 throw BookingException.permanent(ErrorCode.RESERVATION_INVALID_STATUS, HttpStatus.CONFLICT);
@@ -128,12 +146,15 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
             throw BookingException.permanent(ErrorCode.RESERVATION_SEATS_NOT_FOUND_DB, HttpStatus.CONFLICT);
         }
         ShowtimeResponse showtime = cinemaApi.findShowtimeById(hold.getShowtimeId());
+        if (ShowtimeStatus.CANCELED.name().equals(showtime.getStatus())) {
+            throw BookingException.permanent(ErrorCode.SHOWTIME_CANCELED, HttpStatus.CONFLICT);
+        }
 
         Reservation reservation = existing.orElseGet(() -> reservationRepository.save(newRow(hold, ReservationStatus.PENDING)));
         if (!isQuoted(reservation)) {
             // Paid through a client that never asked for a quote: price it now, strictly.
             try {
-                price(hold, seatIds).applyTo(reservation, hold.getVoucherCode());
+                price(hold, seatIds, reservation.getId()).applyTo(reservation, hold.getVoucherCode());
             } catch (ApiException e) {
                 throw BookingException.permanent(
                         e.getErrorCode() != null ? e.getErrorCode() : ErrorCode.RESERVATION_INVALID_DATA, HttpStatus.CONFLICT);
@@ -158,6 +179,8 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
         ticketService.createTickets(confirmed, seats);
 
         AfterCommit.run("release hold " + reservationCode, () -> redis.cleanupRedisLocks(reservationCode, seats));
+        notifications.seatsChangedAfterCommit(
+                showtime.getId(), reservation.getUserId(), seatIds, Constants.SSE_SEAT_BOOKED);
         notifications.bookingCompletedAfterCommit(confirmed, showtime, seats);
 
         AuditLogContext.set("showtimeId", showtime.getId());
@@ -237,9 +260,11 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
      */
     private void release(String reservationCode, Action action) {
         Optional<Reservation> existing = reservationRepository.findByReservationCode(reservationCode);
-        if (existing.isPresent() && !ReservationStateMachine.canTransition(existing.get().getReservationStatus(), action)) {
+        Reservation existingReservation = existing.orElse(null);
+        if (existingReservation != null
+                && !ReservationStateMachine.canTransition(existingReservation.getReservationStatus(), action)) {
             log.info("Reservation {} already {}, skipping {}", reservationCode,
-                    existing.get().getReservationStatus(), action);
+                    existingReservation.getReservationStatus(), action);
             return;
         }
         ReservationRedisDTO hold = findHold(reservationCode);
@@ -249,9 +274,15 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
         }
         AuditLogContext.set("fromState", existing.map(r -> r.getReservationStatus().name()).orElse(null));
 
-        Reservation reservation = existing.orElseGet(() -> newRow(hold, action.targetStatus()));
+        Reservation reservation = existingReservation != null
+                ? existingReservation
+                : newRow(hold, action.targetStatus());
         reservation.setReservationStatus(action.targetStatus());
         reservation.setIsPaid(false); // ck_reservation_paid_status: only CONFIRMED may be paid
+        String idempotencyKey = hold != null
+                ? hold.getIdempotencyKey()
+                : reservation.getIdempotencyKey();
+        reservation.setIdempotencyKey(null);
         reservationRepository.save(reservation);
 
         List<Long> seatIds = hold != null && hold.getSeatsIds() != null ? hold.getSeatsIds() : List.of();
@@ -261,8 +292,10 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
                 redis.deleteSeatLocks(seatIds, reservationCode);
             }
             redis.deleteReservation(reservationCode);
+            redis.deleteIdempotencyIndex(idempotencyKey);
         });
-        notifications.seatsChangedAfterCommit(reservation.getShowtimeId(), reservation.getUserId(), Constants.SSE_SEAT_RELEASE);
+        notifications.seatsChangedAfterCommit(
+                reservation.getShowtimeId(), reservation.getUserId(), seatIds, Constants.SSE_SEAT_RELEASE);
         log.info("Reservation {} released as {}", reservationCode, action.targetStatus());
     }
 
@@ -275,11 +308,11 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
             metadata = "'force cancel, seats=' + #audit['seats']")
     public void forceCancel(String reservationCode) {
         Optional<Reservation> existing = reservationRepository.findByReservationCode(reservationCode);
-        if (existing.isEmpty() || existing.get().getReservationStatus() == ReservationStatus.PENDING) {
+        Reservation reservation = existing.orElse(null);
+        if (reservation == null || reservation.getReservationStatus() == ReservationStatus.PENDING) {
             release(reservationCode, Action.CANCEL);
             return;
         }
-        Reservation reservation = existing.get();
         if (reservation.getReservationStatus() != ReservationStatus.CONFIRMED) {
             log.info("Reservation {} already {}, nothing to force-cancel", reservationCode, reservation.getReservationStatus());
             return;
@@ -289,6 +322,8 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
         List<Long> seatIds = cinemaApi.findSeatsByReservationId(reservation.getId()).stream()
                 .map(SeatResponse::getId)
                 .toList();
+        // uk_ticket_seat_instance: stale tickets would make the next sale of these seats violate the unique key.
+        ticketRepository.deleteAll(ticketRepository.findByReservationId(reservation.getId()));
         if (!seatIds.isEmpty()) {
             cinemaApi.unbookSeats(reservation.getId(), seatIds);
         }
@@ -305,8 +340,26 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
             notifications.requestRefund(reservationCode);
         }
         AuditLogContext.set("seats", seatIds);
-        notifications.seatsChangedAfterCommit(reservation.getShowtimeId(), reservation.getUserId(), Constants.SSE_SEAT_RELEASE);
+        notifications.seatsChangedAfterCommit(
+                reservation.getShowtimeId(), reservation.getUserId(), seatIds, Constants.SSE_SEAT_RELEASE);
         log.info("Force-canceled confirmed reservation {} ({} seats)", reservationCode, seatIds.size());
+    }
+
+    @Override
+    @Transactional
+    @AuditLog(action = "'RESERVATION_REFUNDED'", entity = "'RESERVATION'", entityId = "#reservationCode",
+            fromState = "#audit['fromState']", toState = "'REFUNDED'", metadata = "'refund approved'")
+    public void markRefunded(String reservationCode) {
+        reservationRepository.findByReservationCode(reservationCode).ifPresent(reservation -> {
+            if (reservation.getReservationStatus() == ReservationStatus.REFUNDED) {
+                return;
+            }
+            AuditLogContext.set("fromState", reservation.getReservationStatus().name());
+            reservation.setReservationStatus(ReservationStatus.REFUNDED);
+            reservation.setIsPaid(false);
+            reservationRepository.save(reservation);
+            log.info("Marked reservation {} as REFUNDED", reservationCode);
+        });
     }
 
     // ------------------------------------------------------------------ helpers
@@ -347,19 +400,23 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
                 .build();
     }
 
-    /** Seat prices come from the snapshot taken at hold time; the database is the fallback. */
-    private Price price(ReservationRedisDTO hold, List<Long> seatIds) {
-        BigDecimal original = snapshotTotal(hold.getSeatPrices(), seatIds)
+    /** Seat prices come from hold snapshot (DB fallback); combos always come strictly from DB. */
+    private Price price(ReservationRedisDTO hold, List<Long> seatIds, Long reservationId) {
+        BigDecimal seatTotal = snapshotTotal(hold.getSeatPrices(), seatIds)
                 .orElseGet(() -> cinemaApi.findSeatsByIds(seatIds).stream()
                         .map(seat -> Optional.ofNullable(seat.getPrice()).orElseThrow(() ->
                                 BookingException.permanent(ErrorCode.RESERVATION_INVALID_DATA, HttpStatus.CONFLICT)))
                         .reduce(BigDecimal.ZERO, BigDecimal::add));
+        BigDecimal comboTotal = reservationId != null
+                ? Optional.ofNullable(comboRepository.sumSubtotalByReservationId(reservationId)).orElse(BigDecimal.ZERO)
+                : BigDecimal.ZERO;
+        BigDecimal original = seatTotal.add(comboTotal);
         String voucher = hold.getVoucherCode();
         if (voucher == null || voucher.isBlank()) {
-            return new Price(original, BigDecimal.ZERO, original);
+            return new Price(original, BigDecimal.ZERO, original, comboTotal);
         }
-        VoucherCalculation calc = catalogApi.calculateVoucher(voucher, original);
-        return new Price(original, calc.getDiscountAmount(), calc.getFinalAmount());
+        VoucherCalculation calc = catalogApi.calculateVoucher(voucher, original, hold.getUserId());
+        return new Price(original, calc.getDiscountAmount(), calc.getFinalAmount(), comboTotal);
     }
 
     private static Optional<BigDecimal> snapshotTotal(Map<Long, BigDecimal> prices, List<Long> seatIds) {
@@ -377,10 +434,11 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
         return Optional.of(total);
     }
 
-    private record Price(BigDecimal original, BigDecimal discount, BigDecimal total) {
+    private record Price(BigDecimal original, BigDecimal discount, BigDecimal total, BigDecimal comboAmount) {
         void applyTo(Reservation reservation, String voucherCode) {
             reservation.setOriginalAmount(original);
             reservation.setDiscountAmount(discount);
+            reservation.setComboAmount(comboAmount);
             reservation.setTotalAmount(total);
             reservation.setVoucherCode(voucherCode);
         }

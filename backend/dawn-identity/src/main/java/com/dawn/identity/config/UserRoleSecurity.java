@@ -60,6 +60,35 @@ public class UserRoleSecurity {
         return true;
     }
 
+    public boolean canView(Long userId, Authentication auth) {
+        if (!securityPolicy.isEnabled()) return true;
+        User currentUser = findCurrentUser(auth);
+        if (hasElevatedRole(auth)) return true;
+        return currentUser.getId().equals(userId);
+    }
+
+    public boolean canViewEmail(String email, Authentication auth) {
+        if (!securityPolicy.isEnabled()) return true;
+        User currentUser = findCurrentUser(auth);
+        if (hasElevatedRole(auth)) return true;
+        return userRepository.findByEmail(email)
+                .map(target -> target.getId().equals(currentUser.getId()))
+                .orElse(false);
+    }
+
+    private User findCurrentUser(Authentication auth) {
+        return userRepository
+                .findByUsername(auth.getName())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        ErrorCode.CAN_NOT_FIND_USER_BY_USERNAME.format()));
+    }
+
+    private boolean hasElevatedRole(Authentication auth) {
+        return auth.getAuthorities().stream()
+                .map(authority -> authority.getAuthority())
+                .anyMatch(role -> "ROLE_ADMIN".equals(role) || "ROLE_OWNER".equals(role));
+    }
+
     private int getMaxRole(Set<Role> roles) {
         return roles
                 .stream()

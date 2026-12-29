@@ -11,7 +11,7 @@ import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
 import org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -61,20 +61,18 @@ class RedisServiceTest {
         }
     }
 
-    @MockBean
+    @MockitoBean
     AuditLogRepository auditLogRepository;
 
-    @MockBean
+    @MockitoBean
     com.dawn.common.core.outbox.OutboxRepository outboxRepository;
 
-    @MockBean
+    @MockitoBean
     EntityManager entityManager;
 
-    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     @Autowired
     RedisService redisService;
 
-    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     @Autowired
     StringRedisTemplate stringRedisTemplate;
 

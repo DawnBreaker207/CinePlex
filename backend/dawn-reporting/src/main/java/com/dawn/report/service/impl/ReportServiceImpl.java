@@ -68,7 +68,7 @@ public class ReportServiceImpl implements ReportService {
 
             Map<String, Object> parameters = new HashMap<>();
 
-            parameters.put(JRParameter.REPORT_LOCALE, new Locale("vi", "VN"));
+            parameters.put(JRParameter.REPORT_LOCALE, Locale.of("vi", "VN"));
 
             parameters.put("p_TotalRevenue", totalRevenue != null ? totalRevenue : 0.0);
             parameters.put("p_TicketsSold", ticketsSold != null ? ticketsSold : 0L);

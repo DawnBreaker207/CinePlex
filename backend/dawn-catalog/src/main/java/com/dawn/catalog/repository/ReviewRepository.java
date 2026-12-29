@@ -11,10 +11,10 @@ import java.util.Optional;
 
 @Repository
 public interface ReviewRepository extends JpaRepository<Review, Long> {
-    List<Review> findByMovieId(Long movieId);
-    List<Review> findByUserId(Long userId);
+    List<Review> findByMovieIdAndIsActiveTrue(Long movieId);
+    List<Review> findByUserIdAndIsActiveTrue(Long userId);
     Optional<Review> findByUserIdAndMovieId(Long userId, Long movieId);
-    Page<Review> findByMovieIdOrderByCreatedAtDesc(Long movieId, Pageable pageable);
+    Page<Review> findByMovieIdAndIsActiveTrueOrderByCreatedAtDesc(Long movieId, Pageable pageable);
 
-    List<Review> findTop20ByModeratedFalseOrderByIdAsc();
+    List<Review> findTop20ByModeratedFalseAndIsActiveTrueOrderByIdAsc();
 }

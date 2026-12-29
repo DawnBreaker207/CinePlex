@@ -38,7 +38,7 @@ public class VNPayHandler implements PaymentHandler {
         long amount = request.amount() * VND_MULTIPLIER;
 
         vnpParamsMap.put("vnp_BankCode", "NCB");
-        vnpParamsMap.put("vnp_TxnRef", request.reservationCode());
+        vnpParamsMap.put("vnp_TxnRef", request.txnRef());
         vnpParamsMap.put("vnp_Amount", String.valueOf(amount));
         vnpParamsMap.put("vnp_IpAddr", request.clientIp());
         vnpParamsMap.put("vnp_OrderInfo", "Thanh toan don hang: " + request.reservationCode());

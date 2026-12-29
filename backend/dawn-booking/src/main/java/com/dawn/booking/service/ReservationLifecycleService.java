@@ -45,4 +45,7 @@ public interface ReservationLifecycleService {
      * A paid online booking also gets its seats/voucher released and a refund request queued.
      */
     void forceCancel(String reservationCode);
+
+    /** Marks a canceled/failed reservation as REFUNDED once finance approves the payment refund. */
+    void markRefunded(String reservationCode);
 }

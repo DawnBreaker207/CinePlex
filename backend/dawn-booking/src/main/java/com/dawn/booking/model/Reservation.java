@@ -73,6 +73,10 @@ public class Reservation extends AbstractMappedEntity {
     @Column(name = "discount_amount")
     private BigDecimal discountAmount;
 
+    @Column(name = "combo_amount", nullable = false)
+    @Builder.Default
+    private BigDecimal comboAmount = BigDecimal.ZERO;
+
     @Column(name = "expired_at")
     private Instant expiredAt;
 

@@ -66,7 +66,7 @@
         @Cacheable(value = CACHE_INFO, key = "#id")
         public MovieResponse findById(Long id) {
             return movieRepository
-                    .findById(id)
+                    .findByIdAndIsActiveTrue(id)
                     .map(MovieMappingHelper::map)
                     .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.MOVIE_NOT_FOUND.format()));
         }
@@ -76,7 +76,7 @@
         @Cacheable(value = CACHE_INFO, key = "'filmId:' + #id")
         public MovieResponse findByMovieId(String id) {
             return movieRepository
-                    .findByFilmId(id)
+                    .findByFilmIdAndIsActiveTrue(id)
                     .map(MovieMappingHelper::map)
                     .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.MOVIE_NOT_FOUND.format()));
         }
@@ -89,14 +89,15 @@
         )
         public MovieResponse create(MovieRequest m) {
             Optional<Movie> existing = movieRepository.findByFilmId(String.valueOf(m.getFilmId()));
-            if (existing.isPresent() && existing.get().getIsActive()) {
+            Movie existingMovie = existing.orElse(null);
+            if (existingMovie != null && existingMovie.getIsActive()) {
                 throw new ResourceAlreadyExistedException(ErrorCode.MOVIE_EXISTED.format());
             }
             Set<Genre> genres = getOrCreateGenres(m.getGenres());
             Movie movie;
-            if (existing.isPresent()) {
+            if (existingMovie != null) {
                 // Reactivate soft-deleted movie with the same filmId; created_at is preserved
-                movie = existing.get();
+                movie = existingMovie;
                 movie.setTitle(m.getTitle());
                 movie.setOriginalTitle(m.getOriginalTitle());
                 movie.setPoster(m.getPoster());
@@ -124,7 +125,7 @@
         @Override
         @Transactional
         @Caching(evict = {
-                @CacheEvict(value = CACHE_INFO, key = "#id"),
+                @CacheEvict(value = CACHE_INFO, allEntries = true),
                 @CacheEvict(value = CACHE_LIST, allEntries = true),
         })
         public MovieResponse update(Long id, MovieRequest movieDetails) {
@@ -154,18 +155,22 @@
         @Override
         @Transactional
         @Caching(evict = {
-                @CacheEvict(value = CACHE_INFO, key = "#id"),
+                @CacheEvict(value = CACHE_INFO, allEntries = true),
                 @CacheEvict(value = CACHE_LIST, allEntries = true)
         })
         public void delete(Long id) {
-            movieRepository
+            Movie movie = movieRepository
                     .findById(id)
                     .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.MOVIE_NOT_FOUND.format()));
 
-            movieRepository.deleteById(id);
+            movie.setIsActive(false);
+            movieRepository.save(movie);
         }
 
         private Set<Genre> getOrCreateGenres(Set<String> genreNames) {
+            if (genreNames == null || genreNames.isEmpty()) {
+                return new HashSet<>();
+            }
             List<Genre> existedGenres = genreRepository.findAll();
 
             Map<String, Genre> existingNames = existedGenres

@@ -12,27 +12,34 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 
-// Queries checked against the real schema (Flyway V1-V10); aggregate-then-join per metric to avoid fan-out double counting.
+// Aggregate-then-join per metric to avoid fan-out double counting.
 @Repository
 @RequiredArgsConstructor
 public class DashboardRepository {
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
+    private final Clock clock;
 
     public Double getTotalRevenue(LocalDate from, LocalDate to, Long movieId, Long theaterId) {
         String sql = """
                 SELECT COALESCE(SUM(p.amount), 0) AS totalRevenue
                 FROM payment p
                 JOIN reservation r ON r.reservation_code = p.reservation_code
+                    AND r.status = 'CONFIRMED'
+                    AND r.is_deleted = false
                 JOIN showtime s ON s.id = r.showtime_id
-                LEFT JOIN room rm ON rm.id = s.room_id
+                JOIN room rm ON rm.id = s.room_id
+                JOIN theater t ON t.id = rm.theater_id
                 WHERE p.status = 'PAID'
                     AND (:from IS NULL OR p.paid_at >= :from)
-                    AND (:to IS NULL OR p.paid_at <= :to)
+                    AND (:to IS NULL OR p.paid_at < :to)
                     AND (:movieId IS NULL OR s.movie_id = :movieId)
                     AND (:theaterId IS NULL OR rm.theater_id = :theaterId)
                 """;
@@ -52,9 +59,10 @@ public class DashboardRepository {
                     AND r.status = 'CONFIRMED'
                     AND r.is_deleted = false
                 JOIN showtime s ON s.id = r.showtime_id
-                LEFT JOIN room rm ON rm.id = s.room_id
+                JOIN room rm ON rm.id = s.room_id
+                JOIN theater t ON t.id = rm.theater_id
                 WHERE (:from IS NULL OR r.created_at >= :from)
-                    AND (:to IS NULL OR r.created_at <= :to)
+                    AND (:to IS NULL OR r.created_at < :to)
                 	AND (:movieId IS NULL OR s.movie_id = :movieId)
                 	AND (:theaterId IS NULL OR rm.theater_id = :theaterId)
                 """;
@@ -70,11 +78,12 @@ public class DashboardRepository {
                 SELECT COUNT(DISTINCT rm.theater_id) AS activeTheaters
                 FROM reservation r
                 JOIN showtime s ON s.id = r.showtime_id
-                LEFT JOIN room rm ON rm.id = s.room_id
+                JOIN room rm ON rm.id = s.room_id
+                JOIN theater t ON t.id = rm.theater_id AND t.is_active = true
                 WHERE r.status = 'CONFIRMED'
                     AND r.is_deleted = false
                     AND (:from IS NULL OR r.created_at >= :from)
-                    AND (:to IS NULL OR r.created_at <= :to)
+                    AND (:to IS NULL OR r.created_at < :to)
                 	AND (:movieId IS NULL OR s.movie_id = :movieId)
                 	AND (:theaterId IS NULL OR rm.theater_id = :theaterId)
                 """;
@@ -96,13 +105,16 @@ public class DashboardRepository {
                             / rm.total_seats * 100
                 	END AS utilization
                 FROM showtime s
-                JOIN room rm ON rm.id = s.room_id
+                JOIN movie m ON m.id = s.movie_id AND m.is_active = true
+                JOIN room rm ON rm.id = s.room_id AND rm.is_active = true
+                JOIN theater t ON t.id = rm.theater_id AND t.is_active = true
                 LEFT JOIN seat_instance si ON si.showtime_id = s.id
                 LEFT JOIN reservation r ON r.id = si.reservation_id
                     AND r.status = 'CONFIRMED' AND r.is_deleted = false
-                WHERE (:theaterId IS NULL OR rm.theater_id = :theaterId)
-                    AND (:from IS NULL OR s.show_date >= :from)
-                    AND (:to IS NULL OR s.show_date <= :to)
+                WHERE s.status = 'ACTIVE'
+                    AND (:theaterId IS NULL OR rm.theater_id = :theaterId)
+                    AND (:fromDate IS NULL OR s.show_date >= :fromDate)
+                    AND (:toDateExclusive IS NULL OR s.show_date < :toDateExclusive)
                 GROUP BY s.id
                 ) AS t
                 """;
@@ -116,16 +128,17 @@ public class DashboardRepository {
     public List<RevenuePointResponse> getRevenueOverTime(LocalDate from, LocalDate to, Long theaterId) {
         String sql = """
                 SELECT
-                    DATE(p.paid_at) AS date,
+                    DATE(TIMESTAMPADD(SECOND, :zoneOffsetSeconds, p.paid_at)) AS date,
                     COALESCE(SUM(p.amount), 0) AS revenue
                 FROM
                     payment p
                 JOIN reservation r ON
                     r.reservation_code = p.reservation_code
-                JOIN showtime s ON
-                    s.id = r.showtime_id
-                LEFT JOIN room rm ON
-                    rm.id = s.room_id
+                    AND r.status = 'CONFIRMED'
+                    AND r.is_deleted = false
+                JOIN showtime s ON s.id = r.showtime_id
+                JOIN room rm ON rm.id = s.room_id
+                JOIN theater t ON t.id = rm.theater_id
                 WHERE
                     p.status = 'PAID'
                     AND
@@ -133,13 +146,13 @@ public class DashboardRepository {
                     AND
                     (:from IS NULL OR p.paid_at >= :from)
                     AND
-                    (:to IS NULL OR p.paid_at <= :to)
+                    (:to IS NULL OR p.paid_at < :to)
                     AND
                     (:theaterId IS NULL OR rm.theater_id = :theaterId)
                 GROUP BY
-                    DATE(p.paid_at)
+                    DATE(TIMESTAMPADD(SECOND, :zoneOffsetSeconds, p.paid_at))
                 ORDER BY
-                    DATE(p.paid_at)
+                    DATE(TIMESTAMPADD(SECOND, :zoneOffsetSeconds, p.paid_at))
                 """;
         return jdbcTemplate.query(
                 sql,
@@ -165,17 +178,18 @@ public class DashboardRepository {
                 	WHERE r.is_deleted = false
                 		AND r.status = 'CONFIRMED'
                 		AND (:from IS NULL OR r.created_at >= :from)
-                        AND (:to IS NULL OR r.created_at <= :to)
+                        AND (:to IS NULL OR r.created_at < :to)
                 	GROUP BY s.movie_id
                 ) tk ON tk.movie_id = m.id
                 LEFT JOIN (
                 	SELECT s.movie_id, SUM(p.amount) AS revenue
                 	FROM payment p
                 	JOIN reservation r ON r.reservation_code = p.reservation_code
+                        AND r.status = 'CONFIRMED' AND r.is_deleted = false
                 	JOIN showtime s ON s.id = r.showtime_id
                 	WHERE p.status = 'PAID'
                 		AND (:from IS NULL OR p.paid_at >= :from)
-                        AND (:to IS NULL OR p.paid_at <= :to)
+                        AND (:to IS NULL OR p.paid_at < :to)
                 	GROUP BY s.movie_id
                 ) pv ON pv.movie_id = m.id
                 ORDER BY
@@ -206,18 +220,19 @@ public class DashboardRepository {
                 	WHERE r.is_deleted = false
                 		AND r.status = 'CONFIRMED'
                 		AND (:from IS NULL OR r.created_at >= :from)
-                        AND (:to IS NULL OR r.created_at <= :to)
+                        AND (:to IS NULL OR r.created_at < :to)
                 	GROUP BY rm.theater_id
                 ) tk ON tk.theater_id = t.id
                 LEFT JOIN (
                 	SELECT rm.theater_id, SUM(p.amount) AS revenue
                 	FROM payment p
                 	JOIN reservation r ON r.reservation_code = p.reservation_code
+                        AND r.status = 'CONFIRMED' AND r.is_deleted = false
                 	JOIN showtime s ON s.id = r.showtime_id
                 	JOIN room rm ON rm.id = s.room_id
                 	WHERE p.status = 'PAID'
                 		AND (:from IS NULL OR p.paid_at >= :from)
-                        AND (:to IS NULL OR p.paid_at <= :to)
+                        AND (:to IS NULL OR p.paid_at < :to)
                 	GROUP BY rm.theater_id
                 ) pv ON pv.theater_id = t.id
                 ORDER BY
@@ -241,12 +256,14 @@ public class DashboardRepository {
                     payment p
                 JOIN reservation r ON
                     r.reservation_code = p.reservation_code
+                    AND r.status = 'CONFIRMED'
+                    AND r.is_deleted = false
                 WHERE
                     p.status = 'PAID'
                     AND
                     (:from IS NULL OR p.paid_at >= :from)
                     AND
-                    (:to IS NULL OR p.paid_at <= :to)
+                    (:to IS NULL OR p.paid_at < :to)
                 GROUP BY
                     p.method
                 """;
@@ -268,7 +285,7 @@ public class DashboardRepository {
                     COALESCE(bk.bookedValue, 0) AS bookedValue,
                     COALESCE(pd.paidValue, 0)   AS paidRevenue
                 FROM theater t
-                JOIN room rm ON rm.theater_id = t.id AND rm.is_active = TRUE
+                JOIN room rm ON rm.theater_id = t.id
                 LEFT JOIN (
                     -- booked value of confirmed reservations (grain: reservation)
                     SELECT s.room_id, SUM(r.total_amount) AS bookedValue
@@ -277,7 +294,7 @@ public class DashboardRepository {
                     WHERE r.is_deleted = FALSE
                         AND r.status = 'CONFIRMED'
                         AND (:from IS NULL OR r.created_at >= :from)
-                        AND (:to IS NULL OR r.created_at <= :to)
+                        AND (:to IS NULL OR r.created_at < :to)
                     GROUP BY s.room_id
                 ) bk ON bk.room_id = rm.id
                 LEFT JOIN (
@@ -289,7 +306,7 @@ public class DashboardRepository {
                         AND r.status = 'CONFIRMED'
                     JOIN showtime s ON s.id = r.showtime_id
                     WHERE (:from IS NULL OR r.created_at >= :from)
-                        AND (:to IS NULL OR r.created_at <= :to)
+                        AND (:to IS NULL OR r.created_at < :to)
                     GROUP BY s.room_id
                 ) tk ON tk.room_id = rm.id
                 LEFT JOIN (
@@ -297,10 +314,11 @@ public class DashboardRepository {
                     SELECT s.room_id, SUM(p.amount) AS paidValue
                     FROM payment p
                     JOIN reservation r ON r.reservation_code = p.reservation_code
+                        AND r.status = 'CONFIRMED' AND r.is_deleted = FALSE
                     JOIN showtime s ON s.id = r.showtime_id
                     WHERE p.status = 'PAID'
                         AND (:from IS NULL OR p.paid_at >= :from)
-                        AND (:to IS NULL OR p.paid_at <= :to)
+                        AND (:to IS NULL OR p.paid_at < :to)
                     GROUP BY s.room_id
                 ) pd ON pd.room_id = rm.id
                 ORDER BY t.name, rm.name
@@ -313,10 +331,22 @@ public class DashboardRepository {
     }
 
     private MapSqlParameterSource getParams(LocalDate from, LocalDate to, Long movieId, Long theaterId) {
+        LocalDateTime fromUtc = toUtcStart(from);
+        LocalDateTime toUtcExclusive = toUtcStart(to != null ? to.plusDays(1) : null);
+        int zoneOffsetSeconds = clock.getZone().getRules().getOffset(Instant.now(clock)).getTotalSeconds();
         return new MapSqlParameterSource()
-                .addValue("from", from != null ? from.atStartOfDay() : null)
-                .addValue("to", to != null ? to.atTime(LocalTime.MAX) : null)
+                .addValue("from", fromUtc)
+                .addValue("to", toUtcExclusive)
+                .addValue("fromDate", from)
+                .addValue("toDateExclusive", to != null ? to.plusDays(1) : null)
+                .addValue("zoneOffsetSeconds", zoneOffsetSeconds)
                 .addValue("movieId", movieId)
                 .addValue("theaterId", theaterId);
+    }
+
+    private LocalDateTime toUtcStart(LocalDate date) {
+        return date != null
+                ? date.atStartOfDay(clock.getZone()).toInstant().atOffset(ZoneOffset.UTC).toLocalDateTime()
+                : null;
     }
 }

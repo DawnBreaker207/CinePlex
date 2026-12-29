@@ -23,11 +23,22 @@ public interface MovieRepository extends JpaRepository<Movie, Long> {
                 AND (:#{#movie.duration} IS NULL OR m.duration  = :#{#movie.duration})
                 AND (:#{#movie.releaseDate} IS NULL OR m.release_date = :#{#movie.releaseDate})
                 AND m.is_active = true
-            ORDER BY id ASC
+            """, countQuery = """
+            SELECT COUNT(*)
+            FROM movie AS m
+            WHERE
+                (:#{#movie.title} IS NULL OR m.title LIKE CONCAT ('%' , :#{#movie.title}, '%'))
+                AND (:#{#movie.duration} IS NULL OR m.duration = :#{#movie.duration})
+                AND (:#{#movie.releaseDate} IS NULL OR m.release_date = :#{#movie.releaseDate})
+                AND m.is_active = true
             """, nativeQuery = true)
     Page<Movie> findAllWithFilter(@Param("movie") MovieRequest movie, Pageable pageable);
 
     Optional<Movie> findByFilmId(String filmId);
+
+    Optional<Movie> findByIdAndIsActiveTrue(Long id);
+
+    Optional<Movie> findByFilmIdAndIsActiveTrue(String filmId);
 
     List<Movie> findByIdIn(List<Long> ids);
 }

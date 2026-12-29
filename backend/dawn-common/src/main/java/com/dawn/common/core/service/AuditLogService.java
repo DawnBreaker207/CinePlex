@@ -2,19 +2,16 @@ package com.dawn.common.core.service;
 
 import com.dawn.common.core.model.AuditLog;
 import com.dawn.common.core.repository.AuditLogRepository;
+import com.dawn.common.infra.web.ClientIps;
 import jakarta.persistence.criteria.Predicate;
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -25,49 +22,68 @@ import java.util.List;
 @Slf4j
 public class AuditLogService {
 
+    private static final int VERIFY_BATCH_SIZE = 500;
+
     private final AuditLogRepository auditLogRepository;
+    private final AuditBatchWriter auditBatchWriter;
 
     public static String clientIp() {
-        try {
-            HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.currentRequestAttributes()).getRequest();
-            String ip = request.getHeader("X-Forwarded-For");
-            if (ip != null && !ip.isBlank()) {
-                return ip.split(",")[0].trim();
-            }
-            return request.getRemoteAddr();
-        } catch (Exception e) {
-            return "";
-        }
+        return ClientIps.currentRequestIp();
     }
 
-    @Async
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void record(String action, String entity, String entityId, Long actorId,
                        String fromState, String toState, String metadata,
                        String status, String ipAddress, String oldValue, String newValue) {
-        try {
-            auditLogRepository.save(AuditLog.builder()
-                    .action(action)
-                    .entity(entity)
-                    .entityId(entityId)
-                    .actorId(actorId)
-                    .fromState(fromState)
-                    .toState(toState)
-                    .metadata(metadata != null && metadata.length() > 4096 ? metadata.substring(0, 4096) : metadata)
-                    .status(status)
-                    .ipAddress(ipAddress)
-                    .oldValue(oldValue)
-                    .newValue(newValue)
-                    .build());
-        } catch (Exception e) {
-            log.error("Failed to write audit log for {}:{}", entity, entityId, e);
-        }
+        AuditLog entry = AuditLog.builder()
+                .action(action)
+                .entity(entity)
+                .entityId(entityId)
+                .actorId(actorId)
+                .fromState(fromState)
+                .toState(toState)
+                .metadata(metadata != null && metadata.length() > 4096 ? metadata.substring(0, 4096) : metadata)
+                .status(status)
+                .ipAddress(ipAddress)
+                .oldValue(oldValue)
+                .newValue(newValue)
+                .build();
+        auditBatchWriter.enqueue(entry);
     }
 
     @Transactional(readOnly = true)
     public Page<AuditLog> search(String action, String entity, Long userId, String status,
                                  Instant from, Instant to, Pageable pageable) {
         return auditLogRepository.findAll(filter(action, entity, userId, status, from, to), pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public AuditChainVerificationResult verifyChain() {
+        String expectedPrev = AuditHashChain.GENESIS_HASH;
+        long afterId = 0L;
+        long checked = 0L;
+        while (true) {
+            List<AuditLog> batch = auditLogRepository.findChainedAfter(afterId, PageRequest.of(0, VERIFY_BATCH_SIZE));
+            if (batch.isEmpty()) {
+                return new AuditChainVerificationResult(true, checked, null, expectedPrev);
+            }
+            for (AuditLog entry : batch) {
+                checked++;
+                if (!AuditHashChain.matches(entry, expectedPrev)) {
+                    log.error("Audit log hash chain broken at id={}", entry.getId());
+                    return new AuditChainVerificationResult(false, checked, entry.getId(), expectedPrev);
+                }
+                expectedPrev = entry.getEntryHash();
+                afterId = entry.getId();
+            }
+        }
+    }
+
+    public record AuditChainVerificationResult(
+            boolean valid,
+            long entriesChecked,
+            Long brokenAtId,
+            String headHash
+    ) {
     }
 
     private static Specification<AuditLog> filter(String action, String entity, Long userId,

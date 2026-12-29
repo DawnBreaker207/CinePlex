@@ -36,6 +36,20 @@ public interface SeatInstanceRepository extends JpaRepository<SeatInstance, Long
             "WHERE s.showtimeId IN :ids AND s.status = 'AVAILABLE' GROUP BY s.showtimeId")
     List<SeatCount> countAvailableByShowtimeIds(@Param("ids") List<Long> ids);
 
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE SeatInstance s
+            SET s.price = CASE
+                WHEN s.seatTemplateId IN (SELECT t.id FROM SeatTemplate t WHERE t.seatType = 'VIP')
+                     AND :vipPrice IS NOT NULL THEN :vipPrice
+                ELSE :price
+            END
+            WHERE s.showtimeId = :showtimeId AND s.status = 'AVAILABLE'
+            """)
+    int updatePricesForShowtime(@Param("showtimeId") Long showtimeId,
+                                @Param("price") java.math.BigDecimal price,
+                                @Param("vipPrice") java.math.BigDecimal vipPrice);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM SeatInstance s WHERE s.id IN :seatIds")
     List<SeatInstance> findByIdWithLock(@Param("seatIds") List<Long> seatIds);

@@ -40,7 +40,7 @@ public class MomoHandler implements PaymentHandler {
     public String createPaymentUrl(CheckoutRequest request) {
         Map<String, String> momoParamsMap = momoConfig.getMomoConfig();
 
-        momoParamsMap.put("orderId", request.reservationCode());
+        momoParamsMap.put("orderId", request.txnRef());
         momoParamsMap.put("orderInfo", "Thanh toan don hang: " + request.reservationCode());
         momoParamsMap.put("requestId", UUID.randomUUID().toString());
         momoParamsMap.put("amount", String.valueOf(request.amount()));

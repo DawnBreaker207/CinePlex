@@ -2,6 +2,7 @@ package com.dawn.booking.service;
 
 import com.dawn.booking.helper.ReservationNotificationHelper;
 import com.dawn.booking.model.Reservation;
+import com.dawn.booking.model.ReservationChannel;
 import com.dawn.booking.repository.ReservationRepository;
 import com.dawn.catalog.api.CatalogModuleApi;
 import com.dawn.catalog.dto.response.MovieResponse;
@@ -91,6 +92,23 @@ class ShowtimeCanceledListenerTest {
 
             verify(reservationService).forceCancel("CP-2");
             verify(notificationHelper).showtimeCanceledAfterCommit(any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("COUNTER reservation → forceCancel without emailing staff")
+        void counterReservation_doesNotEmailStaff() {
+            Reservation counter = Reservation.builder().reservationCode("CT-1").userId(1L)
+                    .showtimeId(10L).channel(ReservationChannel.COUNTER)
+                    .reservationStatus(ReservationStatus.CONFIRMED).build();
+            when(reservationRepository.findByShowtimeIdAndReservationStatusIn(10L,
+                    List.of(ReservationStatus.CONFIRMED, ReservationStatus.PENDING)))
+                    .thenReturn(List.of(counter));
+            stubShowtimeInfo();
+
+            listener.handleCanceledShowtime(ShowtimeCanceledEvent.builder().showtimeId(10L).build());
+
+            verify(reservationService).forceCancel("CT-1");
+            verify(notificationHelper, never()).showtimeCanceledAfterCommit(any(), any(), any());
         }
 
         @Test

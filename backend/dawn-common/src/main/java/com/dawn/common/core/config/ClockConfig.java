@@ -3,9 +3,12 @@ package com.dawn.common.core.config;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.auditing.DateTimeProvider;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.ZoneId;
+import java.util.Optional;
 
 /**
  * Single source of "now" for the whole app.
@@ -22,5 +25,10 @@ public class ClockConfig {
     @Bean
     public Clock clock(@Value("${app.timezone:Asia/Ho_Chi_Minh}") String zone) {
         return Clock.system(ZoneId.of(zone));
+    }
+
+    @Bean
+    public DateTimeProvider auditingDateTimeProvider(Clock clock) {
+        return () -> Optional.of(Instant.now(clock));
     }
 }

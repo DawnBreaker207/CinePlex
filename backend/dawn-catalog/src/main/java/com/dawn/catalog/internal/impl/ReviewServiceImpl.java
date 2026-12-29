@@ -18,7 +18,7 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Override
     public List<ReviewResponse> findPendingReviews() {
-        return reviewRepository.findTop20ByModeratedFalseOrderByIdAsc().stream()
+        return reviewRepository.findTop20ByModeratedFalseAndIsActiveTrueOrderByIdAsc().stream()
                 .map(this::map)
                 .toList();
     }

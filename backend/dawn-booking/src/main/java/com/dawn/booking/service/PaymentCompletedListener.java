@@ -1,5 +1,6 @@
 package com.dawn.booking.service;
 
+import com.dawn.booking.api.PaymentAttemptGuard;
 import com.dawn.booking.dto.response.ReservationDetailResponse;
 import com.dawn.booking.dto.response.ReservationRedisDTO;
 import com.dawn.booking.exception.BookingException;
@@ -45,6 +46,7 @@ public class PaymentCompletedListener {
     private final ReservationLifecycleService lifecycleService;
     private final ReservationQueryService queryService;
     private final ReservationRedisService reservationRedisService;
+    private final PaymentAttemptGuard paymentAttemptGuard;
 
     @RabbitListener(queues = RabbitMQConstants.QUEUE_BOOKING_PAYMENT_COMPLETED,
             containerFactory = "paymentListenerContainerFactory")
@@ -74,6 +76,11 @@ public class PaymentCompletedListener {
             containerFactory = "paymentListenerContainerFactory")
     public void onPaymentFailed(PaymentFailedEvent event) {
         log.debug("PaymentFailedEvent for reservation {}: {}", event.reservationCode(), event.reason());
+        if (paymentAttemptGuard.hasPendingOrPaidAttempt(event.reservationCode())) {
+            log.info("A newer pending or paid payment attempt exists for {}; skipping stale failure",
+                    event.reservationCode());
+            return;
+        }
         // fail() is a no-op for a reservation that already left PENDING.
         lifecycleService.fail(event.reservationCode());
     }

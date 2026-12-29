@@ -8,6 +8,8 @@ import jakarta.persistence.EntityManager;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -45,6 +47,45 @@ class AuditLogAspectTest {
         verify(service).record("TEST_ACTION", "TEST_ENTITY", "RES-1", null, "PENDING", "NEW",
                 "id=RES-1", LogConstant.Status.SUCCESS, "", null, null);
         assertThat(AuditLogContext.get("fromState")).isNull();
+    }
+
+    @Test
+    void record_preservesAuditContextForAfterCommit() throws Throwable {
+        AuditLog annotation = mock(AuditLog.class);
+        when(annotation.action()).thenReturn("'TEST_ACTION'");
+        when(annotation.entity()).thenReturn("'TEST_ENTITY'");
+        when(annotation.fromState()).thenReturn("#audit['fromState']");
+        when(annotation.toState()).thenReturn("#audit['toState']");
+        when(annotation.metadata()).thenReturn("'state change'");
+
+        ProceedingJoinPoint pjp = mock(ProceedingJoinPoint.class);
+        MethodSignature signature = mock(MethodSignature.class);
+        when(signature.getParameterNames()).thenReturn(new String[0]);
+        when(pjp.getSignature()).thenReturn(signature);
+        when(pjp.getArgs()).thenReturn(new Object[0]);
+        when(pjp.proceed()).thenAnswer(invocation -> {
+            AuditLogContext.set("fromState", "PENDING");
+            AuditLogContext.set("toState", "CONFIRMED");
+            return "ok";
+        });
+
+        TransactionSynchronizationManager.initSynchronization();
+        TransactionSynchronizationManager.setActualTransactionActive(true);
+        try {
+            aspect.record(pjp, annotation);
+
+            assertThat(AuditLogContext.get("fromState")).isNull();
+            verifyNoInteractions(service);
+
+            TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(TransactionSynchronization::afterCommit);
+
+            verify(service).record("TEST_ACTION", "TEST_ENTITY", "", null, "PENDING", "CONFIRMED",
+                    "state change", LogConstant.Status.SUCCESS, "", null, null);
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+            TransactionSynchronizationManager.setActualTransactionActive(false);
+        }
     }
 
     @Test
