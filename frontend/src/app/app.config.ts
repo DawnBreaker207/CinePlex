@@ -19,6 +19,7 @@ import {
   withRouterConfig,
   withViewTransitions,
 } from '@angular/router';
+import { catchError, firstValueFrom, of, timeout } from 'rxjs';
 import { SelectivePreloadingStrategy } from '@core/config/selective-preloading.strategy';
 import { loadRuntimeConfig } from '@core/config/runtime-config';
 import { routes } from './app.routes';
@@ -111,8 +112,13 @@ export const appConfig: ApplicationConfig = {
       inject(SettingsService);
       await loadRuntimeConfig();
       // Restore session after F5: valid httpOnly cookie refetches access token.
-      // Fire-and-forget, never blocks boot; guests fail silently by design.
-      authService.silentRefresh().subscribe({ error: () => {} });
+      // Bounded by 3s timeout so offline/guest boot never hangs.
+      await firstValueFrom(
+        authService.silentRefresh().pipe(
+          timeout(3000),
+          catchError(() => of(null)),
+        ),
+      );
     }),
     provideTranslateService({
       fallbackLang: 'vi',

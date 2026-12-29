@@ -74,7 +74,7 @@ public class JWTUtils {
                 .maxAge(0)
                 .httpOnly(true)
                 .secure(cookieSecure)
-                .sameSite("Strict")
+                .sameSite("Lax")
                 .build();
     }
 
@@ -198,7 +198,7 @@ public class JWTUtils {
                 .maxAge(Math.max(0L, refreshTokenExpirations / 1000L))
                 .httpOnly(true)
                 .secure(cookieSecure)
-                .sameSite("Strict")
+                .sameSite("Lax")
                 .build();
     }
 

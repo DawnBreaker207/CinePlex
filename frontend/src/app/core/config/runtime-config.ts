@@ -5,8 +5,25 @@ export interface RuntimeConfig {
   wsUrl?: string;
 }
 
+function alignLocalhostOrigin(url: string): string {
+  if (typeof window === 'undefined') {
+    return url;
+  }
+  const host = window.location.hostname;
+  if (host === '127.0.0.1' && url.startsWith('http://localhost:')) {
+    return url.replace('http://localhost:', 'http://127.0.0.1:');
+  }
+  if (host === 'localhost' && url.startsWith('http://127.0.0.1:')) {
+    return url.replace('http://127.0.0.1:', 'http://localhost:');
+  }
+  return url;
+}
+
+const initialApiUrl = alignLocalhostOrigin(environment.apiUrl);
+(environment as { apiUrl: string }).apiUrl = initialApiUrl;
+
 const config: RuntimeConfig = {
-  apiUrl: environment.apiUrl,
+  apiUrl: initialApiUrl,
 };
 
 export async function loadRuntimeConfig(): Promise<void> {
@@ -20,7 +37,7 @@ export async function loadRuntimeConfig(): Promise<void> {
     }
     const parsed = (await res.json()) as Partial<RuntimeConfig>;
     if (parsed.apiUrl && parsed.apiUrl.trim().length > 0) {
-      const normalized = parsed.apiUrl.trim().replace(/\/+$/, '');
+      const normalized = alignLocalhostOrigin(parsed.apiUrl.trim().replace(/\/+$/, ''));
       config.apiUrl = normalized;
       // Keep environment.apiUrl aligned so existing services pick up runtime overrides.
       (environment as { apiUrl: string }).apiUrl = normalized;

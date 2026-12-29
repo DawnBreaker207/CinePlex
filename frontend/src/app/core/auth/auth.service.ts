@@ -52,7 +52,11 @@ export class AuthService {
         this._accessToken.set(null);
         this.sessionCleared$.next();
       } else if (msg.type === 'AUTH_LOGIN' && !this._accessToken()) {
-        this.silentRefresh().subscribe();
+        const token = msg.payload?.['accessToken'];
+        if (typeof token === 'string' && token.length > 0) {
+          this._accessToken.set(token);
+          this.emitRestoredFromToken(token);
+        }
       }
     });
   }
@@ -97,7 +101,10 @@ export class AuthService {
         tap((jwt) => {
           if (jwt?.accessToken) {
             this._accessToken.set(jwt.accessToken);
-            this.crossTabSync.broadcast({ type: 'AUTH_LOGIN' });
+            this.crossTabSync.broadcast({
+              type: 'AUTH_LOGIN',
+              payload: { accessToken: jwt.accessToken },
+            });
           }
         }),
         catchError(this.handleError<Jwt>('login')),
@@ -131,12 +138,13 @@ export class AuthService {
         },
       )
       .pipe(
-        map((res) => res.data),
-        tap((token) => this._accessToken.set(token.accessToken)),
-        // After F5 the store is empty: resolve the real userId via the token email
-        // (JWT sub is username, not numeric) before syncing ngrx.
-        // Best effort: header-level login state survives regardless.
+        map((res) => res?.data),
         switchMap((token) => {
+          if (!token?.accessToken) {
+            return throwError(() => new Error('No active refresh session'));
+          }
+          this._accessToken.set(token.accessToken);
+          this.emitRestoredFromToken(token.accessToken);
           const email = this.getFromToken(token.accessToken)?.email;
           if (!email) return of(token);
           return this.userService.getByEmail(email).pipe(
@@ -158,6 +166,25 @@ export class AuthService {
           return throwError(() => error);
         }),
       );
+  }
+
+  private emitRestoredFromToken(accessToken: string): Jwt | null {
+    const payload = this.getFromToken(accessToken);
+    if (!payload) return null;
+    const parsedId =
+      typeof payload.uid === 'number'
+        ? payload.uid
+        : Number.isFinite(Number(payload.sub))
+          ? Number(payload.sub)
+          : 0;
+    const restored: Jwt = {
+      userId: parsedId,
+      username: payload.username ?? payload.sub ?? '',
+      email: payload.email ?? '',
+      accessToken,
+    };
+    this.sessionRestored$.next(restored);
+    return restored;
   }
 
   /**

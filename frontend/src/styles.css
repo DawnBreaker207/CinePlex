@@ -320,6 +320,45 @@ h1, h2, h3, .font-display {
   border-color: var(--color-border) !important;
   color: var(--color-surface) !important;
 }
+.ant-menu-light,
+.ant-menu-light .ant-menu-sub.ant-menu-inline {
+  background: transparent !important;
+  color: var(--color-text-secondary) !important;
+}
+.ant-menu-light .ant-menu-item,
+.ant-menu-light .ant-menu-submenu-title {
+  color: var(--color-text-secondary) !important;
+  border-radius: 0.75rem;
+}
+.ant-menu-light .ant-menu-item:hover,
+.ant-menu-light .ant-menu-submenu-title:hover,
+.ant-menu-light .ant-menu-submenu-active > .ant-menu-submenu-title {
+  background-color: var(--color-surface-elevated) !important;
+  color: var(--color-primary) !important;
+}
+.ant-menu-light .ant-menu-submenu-selected > .ant-menu-submenu-title {
+  color: var(--color-primary) !important;
+}
+.ant-menu-light .ant-menu-submenu-arrow::before,
+.ant-menu-light .ant-menu-submenu-arrow::after {
+  background: currentColor !important;
+}
+.ant-menu-submenu-popup > .ant-menu {
+  background-color: var(--color-surface-card) !important;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  color: var(--color-text-secondary) !important;
+}
+.dark .ant-menu-light .ant-menu-sub.ant-menu-inline {
+  background: color-mix(in srgb, var(--color-surface-elevated) 45%, transparent) !important;
+  border-radius: 0.75rem;
+}
+.dark .ant-menu-light .ant-menu-item:hover,
+.dark .ant-menu-light .ant-menu-submenu-title:hover,
+.dark .ant-menu-light .ant-menu-submenu-active > .ant-menu-submenu-title {
+  background-color: var(--color-surface-elevated) !important;
+  color: var(--color-primary) !important;
+}
 .ant-menu-light .ant-menu-item-selected {
   background-color: var(--color-primary-light) !important;
   color: var(--color-primary) !important;
