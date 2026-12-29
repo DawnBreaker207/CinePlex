@@ -11,7 +11,8 @@ import java.util.List;
 public interface OutboxRepository extends JpaRepository<Outbox, Long> {
 
     @Query(value = """
-            SELECT *
+            SELECT id, event_type, aggregate_type, exchange, routing_key, aggregate_id,
+                   payload, status, attempts, last_error, created_at, updated_at, version, retry_cycle
             FROM outbox
             WHERE status = :status
             ORDER BY created_at ASC

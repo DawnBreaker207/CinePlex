@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
@@ -38,7 +39,7 @@ public class CampaignServiceImpl implements CampaignService {
     private final Clock clock;
 
     private static final String PUBLIC_CAMPAIGNS_CACHE_KEY = "cineplex:campaigns:public";
-    private static final java.time.Duration PUBLIC_CAMPAIGNS_L2_TTL = java.time.Duration.ofSeconds(60);
+    private static final Duration PUBLIC_CAMPAIGNS_L2_TTL = Duration.ofSeconds(60);
 
     private void invalidatePublicCache() {
         AfterCommit.run("evict-public-campaigns", () -> twoTierCache.evict(PUBLIC_CAMPAIGNS_CACHE_KEY));

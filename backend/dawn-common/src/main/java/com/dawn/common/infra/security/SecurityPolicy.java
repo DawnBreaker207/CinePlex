@@ -4,6 +4,7 @@ import com.dawn.common.core.utils.SecurityUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -53,7 +54,7 @@ public class SecurityPolicy {
     public Long requireAuthenticated() {
         if (!enabled) return 1L;
         Long uid = SecurityUtils.getCurrentUserId();
-        if (uid == null) throw new org.springframework.security.access.AccessDeniedException("Not authenticated");
+        if (uid == null) throw new AccessDeniedException("Not authenticated");
         return uid;
     }
 }

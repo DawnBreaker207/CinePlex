@@ -36,8 +36,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 import java.util.Optional;
 
 @Slf4j
@@ -260,7 +263,7 @@ public class VoucherServiceImpl implements VoucherService {
     @Override
     @Transactional
     public VoucherCalculation redeemForCounter(String code, BigDecimal totalAmount) {
-        String normalized = code == null ? "" : code.trim().toUpperCase(java.util.Locale.ROOT);
+        String normalized = code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
         Voucher voucher = voucherRepository.findByCodeForUpdate(normalized)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.VOUCHER_NOT_FOUND.format()));
         Instant now = Instant.now(clock);
@@ -296,9 +299,9 @@ public class VoucherServiceImpl implements VoucherService {
     @Transactional
     public String issuePersonalVoucher(Long userId, BigDecimal fixedDiscount, int validDays) {
         Instant now = Instant.now(clock);
-        Instant expiresAt = now.plus(java.time.Duration.ofDays(Math.max(1, validDays)));
-        String code = "LOYALTY-" + java.util.UUID.randomUUID().toString().substring(0, 8)
-                .toUpperCase(java.util.Locale.ROOT);
+        Instant expiresAt = now.plus(Duration.ofDays(Math.max(1, validDays)));
+        String code = "LOYALTY-" + UUID.randomUUID().toString().substring(0, 8)
+                .toUpperCase(Locale.ROOT);
         Voucher voucher = voucherRepository.save(Voucher.builder()
                 .name("Đổi điểm thưởng CinePlex")
                 .code(code)

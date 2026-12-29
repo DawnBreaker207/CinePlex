@@ -39,6 +39,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -163,7 +164,7 @@ public class CounterSaleServiceImpl implements CounterSaleService {
         if (payMethod == null || payMethod.isBlank()) {
             return "CASH";
         }
-        String upper = payMethod.trim().toUpperCase(java.util.Locale.ROOT);
+        String upper = payMethod.trim().toUpperCase(Locale.ROOT);
         if (upper.startsWith("CARD")) {
             return "CARD";
         }

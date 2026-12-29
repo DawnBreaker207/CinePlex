@@ -21,6 +21,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -33,7 +34,7 @@ public class SeatLayoutServiceImpl implements SeatLayoutService {
 
     private final RoomRepository roomRepository;
     private final SeatTemplateRepository seatTemplateRepository;
-    private final com.dawn.common.core.service.AuditLogService auditLogService;
+    private final AuditLogService auditLogService;
 
     @Override
     @Transactional(readOnly = true)
@@ -204,7 +205,7 @@ public class SeatLayoutServiceImpl implements SeatLayoutService {
     }
 
     private String key(String rowLabel, Integer seatNumber) {
-        return rowLabel.trim().toUpperCase(java.util.Locale.ROOT) + "-" + seatNumber;
+        return rowLabel.trim().toUpperCase(Locale.ROOT) + "-" + seatNumber;
     }
 
     private void syncTotalSeats(Long roomId) {

@@ -318,7 +318,7 @@ public class ShowtimeServiceImpl implements ShowtimeService {
         return ShowtimeSchedulePolicy.calculateEndTime(start, durationMinutes);
     }
 
-    private java.math.BigDecimal vipPrice(java.math.BigDecimal price, java.math.BigDecimal requestedVipPrice) {
+    private BigDecimal vipPrice(BigDecimal price, BigDecimal requestedVipPrice) {
         return ShowtimeSchedulePolicy.resolveVipPrice(price, requestedVipPrice);
     }
 }

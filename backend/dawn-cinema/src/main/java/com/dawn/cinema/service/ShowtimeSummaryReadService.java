@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.Time;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Executors;
@@ -106,7 +107,7 @@ public class ShowtimeSummaryReadService {
         var rows = jdbcClient.sql("SELECT seat_type, price FROM seat_base_prices")
                 .query((rs, rowNum) -> Map.entry(rs.getString("seat_type"), rs.getBigDecimal("price")))
                 .list();
-        var map = new java.util.LinkedHashMap<String, BigDecimal>();
+        var map = new LinkedHashMap<String, BigDecimal>();
         for (var e : rows) {
             map.put(e.getKey(), e.getValue());
         }

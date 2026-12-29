@@ -29,7 +29,7 @@ public class RoomServiceImpl implements RoomService {
     private final RoomRepository roomRepository;
     private final TheaterRepository theaterRepository;
     private final SeatTemplateRepository seatTemplateRepository;
-    private final com.dawn.common.core.service.AuditLogService auditLogService;
+    private final AuditLogService auditLogService;
 
     @Override
     @Transactional(readOnly = true)

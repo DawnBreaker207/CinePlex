@@ -24,7 +24,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -99,7 +101,7 @@ public class CounterOpsServiceImpl implements CounterOpsService {
         if (cleaned.length() < 6 || cleaned.length() > 15) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.RESERVATION_INVALID_DATA.format());
         }
-        Instant cutoff = clock.instant().minus(java.time.Duration.ofDays(30));
+        Instant cutoff = clock.instant().minus(Duration.ofDays(30));
         return reservationRepository
                 .findTop20ByCustomerPhoneAndCreatedAtAfterAndIsDeletedFalseOrderByCreatedAtDesc(cleaned, cutoff)
                 .stream()

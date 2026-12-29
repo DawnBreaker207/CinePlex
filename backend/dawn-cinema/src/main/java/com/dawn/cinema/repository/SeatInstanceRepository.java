@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Repository
@@ -47,8 +48,8 @@ public interface SeatInstanceRepository extends JpaRepository<SeatInstance, Long
             WHERE s.showtimeId = :showtimeId AND s.status = 'AVAILABLE'
             """)
     int updatePricesForShowtime(@Param("showtimeId") Long showtimeId,
-                                @Param("price") java.math.BigDecimal price,
-                                @Param("vipPrice") java.math.BigDecimal vipPrice);
+                                @Param("price") BigDecimal price,
+                                @Param("vipPrice") BigDecimal vipPrice);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM SeatInstance s WHERE s.id IN :seatIds")

@@ -22,7 +22,9 @@ public class CampaignArticle {
     @Column(name = "article_id", nullable = false)
     private Long articleId;
 
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
     @NoArgsConstructor
     @AllArgsConstructor
     public static class PK implements Serializable {

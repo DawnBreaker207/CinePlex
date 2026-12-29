@@ -7,8 +7,10 @@ import com.dawn.common.core.constant.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -26,8 +28,8 @@ public class CampaignController {
     @GetMapping("/campaigns")
     @Operation(summary = "List active campaigns within their live window")
     public ResponseObject<List<CampaignResponse>> listPublic(
-            jakarta.servlet.http.HttpServletResponse response) {
-        response.setHeader(org.springframework.http.HttpHeaders.CACHE_CONTROL,
+            HttpServletResponse response) {
+        response.setHeader(HttpHeaders.CACHE_CONTROL,
                 "public, max-age=30, stale-while-revalidate=60");
         return ResponseObject.success(campaignService.listPublicActive());
     }

@@ -1,7 +1,9 @@
 package com.dawn.identity.controller;
 
+import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.PermissionKey;
 import com.dawn.common.core.dto.response.ResponseObject;
+import com.dawn.common.core.exception.wrapper.PermissionDeniedException;
 import com.dawn.common.core.utils.SecurityUtils;
 import com.dawn.identity.service.PermissionService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -38,8 +40,8 @@ public class PermissionController {
     public ResponseObject<Set<PermissionKey>> list(@PathVariable Long userId) {
         Long currentId = SecurityUtils.getCurrentUserId();
         if (!permissionService.isOwner(currentId)) {
-            throw new com.dawn.common.core.exception.wrapper.PermissionDeniedException(
-                    com.dawn.common.core.constant.ErrorCode.PERMISSION_NOT_ENOUGH);
+            throw new PermissionDeniedException(
+                    ErrorCode.PERMISSION_NOT_ENOUGH);
         }
         return ResponseObject.success(permissionService.listPermissions(userId));
     }

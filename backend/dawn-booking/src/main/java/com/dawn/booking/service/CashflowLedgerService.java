@@ -17,6 +17,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -76,7 +77,7 @@ public class CashflowLedgerService {
         Instant start = target.atStartOfDay(CINEMA_ZONE).toInstant();
         Instant end = target.plusDays(1).atStartOfDay(CINEMA_ZONE).toInstant();
 
-        Map<String, BigDecimal> byMethod = new java.util.LinkedHashMap<>();
+        Map<String, BigDecimal> byMethod = new LinkedHashMap<>();
         BigDecimal cashTicket = BigDecimal.ZERO;
         BigDecimal onlineGateway = BigDecimal.ZERO;
         BigDecimal refund = BigDecimal.ZERO;

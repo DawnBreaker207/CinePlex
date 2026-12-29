@@ -20,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -98,7 +99,7 @@ public class ShowtimeController {
     public ResponseObject<ShowtimeSummaryReadService.ShowtimeSummary> getShowtimeSummary(@PathVariable Long id) {
         return showtimeSummaryReadService.getSummary(id)
                 .map(ResponseObject::success)
-                .orElseGet(() -> ResponseObject.error(org.springframework.http.HttpStatus.NOT_FOUND, "Showtime not found"));
+                .orElseGet(() -> ResponseObject.error(HttpStatus.NOT_FOUND, "Showtime not found"));
     }
 
     @PostMapping()

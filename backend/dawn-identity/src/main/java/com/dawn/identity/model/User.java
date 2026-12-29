@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -67,5 +68,5 @@ public class User extends AbstractMappedEntity {
     private String termsVersion;
 
     @Column(name = "terms_accepted_at")
-    private java.time.Instant termsAcceptedAt;
+    private Instant termsAcceptedAt;
 }

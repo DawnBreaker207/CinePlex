@@ -34,7 +34,7 @@ public class TheaterServiceImpl implements TheaterService {
     private final TheaterRepository theaterRepository;
     private final ShowtimeRepository showtimeRepository;
     private final RoomRepository roomRepository;
-    private final com.dawn.common.core.service.AuditLogService auditLogService;
+    private final AuditLogService auditLogService;
 
     private Map<Long, List<Long>> showtimeIdsByTheater(List<Long> theaterIds) {
         return showtimeRepository.findShowtimeByTheaterIds(theaterIds).stream()

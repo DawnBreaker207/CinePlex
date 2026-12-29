@@ -25,7 +25,7 @@ public class RedisService {
 
     private final RedisTemplate<String, Object> redisTemplate;
     private final StringRedisTemplate stringRedisTemplate;
-    private DefaultRedisScript<List<Object>> scriptLockMulti;
+    private DefaultRedisScript<List> scriptLockMulti;
 
     private DefaultRedisScript<Long> scriptDeleteIfEquals;
 
@@ -33,16 +33,11 @@ public class RedisService {
     public void initScript() {
         this.scriptLockMulti = new DefaultRedisScript<>();
         this.scriptLockMulti.setLocation(new ClassPathResource("script/lock_seat.lua"));
-        this.scriptLockMulti.setResultType(listResultType());
+        this.scriptLockMulti.setResultType(List.class);
 
         this.scriptDeleteIfEquals = new DefaultRedisScript<>();
         this.scriptDeleteIfEquals.setLocation(new ClassPathResource("script/unlock_seat.lua"));
         this.scriptDeleteIfEquals.setResultType(Long.class);
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Class<List<Object>> listResultType() {
-        return (Class<List<Object>>) (Class<?>) List.class;
     }
 
 

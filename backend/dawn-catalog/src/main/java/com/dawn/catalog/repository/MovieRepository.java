@@ -16,7 +16,9 @@ import java.util.Optional;
 @Repository
 public interface MovieRepository extends JpaRepository<Movie, Long> {
     @Query(value = """
-            SELECT *
+            SELECT m.id, m.title, m.original_title, m.poster, m.backdrop, m.overview,
+                   m.duration, m.release_date, m.language, m.country, m.trailer_url,
+                   m.imdb_id, m.film_id, m.age_rating, m.is_active, m.created_at, m.updated_at
             FROM movie AS m
             WHERE
                 (:#{#movie.title} IS NULL OR m.title LIKE CONCAT ('%' , :#{#movie.title}, '%'))

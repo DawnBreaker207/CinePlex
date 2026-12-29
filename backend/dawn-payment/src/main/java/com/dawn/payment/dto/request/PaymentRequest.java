@@ -7,6 +7,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -23,5 +25,5 @@ public class PaymentRequest {
 
     // Snapshot of seats being paid for (C4 reconciliation). Nullable for
     // backward compatibility with clients that only send amount.
-    private java.util.List<Long> seatIds;
+    private List<Long> seatIds;
 }
