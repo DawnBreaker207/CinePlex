@@ -1,0 +1,40 @@
+<div class="admin-page space-y-5">
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-[var(--color-border)]">
+    <div>
+      <h1 class="text-lg font-semibold text-[var(--color-surface)] tracking-tight m-0">
+        {{ 'sidebar.accounts' | translate }}
+      </h1>
+    </div>
+  </div>
+
+  <div role="tablist" class="admin-segmented">
+    <button
+      type="button"
+      role="tab"
+      class="admin-segmented-btn h-9 px-3.5 inline-flex items-center gap-1.5"
+      [attr.aria-selected]="activeTab() === 'users'"
+      [attr.data-active]="activeTab() === 'users'"
+      (click)="setTab('users')"
+    >
+      <i-lucide name="users" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+      <span>{{ 'sidebar.users' | translate }}</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="admin-segmented-btn h-9 px-3.5 inline-flex items-center gap-1.5"
+      [attr.aria-selected]="activeTab() === 'permissions'"
+      [attr.data-active]="activeTab() === 'permissions'"
+      (click)="setTab('permissions')"
+    >
+      <i-lucide name="shield-check" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+      <span>{{ 'sidebar.permissions' | translate }}</span>
+    </button>
+  </div>
+
+  @if (activeTab() === 'permissions') {
+    <app-permission [embedded]="true" />
+  } @else {
+    <app-user [embedded]="true" />
+  }
+</div>

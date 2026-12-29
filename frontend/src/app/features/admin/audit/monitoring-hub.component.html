@@ -1,0 +1,43 @@
+<div class="admin-page space-y-5">
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-[var(--color-border)]">
+    <div>
+      <h1 class="text-lg font-semibold text-[var(--color-surface)] tracking-tight m-0">
+        {{ 'sidebar.monitoring' | translate }}
+      </h1>
+      <p class="text-xs text-[var(--color-muted)] m-0 mt-0.5">
+        {{ 'admin.audit.subtitle' | translate }}
+      </p>
+    </div>
+  </div>
+
+  <div role="tablist" class="admin-segmented">
+    <button
+      type="button"
+      role="tab"
+      class="admin-segmented-btn h-9 px-3.5 inline-flex items-center gap-1.5"
+      [attr.aria-selected]="activeTab() === 'audit'"
+      [attr.data-active]="activeTab() === 'audit'"
+      (click)="setTab('audit')"
+    >
+      <i-lucide name="scroll-text" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+      <span>{{ 'sidebar.audit' | translate }}</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="admin-segmented-btn h-9 px-3.5 inline-flex items-center gap-1.5"
+      [attr.aria-selected]="activeTab() === 'jobs'"
+      [attr.data-active]="activeTab() === 'jobs'"
+      (click)="setTab('jobs')"
+    >
+      <i-lucide name="clock" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+      <span>{{ 'sidebar.jobs' | translate }}</span>
+    </button>
+  </div>
+
+  @if (activeTab() === 'jobs') {
+    <app-batch-jobs [embedded]="true" />
+  } @else {
+    <app-audit [embedded]="true" />
+  }
+</div>
