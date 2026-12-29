@@ -5,5 +5,9 @@ import java.util.List;
 
 public interface CounterSalePaymentRecorder {
 
-    void recordCounterSalePayment(String reservationCode, BigDecimal amount, String method, List<Long> seatIds);
+    void recordCounterSalePayment(Long reservationPkId, String reservationCode, BigDecimal amount, String method, List<Long> seatIds);
+
+    default void recordCounterSalePayment(String reservationCode, BigDecimal amount, String method, List<Long> seatIds) {
+        recordCounterSalePayment(null, reservationCode, amount, method, seatIds);
+    }
 }

@@ -31,7 +31,7 @@ public class DashboardRepository {
         String sql = """
                 SELECT COALESCE(SUM(p.amount), 0) AS totalRevenue
                 FROM payment p
-                JOIN reservation r ON r.reservation_code = p.reservation_code
+                JOIN reservation r ON r.id = p.reservation_id
                     AND r.status = 'CONFIRMED'
                     AND r.is_deleted = false
                 JOIN showtime s ON s.id = r.showtime_id
@@ -169,7 +169,7 @@ public class DashboardRepository {
                 FROM
                     payment p
                 JOIN reservation r ON
-                    r.reservation_code = p.reservation_code
+                    r.id = p.reservation_id
                     AND r.status = 'CONFIRMED'
                     AND r.is_deleted = false
                 JOIN showtime s ON s.id = r.showtime_id
@@ -220,7 +220,7 @@ public class DashboardRepository {
                 LEFT JOIN (
                 	SELECT s.movie_id, SUM(p.amount) AS revenue
                 	FROM payment p
-                	JOIN reservation r ON r.reservation_code = p.reservation_code
+                	JOIN reservation r ON r.id = p.reservation_id
                         AND r.status = 'CONFIRMED' AND r.is_deleted = false
                 	JOIN showtime s ON s.id = r.showtime_id
                 	WHERE p.status = 'PAID'
@@ -262,7 +262,7 @@ public class DashboardRepository {
                 LEFT JOIN (
                 	SELECT rm.theater_id, SUM(p.amount) AS revenue
                 	FROM payment p
-                	JOIN reservation r ON r.reservation_code = p.reservation_code
+                	JOIN reservation r ON r.id = p.reservation_id
                         AND r.status = 'CONFIRMED' AND r.is_deleted = false
                 	JOIN showtime s ON s.id = r.showtime_id
                 	JOIN room rm ON rm.id = s.room_id
@@ -291,7 +291,7 @@ public class DashboardRepository {
                 FROM
                     payment p
                 JOIN reservation r ON
-                    r.reservation_code = p.reservation_code
+                    r.id = p.reservation_id
                     AND r.status = 'CONFIRMED'
                     AND r.is_deleted = false
                 WHERE
@@ -349,7 +349,7 @@ public class DashboardRepository {
                     -- revenue collected via payment gateway (grain: payment)
                     SELECT s.room_id, SUM(p.amount) AS paidValue
                     FROM payment p
-                    JOIN reservation r ON r.reservation_code = p.reservation_code
+                    JOIN reservation r ON r.id = p.reservation_id
                         AND r.status = 'CONFIRMED' AND r.is_deleted = FALSE
                     JOIN showtime s ON s.id = r.showtime_id
                     WHERE p.status = 'PAID'

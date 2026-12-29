@@ -72,6 +72,7 @@ class PaymentCheckoutService {
         String url = handler.createPaymentUrl(new CheckoutRequest(txnRef, req.getReservationId(), req.getAmount(), ip));
         Payment payment = Payment.builder()
                 .reservationId(req.getReservationId())
+                .reservationPkId(quote.reservationId())
                 .amount(BigDecimal.valueOf(req.getAmount()))
                 .method(resolveMethod(req.getPaymentType()))
                 .status(PaymentStatus.PENDING)
@@ -84,7 +85,7 @@ class PaymentCheckoutService {
         return PaymentResponse.builder().code("ok").message("success").paymentUrl(url).build();
     }
 
-    void recordCounterSalePayment(String reservationCode, BigDecimal amount, String method, List<Long> seatIds) {
+    void recordCounterSalePayment(Long reservationPkId, String reservationCode, BigDecimal amount, String method, List<Long> seatIds) {
         PaymentMethod resolvedMethod = PaymentMethod.CASH;
         if (method != null && !method.isBlank()) {
             try {
@@ -104,6 +105,7 @@ class PaymentCheckoutService {
         }
         paymentRepository.save(Payment.builder()
                 .reservationId(reservationCode)
+                .reservationPkId(reservationPkId)
                 .paymentIntentId(txnRef)
                 .txnRef(txnRef)
                 .amount(amount)

@@ -86,5 +86,9 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
                              @Param("confirmedStatus") ReservationStatus confirmedStatus,
                              @Param("collectedAt") Instant collectedAt,
                              @Param("collectedBy") Long collectedBy);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE Reservation r SET r.customerName = null, r.customerPhone = null WHERE r.userId = :userId")
+    int anonymizeCustomerPiiByUserId(@Param("userId") Long userId);
 }
 

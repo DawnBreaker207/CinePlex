@@ -59,7 +59,7 @@ class DashboardServiceImplTest {
             when(dashboardRepository.getTopTheaters(any(), any())).thenReturn(List.of(
                     TopTheaterResponse.builder().theaterName("Theater 1").ticketsSold(200L).totalRevenue(30000L).build()
             ));
-            when(dashboardRepository.getTotalRevenue(any(), any(), any(), any())).thenReturn(100000.0);
+            when(dashboardRepository.getTotalRevenueFromRollup(any(), any(), any(), any())).thenReturn(100000.0);
             when(dashboardRepository.getTicketsSold(any(), any(), any(), any())).thenReturn(500L);
             when(dashboardRepository.getActiveTheaters(any(), any(), any(), any())).thenReturn(3L);
             when(dashboardRepository.getSeatUtilization(any(), any(), any())).thenReturn(75.5);
@@ -91,7 +91,7 @@ class DashboardServiceImplTest {
         @Test
         @DisplayName("returns correct metrics from repository")
         void getMetrics_shouldReturnMetrics() {
-            when(dashboardRepository.getTotalRevenue(any(), any(), any(), any())).thenReturn(100000.0);
+            when(dashboardRepository.getTotalRevenueFromRollup(any(), any(), any(), any())).thenReturn(100000.0);
             when(dashboardRepository.getTicketsSold(any(), any(), any(), any())).thenReturn(500L);
             when(dashboardRepository.getActiveTheaters(any(), any(), any(), any())).thenReturn(3L);
             when(dashboardRepository.getSeatUtilization(any(), any(), any())).thenReturn(75.5);

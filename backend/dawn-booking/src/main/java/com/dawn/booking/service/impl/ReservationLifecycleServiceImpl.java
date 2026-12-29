@@ -99,6 +99,7 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
         reservationRepository.save(reservation);
 
         return PaymentQuote.builder()
+                .reservationId(reservation.getId())
                 .reservationCode(reservationCode)
                 .userId(userId)
                 .seatIds(seatIds)

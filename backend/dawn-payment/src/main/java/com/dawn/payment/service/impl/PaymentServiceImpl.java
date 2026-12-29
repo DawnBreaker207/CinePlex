@@ -113,8 +113,8 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     @Transactional
-    public void recordCounterSalePayment(String reservationCode, BigDecimal amount, String method, List<Long> seatIds) {
-        checkoutService().recordCounterSalePayment(reservationCode, amount, method, seatIds);
+    public void recordCounterSalePayment(Long reservationPkId, String reservationCode, BigDecimal amount, String method, List<Long> seatIds) {
+        checkoutService().recordCounterSalePayment(reservationPkId, reservationCode, amount, method, seatIds);
     }
 
     private PaymentCheckoutService checkoutService() {

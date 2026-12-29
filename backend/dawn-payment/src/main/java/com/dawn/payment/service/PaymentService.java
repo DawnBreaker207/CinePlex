@@ -30,5 +30,9 @@ public interface PaymentService {
 
     Optional<PaymentDetailDTO> findPaymentByReservationId(String reservationId);
 
-    void recordCounterSalePayment(String reservationCode, BigDecimal amount, String method, List<Long> seatIds);
+    void recordCounterSalePayment(Long reservationPkId, String reservationCode, BigDecimal amount, String method, List<Long> seatIds);
+
+    default void recordCounterSalePayment(String reservationCode, BigDecimal amount, String method, List<Long> seatIds) {
+        recordCounterSalePayment(null, reservationCode, amount, method, seatIds);
+    }
 }

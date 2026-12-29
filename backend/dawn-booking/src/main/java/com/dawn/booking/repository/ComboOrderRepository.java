@@ -28,4 +28,8 @@ public interface ComboOrderRepository extends JpaRepository<ComboOrder, Long> {
                               @Param("nextStatus") ComboOrder.Status nextStatus,
                               @Param("collectedAt") Instant collectedAt,
                               @Param("collectedBy") Long collectedBy);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE ComboOrder o SET o.customerName = null WHERE o.userId = :userId")
+    int anonymizeCustomerPiiByUserId(@Param("userId") Long userId);
 }

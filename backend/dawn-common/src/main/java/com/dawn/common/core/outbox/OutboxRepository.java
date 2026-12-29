@@ -1,6 +1,7 @@
 package com.dawn.common.core.outbox;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -18,6 +19,14 @@ public interface OutboxRepository extends JpaRepository<Outbox, Long> {
             FOR UPDATE SKIP LOCKED
             """, nativeQuery = true)
     List<Outbox> claimNextBatch(@Param("status") String status);
+
+    @Modifying
+    @Query(value = """
+            UPDATE outbox
+            SET status = 'PENDING', updated_at = :now
+            WHERE status = 'PROCESSING' AND updated_at < :staleCutoff
+            """, nativeQuery = true)
+    int reclaimStaleProcessing(@Param("staleCutoff") Instant staleCutoff, @Param("now") Instant now);
 
     boolean existsByEventTypeAndAggregateId(String eventType, String aggregateId);
 

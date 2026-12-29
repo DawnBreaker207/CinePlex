@@ -67,7 +67,7 @@ public class InvariantAuditJob {
                             WHERE r.status = 'CONFIRMED' AND r.is_deleted = 0
                               AND NOT EXISTS (
                                   SELECT 1 FROM payment p
-                                  WHERE p.reservation_code = r.reservation_code AND p.status = 'PAID'
+                                  WHERE p.reservation_id = r.id AND p.status = 'PAID'
                               )
                             """)
                     : count("""
@@ -75,19 +75,19 @@ public class InvariantAuditJob {
                             WHERE r.status = 'CONFIRMED' AND r.is_deleted = 0 AND r.updated_at >= ?
                               AND NOT EXISTS (
                                   SELECT 1 FROM payment p
-                                  WHERE p.reservation_code = r.reservation_code AND p.status = 'PAID'
+                                  WHERE p.reservation_id = r.id AND p.status = 'PAID'
                               )
                             """, since);
 
             long paidWithoutConfirmed = since == null
                     ? count("""
                             SELECT COUNT(*) FROM payment p
-                            JOIN reservation r ON r.reservation_code = p.reservation_code
+                            JOIN reservation r ON r.id = p.reservation_id
                             WHERE p.status = 'PAID' AND r.status NOT IN ('CONFIRMED', 'REFUNDED')
                             """)
                     : count("""
                             SELECT COUNT(*) FROM payment p
-                            JOIN reservation r ON r.reservation_code = p.reservation_code
+                            JOIN reservation r ON r.id = p.reservation_id
                             WHERE p.status = 'PAID' AND p.paid_at >= ? AND r.status NOT IN ('CONFIRMED', 'REFUNDED')
                             """, since);
 

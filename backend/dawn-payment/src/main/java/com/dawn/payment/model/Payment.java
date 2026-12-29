@@ -43,6 +43,9 @@ public class Payment extends AbstractMappedEntity {
     @Column(name = "reservation_code", nullable = false)
     private String reservationId;
 
+    @Column(name = "reservation_id")
+    private Long reservationPkId;
+
     @Column(name = "payment_intent_id", nullable = false)
     private String paymentIntentId;
 

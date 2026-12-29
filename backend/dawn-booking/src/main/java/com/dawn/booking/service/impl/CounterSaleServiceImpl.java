@@ -107,7 +107,7 @@ public class CounterSaleServiceImpl implements CounterSaleService {
         }
         ticketService.createTickets(reservation, seats);
         paymentRecorder.recordCounterSalePayment(
-                reservation.getReservationCode(), total, request.getPaymentMethod(), seatIds);
+                reservation.getId(), reservation.getReservationCode(), total, request.getPaymentMethod(), seatIds);
 
         // Online buyers watching this showtime see the seats disappear.
         notifications.seatsChangedAfterCommit(

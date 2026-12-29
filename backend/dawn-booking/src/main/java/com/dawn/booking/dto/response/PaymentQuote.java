@@ -12,6 +12,7 @@ import java.util.List;
  */
 @Builder
 public record PaymentQuote(
+        Long reservationId,
         String reservationCode,
         Long userId,
         List<Long> seatIds,

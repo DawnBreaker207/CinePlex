@@ -14,11 +14,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @Service
 @RequiredArgsConstructor
@@ -29,14 +32,15 @@ public class DashboardServiceImpl implements DashboardService {
     private final ObjectProvider<DashboardService> dashboardServiceProvider;
 
     @Override
+    @Transactional(readOnly = true)
     public DashboardResponse getSummary(DashboardFilterRequest req) {
-        try {
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
             DashboardService cachedQueries = dashboardServiceProvider.getObject();
-            CompletableFuture<MetricsResponse> metrics = CompletableFuture.supplyAsync(() -> cachedQueries.getMetrics(req));
-            CompletableFuture<List<RevenuePointResponse>> revenue = CompletableFuture.supplyAsync(() -> cachedQueries.getRevenueOverTime(req));
-            CompletableFuture<List<TopMovieResponse>> topMovie = CompletableFuture.supplyAsync(() -> cachedQueries.getTopMovies(req));
-            CompletableFuture<List<TopTheaterResponse>> topTheater = CompletableFuture.supplyAsync(() -> cachedQueries.getTopTheaters(req));
-            CompletableFuture<List<PaymentDistribution>> paymentDistribution = CompletableFuture.supplyAsync(() -> cachedQueries.getPaymentDistribution(req));
+            CompletableFuture<MetricsResponse> metrics = CompletableFuture.supplyAsync(() -> cachedQueries.getMetrics(req), executor);
+            CompletableFuture<List<RevenuePointResponse>> revenue = CompletableFuture.supplyAsync(() -> cachedQueries.getRevenueOverTime(req), executor);
+            CompletableFuture<List<TopMovieResponse>> topMovie = CompletableFuture.supplyAsync(() -> cachedQueries.getTopMovies(req), executor);
+            CompletableFuture<List<TopTheaterResponse>> topTheater = CompletableFuture.supplyAsync(() -> cachedQueries.getTopTheaters(req), executor);
+            CompletableFuture<List<PaymentDistribution>> paymentDistribution = CompletableFuture.supplyAsync(() -> cachedQueries.getPaymentDistribution(req), executor);
 
             CompletableFuture.allOf(metrics, revenue, topMovie, topTheater, paymentDistribution).get();
 
@@ -59,12 +63,13 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     @Cacheable(value = Constants.CACHE_DASHBOARD_METRICS, key = "#req.movieId + ':' + #req.theaterId + ':' + #req.startDate + ':' + #req.endDate")
     public MetricsResponse getMetrics(DashboardFilterRequest req) {
         LocalDate end = req.getEndDate() != null ? req.getEndDate() : LocalDate.now(clock);
         LocalDate start = req.getStartDate() != null ? req.getStartDate() : end.minusDays(Constants.DEFAULT_DASHBOARD_DAYS);
 
-        Double totalRevenue = dashboardRepository.getTotalRevenue(start, end, req.getMovieId(), req.getTheaterId());
+        Double totalRevenue = dashboardRepository.getTotalRevenueFromRollup(start, end, req.getMovieId(), req.getTheaterId());
         Long ticketSold = dashboardRepository.getTicketsSold(start, end, req.getMovieId(), req.getTheaterId());
         Long activeTheaters = dashboardRepository.getActiveTheaters(start, end, req.getMovieId(), req.getTheaterId());
         Double seatUtilization = dashboardRepository.getSeatUtilization(start, end, req.getTheaterId());
@@ -79,6 +84,7 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     @Cacheable(value = Constants.CACHE_DASHBOARD_REVENUE, key = "#req.movieId + ':' + #req.theaterId + ':' + #req.startDate + ':' + #req.endDate")
     public List<RevenuePointResponse> getRevenueOverTime(DashboardFilterRequest req) {
         LocalDate end = req.getEndDate() != null ? req.getEndDate() : LocalDate.now(clock);
@@ -88,6 +94,7 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     @Cacheable(value = Constants.CACHE_DASHBOARD_TOP_MOVIES, key = "#req.movieId + ':' + #req.theaterId + ':' + #req.startDate + ':' + #req.endDate")
     public List<TopMovieResponse> getTopMovies(DashboardFilterRequest req) {
         LocalDate end = req.getEndDate() != null ? req.getEndDate() : LocalDate.now(clock);
@@ -98,6 +105,7 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     @Cacheable(value = Constants.CACHE_DASHBOARD_TOP_THEATERS, key = "#req.movieId + ':' + #req.theaterId + ':' + #req.startDate + ':' + #req.endDate")
     public List<TopTheaterResponse> getTopTheaters(DashboardFilterRequest req) {
         LocalDate end = req.getEndDate() != null ? req.getEndDate() : LocalDate.now(clock);
@@ -108,6 +116,7 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     @Cacheable(value = Constants.CACHE_DASHBOARD_PAYMENT_DISTRIBUTION, key = "#req.movieId + ':' + #req.theaterId + ':' + #req.startDate + ':' + #req.endDate")
     public List<PaymentDistribution> getPaymentDistribution(DashboardFilterRequest req) {
         LocalDate end = req.getEndDate() != null ? req.getEndDate() : LocalDate.now(clock);

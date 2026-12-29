@@ -23,7 +23,7 @@ public class PaymentModuleApiImpl implements PaymentModuleApi, CounterSalePaymen
     }
 
     @Override
-    public void recordCounterSalePayment(String reservationCode, BigDecimal amount, String method, List<Long> seatIds) {
-        paymentService.recordCounterSalePayment(reservationCode, amount, method, seatIds);
+    public void recordCounterSalePayment(Long reservationPkId, String reservationCode, BigDecimal amount, String method, List<Long> seatIds) {
+        paymentService.recordCounterSalePayment(reservationPkId, reservationCode, amount, method, seatIds);
     }
 }

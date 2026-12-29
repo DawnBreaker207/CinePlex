@@ -1,6 +1,7 @@
 package com.dawn.identity.service.impl;
 
 import com.dawn.common.core.constant.URole;
+import com.dawn.common.core.dto.event.UserAnonymizedEvent;
 import com.dawn.common.core.exception.ApiException;
 import com.dawn.common.infra.security.TokenRevocationService;
 import com.dawn.identity.dto.response.NotificationPreferenceDto;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Clock;
@@ -37,11 +39,12 @@ class AccountPrivacyServiceImplTest {
     @Mock PasswordEncoder passwordEncoder;
     @Mock RefreshTokenService refreshTokenService;
     @Mock TokenRevocationService tokenRevocationService;
+    @Mock ApplicationEventPublisher eventPublisher;
 
     private AccountPrivacyServiceImpl service() {
         return new AccountPrivacyServiceImpl(
                 userRepository, prefRepository, passwordEncoder,
-                refreshTokenService, tokenRevocationService,
+                refreshTokenService, tokenRevocationService, eventPublisher,
                 Clock.fixed(Instant.parse("2026-12-29T10:00:00Z"), ZoneOffset.UTC));
     }
 
@@ -100,6 +103,7 @@ class AccountPrivacyServiceImplTest {
         assertThat(customer.getEmail()).isEqualTo("deleted_42@anonymized.local");
         assertThat(customer.getPhone()).isNull();
         assertThat(customer.getIsActive()).isFalse();
+        verify(eventPublisher).publishEvent(new UserAnonymizedEvent(42L));
         verify(refreshTokenService).revokeAllForUser(42L);
         verify(tokenRevocationService).revokeUser(42L);
     }

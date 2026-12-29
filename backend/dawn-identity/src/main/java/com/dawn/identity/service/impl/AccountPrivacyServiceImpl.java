@@ -4,6 +4,7 @@ import com.dawn.common.core.annotation.AuditLog;
 import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.LogConstant;
 import com.dawn.common.core.constant.URole;
+import com.dawn.common.core.dto.event.UserAnonymizedEvent;
 import com.dawn.common.core.exception.ApiException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
 import com.dawn.common.infra.security.TokenRevocationService;
@@ -15,6 +16,7 @@ import com.dawn.identity.repository.UserRepository;
 import com.dawn.identity.service.AccountPrivacyService;
 import com.dawn.identity.service.RefreshTokenService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -35,6 +37,7 @@ public class AccountPrivacyServiceImpl implements AccountPrivacyService {
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
     private final TokenRevocationService tokenRevocationService;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     @Override
@@ -101,6 +104,7 @@ public class AccountPrivacyServiceImpl implements AccountPrivacyService {
         user.setIsActive(false);
         user.setEmailVerified(false);
         userRepository.save(user);
+        eventPublisher.publishEvent(new UserAnonymizedEvent(userId));
 
         refreshTokenService.revokeAllForUser(userId);
         tokenRevocationService.revokeUser(userId);
