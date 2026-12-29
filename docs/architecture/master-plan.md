@@ -8,7 +8,7 @@ Historical technical debt snapshot (2026-12-28) is archived at [technical-debt-a
 
 ### 0.1. Mandatory Reading Order Before Editing Code
 1. `docs/architecture/overview.md` — 10-module Modular Monolith (`dawn-*`) & 3-phase booking flow.
-2. `docs/AGENTS.md` — Mandatory rules table and task-specific rule files (`docs/rules/`).
+2. `docs/agent/AGENTS.md` — Mandatory rules table and task-specific rule files (`docs/agent/rules/`).
 3. `docs/security/INVARIANTS.md` — Security and SRE invariants (`I1`–`I4`).
 4. `docs/architecture/master-plan.md` (this file) — Progress tracker and active phase gates.
 
@@ -55,7 +55,7 @@ CinePlex is a **Single-Brand B2C + B2E** cinema platform. Do **NOT** implement S
 | **Phase 5** | Frontend Conflicts, Bugs, Roles, Client & Admin Flows | `[x] Complete` | Verified: `roleGuard`, `/admin/ai-insights`, `mfa-settings`, `vietqr-checkout`, `forgot-password`, `reset-password`, `cancelReservation`/`cancelShowtime`, `AuthStore`, `AuthInterceptor`, `Chat`, `CheckIn`, `CounterSale` (+ `PosTicketsTabComponent`), `Rooms` (+ helpers), `Dashboard`, **0 `console.*`**, **0 `eslint-disable`**, **0 ESLint errors/warnings**, **167/167 Karma**, **4/4 Playwright visual audit PASS**. |
 | **Phase 6** | Frontend Architecture, UX Primitives & PWA | `[x] Complete` | Verified: interceptors (`loading`/`retry`/`cache`), `SeoService`, `A11yAnnouncer`, `RouteFocus`, SignalStore traits (`withPagination`, `withExhaustSubmit`, `withVisibilityPolling`, `withEntityFeed`), `injectUrlFilters`, `RafTickerBatcher`, `ProblemDetail` + `ServerErrorsDirective`, shared UI primitives, `withFetch()`, `manifest.webmanifest`, `robots.txt`; `ng build` **SUCCESS**. *(CSR + PWA manifest kept; `@angular/ssr` & `@angular/service-worker` deferred.)* |
 | **Phase 7** | Infra, Docker, Nginx, Observability, CI/CD & Perf Suite | `[x] Complete` | Verified: non-root Dockerfiles (Java 21 AppCDS `app.jsa`) + `.dockerignore`, `docker-compose.deploy.yml` & `docker-compose.scale.yml` (`ProxySQL`), Nginx + `security-headers.conf`, 4 Grafana dashboards + Prometheus alerts, `ci.yml` (Checkstyle, `-Pintegration`, Trivy `CRITICAL` gate) + `dependabot.yml`, `openapi-snapshot.json`, `smoke-test.ps1` PASS, `chaos-redis-drill.ps1`, ops & k6 scripts. |
-| **Phase 8** | Docs Sync, Runbooks & End-to-End Verification | `[x] Complete` | Verified: synced `overview.md`, `database-schema.md`, `api/endpoints.md`, `setup.md`, `INVARIANTS.md`, `docs/AGENTS.md`, `docs/rules/*`, runbooks, ADRs (`adr-001`, `adr-002`), `ONBOARDING.md`, `dev-accounts.md`, `migration-cutover-runbook.md`, `audit-checklist.md`. |
+| **Phase 8** | Docs Sync, Runbooks & End-to-End Verification | `[x] Complete` | Verified: synced `overview.md`, `database-schema.md`, `api/endpoints.md`, `setup.md`, `INVARIANTS.md`, `docs/agent/AGENTS.md`, `docs/agent/rules/*`, runbooks, ADRs (`adr-001`, `adr-002`), `ONBOARDING.md`, `dev-accounts.md`, `migration-cutover-runbook.md`, `audit-checklist.md`. |
 
 ## 2. Post-Branch Follow-ups
 

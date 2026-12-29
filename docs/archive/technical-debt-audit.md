@@ -20,7 +20,7 @@
 - [runtime-config.ts](../../frontend/src/app/core/config/runtime-config.ts) previously lacked an HTTP timeout during [app.config.ts](../../frontend/src/app/app.config.ts) initialization.
 - Frontend lint previously reported 28 warnings (sub-`xs` text in [info.component.html](../../frontend/src/app/features/client/profile/info/info.component.html) and native `<select>` in [theater.component.html](../../frontend/src/app/features/client/home/components/theater-modal/theater.component.html)).
 - [playwright.config.ts](../../frontend/playwright.config.ts) webServer previously started Angular only while [security.spec.ts](../../frontend/e2e/security.spec.ts) required port `8888`.
-- [workflow.md](../rules/workflow.md) and [testing.md](../rules/testing.md) previously included `&&` examples incompatible with Windows PowerShell 5.1.
+- [workflow.md](../agent/rules/workflow.md) and [testing.md](../agent/rules/testing.md) previously included `&&` examples incompatible with Windows PowerShell 5.1.
 
 ## Scope & Limitations
 - Read-only snapshot; no source edits were performed during that audit.

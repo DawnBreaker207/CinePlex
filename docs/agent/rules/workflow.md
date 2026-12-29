@@ -1,4 +1,4 @@
-# Standard Engineering Workflow (`docs/rules/workflow.md`)
+# Standard Engineering Workflow (`docs/agent/rules/workflow.md`)
 
 > 5-step execution workflow and quick verification commands for every task in CinePlex.
 

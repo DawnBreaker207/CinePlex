@@ -1,4 +1,4 @@
-# Documentation Rules (`docs/rules/docs.md`)
+# Documentation Rules (`docs/agent/rules/docs.md`)
 
 > Mandatory standards to read before creating, editing, or deleting any file in `docs/`.
 
@@ -9,7 +9,7 @@ Each file serves **one** primary audience and **one** clear purpose.
 | Type | Audience | Answers | Location |
 | --- | --- | --- | --- |
 | Central Index | Everyone | Where each document lives | `docs/INDEX.md` |
-| Governance & Rules | AI & Developer | How to work correctly | `docs/AGENTS.md`, `docs/rules/*` |
+| Governance & Rules | AI & Developer | How to work correctly | `docs/agent/AGENTS.md`, `docs/agent/rules/*` |
 | Business | Owner, AI | What the system **does** and its domain rules | `docs/business/*` |
 | UI & Design | Frontend, Design | UI specs, design system, product principles | `docs/design/*` |
 | Architecture & Data | AI, Developer | How the system is built, ADRs, schema, states | `docs/architecture/*`, `docs/architecture/adr/*` |

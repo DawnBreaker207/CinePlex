@@ -15,4 +15,4 @@
 - Backend compiles cleanly and `.\mvnw.cmd test` passes 100%.
 - When touching DB/Redis/Lua/retention/hot queries: also run `.\mvnw.cmd test-compile failsafe:integration-test failsafe:verify -Pintegration -pl dawn-web`.
 - When touching Frontend: `npm.cmd run lint`, `npm.cmd run build`, and `npx.cmd ng test --watch=false --browsers=ChromeHeadless` all pass.
-- Full strategy and invariant matrix (`I1`–`I4`, groups A–F): see [testing-strategy.md](../testing/testing-strategy.md).
+- Full strategy and invariant matrix (`I1`–`I4`, groups A–F): see [testing-strategy.md](../../testing/testing-strategy.md).

@@ -1,6 +1,6 @@
 # CinePlex Business Specification (`docs/business/user-story.md`)
 
-> Follows the standard structure in [docs.md](../rules/docs.md) §4. No class names, table names, or SQL appear in business descriptions.
+> Follows the standard structure in [docs.md](../agent/rules/docs.md) §4. No class names, table names, or SQL appear in business descriptions.
 
 ## 1. Goal
 

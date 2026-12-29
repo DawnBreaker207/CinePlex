@@ -4,7 +4,7 @@
 
 ## 1. Recommended Reading Order Before Coding
 
-1. [AGENTS.md](../AGENTS.md) & [docs/AGENTS.md](./AGENTS.md) — Active stack and mandatory workspace rules.
+1. [AGENTS.md](../AGENTS.md) & [docs/agent/AGENTS.md](./agent/AGENTS.md) — Active stack and mandatory workspace rules.
 2. [overview.md](./architecture/overview.md) — 10-module Modular Monolith architecture and 3-phase booking flow.
 3. [INVARIANTS.md](./security/INVARIANTS.md) — Security and SRE invariants (`I1`–`I4`).
 4. [INDEX.md](./INDEX.md) — Complete documentation index.

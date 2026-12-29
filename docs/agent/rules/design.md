@@ -1,4 +1,4 @@
-# Design System & UI Rules (`docs/rules/design.md`)
+# Design System & UI Rules (`docs/agent/rules/design.md`)
 
 > Visual design rules for CinePlex (Modern Cinema Crimson) covering color canvas, typography, geometry, and accessibility.
 

@@ -1,6 +1,6 @@
 # CinePlex Design System (`docs/design/design-system.md`)
 
-> Single source of truth for design tokens, Light/Dark Canvas themes, typography, geometry, and layout guardrails; synced with [design.md](../rules/design.md) and [styles.css](../../frontend/src/styles.css).
+> Single source of truth for design tokens, Light/Dark Canvas themes, typography, geometry, and layout guardrails; synced with [design.md](../agent/rules/design.md) and [styles.css](../../frontend/src/styles.css).
 
 ## Design Tokens
 

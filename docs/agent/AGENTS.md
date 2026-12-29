@@ -16,11 +16,11 @@
 
 | Task Type | Read |
 | --- | --- |
-| Any task modifying code or docs | `docs/rules/workflow.md` |
-| Creating, editing, or deleting docs in `docs/` | `docs/rules/docs.md` & `docs/INDEX.md` |
-| Code in `backend/` | `docs/rules/backend.md` |
-| Code in `frontend/` | `docs/rules/frontend.md` |
-| Writing or running tests (unit, ArchUnit, E2E) | `docs/rules/testing.md` |
+| Any task modifying code or docs | `docs/agent/rules/workflow.md` |
+| Creating, editing, or deleting docs in `docs/` | `docs/agent/rules/docs.md` & `docs/INDEX.md` |
+| Code in `backend/` | `docs/agent/rules/backend.md` |
+| Code in `frontend/` | `docs/agent/rules/frontend.md` |
+| Writing or running tests (unit, ArchUnit, E2E) | `docs/agent/rules/testing.md` |
 | Security, RBAC, payments, SRE | `docs/security/INVARIANTS.md` |
 | Upgrades, conflict resolution, or agent handoff | `docs/architecture/master-plan.md` |
 

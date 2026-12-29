@@ -1,4 +1,4 @@
-# Performance & Verification Rules (`docs/rules/performance-verification.md`)
+# Performance & Verification Rules (`docs/agent/rules/performance-verification.md`)
 
 > Mandatory build, static analysis, load-test, and visual verification gates before marking phases complete.
 

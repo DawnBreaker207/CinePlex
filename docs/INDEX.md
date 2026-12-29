@@ -1,31 +1,37 @@
 # CinePlex — Documentation Index (`docs/INDEX.md`)
 
-> Central lookup entry point for 100% of CinePlex documentation. Every file in `docs/` follows [docs.md](./rules/docs.md).
+> Central lookup entry point separating AI Agent behavioral instructions (`docs/agent/`) from Human & System reference documentation (`docs/`). Every file follows [docs.md](./agent/rules/docs.md).
 
-## 1. Governance & Rules (`docs/AGENTS.md`, `docs/rules/`)
+## Part A — For AI Agents (`docs/agent/`)
+
+Behavioral guardrails, forbidden patterns, and execution rules for AI agents and developers:
 
 | Document | Audience | Summary |
 | --- | --- | --- |
-| [AGENTS.md](./AGENTS.md) | AI & Developer | Active stack, mandatory rules table, and strictly forbidden actions |
+| [AGENTS.md](./agent/AGENTS.md) | AI & Developer | Active stack, mandatory rules table, and strictly forbidden actions |
+| [workflow.md](./agent/rules/workflow.md) | AI & Developer | 5-step engineering workflow, repo layout, and quick check commands |
+| [backend.md](./agent/rules/backend.md) | Backend | Modular Monolith, `*ModuleApi`, Flyway, Outbox, `AfterCommit`, `Clock` |
+| [frontend.md](./agent/rules/frontend.md) | Frontend | Angular 20 Zoneless, SignalStore + `withCallState()`, SSE resilience |
+| [design.md](./agent/rules/design.md) | Frontend, Design | Modern Cinema Crimson UI rules (palette, typography, anti box-soup) |
+| [testing.md](./agent/rules/testing.md) | QA & Developer | Unit tests, ArchUnit (`ModularArchitectureTest`), OpenAPI, E2E |
+| [performance-verification.md](./agent/rules/performance-verification.md) | Backend, SRE | Performance verification gates and regression prevention |
+| [docs.md](./agent/rules/docs.md) | Owner, AI | 5 anti-rot documentation rules and traceability IDs (`UC-xx`, `BR-xx`, `I1`–`I4`) |
+
+> Shared mandatory invariants for both AI Agents and Humans: [INVARIANTS.md](./security/INVARIANTS.md).
+
+## Part B — Human & System Reference (`docs/`)
+
+### 1. Onboarding, Business & Design (`docs/ONBOARDING.md`, `docs/business/`, `docs/design/`)
+
+| Document | Audience | Summary |
+| --- | --- | --- |
 | [ONBOARDING.md](./ONBOARDING.md) | New Developer | 15-minute local onboarding guide and quick verification commands |
-| [workflow.md](./rules/workflow.md) | AI & Developer | 5-step engineering workflow, repo layout, and quick check commands |
-| [backend.md](./rules/backend.md) | Backend | Modular Monolith, `*ModuleApi`, Flyway, Outbox, `AfterCommit`, `Clock` |
-| [frontend.md](./rules/frontend.md) | Frontend | Angular 20 Zoneless, SignalStore + `withCallState()`, SSE resilience |
-| [design.md](./rules/design.md) | Frontend, Design | Modern Cinema Crimson UI rules (palette, typography, anti box-soup) |
-| [testing.md](./rules/testing.md) | QA & Developer | Unit tests, ArchUnit (`ModularArchitectureTest`), OpenAPI, E2E |
-| [performance-verification.md](./rules/performance-verification.md) | Backend, SRE | Performance verification gates and regression prevention |
-| [docs.md](./rules/docs.md) | Owner, AI | 5 anti-rot documentation rules and traceability IDs (`UC-xx`, `BR-xx`, `I1`–`I4`) |
-
-## 2. Business & Design (`docs/business/`, `docs/design/`)
-
-| Document | Audience | Summary |
-| --- | --- | --- |
 | [user-story.md](./business/user-story.md) | Owner, AI | Goals, use cases `UC-01`..`UC-14`, business rules `BR-01`..`BR-12`, backlog `BL-01`..`BL-14` |
 | [ui-spec.md](./design/ui-spec.md) | Frontend, Design | UI specification, design system, and screen flows |
 | [design-system.md](./design/design-system.md) | Frontend, Design | Design tokens, Light/Dark Canvas, typography, and layout standards |
 | [product-principles.md](./design/product-principles.md) | Product, Design | User personas, brand personality, and UX principles |
 
-## 3. Architecture, Data & ADRs (`docs/architecture/`)
+### 2. Architecture, Data & ADRs (`docs/architecture/`)
 
 | Document | Audience | Summary |
 | --- | --- | --- |
@@ -36,7 +42,7 @@
 | [adr-001-db-scale-redesign-100m.md](./architecture/adr/adr-001-db-scale-redesign-100m.md) | Backend, DBA | ADR for 10M–100M schema redesign (`V18`), anti-bloat, and Expand-and-Contract |
 | [adr-002-long-term-storage-and-archival.md](./architecture/adr/adr-002-long-term-storage-and-archival.md) | Backend, SRE | ADR for 4-tier Hot/Warm/Cold/Backup-PITR archival (5–10 years) and Decree 13 |
 
-## 4. API & Testing (`docs/api/`, `docs/postman/`, `docs/testing/`)
+### 3. API & Testing (`docs/api/`, `docs/postman/`, `docs/testing/`)
 
 | Document | Audience | Summary |
 | --- | --- | --- |
@@ -45,7 +51,7 @@
 | [Environment.json](./postman/Environment.json) | QA, Developer | Sample Postman Environment |
 | [testing-strategy.md](./testing/testing-strategy.md) | QA, Backend, SRE | ISO/IEC/IEEE 29119 testing strategy (Unit, Testcontainers IT, k6, Chaos, Playwright) |
 
-## 5. Operations & Setup (`docs/operations/`)
+### 4. Operations & Setup (`docs/operations/`)
 
 | Document | Audience | Summary |
 | --- | --- | --- |
@@ -57,7 +63,7 @@
 | [incident-response-playbook.md](./operations/incident-response-playbook.md) | SRE, On-call | Operational incident response playbook |
 | [scale-10m-100m-benchmark-and-partitioning.md](./operations/scale-10m-100m-benchmark-and-partitioning.md) | Backend, DBA | 3M+ row MySQL benchmarks, keyset cursor, rollup, and partitioning strategy |
 
-## 6. Security & SRE (`docs/security/`)
+### 5. Security & SRE (`docs/security/`)
 
 | Document | Audience | Summary |
 | --- | --- | --- |
@@ -65,7 +71,7 @@
 | [rbac-pii-matrix.md](./security/rbac-pii-matrix.md) | Security, Backend | RBAC role matrix and PII handling policy |
 | [audit-checklist.md](./security/audit-checklist.md) | Security, Tech Lead | Pre-release security and compliance audit checklist |
 
-## 7. Historical Archive (`docs/archive/`)
+### 6. Historical Archive (`docs/archive/`)
 
 | Document | Audience | Summary |
 | --- | --- | --- |

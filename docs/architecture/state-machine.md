@@ -11,7 +11,7 @@ Enum: `ShowtimeStatus` (`ACTIVE`, `CANCELED`), stored on `showtime.status`.
 | From | To | Trigger | Guard & Side Effects |
 |---|---|---|---|
 | *(new)* | `ACTIVE` | `POST /api/v1/showtime` | Room & movie exist and `isActive = true`; no overlap in room (`checkNoOverlap` across day boundaries). Snapshots `seat_instance` rows. |
-| `ACTIVE` | `CANCELED` | `POST /api/v1/showtime/{id}/cancel` | Updates `status = 'CANCELED'`; publishes `ShowtimeCanceledEvent` via `AfterCommit.run(...)` (`docs/AGENTS.md` #8) to release held/booked seats and flag paid reservations for refund (`BR-03`). |
+| `ACTIVE` | `CANCELED` | `POST /api/v1/showtime/{id}/cancel` | Updates `status = 'CANCELED'`; publishes `ShowtimeCanceledEvent` via `AfterCommit.run(...)` (`docs/agent/AGENTS.md` #8) to release held/booked seats and flag paid reservations for refund (`BR-03`). |
 
 **Enforcement (`BR-09`, `BR-10`)**:
 - Public/client listings (`includePast = false`) exclude `CANCELED` showtimes and showtimes past the 15-minute online cutoff.
