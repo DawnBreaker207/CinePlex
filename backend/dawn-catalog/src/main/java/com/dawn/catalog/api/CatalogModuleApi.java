@@ -26,6 +26,12 @@ public interface CatalogModuleApi {
      */
     boolean tryRedeemVoucher(String code, Long userId, String reservationCode);
 
+    /** Atomically validates and decrements stock for a walk-in counter sale (no cashier user_voucher row). */
+    VoucherCalculation redeemVoucherForCounter(String code, BigDecimal totalAmount);
+
+    /** Issues a single-use personal fixed-discount voucher claimed in the user's wallet (BL-08 loyalty redeem). */
+    String issuePersonalVoucher(Long userId, BigDecimal fixedDiscount, int validDays);
+
     /** Undoes {@link #tryRedeemVoucher} for a booking that was confirmed and is now canceled. */
     void releaseVoucherRedemption(String code, Long userId, String reservationCode);
 

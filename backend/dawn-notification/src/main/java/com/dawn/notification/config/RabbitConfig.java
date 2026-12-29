@@ -131,6 +131,25 @@ public class RabbitConfig {
     }
 
     @Bean
+    public Queue queueWaitlistAvailable() {
+        return notificationQueue(RabbitMQConstants.QUEUE_NOTIFICATION_WAITLIST_AVAILABLE,
+                RabbitMQConstants.QUEUE_NOTIFICATION_WAITLIST_AVAILABLE_DLQ);
+    }
+
+    @Bean
+    public Queue queueWaitlistAvailableDlq() {
+        return QueueBuilder.durable(RabbitMQConstants.QUEUE_NOTIFICATION_WAITLIST_AVAILABLE_DLQ).build();
+    }
+
+    @Bean
+    public Binding bindingWaitlistAvailable(Queue queueWaitlistAvailable, TopicExchange exchange) {
+        return BindingBuilder
+                .bind(queueWaitlistAvailable)
+                .to(exchange)
+                .with(RabbitMQConstants.RK_NOTIFICATION_WAITLIST_AVAILABLE);
+    }
+
+    @Bean
     public Declarables notificationDlqBindings(
             @Qualifier("queueNotifyDlq")
             Queue queueNotifyDlq,
@@ -142,6 +161,8 @@ public class RabbitConfig {
             Queue queuePasswordResetDlq,
             @Qualifier("queueShowtimeCanceledDlq")
             Queue queueShowtimeCanceledDlq,
+            @Qualifier("queueWaitlistAvailableDlq")
+            Queue queueWaitlistAvailableDlq,
             @Qualifier("notificationDlx")
             DirectExchange notificationDlx) {
         return new Declarables(
@@ -162,7 +183,11 @@ public class RabbitConfig {
                 deadLetterBinding(queueShowtimeCanceledDlq, notificationDlx,
                         RabbitMQConstants.QUEUE_NOTIFICATION_SHOWTIME_CANCELED_DLQ),
                 deadLetterBinding(queueShowtimeCanceledDlq, notificationDlx,
-                        RabbitMQConstants.RK_NOTIFICATION_SHOWTIME_CANCELED));
+                        RabbitMQConstants.RK_NOTIFICATION_SHOWTIME_CANCELED),
+                deadLetterBinding(queueWaitlistAvailableDlq, notificationDlx,
+                        RabbitMQConstants.QUEUE_NOTIFICATION_WAITLIST_AVAILABLE_DLQ),
+                deadLetterBinding(queueWaitlistAvailableDlq, notificationDlx,
+                        RabbitMQConstants.RK_NOTIFICATION_WAITLIST_AVAILABLE));
     }
 
     @Bean

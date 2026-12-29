@@ -68,6 +68,16 @@ public class CatalogModuleApiImpl implements CatalogModuleApi {
     }
 
     @Override
+    public VoucherCalculation redeemVoucherForCounter(String code, BigDecimal totalAmount) {
+        return voucherService.redeemForCounter(code, totalAmount);
+    }
+
+    @Override
+    public String issuePersonalVoucher(Long userId, BigDecimal fixedDiscount, int validDays) {
+        return voucherService.issuePersonalVoucher(userId, fixedDiscount, validDays);
+    }
+
+    @Override
     public void releaseVoucherRedemption(String code, Long userId, String reservationCode) {
         voucherService.releaseRedemption(code, userId, reservationCode);
     }

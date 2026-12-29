@@ -10,6 +10,7 @@ import com.dawn.booking.model.Reservation;
 import com.dawn.booking.model.ReservationChannel;
 import com.dawn.booking.combo.repository.ReservationComboRepository;
 import com.dawn.booking.repository.ReservationRepository;
+import com.dawn.booking.service.LoyaltyService;
 import com.dawn.booking.service.ReservationLifecycleService;
 import com.dawn.booking.service.ReservationRedisService;
 import com.dawn.booking.service.ReservationStateMachine;
@@ -58,6 +59,7 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
     private final CinemaModuleApi cinemaApi;
     private final CatalogModuleApi catalogApi;
     private final ReservationCancellationService cancellationService;
+    private final LoyaltyService loyaltyService;
     private final Clock clock;
 
     // ------------------------------------------------------------------ pricing
@@ -176,6 +178,7 @@ public class ReservationLifecycleServiceImpl implements ReservationLifecycleServ
         reservation.setIsPaid(true);
         Reservation confirmed = reservationRepository.saveAndFlush(reservation);
         ticketService.createTickets(confirmed, seats);
+        loyaltyService.earnForReservation(confirmed.getUserId(), confirmed.getTotalAmount(), confirmed.getReservationCode());
 
         AfterCommit.run("release hold " + reservationCode, () -> redis.cleanupRedisLocks(reservationCode, seats));
         notifications.seatsChangedAfterCommit(

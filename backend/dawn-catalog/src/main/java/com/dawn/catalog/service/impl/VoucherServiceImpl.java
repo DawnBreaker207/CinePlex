@@ -1,6 +1,7 @@
 package com.dawn.catalog.service.impl;
 
 import com.dawn.catalog.constant.DiscountType;
+import com.dawn.catalog.constant.VoucherType;
 import com.dawn.catalog.dto.request.VoucherRequest;
 import com.dawn.catalog.dto.response.UserVoucherResponse;
 import com.dawn.catalog.dto.response.VoucherCalculation;
@@ -254,6 +255,74 @@ public class VoucherServiceImpl implements VoucherService {
                     code, reservationCode);
         }
         return taken;
+    }
+
+    @Override
+    @Transactional
+    public VoucherCalculation redeemForCounter(String code, BigDecimal totalAmount) {
+        String normalized = code == null ? "" : code.trim().toUpperCase(java.util.Locale.ROOT);
+        Voucher voucher = voucherRepository.findByCodeForUpdate(normalized)
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.VOUCHER_NOT_FOUND.format()));
+        Instant now = Instant.now(clock);
+        validateVoucherBasic(voucher, now);
+        if (voucher.getQuantityUsed() >= voucher.getQuantityTotal()) {
+            throw new InvalidRequestException(ErrorCode.VOUCHER_OUT_OF_STOCK.format());
+        }
+        if (totalAmount.compareTo(voucher.getMinOrderValue()) < 0) {
+            throw new InvalidRequestException(ErrorCode.MIN_ORDER_NOT_MET.format());
+        }
+        if (voucher.getCampaignId() != null) {
+            campaignRepository.findByIdForUpdate(voucher.getCampaignId()).ifPresent(c -> {
+                if (c.getPerUserLimit() != null && c.getPerUserLimit() > 0) {
+                    throw new InvalidRequestException(ErrorCode.VOUCHER_MAX_PER_USER.format());
+                }
+            });
+        }
+        int updated = voucherRepository.useVoucher(normalized, now);
+        if (updated == 0) {
+            throw new InvalidRequestException(ErrorCode.VOUCHER_CONFLICT.format());
+        }
+        BigDecimal discountAmount = VoucherDiscountPolicy.computeDiscount(voucher, totalAmount);
+        BigDecimal finalAmount = totalAmount.subtract(discountAmount).max(BigDecimal.ZERO);
+        return VoucherCalculation.builder()
+                .code(voucher.getCode())
+                .originalAmount(totalAmount)
+                .discountAmount(discountAmount)
+                .finalAmount(finalAmount)
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public String issuePersonalVoucher(Long userId, BigDecimal fixedDiscount, int validDays) {
+        Instant now = Instant.now(clock);
+        Instant expiresAt = now.plus(java.time.Duration.ofDays(Math.max(1, validDays)));
+        String code = "LOYALTY-" + java.util.UUID.randomUUID().toString().substring(0, 8)
+                .toUpperCase(java.util.Locale.ROOT);
+        Voucher voucher = voucherRepository.save(Voucher.builder()
+                .name("Đổi điểm thưởng CinePlex")
+                .code(code)
+                .startAt(now)
+                .endAt(expiresAt)
+                .quantityTotal(1)
+                .quantityUsed(1)
+                .minOrderValue(BigDecimal.ZERO)
+                .discountType(DiscountType.FIXED)
+                .discountValue(fixedDiscount)
+                .category(VoucherType.SYSTEM)
+                .status(VoucherStatus.ACTIVE)
+                .maxPerUser(1)
+                .build());
+        userVoucherRepository.save(UserVoucher.builder()
+                .userId(userId)
+                .voucherId(voucher.getId())
+                .code(code)
+                .claimed(true)
+                .status(UserVoucherStatus.AVAILABLE)
+                .claimedAt(now)
+                .expiredAt(expiresAt)
+                .build());
+        return code;
     }
 
     @Override

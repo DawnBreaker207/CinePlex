@@ -46,6 +46,10 @@ public class RabbitMQConstants {
     public static final String QUEUE_NOTIFICATION_SHOWTIME_CANCELED = "notification.showtime.canceled";
     public static final String QUEUE_NOTIFICATION_SHOWTIME_CANCELED_DLQ = "notification.showtime.canceled.dlq";
 
+    public static final String RK_NOTIFICATION_WAITLIST_AVAILABLE = "notification.waitlist.available";
+    public static final String QUEUE_NOTIFICATION_WAITLIST_AVAILABLE = "notification.waitlist.available";
+    public static final String QUEUE_NOTIFICATION_WAITLIST_AVAILABLE_DLQ = "notification.waitlist.available.dlq";
+
     // Showtime cancellation listener
     public static final String EXCHANGE_CINEMA_DLX = "cinema.dlx";
     public static final String QUEUE_CINEMA_SHOWTIME_CANCELED_DLQ = "cinema.showtime.canceled.dlq";

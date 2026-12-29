@@ -117,6 +117,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/movie/tmdb/**").authenticated()
                 .requestMatchers(HttpMethod.GET,
                         "/api/v1/movie/**",
+                        "/api/v1/movies/*/reviews",
                         "/api/v1/article/**",
                         "/api/v1/theater/**",
                         "/api/v1/showtime/**",
@@ -127,6 +128,7 @@ public class SecurityConfig {
                         "/api/v1/combos",
                         "/api/v1/campaigns",
                         "/api/v1/pricing",
+                        "/api/v1/pricing/matrix",
                         "/api/v1/pricing/quote",
                         "/api/v1/rooms/**").permitAll()
                 .anyRequest().authenticated();

@@ -116,4 +116,20 @@ public class EmailService {
         mailSender.send(messagePreparator);
     }
 
+    public void sendWaitlistSeatAvailableEmail(String to, String movieTitle, String showtimeInfo, int seatsFreed) {
+        MimeMessagePreparator messagePreparator = mimeMessage -> {
+            MimeMessageHelper messageHelper = new MimeMessageHelper(mimeMessage, true);
+            messageHelper.setFrom(fromAddress);
+            messageHelper.setTo(to);
+            messageHelper.setSubject("[CinePlex] Seats available / Có ghế trống cho suất chiếu bạn đang chờ");
+            messageHelper.setText(
+                    "<p>Good news! " + seatsFreed + " seat(s) just opened up for \""
+                            + HtmlUtils.htmlEscape(movieTitle) + "\" (" + HtmlUtils.htmlEscape(showtimeInfo) + ").</p>"
+                            + "<p>Book quickly on CinePlex before they are taken!</p>",
+                    true);
+        };
+
+        mailSender.send(messagePreparator);
+    }
+
 }
