@@ -38,13 +38,15 @@ export class MovieChartComponent {
       xAxis: {
         type: 'value',
         boundaryGap: [0, 0.01],
+        axisLabel: { color: CHART_COLORS.textSecondary() },
         splitLine: {
-          lineStyle: { type: 'dashes', color: CHART_COLORS.border() },
+          lineStyle: { type: 'dashed', color: CHART_COLORS.border() },
         },
       },
       yAxis: {
         type: 'category',
         data: name,
+        axisLabel: { color: CHART_COLORS.textSecondary() },
         axisLine: { show: false },
         axisTick: { show: false },
       },

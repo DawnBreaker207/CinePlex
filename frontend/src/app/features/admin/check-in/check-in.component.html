@@ -3,14 +3,14 @@
     <!-- HEADER -->
     <div class="text-center sm:text-left mb-8">
       <div class="flex items-center gap-3 justify-center sm:justify-start mb-2">
-        <div class="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-xl">
-          <nz-icon nzType="scan" nzTheme="outline" />
+        <div class="w-10 h-10 rounded-xl bg-primary/12 flex items-center justify-center text-primary dark:text-[#fb7185] text-xl">
+          <nz-icon nzType="scan" nzTheme="outline" aria-hidden="true" />
         </div>
-        <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 m-0">
+        <h1 class="text-2xl sm:text-3xl font-bold text-[var(--color-surface)] m-0">
           {{ 'checkin.title' | translate }}
         </h1>
       </div>
-      <p class="text-sm text-gray-500 dark:text-gray-400 m-0">
+      <p class="text-sm text-[var(--color-muted)] m-0">
         {{ 'checkin.subtitle' | translate }}
       </p>
     </div>
@@ -24,9 +24,9 @@
         <button
           type="button"
           (click)="toggleCamera()"
-          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-gray-100 hover:bg-gray-200 dark:bg-white/5 dark:hover:bg-white/10 text-gray-700 dark:text-gray-300 border border-transparent dark:border-white/10 cursor-pointer transition-colors"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[var(--color-surface-elevated)] hover:bg-[var(--color-card-hover)] text-[var(--color-surface)] border-0 cursor-pointer transition-colors"
         >
-          <nz-icon [nzType]="cameraOpen() ? 'close-circle' : 'camera'" />
+          <nz-icon [nzType]="cameraOpen() ? 'close-circle' : 'camera'" aria-hidden="true" />
           {{ cameraOpen() ? 'Đóng camera' : 'Quét Camera / QR' }}
         </button>
       </div>
@@ -51,7 +51,7 @@
           <div class="absolute bottom-4 right-4 w-6 h-6 border-b-2 border-r-2 border-primary z-10"></div>
 
           <!-- Laser Scan Line -->
-          <div class="w-56 h-0.5 bg-gradient-to-r from-transparent via-red-500 to-transparent shadow-[0_0_12px_#ff0033] animate-pulse z-10"></div>
+          <div class="w-56 h-0.5 bg-gradient-to-r from-transparent via-primary to-transparent shadow-[0_0_12px_rgba(225,29,72,0.85)] animate-pulse z-10"></div>
 
           @if (cameraError(); as cErr) {
             <div class="absolute inset-0 bg-black/80 flex items-center justify-center p-4 text-center z-20">
@@ -80,7 +80,7 @@
         <button
           nz-button
           nzType="primary"
-          class="h-12 px-6 rounded-xl font-bold uppercase tracking-wider text-xs bg-primary hover:bg-primary-dark border-none shadow-md cursor-pointer shrink-0"
+          class="h-12 px-7 rounded-full font-semibold text-sm border-none cursor-pointer shrink-0"
           [nzLoading]="loading()"
           (click)="search()"
         >
@@ -146,12 +146,12 @@
             nzType="primary"
             nzBlock
             nzSize="large"
-            class="h-12 rounded-xl font-bold text-sm bg-success hover:bg-success/90 border-none cursor-pointer flex items-center justify-center gap-2"
+            class="h-12 rounded-full font-semibold text-sm bg-[#15803d]! hover:bg-[#166534]! text-white! border-none cursor-pointer flex items-center justify-center gap-2"
             [nzLoading]="loading()"
             [disabled]="loading()"
             (click)="confirm()"
           >
-            <nz-icon nzType="check-circle" nzTheme="fill" class="text-xl" />
+            <nz-icon nzType="check-circle" nzTheme="fill" class="text-xl" aria-hidden="true" />
             {{ 'checkin.confirm' | translate }}
           </button>
         }

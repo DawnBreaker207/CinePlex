@@ -29,7 +29,12 @@ export class PaymentChartComponent {
       tooltip: {
         trigger: 'item',
       },
-      legend: { bottom: '0%', left: 'center', icon: 'circle' },
+      legend: {
+        bottom: '0%',
+        left: 'center',
+        icon: 'circle',
+        textStyle: { color: CHART_COLORS.textSecondary() },
+      },
       series: [
         {
           name: 'Payment Type',

@@ -151,7 +151,7 @@
                     <div
                       class="text-xs text-gray-500 dark:text-gray-400 font-normal"
                     >
-                      ({{ "voucher.max" | translate }} :{{
+                      ({{ "voucher.max" | translate }}: {{
                         item.maxDiscountAmount | currencyFormat
                       }})
                     </div>
@@ -167,21 +167,21 @@
                     <span class="text-gray-500 dark:text-gray-400"
                       >{{ "voucher.used" | translate }}</span
                     >
-                    <span class="font-medium text-gray-700 dark:text-gray-300"
-                      >{{ item.quantityUsed }}/{{ item.quantityTotal }}</span
+                    <span class="font-medium tabular-nums text-[var(--color-text-secondary)]"
+                      >{{ item.quantityUsed || 0 }} / {{ item.quantityTotal || 0 }}</span
                     >
                   </div>
                   <nz-progress
                     [nzPercent]="
-                      item.quantityTotal > 0
-                        ? (item.quantityUsed / item.quantityTotal) * 100
+                      (item.quantityTotal || 0) > 0
+                        ? ((item.quantityUsed || 0) / item.quantityTotal) * 100
                         : 0
                     "
                     [nzShowInfo]="false"
                     nzSize="small"
                     [nzStrokeColor]="
-                      item.quantityTotal > 0 &&
-                      item.quantityUsed / item.quantityTotal >= 1
+                      (item.quantityTotal || 0) > 0 &&
+                      (item.quantityUsed || 0) / item.quantityTotal >= 1
                         ? chartColors.danger()
                         : chartColors.primary()
                     "

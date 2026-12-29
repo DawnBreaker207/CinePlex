@@ -45,8 +45,9 @@
         />
         <button
           nz-button
+          type="button"
           nzType="default"
-          class="rounded-lg mt-2"
+          class="rounded-full mt-2"
           [nzLoading]="uploading()"
           (click)="thumbFile.click()"
         >
@@ -142,15 +143,15 @@
   <div
     class="absolute bottom-0 left-0 w-full bg-white dark:bg-surface-card border-t border-gray-200 dark:border-gray-700 p-4 flex justify-end gap-3 z-50 shadow-md"
   >
-    <button nz-button nzType="default" (click)="close()">
+    <button nz-button type="button" nzType="default" (click)="close()">
       {{ "common.cancel" | translate }}
     </button>
     <button
       nz-button
+      type="submit"
       nzType="primary"
       [nzLoading]="isLoading()"
       [disabled]="form.invalid || isLoading()"
-      (click)="submit()"
     >
       {{
         (nzData.isEditMode ? "article.form.update" : "article.form.publish")

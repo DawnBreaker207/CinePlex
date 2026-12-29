@@ -129,7 +129,7 @@
         } @else {
           <!-- CINEMA SCREEN CURVE -->
           <div class="relative my-6 max-w-lg mx-auto">
-            <div class="h-2 rounded-t-full bg-gradient-to-r from-transparent via-primary/80 to-transparent shadow-[0_0_20px_rgba(229,9,20,0.5)]"></div>
+            <div class="h-2 rounded-t-full bg-gradient-to-r from-transparent via-primary/80 to-transparent shadow-[0_0_20px_rgba(225,29,72,0.5)]"></div>
             <p class="text-center text-xs tracking-widest uppercase font-black text-slate-400 dark:text-gray-400 mt-2">
               Màn hình chiếu • Screen
             </p>
@@ -210,10 +210,10 @@
 
     <!-- RIGHT PANEL (4 COLS): CART, CUSTOMER & CHECKOUT -->
     <div class="lg:col-span-4 space-y-6">
-      <div class="p-5 rounded-2xl bg-white dark:bg-surface-card border border-slate-200 dark:border-white/10 shadow-lg space-y-5 sticky top-4">
+      <div class="p-4 rounded-2xl bg-surface-card border border-[var(--color-border)] shadow-lg space-y-3.5 sticky top-4">
         
         <!-- CART HEADER -->
-        <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-white/10">
+        <div class="flex items-center justify-between pb-3 border-b border-[var(--color-border)]">
           <div class="flex items-center gap-2">
             <nz-icon nzType="shopping-cart" class="text-lg text-primary" />
             <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">
@@ -388,7 +388,7 @@
           type="button"
           (click)="submitCounterSale()"
           [disabled]="selectedSeats().length === 0 || !selectedShowtime() || submitting()"
-          class="w-full py-3.5 rounded-xl font-black text-sm uppercase tracking-wider bg-primary hover:bg-primary-hover active:scale-[0.98] text-white shadow-lg shadow-primary/20 transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 border-0 cursor-pointer"
+          class="w-full h-11 rounded-full font-semibold text-sm bg-primary hover:bg-primary-dark active:scale-[0.98] text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 border-0 cursor-pointer"
         >
           @if (submitting()) {
             <nz-spin nzSimple [nzSize]="'small'"></nz-spin>
@@ -505,7 +505,7 @@
           <button
             type="button"
             (click)="startNewSale()"
-            class="flex-1 py-3 rounded-xl font-bold text-xs uppercase tracking-wider bg-primary text-white hover:bg-primary-hover transition-all flex items-center justify-center gap-2 border-0 cursor-pointer shadow-md"
+            class="flex-1 h-11 rounded-full font-semibold text-xs uppercase tracking-wider bg-primary text-white hover:bg-primary-dark transition-all flex items-center justify-center gap-2 border-0 cursor-pointer"
           >
             <nz-icon nzType="plus" nzTheme="outline" class="text-base" />
             <span>TẠO ĐƠN MỚI</span>

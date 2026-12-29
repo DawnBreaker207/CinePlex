@@ -25,7 +25,6 @@ import { NavbarComponent } from './navbar/navbar.component';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ChatComponent } from '@shared/components/chat/chat.component';
 import { SocketService } from '@core/services/socket/socket.service';
 import { AuthService } from '@core/auth/auth.service';
 import { ADMIN_ENTRY_ROLES, MANAGER_ROLES, PRIVILEGED_ROLES } from '@core/constants/enum';
@@ -48,7 +47,6 @@ export interface Breadcrumb {
     SidebarComponent,
     NavbarComponent,
     TranslatePipe,
-    ChatComponent,
   ],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.css',
@@ -95,7 +93,8 @@ export class AdminLayoutComponent implements OnInit {
   // Mobile fallback: the sider is hidden below md, so the same destinations
   // ride a horizontal strip. Labels/icons mirror sidebar.component.html.
   private readonly allMobileNav = [
-    { path: '/admin/dashboard', icon: 'appstore', label: 'sidebar.statistics', roles: MANAGER_ROLES },
+    { path: '/admin/dashboard', icon: 'dashboard', label: 'sidebar.statistics', roles: MANAGER_ROLES },
+    { path: '/admin/ai-insights', icon: 'radar-chart', label: 'sidebar.aiInsights', roles: MANAGER_ROLES },
     { path: '/admin/pos', icon: 'shopping-cart', label: 'sidebar.pos', roles: ADMIN_ENTRY_ROLES },
     { path: '/admin/checkin', icon: 'scan', label: 'sidebar.checkin', roles: ADMIN_ENTRY_ROLES },
     { path: '/admin/movie', icon: 'play-square', label: 'common.movies', roles: MANAGER_ROLES },

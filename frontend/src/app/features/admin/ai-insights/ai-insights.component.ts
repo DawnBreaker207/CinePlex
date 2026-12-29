@@ -1,3 +1,4 @@
+import { catchError, forkJoin, of } from 'rxjs';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
@@ -52,6 +53,7 @@ interface DemandSegment {
       <nz-card nzTitle="Customer Demand Segments">
         <app-async-view
           [loading]="loading()"
+          [error]="segmentsError()"
           [empty]="segments().length === 0"
           emptyText="No segment snapshot available yet."
           (retry)="reload()"
@@ -74,10 +76,12 @@ interface DemandSegment {
       <nz-card nzTitle="Anomaly Flags (Scalper / Voucher Abuse)">
         <app-async-view
           [loading]="loading()"
+          [error]="flagsError()"
           [empty]="flags().length === 0"
           emptyText="No anomaly flags detected."
           (retry)="reload()"
         >
+          <div class="overflow-x-auto">
           <nz-table [nzData]="flags()" nzSize="middle" [nzShowPagination]="false">
             <thead>
               <tr>
@@ -110,6 +114,7 @@ interface DemandSegment {
               }
             </tbody>
           </nz-table>
+          </div>
         </app-async-view>
       </nz-card>
     </div>
@@ -118,6 +123,8 @@ interface DemandSegment {
 export class AiInsightsComponent implements OnInit {
   private readonly http = inject(HttpClient);
   readonly loading = signal(false);
+  readonly flagsError = signal<string | null>(null);
+  readonly segmentsError = signal<string | null>(null);
   readonly flags = signal<AnomalyFlag[]>([]);
   readonly segments = signal<DemandSegment[]>([]);
 
@@ -128,14 +135,26 @@ export class AiInsightsComponent implements OnInit {
   reload(): void {
     const base = getRuntimeConfig().apiUrl;
     this.loading.set(true);
-    this.http.get<ApiRes<AnomalyFlag[]>>(`${base}/ai/flags`).subscribe({
-      next: (res) => this.flags.set(res?.data ?? []),
-      error: () => this.flags.set([]),
-      complete: () => this.loading.set(false),
-    });
-    this.http.get<ApiRes<DemandSegment[]>>(`${base}/ai/analytics/segments`).subscribe({
-      next: (res) => this.segments.set(res?.data ?? []),
-      error: () => this.segments.set([]),
+    this.flagsError.set(null);
+    this.segmentsError.set(null);
+
+    forkJoin({
+      flags: this.http.get<ApiRes<AnomalyFlag[]>>(`${base}/ai/flags`).pipe(
+        catchError(() => {
+          this.flagsError.set('Unable to load anomaly flags.');
+          return of(null);
+        }),
+      ),
+      segments: this.http.get<ApiRes<DemandSegment[]>>(`${base}/ai/analytics/segments`).pipe(
+        catchError(() => {
+          this.segmentsError.set('Unable to load demand segments.');
+          return of(null);
+        }),
+      ),
+    }).subscribe(({ flags, segments }) => {
+      this.flags.set(flags?.data ?? []);
+      this.segments.set(segments?.data ?? []);
+      this.loading.set(false);
     });
   }
 }

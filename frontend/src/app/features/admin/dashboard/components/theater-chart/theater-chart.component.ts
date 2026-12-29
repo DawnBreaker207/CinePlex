@@ -53,6 +53,7 @@ export class TheaterChartComponent {
       },
       yAxis: {
         type: 'value',
+        axisLabel: { color: CHART_COLORS.textSecondary() },
         splitLine: {
           lineStyle: {
             type: 'dashed',

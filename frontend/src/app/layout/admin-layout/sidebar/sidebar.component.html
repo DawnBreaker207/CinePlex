@@ -28,9 +28,9 @@
         class="overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-300 ease-out"
         [class]="isCollapsed() ? 'max-w-0 opacity-0' : 'max-w-[170px] opacity-100'"
       >
-        <h1 class="text-xl font-black tracking-tight text-slate-900 dark:text-white m-0">
+        <span class="block text-xl font-black tracking-tight text-[var(--color-surface)] m-0">
           CINE<span class="text-primary">{{ "sidebar.brandSuffix" | translate }}</span>
-        </h1>
+        </span>
         <p class="text-[10px] uppercase font-bold tracking-widest text-gray-400 m-0 leading-none mt-0.5">
           Workspace
         </p>
@@ -66,8 +66,8 @@
           [routerLink]="['/admin/ai-insights']"
           class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all mb-1"
         >
-          <nz-icon nzType="radar-chart" nzTheme="outline" class="text-lg" />
-          <span>AI Insights</span>
+        <nz-icon nzType="radar-chart" nzTheme="outline" class="text-lg" aria-hidden="true" />
+        <span>{{ "sidebar.aiInsights" | translate }}</span>
         </li>
       }
 
@@ -90,15 +90,15 @@
           <nz-icon nzType="play-square" nzTheme="outline" class="text-lg" />
           <span>{{ "common.movies" | translate }}</span>
         </li>
-        <li
-          nz-menu-item
-          [nzSelected]="isActive('/admin/theater')"
-          [routerLink]="['/admin/theater']"
-          class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
-        >
-          <nz-icon nzType="shop" nzTheme="outline" class="text-lg" />
-          <span>{{ "sidebar.theaters" | translate }}</span>
-        </li>
+      <li
+        nz-menu-item
+        [nzSelected]="isActive('/admin/theater')"
+        [routerLink]="['/admin/theater']"
+        class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
+      >
+        <nz-icon nzType="bank" nzTheme="outline" class="text-lg" aria-hidden="true" />
+        <span>{{ "sidebar.theaters" | translate }}</span>
+      </li>
         <li
           nz-menu-item
           [nzSelected]="isActive('/admin/showtime')"
@@ -136,7 +136,7 @@
         [routerLink]="['/admin/pos']"
         class="rounded-xl font-medium text-slate-700 dark:text-gray-300 hover:text-primary transition-all"
       >
-        <nz-icon nzType="shop" nzTheme="outline" class="text-lg" />
+        <nz-icon nzType="shopping-cart" nzTheme="outline" class="text-lg" aria-hidden="true" />
         <span>{{ "sidebar.pos" | translate }}</span>
       </li>
       <li

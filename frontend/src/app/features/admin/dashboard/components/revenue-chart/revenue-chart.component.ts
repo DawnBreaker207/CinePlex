@@ -65,7 +65,7 @@ export class RevenueChartComponent {
     ];
     const revenue = points.map((p) => p.value);
     const primary = CHART_COLORS.primary();
-    const gold = '#e0ac52';
+    const gold = CHART_COLORS.warning();
     return {
       tooltip: {
         trigger: 'axis',
@@ -74,6 +74,7 @@ export class RevenueChartComponent {
         show: forecastPoints.length > 0,
         data: ['Revenue', 'Forecast'],
         top: 0,
+        textStyle: { color: CHART_COLORS.textSecondary() },
       },
       grid: {
         left: '3%',
@@ -96,6 +97,7 @@ export class RevenueChartComponent {
       },
       yAxis: {
         type: 'value',
+        axisLabel: { color: CHART_COLORS.textSecondary() },
         axisLine: {
           show: false,
         },

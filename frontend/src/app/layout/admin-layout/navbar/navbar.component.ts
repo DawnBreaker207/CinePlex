@@ -50,11 +50,13 @@ export interface NavSuggestion {
 }
 
 const ADMIN_PAGES: { kind: 'page'; titleKey: string; icon: string; route: string[] }[] = [
-  { kind: 'page', titleKey: 'admin.dashboard', icon: 'appstore', route: ['/admin/dashboard'] },
+  { kind: 'page', titleKey: 'admin.dashboard', icon: 'dashboard', route: ['/admin/dashboard'] },
+  { kind: 'page', titleKey: 'sidebar.aiInsights', icon: 'radar-chart', route: ['/admin/ai-insights'] },
   { kind: 'page', titleKey: 'common.movies', icon: 'play-square', route: ['/admin/movie'] },
-  { kind: 'page', titleKey: 'sidebar.theaters', icon: 'shop', route: ['/admin/theater'] },
+  { kind: 'page', titleKey: 'sidebar.theaters', icon: 'bank', route: ['/admin/theater'] },
   { kind: 'page', titleKey: 'sidebar.showtimes', icon: 'calendar', route: ['/admin/showtime'] },
   { kind: 'page', titleKey: 'sidebar.bookings', icon: 'ordered-list', route: ['/admin/reservation'] },
+  { kind: 'page', titleKey: 'sidebar.pos', icon: 'shopping-cart', route: ['/admin/pos'] },
   { kind: 'page', titleKey: 'sidebar.checkin', icon: 'scan', route: ['/admin/checkin'] },
   { kind: 'page', titleKey: 'profile.voucher', icon: 'tags', route: ['/admin/voucher'] },
   { kind: 'page', titleKey: 'sidebar.refunds', icon: 'transaction', route: ['/admin/refund'] },

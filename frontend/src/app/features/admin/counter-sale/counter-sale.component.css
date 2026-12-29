@@ -24,7 +24,7 @@
 }
 
 ::ng-deep .ant-radio-button-wrapper-checked {
-  background-color: #e50914 !important;
-  border-color: #e50914 !important;
+  background-color: var(--color-primary) !important;
+  border-color: var(--color-primary) !important;
   color: #fff !important;
 }

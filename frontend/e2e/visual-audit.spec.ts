@@ -656,6 +656,8 @@ test.describe('CinePlex 7-Screen Data-Rich Visual Audit', () => {
     for (const r of routes) {
       await page.goto(r.path);
       await expect(page.locator('h1').first()).toBeVisible();
+      await page.locator('.ant-spin-spinning').waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined);
+      await page.waitForTimeout(250);
       await captureThemeShots(page, r.shot);
     }
   });

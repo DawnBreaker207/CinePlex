@@ -298,7 +298,7 @@ export class CounterSaleComponent implements OnInit {
       return 'text-warning/80 cursor-not-allowed opacity-75';
     }
     if (this.isSeatSelected(seat.id)) {
-      return 'text-primary scale-110 drop-shadow-[0_0_8px_rgba(229,9,20,0.6)]';
+      return 'text-primary scale-110 drop-shadow-[0_0_8px_rgba(225,29,72,0.55)]';
     }
     return `${base} text-muted hover:text-success hover:scale-105`;
   }
