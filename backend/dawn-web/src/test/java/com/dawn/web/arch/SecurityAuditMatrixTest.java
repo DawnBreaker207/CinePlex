@@ -47,6 +47,35 @@ class SecurityAuditMatrixTest {
                 .isEmpty();
     }
 
+    @Test
+    void controllersMustUseAuthorizationExpressionsNotRawHasAnyRoleLiterals() {
+        var classes = new ClassFileImporter()
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages("com.dawn");
+
+        List<String> violations = new ArrayList<>();
+        for (JavaClass jc : classes) {
+            if (!jc.isAnnotatedWith(RestController.class)) continue;
+            if (jc.isAnnotatedWith(PreAuthorize.class)) {
+                String expr = jc.getAnnotationOfType(PreAuthorize.class).value();
+                if (expr.contains("hasAnyRole(") && !expr.contains("@securityPolicy.")) {
+                    violations.add(jc.getSimpleName() + " (class): " + expr);
+                }
+            }
+            for (JavaMethod m : jc.getMethods()) {
+                if (m.isAnnotatedWith(PreAuthorize.class)) {
+                    String expr = m.getAnnotationOfType(PreAuthorize.class).value();
+                    if (expr.contains("hasAnyRole(") && !expr.contains("@securityPolicy.")) {
+                        violations.add(jc.getSimpleName() + "." + m.getName() + ": " + expr);
+                    }
+                }
+            }
+        }
+        assertThat(violations)
+                .as("Use AuthorizationExpressions.* instead of raw Spring hasAnyRole(...) literals")
+                .isEmpty();
+    }
+
     private String extractMappingPrefix(JavaClass jc) {
         if (!jc.isAnnotatedWith(RequestMapping.class)) return "";
         RequestMapping rm = jc.getAnnotationOfType(RequestMapping.class);

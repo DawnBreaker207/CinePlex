@@ -1,4 +1,4 @@
-import { formatClockTime } from '@shared/utils/date.helper';
+import { formatClockTime, formatDate } from '@shared/utils/date.helper';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -33,9 +33,14 @@ import { Reservation } from '@domain/reservation/models/reservation.model';
 import { SeatIconComponent } from '@shared/components/seat/seat.component';
 import { TicketPrintSlipComponent } from '@shared/components/ticket-print-slip/ticket-print-slip.component';
 import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
-import { buildFixedRow, trimOuterEmptyCells } from '@shared/utils/seat-layout';
-import { formatDate } from '@shared/utils/date.helper';
-import { calculatePosTotal } from './counter-sale.helpers';
+import {
+  buildPosDates,
+  calculatePosTotal,
+  counterSeatClass,
+  formatCounterDate,
+  groupCounterSeats,
+  groupShowtimesByMovie,
+} from './counter-sale.helpers';
 import { PosComboTabComponent } from './tabs/pos-combo-tab.component';
 import { PosPickupTabComponent } from './tabs/pos-pickup-tab.component';
 import { PosDaySummaryTabComponent } from './tabs/pos-day-summary-tab.component';
@@ -144,24 +149,11 @@ export class CounterSaleComponent implements OnInit {
   }
 
   private initDates(): void {
-    const dates: { label: string; date: string }[] = [];
-    const today = new Date();
-    for (let i = 0; i < 5; i++) {
-      const d = new Date(today);
-      d.setDate(today.getDate() + i);
-      const iso = formatDate(d);
-      const shortDate = `${d.getDate()}/${d.getMonth() + 1}`;
-      let label = shortDate;
-      if (i === 0) label = `${this.translate.instant('pos.today')} (${shortDate})`;
-      else if (i === 1) label = `${this.translate.instant('pos.tomorrow')} (${shortDate})`;
-      else {
-        const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-        label = `${dayNames[d.getDay()]} (${shortDate})`;
-      }
-      dates.push({ label, date: iso });
-    }
-    this.availableDates = dates;
-    this.selectedDate.set(dates[0].date);
+    this.availableDates = buildPosDates(
+      this.translate.instant('pos.today'),
+      this.translate.instant('pos.tomorrow'),
+    );
+    this.selectedDate.set(this.availableDates[0].date);
   }
 
   loadTheaters(): void {
@@ -256,40 +248,7 @@ export class CounterSaleComponent implements OnInit {
     });
   }
 
-  // Grouped seats for layout rendering
-  groupedSeats = computed(() => {
-    const seats = this.seats();
-    const groups = seats.reduce(
-      (acc, seat) => {
-        const row = seat.seatNumber.charAt(0);
-        acc[row] = acc[row] || [];
-        acc[row].push(seat);
-        return acc;
-      },
-      {} as Record<string, Seat[]>,
-    );
-
-    const sortRowLabels = (a: string, b: string) =>
-      a.length === b.length ? a.localeCompare(b) : a.length - b.length;
-
-    return Object.keys(groups)
-      .sort(sortRowLabels)
-      .map((row) => ({
-        row,
-        cells: trimOuterEmptyCells(
-          buildFixedRow(
-            groups[row].map((s) => ({
-              seatNumber: parseInt(s.seatNumber.slice(1)),
-              seatType: s.seatType ?? 'NORMAL',
-              ref: s,
-            })),
-          ),
-        ).map((cell) => ({
-          ...cell,
-          seats: cell.seats.map((c) => c.ref),
-        })),
-      }));
-  });
+  groupedSeats = computed(() => groupCounterSeats(this.seats()));
 
   toggleSeat(seat: Seat): void {
     if (seat.status === 'BOOKED' || seat.status === 'HOLD') {
@@ -319,17 +278,7 @@ export class CounterSaleComponent implements OnInit {
   }
 
   getSeatClass(seat: Seat): string {
-    const base = 'transition-all duration-200 ease-in-out cursor-pointer';
-    if (seat.status === 'BOOKED') {
-      return 'text-danger/60 cursor-not-allowed opacity-50';
-    }
-    if (seat.status === 'HOLD') {
-      return 'text-warning/80 cursor-not-allowed opacity-75';
-    }
-    if (this.isSeatSelected(seat.id)) {
-      return 'text-primary scale-110 drop-shadow-[0_0_8px_rgba(225,29,72,0.55)]';
-    }
-    return `${base} text-muted hover:text-success hover:scale-105`;
+    return counterSeatClass(seat, this.isSeatSelected(seat.id));
   }
 
   iconVariant(cell: { span: number }, seat: Seat): 'single' | 'couple' | 'vip' {
@@ -370,31 +319,11 @@ export class CounterSaleComponent implements OnInit {
     }
   }
 
-  // Group showtimes by movie
-  movieGroups = computed(() => {
-    const sts = this.showtimes();
-    const map = new Map<number, { title: string; poster: string; showtimes: Showtime[] }>();
-    for (const st of sts) {
-      const movieId = st.movieId;
-      if (!map.has(movieId)) {
-        map.set(movieId, {
-          title: st.movieTitle || 'Phim ' + movieId,
-          poster: st.moviePosterUrl || '',
-          showtimes: [],
-        });
-      }
-      map.get(movieId)!.showtimes.push(st);
-    }
-    return Array.from(map.values());
-  });
+  movieGroups = computed(() => groupShowtimesByMovie(this.showtimes()));
 
   formatTime = formatClockTime;
 
-  formatDate(isoDate: string | Date | undefined): string {
-    if (!isoDate) return '--/--/----';
-    const d = new Date(isoDate);
-    return d.toLocaleDateString('vi-VN');
-  }
+  formatDate = formatCounterDate;
 
   // Submit Counter Sale
   submitCounterSale(): void {

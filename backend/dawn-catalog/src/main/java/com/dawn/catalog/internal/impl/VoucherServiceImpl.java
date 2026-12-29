@@ -6,6 +6,7 @@ import com.dawn.catalog.dto.response.UserVoucherResponse;
 import com.dawn.catalog.dto.response.VoucherCalculation;
 import com.dawn.catalog.dto.response.VoucherResponse;
 import com.dawn.catalog.helper.VoucherMappingHelper;
+import com.dawn.catalog.policy.VoucherDiscountPolicy;
 import com.dawn.catalog.model.UserVoucher;
 import com.dawn.catalog.model.Voucher;
 import com.dawn.catalog.repository.UserVoucherRepository;
@@ -350,28 +351,12 @@ public class VoucherServiceImpl implements VoucherService {
     }
 
     private void validateVoucherBasic(Voucher voucher, Instant now) {
-        if (voucher.getStatus() != VoucherStatus.ACTIVE) {
-            throw new InvalidRequestException(ErrorCode.VOUCHER_INACTIVE.format());
-        }
-        if (now.isBefore(voucher.getStartAt())) {
-            throw new InvalidRequestException(ErrorCode.VOUCHER_NOT_STARTED.format());
-        }
-        if (now.isAfter(voucher.getEndAt())) {
-            throw new InvalidRequestException(ErrorCode.VOUCHER_EXPIRED.format());
-        }
+        VoucherDiscountPolicy.validateBasicWindow(voucher, now);
     }
 
     private void validateVoucher(Voucher voucher, BigDecimal value, Long userId) {
         Instant now = Instant.now(clock);
-        if (voucher.getStatus() != VoucherStatus.ACTIVE) {
-            throw new InvalidRequestException(ErrorCode.VOUCHER_INACTIVE.format());
-        }
-        if (now.isBefore(voucher.getStartAt())) {
-            throw new InvalidRequestException(ErrorCode.VOUCHER_NOT_STARTED.format());
-        }
-        if (now.isAfter(voucher.getEndAt())) {
-            throw new InvalidRequestException(ErrorCode.VOUCHER_EXPIRED.format());
-        }
+        validateVoucherBasic(voucher, now);
         boolean hasAvailableClaim = userVoucherRepository
                 .findFirstByUserIdAndCodeAndClaimedTrueAndStatusOrderByClaimedAtAsc(
                         userId, voucher.getCode(), UserVoucherStatus.AVAILABLE)
@@ -386,19 +371,6 @@ public class VoucherServiceImpl implements VoucherService {
     }
 
     private BigDecimal computeDiscount(Voucher voucher, BigDecimal value) {
-        BigDecimal discount;
-
-        if (voucher.getDiscountType() == DiscountType.FIXED) {
-            discount = voucher.getDiscountValue();
-        } else {
-            discount = value
-                    .multiply(voucher.getDiscountValue())
-                    .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
-            if (voucher.getMaxDiscountAmount() != null) {
-                discount = discount.min(voucher.getMaxDiscountAmount());
-            }
-        }
-
-        return discount.min(value);
+        return VoucherDiscountPolicy.computeDiscount(voucher, value);
     }
 }

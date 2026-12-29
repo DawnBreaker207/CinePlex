@@ -98,6 +98,33 @@ module.exports = tseslint.config(
     ],
   },
   {
+    files: ['src/app/**/*.ts'],
+    ignores: ['src/app/**/*.spec.ts'],
+    rules: {
+      // Soft SOLID guardrail: keep components/services focused (<= 400 logical lines).
+      'max-lines': ['warn', { max: 400, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
+    files: ['src/app/features/**/*.ts'],
+    ignores: ['src/app/features/**/*.spec.ts'],
+    rules: {
+      // Soft DIP guardrail: move HTTP calls into domain/*/data-access/*.service.ts.
+      'no-restricted-imports': [
+        'warn',
+        {
+          paths: [
+            {
+              name: '@angular/common/http',
+              importNames: ['HttpClient'],
+              message: 'Inject HttpClient inside domain/*/data-access/*.service.ts instead of features/.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['src/app/features/**/*.html'],
     plugins: { design: designPlugin },
     rules: {
