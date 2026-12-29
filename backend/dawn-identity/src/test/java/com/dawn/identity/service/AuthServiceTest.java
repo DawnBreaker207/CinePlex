@@ -17,6 +17,7 @@ import com.dawn.identity.model.User;
 import com.dawn.identity.model.UserDetailsImpl;
 import com.dawn.identity.repository.RoleRepository;
 import com.dawn.identity.repository.UserRepository;
+import com.dawn.identity.service.impl.AuthAccountService;
 import com.dawn.identity.service.impl.AuthServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -76,12 +77,17 @@ class AuthServiceTest {
     @Mock
     TotpService totpService;
 
-    @InjectMocks
     AuthServiceImpl service;
 
     @BeforeEach
     void allowVelocity() {
         lenient().when(velocityGuard.tryAcquire(anyString(), anyInt(), any())).thenReturn(true);
+        AuthAccountService accountService = new AuthAccountService(
+                userRepository, roleRepository, passwordEncoder, refreshTokenService,
+                redisService, rabbitTemplate, velocityGuard, tokenRevocationService);
+        service = new AuthServiceImpl(
+                userRepository, authenticationManager, jWTUtils, refreshTokenService,
+                loginLockoutService, tokenRevocationService, totpService, accountService);
     }
 
     private static RegisterRequest registerRequest() {

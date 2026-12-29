@@ -73,7 +73,7 @@ public class ModularArchitectureTest {
     @Test
     void crossModuleDependencies_mustNotImportInternalImpl() {
         ArchRule rule = noClasses().that().resideOutsideOfPackage("com.dawn.catalog..")
-                .should().dependOnClassesThat().resideInAPackage("com.dawn.catalog.internal.impl..");
+                .should().dependOnClassesThat().resideInAPackage("com.dawn.catalog.service.impl..");
         rule.check(classes);
     }
 

@@ -1,7 +1,5 @@
 package com.dawn.cinema.service.impl;
 
-import java.time.Clock;
-
 import com.dawn.catalog.api.CatalogModuleApi;
 import com.dawn.catalog.dto.response.MovieResponse;
 import com.dawn.cinema.api.ShowtimeReservationGuard;
@@ -13,7 +11,6 @@ import com.dawn.cinema.policy.ShowtimeSchedulePolicy;
 import com.dawn.cinema.model.*;
 import com.dawn.cinema.repository.*;
 import com.dawn.cinema.service.ShowtimeService;
-import com.dawn.common.core.constant.Constants;
 import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.RabbitMQConstants;
 import com.dawn.common.core.constant.ShowtimeStatus;
@@ -27,19 +24,16 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.CachePut;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service

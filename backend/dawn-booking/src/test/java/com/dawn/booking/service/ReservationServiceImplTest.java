@@ -9,6 +9,7 @@ import com.dawn.booking.model.Reservation;
 import com.dawn.booking.model.Ticket;
 import com.dawn.booking.repository.ReservationRepository;
 import com.dawn.booking.repository.TicketRepository;
+import com.dawn.booking.service.impl.ReservationCancellationService;
 import com.dawn.booking.service.impl.ReservationLifecycleServiceImpl;
 import com.dawn.catalog.api.CatalogModuleApi;
 import com.dawn.catalog.dto.response.VoucherCalculation;
@@ -82,6 +83,7 @@ class ReservationServiceImplTest {
     AuditLogService auditLogService;
     @Mock
     VoucherApplicationService voucherApplicationService;
+    ReservationCancellationService cancellationService;
 
     @BeforeEach
     void stubSaveWithId() {
@@ -94,12 +96,23 @@ class ReservationServiceImplTest {
         });
     }
 
-    @InjectMocks
     ReservationLifecycleServiceImpl service;
 
     @BeforeEach
     void setUpProxy() {
-        AspectJProxyFactory factory = new AspectJProxyFactory(service);
+        AspectJProxyFactory cancelFactory = new AspectJProxyFactory(new ReservationCancellationService(
+                reservationRepository, reservationRedisService, queryService,
+                notificationHelper, ticketRepository, cinemaApi, catalogApi));
+        cancelFactory.setProxyTargetClass(true);
+        cancelFactory.addAspect(new AuditLogAspect(auditLogService,
+                new ObjectMapper(), new AuditMessageBuilder(new ObjectMapper()), null));
+        cancellationService = (ReservationCancellationService) cancelFactory.getProxy();
+
+        ReservationLifecycleServiceImpl raw = new ReservationLifecycleServiceImpl(
+                reservationRepository, reservationRedisService, notificationHelper,
+                assembler, ticketService, comboRepository, cinemaApi, catalogApi,
+                cancellationService, java.time.Clock.systemUTC());
+        AspectJProxyFactory factory = new AspectJProxyFactory(raw);
         factory.setProxyTargetClass(true);
         factory.addAspect(new AuditLogAspect(auditLogService,
                 new ObjectMapper(), new AuditMessageBuilder(new ObjectMapper()), null));

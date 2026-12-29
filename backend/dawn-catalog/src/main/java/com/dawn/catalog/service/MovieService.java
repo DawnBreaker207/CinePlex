@@ -1,4 +1,4 @@
-package com.dawn.catalog.internal;
+package com.dawn.catalog.service;
 
 import com.dawn.catalog.dto.request.MovieRequest;
 import com.dawn.catalog.dto.response.MovieResponse;

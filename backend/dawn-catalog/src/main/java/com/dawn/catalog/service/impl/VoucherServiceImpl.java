@@ -1,4 +1,4 @@
-package com.dawn.catalog.internal.impl;
+package com.dawn.catalog.service.impl;
 
 import com.dawn.catalog.constant.DiscountType;
 import com.dawn.catalog.dto.request.VoucherRequest;
@@ -13,7 +13,7 @@ import com.dawn.catalog.model.Voucher;
 import com.dawn.catalog.repository.CampaignRepository;
 import com.dawn.catalog.repository.UserVoucherRepository;
 import com.dawn.catalog.repository.VoucherRepository;
-import com.dawn.catalog.internal.VoucherService;
+import com.dawn.catalog.service.VoucherService;
 import com.dawn.common.core.annotation.AuditLog;
 import com.dawn.common.core.constant.ErrorCode;
 import com.dawn.common.core.constant.LogConstant;
@@ -34,12 +34,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 @Slf4j

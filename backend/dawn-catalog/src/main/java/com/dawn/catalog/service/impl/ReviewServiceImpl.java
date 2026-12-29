@@ -1,7 +1,7 @@
-package com.dawn.catalog.internal.impl;
+package com.dawn.catalog.service.impl;
 
 import com.dawn.catalog.dto.response.ReviewResponse;
-import com.dawn.catalog.internal.ReviewService;
+import com.dawn.catalog.service.ReviewService;
 import com.dawn.catalog.model.Review;
 import com.dawn.catalog.repository.ReviewRepository;
 import lombok.RequiredArgsConstructor;

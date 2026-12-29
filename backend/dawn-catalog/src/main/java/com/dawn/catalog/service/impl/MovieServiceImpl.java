@@ -1,9 +1,9 @@
-    package com.dawn.catalog.internal.impl;
+    package com.dawn.catalog.service.impl;
 
     import com.dawn.catalog.dto.request.MovieRequest;
     import com.dawn.catalog.dto.response.MovieResponse;
     import com.dawn.catalog.helper.MovieMappingHelper;
-    import com.dawn.catalog.internal.MovieService;
+    import com.dawn.catalog.service.MovieService;
     import com.dawn.catalog.model.Genre;
     import com.dawn.catalog.model.Movie;
     import com.dawn.catalog.repository.GenreRepository;
