@@ -1,96 +1,88 @@
-# Hướng dẫn Cài đặt & Vận hành (`setup.md`)
+# Setup & Operations Guide (`docs/operations/setup.md`)
 
-Tài liệu hướng dẫn thiết lập môi trường phát triển cục bộ và triển khai hệ thống CinePlex bằng Docker.
+> Local development setup, Docker Compose stack, environment variables, and verification scripts for CinePlex.
 
-## 1. Yêu cầu hệ thống
+## 1. Prerequisites
 
-- **Java**: JDK 21 (cho backend Maven).
-- **Node.js**: v20+ (cho frontend Angular 20).
-- **Docker**: Version 24.0.0+ và **Docker Compose** 2.20.0+ (tối thiểu 4GB RAM).
+- **Java**: JDK 21 (for Maven backend).
+- **Node.js**: v20+ (for Angular 20 frontend).
+- **Docker**: Version 24.0.0+ and **Docker Compose** 2.20.0+ (minimum 4 GB RAM).
 
-## 2. Chạy nhanh với Docker
+## 2. Quickstart with Docker
 
-### Bước 1: Clone repository
-
+### Step 1 — Clone Repository
 ```bash
 git clone https://github.com/DawnBreaker207/CinePlex
 cd CinePlex
 ```
 
-### Bước 2: Cấu hình biến môi trường (`.env`)
-
-Tạo file `.env` từ mẫu:
-
-```bash
-cp .example.env .env
+### Step 2 — Configure Environment Variables (`.env`)
+Copy the template from `infra/.example.env`:
+```powershell
+Copy-Item infra/.example.env infra/.env
 ```
 
-> [!IMPORTANT]
-> Khi chạy bên trong Docker network, `SPRING_DATASOURCE_URL` phải dùng tên service `mysql` thay vì `localhost` (ví dụ: `jdbc:mysql://mysql:3306/booking_ticket`).
+> Inside the Docker network, `SPRING_DATASOURCE_URL` must reference the `mysql` service name instead of `localhost` (e.g., `jdbc:mysql://mysql:3306/booking_ticket`).
 
-| Nhóm | Biến môi trường | Giá trị mẫu / Mô tả |
+| Group | Variables | Sample Value / Description |
 | --- | --- | --- |
 | Infrastructure | `MYSQL_PORT` / `REDIS_PORT` / `SPRING_PORT` | `3307` / `6379` / `8888` |
 | Database | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | `jdbc:mysql://mysql:3306/booking_ticket` |
-| Crypto Master Key | `APP_CRYPTO_MASTER_KEY` | 32-byte base64 key cho `SecretEnvelope` (bắt buộc ở `prod`) |
-| VietQR | `VIETQR_BANK_BIN`, `VIETQR_ACCOUNT_NO`, `VIETQR_WEBHOOK_SECRET` | Webhook HMAC-SHA256 tương thích SePay/Casso/PayOS |
-| Storage | `APP_STORAGE_PROVIDER` (`local`/`s3`), `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | S3/SeaweedFS hoặc Local |
-| Frontend Runtime | `APP_API_URL` | URL API inject vào `/assets/config.js` qua `frontend/docker/entrypoint.sh` |
-| TMDB | `TMDB_API_KEY` | TMDB API Read Access Token, chỉ dùng bởi backend proxy |
-| VNPay | `VNPAY_TMN_CODE`, `VNPAY_SECRET_KEY`, `VNPAY_RETURN_URL` | Sandbox VNPay (`http://localhost:4200/paymentResult`) |
+| Crypto Master Key | `APP_CRYPTO_MASTER_KEY` | 32-byte base64 key for `SecretEnvelope` (required in `prod`) |
+| VietQR | `VIETQR_BANK_BIN`, `VIETQR_ACCOUNT_NO`, `VIETQR_WEBHOOK_SECRET` | HMAC-SHA256 webhook compatible with SePay/Casso/PayOS |
+| Storage | `APP_STORAGE_PROVIDER` (`local`/`s3`), `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | S3/SeaweedFS or Local |
+| Frontend Runtime | `API_URL` | API URL injected into `/assets/config.json` via `frontend/docker/entrypoint.sh` |
+| TMDB | `TMDB_API_KEY` | TMDB API Read Access Token (backend proxy only) |
+| VNPay | `VNPAY_TMN_CODE`, `VNPAY_SECRET_KEY`, `VNPAY_RETURN_URL` | VNPay Sandbox (`http://localhost:4200/paymentResult`) |
 | Mailtrap | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | `sandbox.smtp.mailtrap.io` |
-| Auth (JWT) | `JWT_SECRET`, `JWT_EXPIRATION`, `JWT_REFRESH_EXPIRATION` | Secret key & TTL (access ≤ 15m, refresh ≤ 7d) |
-| Cloudinary | `CLOUD_NAME`, `API_KEY`, `API_SECRET`, `FOLDER_NAME` | Thư mục lưu media trên Cloudinary |
+| Auth (JWT) | `JWT_SECRET`, `JWT_EXPIRATION`, `JWT_REFRESH_EXPIRATION` | Secret & TTL (access <= 15m, refresh <= 7d) |
+| Cloudinary | `CLOUD_NAME`, `API_KEY`, `API_SECRET`, `FOLDER_NAME` | Media storage folder on Cloudinary |
 
-### Bước 3: Khởi chạy Stack chính & Monitoring
-
+### Step 3 — Start Core & Monitoring Stacks
 ```bash
-# Stack chính (App, MySQL, Redis, RabbitMQ, Nginx)
+# Core stack (App, MySQL, Redis, RabbitMQ, Nginx)
 docker compose -f infra/docker-compose.yml up --build -d
 
-# Stack giám sát (Prometheus + alerts.yml, Grafana, Tempo, Loki, Promtail)
+# Monitoring stack (Prometheus + alerts.yml, Grafana, Tempo, Loki, Promtail)
 docker compose -f infra/docker-compose.monitor.yml up -d
 ```
 
-Dừng và xóa toàn bộ volume:
-
+Tear down and remove volumes:
 ```bash
 docker compose -f infra/docker-compose.yml down -v
 ```
 
-## 3. Chạy Local Development (không dùng Docker cho App)
+## 3. Local Development (Without Dockerizing the App)
 
-1. **Flyway Seed**: Dữ liệu demo (`V7`–`V9`) nằm trong `backend/dawn-web/src/main/resources/db/seed/` và **chỉ** được nạp khi chạy với profile `local` (`-Dspring.profiles.active=local`). Production/staging không bao giờ nạp seed demo (bất biến `I1`).
+1. **Flyway Seeds**: Demo data (`V100`–`V101`) lives in `backend/dawn-web/src/main/resources/db/seed/` and loads **only** under the `local` profile (`--spring.profiles.active=dev,local`). Production/staging never loads demo seeds (invariant `I1`).
 2. **Backend**:
    ```powershell
-   cd D:\Code\CinePlex\backend
+   Set-Location D:\Code\CinePlex\backend
    .\mvnw.cmd test
    ```
 3. **Frontend**:
    ```powershell
-   cd D:\Code\CinePlex\frontend
+   Set-Location D:\Code\CinePlex\frontend
    npm.cmd run lint
    npm.cmd run build
-   npm.cmd test -- --watch=false --browsers=ChromeHeadless
+   npx.cmd ng test --watch=false --browsers=ChromeHeadless
    ```
 
-## 4. Scripts Kiểm tra & Vận hành
+## 4. Verification & Ops Scripts
 
-| Script | Mục đích |
+| Script | Purpose |
 | --- | --- |
-| `backend/scripts/check-openapi-contract.ps1` | Kiểm tra snapshot OpenAPI contract (`OpenApiContractSnapshotTest`) tránh breaking change |
-| `infra/scripts/smoke-test.ps1` | Smoke test health check, auth & API cơ bản sau deploy |
-| `infra/scripts/run_chaos_redis_test.ps1` | Kiểm thử fail-closed (`503`) khi Redis gián đoạn |
-| `infra/scripts/load-test-seathold.js` | k6 load test flash-sale 20 VU tranh chấp giữ cùng 1 ghế (`seatHold`) |
+| `backend/scripts/check-openapi-contract.ps1` | Verifies OpenAPI contract snapshot (`OpenApiContractSnapshotTest`) against breaking changes |
+| `infra/scripts/smoke-test.ps1` | Post-deploy smoke test for health check, auth, and core endpoints |
+| `infra/scripts/chaos-redis-drill.ps1` | Verifies fail-closed (`503`) payment behavior and fail-open read paths when Redis stops |
+| `infra/k6/seat-hold-race.js` | k6 flash-sale race test with 500–1000 VUs competing for 1 seat (`seatHold`) |
 
-## 5. Endpoints truy cập mặc định
+## 5. Default Local URLs
 
-| Thành phần | URL |
+| Component | URL |
 | --- | --- |
 | Frontend App | `http://localhost:4200` |
 | Backend API | `http://localhost:8888` |
-| Swagger UI | `http://localhost:8888/swagger-ui.html` |
-| OpenAPI JSON | `http://localhost:8888/api-docs` |
+| Swagger UI | `http://localhost:8888/api/v1/swagger-ui.html` |
+| OpenAPI JSON | `http://localhost:8888/api/v1/api-docs` |
 | JWKS RS256 | `http://localhost:8888/.well-known/jwks.json` |
-
-> **Tài khoản seed (profile `local`)**: `user1` / `user1234` (`ROLE_USER`). Mật khẩu admin cấu hình qua `ADMIN_PASSWORD` trong `.env`.

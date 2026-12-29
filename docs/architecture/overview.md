@@ -1,72 +1,61 @@
-# Đặc tả Kiến trúc Hệ thống CinePlex
+# CinePlex System Architecture (`docs/architecture/overview.md`)
 
-CinePlex được thiết kế theo kiến trúc **Modular Monolith** (Java 21 · Spring Boot 3.5.3 · 10 Maven modules `dawn-*`). Kiến trúc này đảm bảo ranh giới domain chặt chẽ như microservices nhưng vẫn giữ được sự đơn giản khi triển khai một runtime duy nhất và một cơ sở dữ liệu thống nhất.
+> Overview of the 10-module Spring Boot 3.5 / Java 21 Modular Monolith, 3-phase booking flow, realtime SSE, and infrastructure topology.
 
----
+## 1. High-Level Topology
 
-## 1. Bức tranh tổng thể
-
-**Nginx** đóng vai trò entry point duy nhất: terminate SSL/TLS, enforce Content-Security-Policy (CSP) và security headers (`infra/nginx/security-headers.conf`), định tuyến static assets của Angular SPA và proxy các request `/api/*`, SSE tới Spring Boot core.
+**Nginx** acts as the single entry point: terminating SSL/TLS, enforcing Content-Security-Policy (CSP) and security headers (`infra/nginx/security-headers.conf`), serving Angular SPA static assets, and proxying `/api/*` and SSE connections to the Spring Boot core.
 
 <div align="center">
   <img src="./assets/Diagram.png" alt="System Architecture" width="100%"/>
   <p>
-    <i>Hình 1: Luồng tương tác hệ thống từ Client qua Nginx đến Core Backend và Infrastructure</i>
+    <i>Figure 1: System interaction flow from Client through Nginx to Core Backend and Infrastructure</i>
   </p>
 </div>
 
-> [!TIP]
-> **Vì sao chọn Modular Monolith?** Tránh độ trễ mạng và chi phí điều phối distributed transaction của microservices, đồng thời giữ ranh giới module sạch sẽ qua kiểm thử kiến trúc tự động (`ModularArchitectureTest`).
+> **Why Modular Monolith?** Avoids network latency and distributed-transaction orchestration overhead of microservices while preserving strict module boundaries via automated architecture tests (`ModularArchitectureTest`).
 
----
+## 2. Backend Organization (10 Maven Modules)
 
-## 2. Tổ chức Backend (10 Maven Modules)
+The backend is split into 10 independent Maven modules under `com.dawn.*`. Cross-module communication is permitted **only** via `*ModuleApi` interfaces or `dawn-common` (enforced by 11 ArchUnit rules in `ModularArchitectureTest`).
 
-Backend được chia thành 10 Maven modules độc lập dưới namespace `com.dawn.*`. Giao tiếp liên module **chỉ** được phép đi qua `*ModuleApi` hoặc `dawn-common` (được enforce bởi 10 rule ArchUnit trong `ModularArchitectureTest`).
-
-| Module | Domain & Trách nhiệm | Công nghệ chính |
+| Module | Domain & Responsibilities | Key Technologies |
 | --- | --- | --- |
-| `dawn-web` | Bootstrapper (`@SpringBootApplication`), REST Controllers, OpenAPI, ArchUnit tests | Spring Web, OpenAPI |
-| `dawn-common` | Shared Kernel: exceptions, `ResponsePage`, `AuditLog`, `Outbox`, `AfterCommit`, `@DistributedIdempotent`, `ClockConfig`, `FileSignatureValidator` | Spring AOP, Redis, JPA |
-| `dawn-identity` | Auth core: **RS256 JWKS** (`DatabaseJwkSource`, `/.well-known/jwks.json`), **TOTP MFA** (RFC 6238), Refresh Token rotation, `TokenRevocationService`, RBAC, dual Account+IP `LoginLockoutService` | Spring Security, Redis |
-| `dawn-catalog` | Quản lý danh mục phim (+ TMDB Backend Proxy), bài viết (`Article`), và voucher (maker-checker, khung giờ `@ValidTimeWindow`) | Flyway, JPA |
-| `dawn-cinema` | Hạ tầng rạp: cụm rạp (`Theater`), phòng chiếu (`Room`), sơ đồ ghế (`SeatTemplate`), lịch chiếu (`Showtime`) | Flyway, JPA |
-| `dawn-booking` | **Logic Engine**: vòng đời đặt vé (`Reservation`), giữ ghế mềm (`SeatHoldService`), bán vé tại quầy (`CounterSaleService`), đối soát | Redis, RabbitMQ, Outbox |
-| `dawn-payment` | Cổng thanh toán (**VNPay, MoMo, VietQR EMVCo + HMAC webhook, Mock**), callback verification, hoàn tiền 2 bước (`PaymentRefundSupport`) | Resilience4j, ZXing |
-| `dawn-notification` | Thông báo realtime (SSE `SseService` + `SseHeartbeatJob` 20s, STOMP auth) và gửi email xác nhận | SSE, WebSocket, JavaMail |
-| `dawn-reporting` | Thống kê dashboard (`ObjectProvider` cache-safe) và xuất báo cáo PDF/Excel | RabbitMQ, JasperReports |
-| `dawn-ai` | Chatbot **Read-Only** (Redis `ChatMemoryStore`, `<untrusted_data>`, PII mask), dự báo & Classical ML (`CinemaAnomalyDetector`, `CustomerDemandClusterer`) | LangChain4j |
+| `dawn-web` | Bootstrapper (`@SpringBootApplication`), REST Controllers, OpenAPI, ArchUnit & IT tests | Spring Web, OpenAPI |
+| `dawn-common` | Shared Kernel: exceptions, `ResponsePage`, `AuditLog`, `Outbox` (Claim-then-Publish), `AfterCommit`, `@DistributedIdempotent`, `ClockConfig`, `FileSignatureValidator` | Spring AOP, Redis, JPA |
+| `dawn-identity` | Auth core: **RS256 JWKS** (`DatabaseJwkSource`, `/.well-known/jwks.json`), **TOTP MFA** (RFC 6238), Refresh Token rotation, `TokenRevocationService`, RBAC, dual Account+IP `LoginLockoutService`, Decree 13 PII anonymization | Spring Security, Redis |
+| `dawn-catalog` | Movie catalog (+ TMDB Backend Proxy), `Article`, and `Voucher` (maker-checker, `@ValidTimeWindow`, `VoucherQueryService`) | Flyway, JPA |
+| `dawn-cinema` | Cinema infrastructure: `Theater`, `Room`, `SeatTemplate`, `Showtime` (`ShowtimeQueryService` + commands) | Flyway, JPA |
+| `dawn-booking` | **Booking Engine**: reservation lifecycle, Redis Lua soft seat hold (`SeatHoldService`), counter sale (`CounterSaleService`), reconciliation, PII listener | Redis, RabbitMQ, Outbox |
+| `dawn-payment` | Payment gateways (**VNPay, MoMo, VietQR EMVCo + HMAC webhook, Mock**), callback verification, 2-step refunds (`PaymentRefundSupport`), `reservation_id` dual-write | Resilience4j, ZXing |
+| `dawn-notification` | Realtime notifications (SSE `SseService` + `SseHeartbeatJob` 20s, STOMP auth, `ShowtimeSseTokenStore`) and confirmation emails | SSE, WebSocket, JavaMail |
+| `dawn-reporting` | Dashboard analytics (`JdbcClient` + Virtual Threads + `daily_revenue_rollup`) and PDF/Excel report exports | RabbitMQ, JasperReports |
+| `dawn-ai` | **Read-Only** chatbot (Redis `ChatMemoryStore`, `<untrusted_data>`, PII mask), forecasting & Classical ML (`CinemaAnomalyDetector`, `CustomerDemandClusterer`) | LangChain4j |
 
----
-
-## 3. Đồng bộ Thời gian thực & Luồng Đặt vé 3 Pha
+## 3. Realtime Sync & 3-Phase Booking Flow
 
 ### 3.1. Realtime Seat Sync (Redis + SSE)
-- **Soft Hold trên Redis**: Khi người dùng chọn ghế, hệ thống tạo khóa giữ ghế trên Redis với TTL 15 phút (chi tiết quy tắc ở `BR-01`, chuyển trạng thái ở [state-machine.md](./state-machine.md)).
-- **SSE Heartbeat & Watchdog**: Mọi thay đổi trạng thái ghế (`HOLD` / `RELEASE` / `BOOKED`) được đẩy qua SSE (`/api/v1/notification/subscribe/showtime/**`). Backend gửi heartbeat mỗi **20 giây** (`SseHeartbeatJob`) và frontend có `ZombieSocketWatchdog` (**45 giây**) tự reconnect khi kết nối treo âm thầm.
+- **Redis Soft Hold**: Selecting seats acquires an atomic Redis Lua lock with a 15-minute TTL (business rule `BR-01`; state transitions in [state-machine.md](./state-machine.md)).
+- **SSE Heartbeat & Watchdog**: Seat state changes (`HOLD` / `RELEASE` / `BOOKED`) broadcast over SSE (`/api/v1/notification/subscribe/showtime/**`). The backend emits heartbeats every **20 seconds** (`SseHeartbeatJob`) and the frontend `ZombieSocketWatchdog` (**45 seconds**) reconnects silently on stalled streams.
 
-### 3.2. Quy trình Đặt vé 3 Pha
-1. **Pha 1 — Khởi tạo đơn (`INIT`)**: Tạo `Reservation` nháp với mã đơn (`reservationCode`) để theo dõi ý định giao dịch trước khi giữ ghế.
-2. **Pha 2 — Giữ ghế mềm (`HOLD` trên Redis)**: Khóa ghế tạm thời trên Redis kèm `VelocityGuard`, chưa ghi cứng vé vào MySQL nhằm tránh rác dữ liệu khi giao dịch thất bại.
-3. **Pha 3 — Thanh toán & Hoàn tất (`PAID` / `CONFIRMED`)**:
-   - Tạo URL thanh toán qua `POST /api/v1/payment/create` được bảo vệ bởi `@DistributedIdempotent(failClosed = true)` (bất biến `I2` — trả `409 CONFLICT` nếu trùng, `503 SERVICE_UNAVAILABLE` nếu Redis lỗi).
-   - Sau khi cổng thanh toán xác nhận thành công, hệ thống ghi bền vững xuống MySQL, xóa khóa giữ tạm trên Redis, ghi sự kiện vào bảng **Outbox** và kích hoạt xử lý bất đồng bộ qua **RabbitMQ** (xuất vé PDF, gửi email) sau khi transaction commit (`AfterCommit.run(...)`).
+### 3.2. 3-Phase Booking Flow
+1. **Phase 1 — Initialize Reservation (`INIT`)**: Create a draft `Reservation` with a unique `reservationCode` to track booking intent before locking seats.
+2. **Phase 2 — Soft Seat Hold (`HOLD` in Redis)**: Lock seats atomically in Redis with `VelocityGuard`, avoiding database write bloat on abandoned checkouts.
+3. **Phase 3 — Payment & Confirmation (`PAID` / `CONFIRMED`)**:
+   - Payment URL creation (`POST /api/v1/payment/create`) is guarded by `@DistributedIdempotent(failClosed = true)` (invariant `I2` — returns `409 CONFLICT` on duplicates, `503 SERVICE_UNAVAILABLE` if Redis is down).
+   - On gateway callback confirmation, the system commits tickets and payment to MySQL, releases Redis locks, writes an **Outbox** record (processed outside DB transactions via Claim-then-Publish), and triggers async RabbitMQ workers (PDF tickets, email) via `AfterCommit.run(...)`.
 
----
+## 4. Frontend & State Management
 
-## 4. Frontend & Quản lý Trạng thái
+The frontend is built with **Angular 20 (Zoneless Change Detection)** organized by **Domain-Driven Design** (`core/`, `domain/`, `features/`, `layout/`, `shared/`):
 
-Frontend xây dựng trên **Angular 20 (Zoneless Change Detection)**, tổ chức theo **Domain-Driven Design** (`core/`, `domain/`, `features/`, `shared/`):
+- **State Management**: 100% **`@ngrx/signals` (`signalStore`)** with `withCallState()` (`core/stores/call-state.feature.ts`); NgRx Classic Store has been completely removed.
+- **Resilience & UX**: Client-server clock sync via `ServerClockService`, silent background requests via `HTTP_CONTEXT.silent()`, and leak prevention via `takeUntilDestroyed`.
+- **Runtime Config**: Resolves API URLs dynamically at boot from `/assets/config.json` (`loadRuntimeConfig()`) rather than hardcoding at build time.
 
-- **State Management**: 100% sử dụng **`@ngrx/signals` (`signalStore`)** kết hợp `withCallState()` (`core/stores/call-state.feature.ts`). Toàn bộ 4 slice cũ (`Auth`, `Movie`, `Theater`, `Showtime`) đã migrate hoàn toàn khỏi NgRx Classic Store.
-- **Resilience & UX**: Đồng bộ đồng hồ client-server qua `ServerClockService`, ngắt request nền im lặng bằng `HTTP_CONTEXT.silent()`, chống memory leak bằng `takeUntilDestroyed`.
-- **Runtime Config**: Nạp URL API động lúc khởi động từ `/assets/config.js` (`loadRuntimeConfig()`) thay vì hardcode lúc build.
+## 5. Infrastructure & Observability
 
----
-
-## 5. Hạ tầng & Observability
-
-- **Containerization**: Orchestrate qua `infra/docker-compose.yml` (App, MySQL, Redis, RabbitMQ, Nginx) và `infra/docker-compose.monitor.yml`.
-- **Database Migration**: Quản lý schema qua Flyway (`db/migration/`); dữ liệu seed demo tách riêng ở `db/seed/` và chỉ nạp với profile `local`.
-- **Observability & SRE**: Prometheus (kèm alert rules tại `infra/prometheus/alerts.yml`), Grafana, Tempo (distributed tracing), Loki + Promtail (log aggregation).
-- **Media CDN**: Poster phim và ảnh bài viết lưu trên Cloudinary; DB chỉ lưu URL sau khi kiểm tra magic-bytes qua `FileSignatureValidator`.
+- **Containerization**: Orchestrated via `infra/docker-compose.yml` (App, MySQL, Redis, RabbitMQ, Nginx), `infra/docker-compose.scale.yml` (ProxySQL + multi-replica), and `infra/docker-compose.monitor.yml`.
+- **Database Migration**: Schema managed by Flyway (`db/migration/schema/V1..V18`); demo seeds live separately in `db/seed/` and load only under the `local` profile.
+- **Observability & SRE**: Prometheus (with alert rules in `infra/prometheus/alerts.yml`), Grafana, Tempo (distributed tracing), Loki + Promtail (log aggregation).
+- **Media CDN**: Movie posters and article thumbnails are stored on Cloudinary; the database stores URLs only after magic-byte validation via `FileSignatureValidator`.

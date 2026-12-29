@@ -1,4 +1,10 @@
----
+# CinePlex Design System (`docs/design/design-system.md`)
+
+> Single source of truth for design tokens, Light/Dark Canvas themes, typography, geometry, and layout guardrails; synced with [design.md](../rules/design.md) and [styles.css](../../frontend/src/styles.css).
+
+## Design Tokens
+
+```yaml
 name: "CinePlex"
 description: "Cinema ticket booking and management platform"
 colors:
@@ -87,11 +93,7 @@ components:
     rounded: "8px"
     width: "36px"
     height: "36px"
----
-
-# Design System: CinePlex
-
-> Synced with [`docs/rules/design.md`](../rules/design.md) and [`frontend/src/styles.css`](../../frontend/src/styles.css).
+```
 
 ## Overview
 

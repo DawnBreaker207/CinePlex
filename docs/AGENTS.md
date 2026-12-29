@@ -1,47 +1,47 @@
-# CinePlex — Quy tắc cho AI Agent & Developer
+# CinePlex — Rules for AI Agents & Developers
 
-Đọc `docs/architecture/overview.md` trước để nắm bức tranh tổng thể, rồi áp dụng đúng các luật bắt buộc bên dưới.
+> Read `docs/architecture/overview.md` first for the high-level architecture, then follow every mandatory rule below.
 
-## Stack thật đang dùng
+## Active Tech Stack
 
 | Layer | Tech |
 | --- | --- |
 | Backend | Spring Boot 3.5.3 · Java 21 · 10 Maven Modules (`dawn-*`) · MySQL + Flyway |
-| Cache & Async | Redis (soft-hold ghế, lockout, velocity) · RabbitMQ + Outbox (`ProcessedEvent`) |
+| Cache & Async | Redis (seat soft-hold, lockout, velocity) · RabbitMQ + Outbox (`ProcessedEvent`) |
 | AI | LangChain4j (`dawn-ai`) |
-| Frontend | Angular 20 (Zoneless) · NgRx Signals (`signalStore` + `withCallState`, đã gỡ hoàn toàn NgRx Classic Store) · `ng-zorro-antd` · Tailwind v4 · `@ngx-translate` |
+| Frontend | Angular 20 (Zoneless) · NgRx Signals (`signalStore` + `withCallState`, NgRx Classic Store removed) · `ng-zorro-antd` · Tailwind v4 · `@ngx-translate` |
 | Observability | Prometheus + Grafana + Tempo (Tracing) + Loki + Promtail |
 
-## Luật theo loại việc — đọc trước khi làm
+## Task-Specific Rules — Read Before Working
 
-| Loại việc | Đọc |
+| Task Type | Read |
 | --- | --- |
-| Mọi task có sửa code hoặc docs | `docs/rules/workflow.md` |
-| Viết, sửa hoặc xóa tài liệu trong `docs/` | `docs/rules/docs.md` & `docs/INDEX.md` |
-| Code trong `backend/` | `docs/rules/backend.md` |
-| Code trong `frontend/` | `docs/rules/frontend.md` |
-| Viết, sửa hoặc chạy test (unit, ArchUnit, E2E) | `docs/rules/testing.md` |
-| Bảo mật, phân quyền, thanh toán, SRE | `docs/security/INVARIANTS.md` |
-| Triển khai nâng cấp, sửa conflict hoặc bàn giao giữa các Agent | `docs/architecture/master-plan.md` |
+| Any task modifying code or docs | `docs/rules/workflow.md` |
+| Creating, editing, or deleting docs in `docs/` | `docs/rules/docs.md` & `docs/INDEX.md` |
+| Code in `backend/` | `docs/rules/backend.md` |
+| Code in `frontend/` | `docs/rules/frontend.md` |
+| Writing or running tests (unit, ArchUnit, E2E) | `docs/rules/testing.md` |
+| Security, RBAC, payments, SRE | `docs/security/INVARIANTS.md` |
+| Upgrades, conflict resolution, or agent handoff | `docs/architecture/master-plan.md` |
 
-## Tuyệt đối không làm — Backend & Infra
+## Strictly Forbidden — Backend & Infra
 
-| # | Không được | Lý do |
+| # | Forbidden | Reason |
 | --- | --- | --- |
-| 1 | Import `internal/` hoặc `service.impl/` của module khác | Chỉ giao tiếp qua `*ModuleApi` hoặc `dawn-common` — enforce bởi `ModularArchitectureTest` |
-| 2 | Gắn `@Transactional` hoặc inject `Repository`/`*ServiceImpl` trong Controller | Controller chỉ điều phối HTTP DTO → Service interface |
-| 3 | Dùng `@Autowired` field injection | Dùng constructor injection (`@RequiredArgsConstructor`) |
-| 4 | Đặt `@Scheduled` ngoài các class `*Job` / `*Scheduler` / `*Publisher` | Giữ ranh giới tác vụ nền rõ ràng |
-| 5 | Bật `hibernate.ddl-auto` khác `none` hoặc tắt `flyway.validate-on-migrate` | Mọi thay đổi schema phải qua Flyway migration `V*__*.sql` |
-| 6 | Bỏ demo seed SQL vào `db/migration/` mặc định | Seed demo đặt ở `db/seed/` và chỉ nạp qua profile `local` |
-| 7 | Gọi payment gateway / AI / HTTP ngoài bên trong DB `@Transactional` | Giữ transaction ngắn, tránh giữ lock & connection pool |
-| 8 | Bắn SSE / RabbitMQ / xóa cache trước khi DB commit | Dùng `AfterCommit.run(...)` |
+| 1 | Importing `internal/` or `service.impl/` of another module | Cross-module communication only via `*ModuleApi` or `dawn-common` — enforced by `ModularArchitectureTest` |
+| 2 | Putting `@Transactional` or injecting `Repository`/`*ServiceImpl` in Controllers | Controllers only map HTTP DTOs to Service interfaces |
+| 3 | Using `@Autowired` field injection | Use constructor injection (`@RequiredArgsConstructor`) |
+| 4 | Placing `@Scheduled` outside `*Job` / `*Scheduler` / `*Publisher` classes | Keeps background job boundaries explicit |
+| 5 | Setting `hibernate.ddl-auto` to anything other than `none` or disabling `flyway.validate-on-migrate` | All schema changes must go through Flyway migrations `V*__*.sql` |
+| 6 | Putting demo seed SQL into default `db/migration/` | Demo seeds belong in `db/seed/` and load only under the `local` profile |
+| 7 | Calling payment gateways / AI / external HTTP inside DB `@Transactional` | Keep transactions short to avoid holding locks and connection pools |
+| 8 | Emitting SSE / RabbitMQ / cache evictions before DB commit | Wrap post-commit side effects in `AfterCommit.run(...)` |
 
-## Tuyệt đối không làm — Frontend & AI (`dawn-ai`)
+## Strictly Forbidden — Frontend & AI (`dawn-ai`)
 
-| # | Không được | Lý do |
+| # | Forbidden | Reason |
 | --- | --- | --- |
-| 1 | Dùng role `MODERATOR` hoặc hardcode chỉ `ROLE_ADMIN` | Đồng bộ 5 role `USER \| STAFF \| MANAGER \| ADMIN \| OWNER` với `roleGuard` |
-| 2 | Commit TMDB JWT token hoặc secrets vào `environment*.ts` | Gọi TMDB qua Backend Proxy `/api/v1/movie/tmdb/**` |
-| 3 | Để `console.log`/`error` thừa trong service hoặc dùng `via.placeholder.com` | Giữ console sạch, fallback qua `/assets/images/placeholder-poster.svg` |
-| 4 | Thêm tool mutate (hủy vé, hoàn tiền, duyệt review) vào AI Chat | `dawn-ai` là **Read-Only** tuyệt đối; bọc untrusted text trong `<untrusted_data>` |
+| 1 | Using role `MODERATOR` or hardcoding only `ROLE_ADMIN` | Align the 5 roles `USER \| STAFF \| MANAGER \| ADMIN \| OWNER` with `roleGuard` |
+| 2 | Committing TMDB JWT tokens or secrets into `environment*.ts` | Call TMDB via the Backend Proxy `/api/v1/movie/tmdb/**` |
+| 3 | Leaving stray `console.log`/`error` in services or using `via.placeholder.com` | Keep console clean; fall back to `/assets/images/placeholder-poster.svg` |
+| 4 | Adding mutating tools (cancel ticket, refund, approve review) to AI Chat | `dawn-ai` is strictly **Read-Only**; wrap untrusted text in `<untrusted_data>` |

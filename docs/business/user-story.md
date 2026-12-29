@@ -1,88 +1,80 @@
-# Đặc tả Nghiệp vụ CinePlex (`user-story.md`)
+# CinePlex Business Specification (`docs/business/user-story.md`)
 
-> Tuân thủ cấu trúc chuẩn theo [Luật viết tài liệu](../rules/docs.md) §4. Không dùng tên class, tên bảng hay SQL trong phần mô tả nghiệp vụ.
+> Follows the standard structure in [docs.md](../rules/docs.md) §4. No class names, table names, or SQL appear in business descriptions.
 
-## 1. Mục tiêu
+## 1. Goal
 
-CinePlex cho phép khách xem thông tin phim và lịch chiếu, người dùng đặt vé trực tuyến theo sơ đồ ghế thời gian thực và thanh toán qua cổng điện tử, nhân viên rạp bán vé tại quầy và soát vé QR, còn quản trị viên điều hành danh mục phim, rạp, lịch chiếu, voucher, hoàn tiền và báo cáo doanh thu.
+CinePlex enables guests to browse movies and showtimes, authenticated users to book seats on a real-time seat map and pay online, box-office staff to sell counter tickets and scan QR check-ins, and administrators to manage movies, theaters, schedules, vouchers, refunds, and revenue reports.
 
----
+## 2. Capabilities (`UC-xx`)
 
-## 2. Danh sách chức năng (`UC-xx`)
+### Guest
+- **`UC-01` Browse Movies**: View now-showing and upcoming movies, and filter/search by title.
+- **`UC-02` View Movie Details**: View synopsis, duration, genres, trailer, and reviews.
+- **`UC-03` Browse Showtimes by Theater & Date**: Select a theater and date to view available showtimes and remaining seat counts.
 
-### Khách vãng lai (Guest)
-- **`UC-01` Xem danh sách phim**: Khách xem phim đang chiếu và sắp chiếu, lọc/tìm kiếm theo tên phim.
-- **`UC-02` Xem chi tiết phim**: Khách xem mô tả, thời lượng, thể loại, trailer và đánh giá của phim.
-- **`UC-03` Xem lịch chiếu theo rạp và ngày**: Khách chọn cụm rạp và ngày để xem danh sách suất chiếu kèm số ghế trống.
+### Authenticated User
+- **`UC-04` Register, Verify Email & Sign In**: Create an account, verify via email, sign in, and silently refresh sessions.
+- **`UC-05` View Seat Map & Real-Time Seat Hold**: Open a showtime's seat map, select single/couple seats, and observe other users' seat changes in real time.
+- **`UC-06` Apply Voucher**: Enter a valid voucher code to recalculate the order total before payment. *(Note: combo selection was hidden from online checkout until server-side combo persistence and pricing were implemented.)*
+- **`UC-07` Pay & Receive E-Ticket**: Pay via VNPay/MoMo/VietQR/Mock; upon confirmation, receive an e-ticket with a barcode/QR code.
+- **`UC-08` View Booking History & Cancel**: View upcoming/past bookings and submit eligible cancellation requests.
 
-### Người dùng đã đăng nhập (User)
-- **`UC-04` Đăng ký, xác thực email & đăng nhập**: Người dùng tạo tài khoản, xác thực qua email, đăng nhập và tự động làm mới phiên.
-- **`UC-05` Xem sơ đồ ghế & giữ ghế thời gian thực**: Người dùng mở sơ đồ ghế của suất chiếu, chọn ghế đơn/đôi và thấy trạng thái ghế của người khác cập nhật tức thời.
-- **`UC-06` Áp mã giảm giá (Voucher)**: Người dùng nhập mã voucher hợp lệ để tính lại tổng tiền trước khi thanh toán. *(Ghi chú: tính năng chọn Combo bắp nước tạm ẩn khỏi luồng thanh toán trực tuyến cho đến khi hệ thống lưu trữ và tính tiền Combo ở máy chủ.)*
-- **`UC-07` Thanh toán & nhận vé**: Người dùng thanh toán qua VNPay/MoMo/Mock; khi thành công hệ thống xác nhận đơn và gửi vé điện tử kèm mã vạch/QR.
-- **`UC-08` Xem lịch sử đặt vé & hủy vé**: Người dùng xem các vé sắp tới/đã đặt và gửi yêu cầu hủy khi đủ điều kiện.
+### Box-Office & Check-In Staff
+- **`UC-09` Counter Sale**: Select a showtime and seats directly on the POS seat map, collect cash/card/transfer, and issue tickets immediately.
+- **`UC-10` Ticket Check-In**: Scan a QR/barcode via camera or enter a reservation code manually to validate and check in tickets.
 
-### Nhân viên quầy & Soát vé (Staff)
-- **`UC-09` Bán vé tại quầy (Counter Sale)**: Nhân viên chọn suất chiếu, chọn ghế trực tiếp trên sơ đồ, thu tiền mặt/thẻ/chuyển khoản và xuất vé tức thì.
-- **`UC-10` Soát vé vào rạp (Check-in)**: Nhân viên quét mã QR/mã vạch bằng camera hoặc nhập mã đơn để xác thực và check-in vé hợp lệ.
+### Admin & Finance
+- **`UC-11` Manage Movies & Articles**: Create, edit, and soft-delete movies (with TMDB metadata autofill) and manage news/promotion articles.
+- **`UC-12` Manage Theaters, Rooms & Seat Maps**: Configure theaters, screening rooms, and seat layouts (Standard, VIP, Couple, Wheelchair).
+- **`UC-13` Manage Showtimes & Vouchers**: Schedule showtimes by room/time and create/approve vouchers (two-person maker-checker workflow).
+- **`UC-14` Process Refunds & View Reports**: Finance staff approve/reject refund requests; admins view revenue dashboards and export reports.
 
-### Quản trị viên & Tài chính (Admin / Finance)
-- **`UC-11` Quản lý phim & bài viết**: Quản trị viên thêm/sửa/xóa phim (hỗ trợ lấy metadata từ TMDB) và quản lý tin tức/khuyến mãi.
-- **`UC-12` Quản lý cụm rạp, phòng chiếu & sơ đồ ghế**: Quản trị viên thiết lập rạp, phòng chiếu, thiết kế bố cục ghế (ghế thường, VIP, ghế đôi, ghế xe lăn).
-- **`UC-13` Quản lý suất chiếu & voucher**: Quản trị viên lập lịch chiếu theo phòng/giờ và tạo/duyệt voucher (quy trình 2 người: tạo và phê duyệt).
-- **`UC-14` Xử lý hoàn tiền & xem báo cáo**: Bộ phận tài chính duyệt/từ chối yêu cầu hoàn tiền; quản trị viên xem dashboard doanh thu và xuất báo cáo.
+## 3. Core Business Rules (`BR-xx`)
 
----
+- **`BR-01` Soft Seat Hold TTL**: Seats are held for up to **15 minutes**; unpaid holds automatically expire and release seats. Applying a voucher during a hold synchronizes the seat lock TTL with the reservation expiry.
+- **`BR-02` No Double-Booking or Duplicate Payment**: A seat in a given showtime can never be sold twice; each payment creation request is idempotent (blocking double-submits). If distributed lock infrastructure fails, new payment creation is rejected fail-closed.
+- **`BR-03` Two-Step Refund Control**: Canceling a paid reservation moves it to refund-pending, requiring explicit Finance approval or rejection.
+- **`BR-04` Login Brute-Force Lockout**: Consecutive failed password attempts beyond the threshold temporarily lock login.
+- **`BR-05` Voucher Validity & Maker-Checker**: Vouchers are valid only within their start/end window, with remaining quota, meeting minimum order value, and after maker-checker approval.
+- **`BR-06` Booking Ownership**: Users can view, resume, or cancel only their own reservations (except authorized admins).
+- **`BR-07` Pagination Bounds**: All paginated endpoints are capped at **100 items per page**.
+- **`BR-08` Upload File Signature Check**: Uploaded poster/thumbnail files must pass magic-byte image signature verification rather than trusting file extensions.
+- **`BR-09` Online Booking Cutoff & Showtime Visibility**: Online booking closes **15 minutes before showtime**. Customer-facing channels hide canceled or past-cutoff showtimes; upcoming sold-out showtimes appear dimmed with a sold-out badge. Movies are classified as now-showing if past release date with at least one upcoming showtime; if today has no remaining showtimes, the schedule auto-selects the nearest future date with showtimes. Admin views retain past showtimes for lookup.
+- **`BR-10` Counter Sale & Check-In Windows**: Check-in opens **30 minutes before** and closes **20 minutes after** showtime start. Counter sales are permitted up to **20 minutes after** showtime start, but must reject canceled showtimes or seats currently held online. Every counter sale records a matching payment so revenue reports reconcile with tickets sold.
+- **`BR-11` Soft-Delete History Preservation**: Deleting movies, theaters, rooms, seat templates, or articles marks them inactive; showtimes move to canceled; vouchers move to archived. Hard deletes that break ticket/transaction history are forbidden.
+- **`BR-12` Display-to-Gateway Price Parity**: Prices shown at every checkout step must reflect exact seat types (Standard, VIP, Couple), apply exact voucher discounts, and match the server-side quote sent to the payment gateway.
 
-## 3. Quy tắc nghiệp vụ cốt lõi (`BR-xx`)
+## 4. Gaps vs Code (Historical Audit Notes)
 
-- **`BR-01` Thời hạn giữ ghế mềm**: Ghế được giữ tạm tối đa **15 phút**; hết hạn chưa thanh toán thì ghế tự động giải phóng cho khách khác. Khi áp dụng voucher trong thời gian giữ ghế, hạn giữ khóa ghế phải được đồng bộ với hạn đơn.
-- **`BR-02` Chống đặt trùng & thanh toán trùng**: Một ghế trong cùng suất chiếu không thể bán cho hai đơn; mỗi yêu cầu tạo giao dịch thanh toán chỉ được xử lý một lần (chặn double-submit). Nếu hạ tầng khóa phân tán gặp sự cố, hệ thống từ chối tạo giao dịch thanh toán mới để tránh bán trùng.
-- **`BR-03` Kiểm soát hoàn tiền 2 bước**: Đơn đã thanh toán khi hủy sẽ chuyển sang trạng thái chờ hoàn tiền và bắt buộc phải được tài khoản có quyền Tài chính phê duyệt hoặc từ chối.
-- **`BR-04` Khóa tài khoản khi đăng nhập sai**: Nhập sai mật khẩu liên tiếp quá ngưỡng cho phép sẽ bị tạm khóa đăng nhập trong một khoảng thời gian.
-- **`BR-05` Hiệu lực Voucher & Maker-Checker**: Voucher chỉ có hiệu lực trong khung thời gian hợp lệ (ngày bắt đầu không sau ngày kết thúc), còn lượt sử dụng, đạt giá trị đơn tối thiểu và phải qua bước duyệt trước khi kích hoạt.
-- **`BR-06` Quyền sở hữu dữ liệu đặt vé**: Người dùng chỉ được xem, khôi phục hoặc hủy đơn đặt vé thuộc quyền sở hữu của chính mình (trừ quản trị viên).
-- **`BR-07` Giới hạn truy vấn phân trang**: Mọi danh sách phân trang bị giới hạn tối đa **100 phần tử/trang**.
-- **`BR-08` Kiểm tra tệp tải lên**: Ảnh poster/thumbnail tải lên phải là định dạng ảnh hợp lệ theo chữ ký nhị phân thực tế của tệp, không chỉ tin vào phần mở rộng tên tệp.
-- **`BR-09` Ngưỡng cắt đặt vé trực tuyến & hiển thị lịch chiếu**: Đặt vé trực tuyến đóng **15 phút trước giờ chiếu**. Toàn bộ kênh khách hàng phải ẩn các suất đã quá ngưỡng cắt hoặc đã hủy; suất sắp chiếu nhưng hết ghế được hiển thị mờ với nhãn hết ghế. Phim được xếp vào nhóm đang chiếu nếu đã đến ngày phát hành và còn ít nhất một suất sắp chiếu; nếu hôm nay đã hết suất, màn hình lịch chiếu tự động chọn ngày gần nhất còn suất. Riêng màn hình quản trị vẫn xem được đầy đủ các suất đã qua để tra cứu.
-- **`BR-10` Quy tắc bán vé tại quầy & soát vé**: Cửa sổ soát vé vào rạp mở từ **30 phút trước giờ chiếu** đến **20 phút sau giờ chiếu**. Bán vé tại quầy được phép thực hiện đến tối đa **20 phút sau giờ chiếu** nhưng bắt buộc từ chối nếu suất đã hủy hoặc ghế đang có khách trực tuyến giữ tạm. Mọi giao dịch bán tại quầy phải ghi nhận thanh toán tương ứng để doanh thu báo cáo khớp với số vé bán ra.
-- **`BR-11` Chính sách xóa mềm bảo toàn lịch sử**: Phim, cụm rạp, phòng chiếu, ghế mẫu và bài viết khi xóa chỉ chuyển sang trạng thái ngừng hoạt động; suất chiếu dùng trạng thái đã hủy; voucher dùng trạng thái lưu trữ. Không xóa cứng làm mất lịch sử vé và giao dịch.
-- **`BR-12` Đồng bộ giá hiển thị và giá thanh toán**: Giá hiển thị cho khách ở mọi bước đặt vé phải tính đúng theo từng loại ghế (thường, VIP, ghế đôi), trừ đúng mức giảm voucher đã áp dụng và khớp hoàn toàn với số tiền gửi sang cổng thanh toán.
+The following historical gaps were recorded during the initial audit and addressed by the domain-sync roadmap:
+- Legacy screens showed a client-side Combo step before server-side combo persistence/pricing existed (`BR-12` -> temporarily hidden under `UC-06`, later resolved by `BL-01`).
+- Legacy counter sales lacked payment records and online hold conflict checks (`BR-10`).
+- Legacy showtime queries exposed canceled/past-cutoff showtimes (`BR-09`), sorted descending, and some delete flows used hard deletes (`BR-11`).
+- Enum/field mismatches between server and UI were aligned to [database-schema.md](../architecture/database-schema.md) and [endpoints.md](../api/endpoints.md).
+- Operational note: camera scanning in `UC-10` relies on the browser `BarcodeDetector` API (supported on Chrome/Edge); unsupported browsers fall back to manual code entry.
 
----
+## 5. Feature Backlog & Progress
 
-## 4. Khác biệt với code
+> Updated 2026-12-29 after completing Batches A–D on `feat/campaign-pricing` (following `feat/combo-counter-collect` `d83314b5`). Technical specifications and reference comparisons are archived in [campaign-and-dynamic-pricing-plan.md](../archive/campaign-and-dynamic-pricing-plan.md) §6.
 
-Các điểm lệch sau đã được ghi nhận qua kiểm toán và đang được chuẩn hóa theo lộ trình đồng bộ domain:
-- Một số màn hình đặt vé vẫn hiển thị bước Combo cộng tiền ở giao diện nhưng máy chủ chưa lưu/tính tiền Combo (vi phạm `BR-12` → tạm ẩn Combo theo `UC-06`).
-- Bán vé tại quầy chưa tạo bản ghi thanh toán tương ứng (lệch doanh thu báo cáo) và chưa kiểm tra khóa giữ ghế của khách trực tuyến (`BR-10`).
-- Truy vấn lịch chiếu mặc định còn trả cả suất đã hủy hoặc quá giờ cắt (`BR-09`), sắp xếp giảm dần theo ngày làm trôi lịch hôm nay, và một số luồng xóa phim/rạp/bài viết vẫn gọi xóa cứng (`BR-11`).
-- Một số enum và tên trường giữa máy chủ và giao diện (vai trò nhân viên/quản lý, ghế xe lăn, trạng thái thanh toán thất bại, mã đơn đặt vé ở lịch sử) đang lệch nhau và sẽ được đồng bộ theo [database-schema.md](../architecture/database-schema.md) và [endpoints.md](../api/endpoints.md).
-- Lưu ý vận hành: `UC-10` (quét camera trực tiếp) phụ thuộc API `BarcodeDetector` của trình duyệt (hỗ trợ tốt trên Chrome/Edge); trên trình duyệt không hỗ trợ, nhân viên nhập mã đơn thủ công.
+### Group A — Reference-Aligned Features
+- **`BL-01` End-to-End Combos (P1)** — **Completed**: Combo catalog admin, counter combo sales, pickup queue collection, and online checkout combo step (`BR-12`).
+- **`BL-02` Paper Ticket Pickup & Counter Lookup (P1)** — **Completed**: Separate paper-ticket pickup confirmation from check-in, single-ticket lookup, and daily counter summary.
+- **`BL-03` Holiday Campaigns (P2)** — **Implemented**: Shared campaign schedule grouping vouchers and promotional articles *(advanced per-account anti-hoarding refinements deferred)*.
+- **`BL-04` Dynamic Pricing Rules (P2)** — **Implemented**: Seat-type base pricing, day/time-window adjustments, and quote preview.
+- **`BL-05` Self-Service Password Change & Transaction History (P2)** — **Completed**: Integrated into user profile.
+- **`BL-06` Personal Data Protection & Notification Preferences (P2)** — **Completed**: Consent term versioning, self-service account anonymization (Decree 13/2023/ND-CP), and optional notification toggles.
+- **`BL-07` Room Builder & Advanced Seat Editor (P3)** — **Core Implemented**: Room templates, cloning, couple-seat merge/split *(bulk row/column quick toolbar deferred)*.
 
----
+### Group B — Extended Ideas
+- **`BL-08` Loyalty Points & Rewards** — *Deferred (product model not finalized)*.
+- **`BL-09` Paid Membership Tiers** — *Deferred*.
+- **`BL-10` Virtual Waiting Room for Hot Releases** — *Deferred*.
+- **`BL-11` Sold-Out Waitlist** — *Deferred*.
+- **`BL-12` Adjacent Seat Suggestions & Single-Seat Gap Warning** — **Core Implemented**: Smart adjacent seat-group suggestions and orphan single-seat detection.
+- **`BL-13` Unified Cashflow Ledger** — *Deferred*.
+- **`BL-14` VAT E-Invoicing** — *Blocked-external (requires e-invoice vendor contract and tax-authority registration)*.
 
-## 5. Lộ trình tính năng còn thiếu (Backlog đối chiếu — cập nhật tiến độ)
-
-> **Trạng thái:** Cập nhật ngày 2026-12-29 sau khi hoàn tất Batches A–D trên nhánh `feat/campaign-pricing` (merge nối tiếp `feat/combo-counter-collect` `d83314b5`). Đặc tả kỹ thuật và đối chiếu chi tiết nằm tại [campaign-and-dynamic-pricing-plan.md](../archive/campaign-and-dynamic-pricing-plan.md) §6.
-
-### Nhóm A — Có trong dự án tham chiếu
-- **`BL-01` Combo bắp nước trọn vòng (P1)** — **Đã hoàn thành**: Quản trị danh mục combo, bán combo tại quầy, hàng đợi phát bắp đánh dấu đã giao và bước chọn combo ở luồng đặt vé trực tuyến (`BR-12`).
-- **`BL-02` Xác nhận giao vé giấy & tra cứu nhanh tại quầy (P1)** — **Đã hoàn thành**: Ghi nhận phát vé giấy tách bạch soát vé, tra cứu đơn theo mã vé lẻ và báo cáo nhanh doanh thu quầy trong ngày.
-- **`BL-03` Chiến dịch khuyến mãi theo dịp lễ (P2)** — **Đã triển khai**: Quản lý chiến dịch theo khung giờ chung và gắn mã giảm giá / bài viết khuyến mãi. *(Tinh chỉnh giới hạn ôm mã theo tài khoản nâng cao để sau.)*
-- **`BL-04` Quy tắc giá vé linh hoạt theo thời điểm (P2)** — **Đã triển khai**: Giá cơ bản theo loại ghế, quy tắc cộng/trừ theo thời điểm và màn xem trước bảng giá trước khi áp dụng.
-- **`BL-05` Đổi mật khẩu trực tiếp & lịch sử giao dịch khách hàng (P2)** — **Đã hoàn thành**: Tích hợp trong trang hồ sơ cá nhân.
-- **`BL-06` Tuân thủ bảo vệ dữ liệu cá nhân & tùy chọn thông báo (P2)** — **Đã hoàn thành**: Lưu phiên bản điều khoản đồng ý, tự xóa ẩn danh hóa tài khoản khách và bật/tắt thông báo không bắt buộc.
-- **`BL-07` Công cụ dựng phòng chiếu & biên tập sơ đồ ghế nâng cao (P3)** — **Đã triển khai phần lõi**: Mẫu phòng chiếu, nhân bản phòng, gộp ghế đơn thành ghế đôi và tách ngược. *(Nút thao tác nhanh hàng/cột trên giao diện để sau.)*
-
-### Nhóm B — Ý tưởng mở rộng tham khảo
-- **`BL-08` Tích điểm & đổi thưởng (Loyalty)** — *Deferred (chưa chốt mô hình sản phẩm)*.
-- **`BL-09` Gói hội viên trả phí** — *Deferred*.
-- **`BL-10` Hàng đợi ảo cho suất chiếu nóng** — *Deferred*.
-- **`BL-11` Danh sách chờ khi hết ghế (Waitlist)** — *Deferred*.
-- **`BL-12` Gợi ý cụm ghế liền kề & cảnh báo ghế lẻ** — **Đã triển khai phần lõi**: Tự động đề xuất nhóm ghế đẹp liền kề và phát hiện để sót ghế đơn lẻ khó bán.
-- **`BL-13` Sổ cái dòng tiền thống nhất** — *Deferred*.
-- **`BL-14` Hóa đơn điện tử VAT** — *Blocked-external (cần hợp đồng nhà cung cấp hóa đơn điện tử & đăng ký cơ quan thuế)*.
-
-### Nhóm C — Thế mạnh CinePlex đã có sẵn (giữ bối cảnh bàn giao)
-Khi triển khai các mục `BL-xx` trên, cần giữ nguyên các năng lực đã hoàn thiện của CinePlex: bảo mật đăng nhập nâng cao (xác thực đa yếu tố, khóa kép theo tài khoản và địa chỉ mạng), thanh toán trực tuyến thực tế (VNPay, MoMo, VietQR), quy trình duyệt hoàn tiền 2 bước, trợ lý AI chỉ đọc kèm cảnh báo bất thường, và quản lý nhiều cụm rạp/phòng chiếu.
+### Group C — Existing CinePlex Strengths (Retained Context)
+All `BL-xx` work preserves existing platform capabilities: multi-factor authentication (TOTP), dual account+IP login lockouts, live payment integrations (VNPay, MoMo, VietQR), two-step refund approval, read-only AI assistant with anomaly alerts, and multi-theater/room management.

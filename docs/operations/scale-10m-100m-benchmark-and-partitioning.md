@@ -1,69 +1,67 @@
-# Benchmark 1M & Chiến lược Scale 10M / 100M (Đối chiếu Auction)
+# 1M-Row Benchmark & 10M–100M Scale Strategy (`docs/operations/scale-10m-100m-benchmark-and-partitioning.md`)
 
-| Mục | Nội dung |
-|---|---|
-| Ngày đo | 2026-12-29 |
-| Môi trường | Disposable container `mysql:8.4.5` (`--tmpfs`, `innodb_buffer_pool_size=512M`, `--skip-log-bin`), tự hủy sau khi đo |
-| Quy mô | **~3,000,000 dòng**: `audit_log` `995,760` (~144 MB), `payment` `996,408` (~156 MB), `reservation` `995,244` (~212 MB) |
+> Real 3M-row MySQL 8.4.5 `EXPLAIN ANALYZE` benchmarks (`V17`), implemented scale optimizations, and 10M–100M partitioning/archival blueprints.
 
-> **Ghi chú trung thực:** Số đo dưới đây chạy trên RAM (`tmpfs`, 1 node MySQL). Trên đĩa thật + 100M dòng (vượt kích thước InnoDB buffer pool), chênh lệch giữa full-scan / `OFFSET` và covering index / keyset sẽ **còn lớn hơn nhiều lần**.
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-29 |
+| Environment | Disposable `mysql:8.4.5` container (`--tmpfs`, `innodb_buffer_pool_size=512M`, `--skip-log-bin`), destroyed after measurement |
+| Dataset | **~3,000,000 rows**: `audit_log` `995,760` (~144 MB), `payment` `996,408` (~156 MB), `reservation` `995,244` (~212 MB) |
 
-## 1. Bảng nào trong CinePlex thực sự lên 1M / 10M / 100M?
+> **Honesty Note:** These measurements ran on RAM (`tmpfs`, single MySQL node). On real disk at 100M rows (exceeding InnoDB buffer pool), the gap between full-scan/`OFFSET` and covering index/keyset queries is even larger.
 
-| Nhóm tăng trưởng | Bảng | Ước tính thực tế | Chiến lược |
-|---|---|---|---|
-| **10M – 100M+** | `audit_log` | Ghi liên tục, **giữ vĩnh viễn** do trigger append-only | Keyset cursor (`/audit-logs/cursor`), index `(created_at, id)`, **partition theo tháng + cold archive > 1 năm** |
-| **10M – 100M+** | `seat_instance` | 1 cụm 10 phòng × 150 ghế × 6 suất/ngày × 365 ≈ **3.3M/năm** (10 cụm ≈ **33M/năm**) | Index `(showtime_id, status)`, **archive suất chiếu cũ > 90 ngày** (giữ hóa đơn ở `ticket`) |
-| **1M – 10M+** | `ticket` | ~50–70% ghế bán ra (**1.5M–20M/năm**) | Giữ `uk_ticket_seat_instance`, Dashboard đọc từ `daily_revenue_rollup` |
-| **1M – 10M+** | `reservation` | Đã dọn `EXPIRED`/`CANCELED` > 90d, `CONFIRMED` vẫn tích lũy | Prefix `LIKE`, bỏ `CASE WHEN` sort, index `(is_deleted, created_at, id)` |
-| **1M – 10M+** | `payment` | 1–2 attempt/đơn | Covering index `(status, paid_at, reservation_code, amount)` + `daily_revenue_rollup` |
-| **Bị chặn (< 1M)** | `outbox`, `processed_events`, `refresh_token` | `DataRetentionScheduler` dọn hàng đêm sau 30 ngày (`V16` indexes) | Không cần partition |
-| **Nhỏ (< 200k)** | `showtime`, `movie`, `theater`, `room`, `combos`, `campaigns` | Ít biến động | Cache `TwoTierCache` + Pub/Sub |
+## 1. Which CinePlex Tables Actually Reach 1M / 10M / 100M?
 
-## 2. Kết quả `EXPLAIN ANALYZE` thật trên 1,000,000 dòng / bảng
+| Growth Tier | Table | Realistic Estimate | Strategy |
+| --- | --- | --- | --- |
+| **10M – 100M+** | `audit_log` | Continuous append-only writes | Keyset cursor (`/audit-logs/cursor`), index `(created_at, id)`, **monthly partition + cold archive > 1y** |
+| **10M – 100M+** | `seat_instance` | 10 rooms x 150 seats x 6 shows/day x 365 ≈ **3.3M/yr** (10 theaters ≈ **33M/yr**) | Index `(showtime_id, status)`, **purge/archive old showtimes** (invoices preserved in `ticket`) |
+| **1M – 10M+** | `ticket` | ~50–70% seats sold (**1.5M–20M/yr**) | Keep `uk_ticket_seat_instance`; Dashboard reads `daily_revenue_rollup` |
+| **1M – 10M+** | `reservation` | `EXPIRED`/`CANCELED` purged > 90d; `CONFIRMED` accumulates | Prefix `LIKE`, deterministic sort, index `(is_deleted, created_at, id)` |
+| **1M – 10M+** | `payment` | 1–2 attempts/order | Covering index `(status, paid_at, reservation_code, amount)` + `daily_revenue_rollup` |
+| **Bounded (< 1M)** | `outbox`, `processed_events`, `refresh_token` | Nightly `DataRetentionScheduler` purge > 30d (`V16` indexes) | No partitioning needed |
+| **Small (< 200k)** | `showtime`, `movie`, `theater`, `room`, `combos`, `campaigns` | Low churn | `TwoTierCache` + Redis Pub/Sub |
 
-| Truy vấn | BEFORE (CinePlex cũ) | AFTER (Tối ưu `V17`) | Cải thiện | Ngoại suy 10M / 100M |
-|---|---|---|---|---|
-| **Q1 `audit_log` trang sâu** (`OFFSET 200000`) | **`54.2 ms`** (scan `200,020` dòng) | Keyset `id < 800000`: **`0.055 ms`** (`20` dòng) | **~985×** | `OFFSET` tăng tuyến tính (`~2.7s` / `~27s`); keyset phẳng `O(log N)` |
-| **Q2 `payment` revenue 30d** | `idx_pay_status` only: **`567 ms`** (đọc cả `500,000` dòng `PAID`) | Covering `(status, paid_at, amount)`: **`0.008 ms`** *(range seed trống)* | **~70,000×** *(10–50× với 30d đầy dữ liệu)* | Không có covering index phải quét `~5M–50M` dòng mỗi lần mở Dashboard |
-| **Q3 `reservation` search + sort** | `LIKE '%99999%'` + `CASE WHEN`: **`346 ms`** (Full table scan `1M`) | Prefix `LIKE 'RES000099%'`: **`0.91 ms`** | **~380×** | Leading `%` vô hiệu B-Tree (`~3.5s` / `~35s` ở 10M/100M) |
-| **Q4 `reservation` đếm tổng trang** | `COUNT(*) WHERE is_deleted=0`: **`183 ms`** (Full table scan `1M`) | Slice/Keyset không đếm tổng: **`0.99 ms`** | **~185×** | `COUNT(*)` trên bảng lớn luôn tăng `O(N)` |
+## 2. Real `EXPLAIN ANALYZE` Results (1,000,000 Rows / Table)
 
-*(Lưu ý Q2: dữ liệu seed `seq % 31536000` trải ~11.5 ngày đầu tháng 1/2025 nên khoảng `2025-11` trả 0 dòng; điểm mấu chốt đã chứng minh là Q2A vẫn phải đọc toàn bộ `500,000` dòng `PAID` trong `567 ms`, trong khi Q2B dùng `Covering index range scan` bỏ qua ngay lập tức.)*
+| Query | BEFORE (Legacy) | AFTER (`V17`) | Speedup | 10M / 100M Extrapolation |
+| --- | --- | --- | --- | --- |
+| **Q1 `audit_log` deep page** (`OFFSET 200000`) | **`54.2 ms`** (scans `200,020` rows) | Keyset `id < 800000`: **`0.055 ms`** (`20` rows) | **~985x** | `OFFSET` scales linearly (`~2.7s` / `~27s`); keyset stays flat `O(log N)` |
+| **Q2 `payment` 30d revenue** | `idx_pay_status` only: **`567 ms`** (reads all `500,000` `PAID` rows) | Covering `(status, paid_at, amount)`: **`0.008 ms`** *(empty seed range)* | **~70,000x** *(10–50x on dense 30d)* | Without covering index, scans `5M–50M` rows per Dashboard load |
+| **Q3 `reservation` search + sort** | `LIKE '%99999%'` + `CASE WHEN`: **`346 ms`** (Full scan `1M`) | Prefix `LIKE 'RES000099%'`: **`0.91 ms`** | **~380x** | Leading `%` defeats B-Tree (`~3.5s` / `~35s` at 10M/100M) |
+| **Q4 `reservation` total count** | `COUNT(*) WHERE is_deleted=0`: **`183 ms`** (Full scan `1M`) | Slice/Keyset without count: **`0.99 ms`** | **~185x** | `COUNT(*)` on large tables degrades as `O(N)` |
 
-## 3. Các tối ưu đã áp dụng vào code (`V17`)
-- **[V17__scale_10m_100m_indexes_and_rollup.sql](../../backend/dawn-web/src/main/resources/db/migration/schema/V17__scale_10m_100m_indexes_and_rollup.sql)**: covering index `payment`, `audit_log(created_at, id)`, `reservation(is_deleted, created_at, id)`, và bảng `daily_revenue_rollup`.
-- **`GET /api/v1/audit-logs/cursor`**: phân trang keyset không `OFFSET`, không `COUNT(*)` (giữ nguyên `GET /audit-logs` tương thích ngược cho FE).
-- **`ReservationRepository.findAllWithFilter`**: đổi `LIKE '%...'` → prefix `LIKE '...%'`, bỏ `CASE WHEN` `ORDER BY` (sort xác định `createdAt, id` qua `Pageable`).
-- **`InvariantAuditJob`**: thêm cửa sổ mặc định `7 ngày` (`app.invariant-audit.lookback-days=7`, đặt `0` để quét toàn bộ định kỳ) — đối chiếu Auction Q5 (`1,547 ms → 44.7 ms`).
-- **`DailyRevenueRollupJob`**: tổng hợp tăng dần mỗi giờ vào `daily_revenue_rollup` (bọc `DistributedSchedulerLock`).
+## 3. Applied Code Optimizations (`V17`)
 
-## 4. Blueprint Partitioning & Cold Archive (khi vượt 10M–100M dòng)
+- **[V17__scale_10m_100m_indexes_and_rollup.sql](../../backend/dawn-web/src/main/resources/db/migration/schema/V17__scale_10m_100m_indexes_and_rollup.sql)**: covering indexes on `payment`, `audit_log(created_at, id)`, `reservation(is_deleted, created_at, id)`, plus `daily_revenue_rollup`.
+- **`GET /api/v1/audit-logs/cursor`**: O(1) keyset pagination without `OFFSET` or `COUNT(*)` (wired into `/admin/audit`).
+- **`ReservationRepository.findAllWithFilter`**: switched leading `%` to prefix `LIKE '...%'` and removed `CASE WHEN` `ORDER BY`.
+- **`InvariantAuditJob`**: added 7-day rolling lookback (`app.invariant-audit.lookback-days=7`, `0` for quarterly full scans).
+- **`DailyRevenueRollupJob`**: hourly incremental rollup into `daily_revenue_rollup` under `DistributedSchedulerLock`.
 
-> Chưa áp trực tiếp lên schema live để tránh downtime khi dữ liệu nhỏ. Áp dụng theo cửa sổ bảo trì khi `audit_log` > 10M hoặc `seat_instance` > 20M.
+## 4. Partitioning & Cold Archive Blueprint (Above 10M–100M Rows)
 
-### 4.1. `audit_log` — Partition theo tháng (`RANGE COLUMNS`)
-MySQL yêu cầu mọi `PRIMARY KEY` / `UNIQUE KEY` của bảng partition phải chứa cột partition (`created_at`).
+> Apply during a maintenance window once `audit_log` > 10M or `seat_instance` > 20M rows.
+
+### 4.1. `audit_log` — Monthly `RANGE COLUMNS` Partitioning
+MySQL requires every `PRIMARY KEY` / `UNIQUE KEY` on a partitioned table to include the partition column (`created_at`), already prepared in `V18`:
 ```sql
 ALTER TABLE audit_log
-  DROP PRIMARY KEY,
-  ADD PRIMARY KEY (id, created_at)
-PARTITION BY RANGE COLUMNS (created_at) (
-  PARTITION p2026_01 VALUES LESS THAN ('2026-02-01'),
-  PARTITION p2026_02 VALUES LESS THAN ('2026-03-01'),
-  PARTITION pmax VALUES LESS THAN (MAXVALUE)
-);
--- Archive > 12 tháng: export sang S3/Parquet trước khi DROP PARTITION (giữ nguyên hash chain head!).
+  PARTITION BY RANGE COLUMNS (created_at) (
+    PARTITION p2026_01 VALUES LESS THAN ('2026-02-01'),
+    PARTITION p2026_02 VALUES LESS THAN ('2026-03-01'),
+    PARTITION pmax VALUES LESS THAN (MAXVALUE)
+  );
+-- Export > 12 months to S3/Parquet before DROP PARTITION (preserving hash chain head!).
 ```
 
-### 4.2. `seat_instance` — Archive suất chiếu đã kết thúc > 90 ngày
+### 4.2. `seat_instance` — Archive Old Showtimes (> 90 Days)
 ```sql
--- 1. Copy sang bảng lịch sử seat_instance_archive (hoặc xuất S3/Parquet)
 INSERT INTO seat_instance_archive
 SELECT si.* FROM seat_instance si
 JOIN showtime s ON s.id = si.showtime_id
 WHERE s.show_date < DATE_SUB(CURDATE(), INTERVAL 90 DAY);
--- 2. Chỉ xóa seat_instance không còn ticket tham chiếu (ticket ON DELETE RESTRICT)
+
 DELETE si FROM seat_instance si
 JOIN showtime s ON s.id = si.showtime_id
 WHERE s.show_date < DATE_SUB(CURDATE(), INTERVAL 90 DAY)

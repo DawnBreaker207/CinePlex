@@ -1,58 +1,55 @@
-# Luật viết và giữ tài liệu (bắt buộc)
+# Documentation Rules (`docs/rules/docs.md`)
 
-> Đọc trước khi tạo, sửa hoặc xóa bất kỳ file nào trong `docs/`.
+> Mandatory standards to read before creating, editing, or deleting any file in `docs/`.
 
-## 1. Người đọc và loại tài liệu
+## 1. Audience and Document Types
 
-Mỗi file chỉ phục vụ **một** người đọc và làm **một** việc.
+Each file serves **one** primary audience and **one** clear purpose.
 
-| Loại | Người đọc | Trả lời | Ở đâu |
+| Type | Audience | Answers | Location |
 | --- | --- | --- | --- |
-| Mục lục trung tâm | Cả hai | Tài liệu nào nằm ở đâu | `docs/INDEX.md` |
-| Luật làm việc | AI & Developer | Làm thế nào cho đúng | `docs/AGENTS.md`, `docs/rules/*` |
-| Nghiệp vụ | Chủ dự án, AI | Hệ thống **làm gì**, theo quy tắc nào | `docs/business/*` |
-| Thiết kế giao diện | Frontend, Design | UI spec, design system, product principles | `docs/design/*` |
-| Kiến trúc & Dữ liệu | AI, lập trình viên | Hệ thống **làm thế nào**, ADR, schema, state | `docs/architecture/*`, `docs/architecture/adr/*` |
-| API & Kiểm thử | AI, Frontend, QA | Contract, endpoints, Postman, chiến lược test | `docs/api/*`, `docs/postman/*`, `docs/testing/*` |
-| Vận hành & Cài đặt | DevOps, Developer | Setup, Docker, env, runbooks, scale | `docs/operations/*` |
-| Bảo mật & SRE | Security, SRE, AI | Bất biến `I1`–`I4`, ma trận RBAC & PII | `docs/security/*` |
-| Lưu trữ lịch sử | Tech Lead, AI | Kế hoạch/audit cũ đã hoàn tất | `docs/archive/*` |
+| Central Index | Everyone | Where each document lives | `docs/INDEX.md` |
+| Governance & Rules | AI & Developer | How to work correctly | `docs/AGENTS.md`, `docs/rules/*` |
+| Business | Owner, AI | What the system **does** and its domain rules | `docs/business/*` |
+| UI & Design | Frontend, Design | UI specs, design system, product principles | `docs/design/*` |
+| Architecture & Data | AI, Developer | How the system is built, ADRs, schema, states | `docs/architecture/*`, `docs/architecture/adr/*` |
+| API & Testing | AI, Frontend, QA | Contracts, endpoints, Postman, test strategy | `docs/api/*`, `docs/postman/*`, `docs/testing/*` |
+| Operations & Setup | DevOps, Developer | Setup, Docker, env, runbooks, scaling | `docs/operations/*` |
+| Security & SRE | Security, SRE, AI | Invariants `I1`–`I4`, RBAC & PII matrix | `docs/security/*` |
+| Historical Archive | Tech Lead, AI | Completed plans and historical snapshots | `docs/archive/*` |
 
-- **Nghiệp vụ** viết bằng tiếng Việt thường: không code, không SQL, không tên class. Chủ dự án đọc xong phải hiểu hệ thống làm gì.
-- **Kỹ thuật** được dùng code, bảng, sơ đồ. Quy tắc nghiệp vụ không giải thích lại ở đây, chỉ trỏ mã (`BR-xx`, `UC-xx`, `I1`–`I4`).
-- Chủ dự án quyết **nghiệp vụ**. AI quyết cách làm kỹ thuật để thực hiện nghiệp vụ đó.
+- **Language & Format**: All documentation in `docs/` is written in **concise technical English** using `LF` line endings, starting with a clean H1 (`# ...`, no emoji) followed by a 1-line summary blockquote (`> ...`).
+- **Business docs** describe behavior in plain English without code, SQL, or class names.
+- **Technical docs** may use code, tables, and diagrams, and reference business rules by ID (`BR-xx`, `UC-xx`, `I1`–`I4`) rather than duplicating them.
 
-## 2. Năm luật giữ tài liệu không cũ
+## 2. Five Anti-Rot Rules
 
-1. **Mỗi điều chỉ ghi ở một chỗ.** Chỗ khác cần thì trỏ tới (tên file + mã mục), không chép lại.
-2. **Tài liệu tra cứu chỉ mô tả hiện trạng.** Không ghi "sẽ làm", "đề xuất", "đã hoàn thành 100%", "[cần xác nhận]".
-3. **Sửa code thì sửa tài liệu trong cùng đợt.** Đổi API, state, rule bảo mật hay kiến trúc thì cập nhật `docs/` ngay trong cùng đợt thay đổi.
-4. **Lý do quyết định ghi ngắn gọn có ngày**: "Quyết định X, vì Y, ngày Z". Quyết định bị thay thì giữ lại và ghi "đã thay bằng…", không xóa.
-5. **Tài liệu khác code thì code là sự thật.** Sửa tài liệu cho khớp. Nếu code có vẻ sai về nghiệp vụ, hỏi chủ dự án.
+1. **Single Source of Truth**: Write each fact in one place and link to it elsewhere (file + section), never copy-paste.
+2. **Reference Docs Describe Current State**: Avoid speculative "will do" or "100% done" phrasing in living reference docs.
+3. **Update Docs With Code**: When APIs, states, security rules, or architecture change, update `docs/` in the same change set.
+4. **Record Decisions With Dates**: Capture architectural rationale concisely ("Decision X, because Y, dated Z"); mark superseded decisions as replaced rather than deleting history.
+5. **Code Is Truth**: If documentation diverges from code, update the documentation to match (or ask the project owner if the code violates business rules).
 
-## 3. Mã để nối nghiệp vụ và kỹ thuật
+## 3. Traceability IDs
 
-| Mã | Nghĩa | Ở đâu định nghĩa |
+| ID | Meaning | Defined In |
 | --- | --- | --- |
-| `UC-xx` | Một chức năng người dùng làm được | `docs/business/user-story.md` |
-| `BR-xx` | Quy tắc nghiệp vụ bắt buộc | `docs/business/user-story.md` |
-| `I1`–`I4` | Bất biến bảo mật & SRE | `docs/security/INVARIANTS.md` |
+| `UC-xx` | User capability / use case | `docs/business/user-story.md` |
+| `BR-xx` | Mandatory business rule | `docs/business/user-story.md` |
+| `I1`–`I4` | Security & SRE invariants | `docs/security/INVARIANTS.md` |
 
-- Mã đã đặt thì **không đổi, không dùng lại** cho việc khác. Bỏ thì ghi "đã bỏ".
+- Once assigned, IDs are **immutable and never reused**; mark retired IDs as deprecated.
 
-## 4. Cách viết một file nghiệp vụ
+## 4. Structure of Business Docs
 
-Mỗi file trong `docs/business/` có cùng cấu trúc:
+Every file in `docs/business/` follows the same structure:
+1. **Goal** (1–2 sentences).
+2. **Capabilities (`UC-xx`)**: actor, preconditions, main flow, outcome.
+3. **Business Rules (`BR-xx`)**: domain invariants.
+4. **Gaps vs Code**: any discrepancy between business intent and implementation.
 
-1. **Mục tiêu** (1–2 câu).
-2. Danh sách **chức năng (`UC-xx`)**: ai dùng, điều kiện trước, luồng chính, kết quả. Câu ngắn, gạch đầu dòng.
-3. **Quy tắc nghiệp vụ (`BR-xx`)**: các ràng buộc bất biến của domain.
-4. **Khác biệt với code**: chỗ nghiệp vụ ghi một đằng, code làm một nẻo, hoặc chưa làm.
+## 5. Checklist When Editing Docs
 
-Không viết: văn phong học thuật, đoạn lý thuyết, tên bảng/cột/class trong phần mô tả nghiệp vụ.
-
-## 5. Khi sửa tài liệu
-
-- Trước khi xóa hay chuyển nội dung: tìm các nơi trỏ tới nó và sửa theo.
-- Sau khi sửa: mọi đường dẫn tương đối phải tồn tại. Cập nhật `docs/INDEX.md` nếu thêm, đổi tên hoặc xóa file.
-- Khi commit riêng tài liệu, dùng prefix `docs(<vùng>): ...`.
+- Before deleting or moving content, search for all incoming links and update them.
+- Verify zero broken relative links and update `docs/INDEX.md` whenever files are added, renamed, or removed.
+- Use the commit prefix `docs(<scope>): ...` for documentation-only commits.

@@ -1,22 +1,24 @@
-# Luật Backend (`backend/`)
+# Backend Rules (`backend/`)
 
-## 1. Ranh giới 10 Maven Modules
-- Module giao tiếp với module khác **chỉ** thông qua interface `*ModuleApi` hoặc DTO/event trong `dawn-common`.
-- `dawn-common` không được phụ thuộc vào bất kỳ module nghiệp vụ `dawn-*` nào khác.
-- Mọi vi phạm cấu trúc tầng và phụ thuộc chéo bị chặn tự động bởi `ModularArchitectureTest`.
+> Mandatory architecture, transaction, Flyway, and validation standards for the 10-module Maven backend.
 
-## 2. Phân tầng & Transaction
-- **Controller**: Không `@Transactional`, không inject `*Repository`, không inject `*ServiceImpl` (chỉ inject interface `*Service`).
-- **Service**: Dùng `@Transactional(readOnly = true)` cho các method đọc (`find*`, `get*`, `list*`). Không gọi external HTTP (VNPay, MoMo, Cloudinary, OpenRouter) bên trong `@Transactional`.
-- **Side Effects**: Mọi thao tác bắn SSE, gửi mail, publish event hoặc sửa/xóa Redis sau khi ghi DB phải bọc trong `AfterCommit.run("...", () -> ...)`.
-- **Thời gian**: Inject `Clock` bean thay vì gọi static `LocalDateTime.now()` / `Instant.now()`.
+## 1. 10-Module Maven Boundaries
+- Modules communicate with other modules **only** via `*ModuleApi` interfaces or DTOs/events in `dawn-common`.
+- `dawn-common` must not depend on any business module (`dawn-*`).
+- All layer and cross-module dependency violations are automatically blocked by `ModularArchitectureTest`.
+
+## 2. Layering & Transactions
+- **Controller**: Never use `@Transactional`, never inject `*Repository`, and never inject `*ServiceImpl` (inject only the `*Service` interface).
+- **Service**: Use `@Transactional(readOnly = true)` for read methods (`find*`, `get*`, `list*`). Never call external HTTP services (VNPay, MoMo, Cloudinary, OpenRouter) inside `@Transactional`.
+- **Side Effects**: All post-commit SSE broadcasts, emails, event publishes, or Redis mutations after a DB write must be wrapped in `AfterCommit.run("...", () -> ...)`.
+- **Time**: Inject the `Clock` bean instead of calling static `LocalDateTime.now()` / `Instant.now()`.
 
 ## 3. Database & Flyway
-- `spring.jpa.open-in-view` luôn là `false`.
-- Schema thay đổi qua `backend/dawn-web/src/main/resources/db/migration/schema/V<next>__<name>.sql`.
-- `spring.flyway.validate-on-migrate` luôn là `true`. Dữ liệu demo đặt trong `db/seed/` và chỉ nạp ở profile `local`.
-- Tránh thêm `@Data` lên JPA `@Entity` mới; ưu tiên `@Getter` / `@Setter` và `equals`/`hashCode` an toàn theo `id`.
+- `spring.jpa.open-in-view` must always remain `false`.
+- All schema changes go through `backend/dawn-web/src/main/resources/db/migration/schema/V<next>__<name>.sql`.
+- `spring.flyway.validate-on-migrate` must always remain `true`. Demo data belongs in `db/seed/` and loads only under the `local` profile.
+- Avoid `@Data` on new JPA `@Entity` classes; prefer `@Getter` / `@Setter` with safe `id`-based `equals`/`hashCode`.
 
 ## 4. Validation & Bounds
-- Mọi API phân trang bị giới hạn bởi `spring.data.web.pageable.max-page-size: 100`.
-- Dùng `@ValidTimeWindow` cho DTO có cặp thời gian bắt đầu/kết thúc (suất chiếu, voucher).
+- All paginated APIs are bounded by `spring.data.web.pageable.max-page-size: 100`.
+- Use `@ValidTimeWindow` for DTOs containing start/end time pairs (showtimes, vouchers).

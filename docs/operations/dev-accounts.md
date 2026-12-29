@@ -1,30 +1,30 @@
-# Tài khoản Demo & URL Cục bộ (`docs/operations/dev-accounts.md`)
+# Demo Accounts & Local URLs (`docs/operations/dev-accounts.md`)
 
-> Chỉ dùng cho môi trường `dev,local`. Tuyệt đối không đưa mật khẩu thật của môi trường staging/production vào tài liệu hoặc Git.
+> Strictly for `dev,local` environments; never store staging or production credentials in documentation or Git.
 
-## 1. Tài khoản khách hàng (Seed sẵn từ `V100__seed_demo.sql`)
+## 1. Seeded Customer Accounts (`V100__seed_demo.sql`)
 
-| Username | Email | Role | Mật khẩu local | Ghi chú |
+| Username | Email | Role | Local Password | Notes |
 | --- | --- | --- | --- | --- |
-| `user1` | `user1@test.com` | `USER` | `user1234` | Đã xác thực email (`email_verified = TRUE`) |
-| `user2` | `user2@test.com` | `USER` | `user1234` | Đã xác thực email |
-| `user3` | `user3@test.com` | `USER` | `user1234` | Đã xác thực email |
-| `user4` | `user4@test.com` | `USER` | `user1234` | Đã xác thực email |
-| `user5` | `user5@test.com` | `USER` | `user1234` | Đã xác thực email |
+| `user1` | `user1@test.com` | `USER` | `user1234` | Email verified (`email_verified = TRUE`) |
+| `user2` | `user2@test.com` | `USER` | `user1234` | Email verified |
+| `user3` | `user3@test.com` | `USER` | `user1234` | Email verified |
+| `user4` | `user4@test.com` | `USER` | `user1234` | Email verified |
+| `user5` | `user5@test.com` | `USER` | `user1234` | Email verified |
 
-## 2. Tài khoản vận hành (`OWNER` / `ADMIN` / `MANAGER` / `STAFF`)
+## 2. Operational Accounts (`OWNER` / `ADMIN` / `MANAGER` / `STAFF`)
 
-- Các tài khoản đặc quyền **không** seed cứng vào migration công khai.
-- Ở môi trường local, cấu hình bootstrap qua biến môi trường trong `backend/.env` / `infra/.env` (tham chiếu mẫu [infra/.example.env](../../infra/.example.env)) hoặc gán role trong bảng `user_role` cho user thử nghiệm cục bộ.
-- Khi kiểm thử API quản trị, đăng nhập qua `POST /api/v1/auth/login` để lấy JWT access token.
+- Privileged accounts are **never** hardcoded into public Flyway migrations.
+- In local development, configure bootstrap credentials via environment variables in `backend/.env` / `infra/.env` (see template [infra/.example.env](../../infra/.example.env)) or assign roles in `user_role` for a local test user.
+- To test admin endpoints, authenticate via `POST /api/v1/auth/login` to obtain a JWT access token.
 
-## 3. URL truy cập nhanh (Local)
+## 3. Quick-Access Local URLs
 
-| Dịch vụ | URL |
+| Service | URL |
 | --- | --- |
-| **Client Web (Đặt vé)** | `http://localhost:4200` |
+| **Client Web (Booking)** | `http://localhost:4200` |
 | **Admin Dashboard** | `http://localhost:4200/admin` |
-| **POS Bán vé tại quầy** | `http://localhost:4200/admin/counter-sale` |
+| **POS Counter Sale** | `http://localhost:4200/admin/counter-sale` |
 | **Audit Logs (Keyset Cursor)** | `http://localhost:4200/admin/audit` |
 | **Swagger UI (Backend API)** | `http://localhost:8888/api/v1/swagger-ui.html` |
 | **Actuator Health** | `http://localhost:8888/api/v1/actuator/health` |

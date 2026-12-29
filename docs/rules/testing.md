@@ -1,16 +1,18 @@
-# Luật Testing (`backend/` & `frontend/`)
+# Testing Rules (`backend/` & `frontend/`)
+
+> Mandatory unit, architecture, integration, and E2E testing requirements for all code changes.
 
 ## 1. Backend
-- **Unit tests**: Dùng `@ExtendWith(MockitoExtension.class)` + constructor injection; inject `Clock` cố định cho mọi test liên quan thời gian.
-- **Architecture tests**: `ModularArchitectureTest` (`dawn-web`) phải luôn xanh — bảo vệ ranh giới module, cấm `@Transactional` ở Controller, cấm `@Autowired` field injection, ép `@Scheduled` đúng chỗ.
-- **Chạy test mặc định**: `cd backend && .\mvnw.cmd test` (bỏ qua group `integration` nặng khi dev nhanh; chạy riêng integration test khi sửa luồng DB/Redis/RabbitMQ).
+- **Unit tests**: Use `@ExtendWith(MockitoExtension.class)` with constructor injection; inject a fixed `Clock` for any time-dependent test.
+- **Architecture tests**: `ModularArchitectureTest` (`dawn-web`) must always pass — it enforces module boundaries, bans `@Transactional` in Controllers, bans `@Autowired` field injection, and restricts `@Scheduled` placement.
+- **Default test run**: `Set-Location backend; .\mvnw.cmd test` (fast unit + ArchUnit run; run `-Pintegration` separately when modifying DB/Redis/RabbitMQ flows).
 
 ## 2. Frontend
-- Unit test đặt cạnh file nguồn (`*.spec.ts`), chạy headless: `npm test -- --watch=false`.
-- E2E Playwright nằm trong `frontend/e2e/` (`npx playwright test`).
+- Co-locate unit tests next to source files (`*.spec.ts`) and run headless: `npx.cmd ng test --watch=false --browsers=ChromeHeadless`.
+- Playwright E2E tests live in `frontend/e2e/` (`npx.cmd playwright test`).
 
-## 3. Định nghĩa "Xong" cho một thay đổi
-- Backend compile sạch và `.\mvnw.cmd test` pass 100%.
-- Nếu chạm DB/Redis/Lua/retention/query nóng: chạy thêm `.\mvnw.cmd test -Pintegration -pl dawn-booking,dawn-web`.
-- Nếu chạm Frontend: `npm run lint`, `npm run build`, và `npm test -- --watch=false` pass.
-- Chiến lược đầy đủ & ma trận bất biến (I1–I4, nhóm A–F): xem [docs/testing/testing-strategy.md](../testing/testing-strategy.md).
+## 3. Definition of Done for a Change
+- Backend compiles cleanly and `.\mvnw.cmd test` passes 100%.
+- When touching DB/Redis/Lua/retention/hot queries: also run `.\mvnw.cmd test-compile failsafe:integration-test failsafe:verify -Pintegration -pl dawn-web`.
+- When touching Frontend: `npm.cmd run lint`, `npm.cmd run build`, and `npx.cmd ng test --watch=false --browsers=ChromeHeadless` all pass.
+- Full strategy and invariant matrix (`I1`–`I4`, groups A–F): see [testing-strategy.md](../testing/testing-strategy.md).

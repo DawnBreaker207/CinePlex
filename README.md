@@ -1,27 +1,23 @@
 # CinePlex — Cinema Ticketing & Box Office Platform
 
-Hệ thống đặt vé và vận hành rạp chiếu phim **Single-Brand Non-SaaS**, xây dựng theo kiến trúc **10-module Modular Monolith** (Spring Boot 3.5 / Java 21) kết hợp **Angular 20 Zoneless** (Signals + SignalStore).
+> Single-brand non-SaaS cinema ticketing and box-office platform built with a 10-module Spring Boot 3.5 / Java 21 Modular Monolith and Angular 20 Zoneless frontend.
 
----
+## 1. Architecture & Core Stack
 
-## 1. Kiến trúc & Công nghệ cốt lõi
-
-| Lớp | Công nghệ & Quy chuẩn |
+| Layer | Technologies & Standards |
 | --- | --- |
-| **Backend** | Java 21 (Virtual Threads, AppCDS), Spring Boot 3.5, Spring Modulith / ArchUnit (`*ModuleApi` ↔ `internal`), Flyway (`V1`–`V18`), `JdbcClient` + JPA |
-| **Frontend** | Angular 20 (Zoneless, `OnPush`, SignalStore), Tailwind CSS + Ng-Zorro, `ngx-translate` (`vi` / `en` parity 100%) |
+| **Backend** | Java 21 (Virtual Threads, AppCDS), Spring Boot 3.5, ArchUnit (`*ModuleApi` ↔ `internal`), Flyway (`V1`–`V18`), `JdbcClient` + JPA |
+| **Frontend** | Angular 20 (Zoneless, `OnPush`, SignalStore), Tailwind CSS v4 + Ng-Zorro, `ngx-translate` (`vi` / `en` 100% key parity) |
 | **Data & Messaging** | MySQL `8.4.5` (InnoDB, `daily_revenue_rollup`, partition-ready `audit_log`), Redis `7` (Lua atomic seat hold + Two-Tier Cache Pub/Sub + distributed lock), RabbitMQ (Transactional Outbox Claim-then-Publish) |
-| **Thanh toán & Realtime** | VietQR / VNPAY / MoMo (server-side quote + HMAC/signature check), SSE seat-map broadcast (`ShowtimeSseTokenStore`) |
-| **Bảo mật & Tuân thủ** | JWT + Refresh Token rotation + revocation, RBAC `AuthorizationExpressions`, Cryptographic SHA-256 Audit Ledger, Nghị định 13/2023/NĐ-CP PII scrubbing |
+| **Payments & Realtime** | VietQR / VNPAY / MoMo (server-side quote + HMAC/signature verification), SSE seat-map broadcast (`ShowtimeSseTokenStore`) |
+| **Security & Compliance** | JWT + Refresh Token rotation & revocation, RBAC `AuthorizationExpressions`, Cryptographic SHA-256 Audit Ledger, Decree 13/2023/ND-CP PII scrubbing |
 
----
+## 2. Quickstart (Local)
 
-## 2. Quickstart (Chạy Local)
-
-### Hạ tầng (MySQL, Redis, RabbitMQ)
+### Infrastructure (MySQL, Redis, RabbitMQ)
 ```powershell
 Set-Location D:\Code\CinePlex\infra
-Copy-Item .example.env .env   # cấu hình biến môi trường trước khi chạy
+Copy-Item .example.env .env   # configure local environment variables before starting
 docker compose up -d
 ```
 
@@ -37,20 +33,18 @@ Set-Location D:\Code\CinePlex\backend
 Set-Location D:\Code\CinePlex\frontend
 npm.cmd install
 npm.cmd run lint
-npm.cmd test -- --watch=false --browsers=ChromeHeadless
+npx.cmd ng test --watch=false --browsers=ChromeHeadless
 npx.cmd ng serve --port 4200
 ```
 
----
+## 3. Documentation Map (`docs/`)
 
-## 3. Bản đồ Tài liệu (`docs/`)
-
-| Tài liệu | Mục đích |
+| Document | Purpose |
 | --- | --- |
-| [docs/INDEX.md](./docs/INDEX.md) | Mục lục trung tâm toàn bộ tài liệu dự án |
-| [docs/ONBOARDING.md](./docs/ONBOARDING.md) | Hướng dẫn 15 phút cho developer mới & quickstart |
-| [docs/architecture/overview.md](./docs/architecture/overview.md) | Kiến trúc Modular Monolith & luồng đặt vé 3 pha |
-| [docs/architecture/database-schema.md](./docs/architecture/database-schema.md) | Lược đồ MySQL, quan hệ bảng & canonical enums |
-| [docs/operations/setup.md](./docs/operations/setup.md) | Hướng dẫn cài đặt, biến môi trường, Docker & scripts vận hành |
-| [docs/testing/testing-strategy.md](./docs/testing/testing-strategy.md) | Ma trận kiểm thử (Unit, Testcontainers IT, k6, Chaos, Playwright) |
-| [docs/security/INVARIANTS.md](./docs/security/INVARIANTS.md) | Các bất biến bảo mật & SRE (`I1`–`I4`) bắt buộc tuân thủ |
+| [docs/INDEX.md](./docs/INDEX.md) | Central index for all project documentation |
+| [docs/ONBOARDING.md](./docs/ONBOARDING.md) | 15-minute onboarding guide and quick verification commands |
+| [docs/architecture/overview.md](./docs/architecture/overview.md) | Modular Monolith architecture and 3-phase booking flow |
+| [docs/architecture/database-schema.md](./docs/architecture/database-schema.md) | MySQL schema, table relationships, and canonical enums |
+| [docs/operations/setup.md](./docs/operations/setup.md) | Environment setup, Docker Compose, Flyway seeds, and operational scripts |
+| [docs/testing/testing-strategy.md](./docs/testing/testing-strategy.md) | Testing matrix (Unit, Testcontainers IT, k6, Chaos, Playwright) |
+| [docs/security/INVARIANTS.md](./docs/security/INVARIANTS.md) | Mandatory security and SRE invariants (`I1`–`I4`) |

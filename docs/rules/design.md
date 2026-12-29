@@ -1,4 +1,6 @@
-# Design System & UI Rules (CinePlex — Modern Cinema Crimson)
+# Design System & UI Rules (`docs/rules/design.md`)
+
+> Visual design rules for CinePlex (Modern Cinema Crimson) covering color canvas, typography, geometry, and accessibility.
 
 - **Color Palette**:
   - **Brand Accent**: Cinema Crimson `--color-primary: #e11d48` (`hover: #be123c`, Dark hover `#f43f5e`, `--color-on-primary: #ffffff`). Use red sparingly for brand mark, primary CTA, active tabs, and selected seats.
