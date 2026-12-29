@@ -1068,5 +1068,6 @@
   "privacy.deleteTitle": "Delete & anonymize account (Decree 13/2023)",
   "privacy.deleteSubtitle": "Personal data will be permanently anonymized and all sessions revoked. Ticket records remain for accounting.",
   "privacy.deleteBtn": "Delete account",
-  "privacy.deleteConfirmHint": "Enter your current password to confirm account anonymization."
+  "privacy.deleteConfirmHint": "Enter your current password to confirm account anonymization.",
+  "sidebar.commercial": "Commerce"
 }

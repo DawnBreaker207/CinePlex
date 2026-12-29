@@ -2,6 +2,10 @@
   display: contents;
 }
 
-.ant-menu-inline-collapsed li:not(.ant-menu-item):not(.sidebar-section) {
-  display: none;
+:host ::ng-deep .ant-layout-sider-children {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }

@@ -1068,5 +1068,6 @@
   "privacy.deleteTitle": "Xóa & ẩn danh hóa tài khoản (NĐ 13/2023)",
   "privacy.deleteSubtitle": "Thông tin cá nhân sẽ được ẩn danh hóa vĩnh viễn và thu hồi mọi phiên đăng nhập. Lịch sử vé được giữ cho đối soát kế toán.",
   "privacy.deleteBtn": "Xóa tài khoản",
-  "privacy.deleteConfirmHint": "Nhập mật khẩu hiện tại để xác nhận ẩn danh hóa tài khoản."
+  "privacy.deleteConfirmHint": "Nhập mật khẩu hiện tại để xác nhận ẩn danh hóa tài khoản.",
+  "sidebar.commercial": "Kinh doanh"
 }
