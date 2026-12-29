@@ -163,6 +163,26 @@ export const ADMIN_ROUTES: Routes = [
             (m) => m.AiInsightsComponent,
           ),
       },
+      {
+        path: 'customers',
+        title: 'sidebar.customers',
+        canActivate: [roleGuard],
+        data: { roles: ADMIN_ENTRY_ROLES },
+        loadComponent: () =>
+          import('@features/admin/customers/customer-lookup.component').then(
+            (m) => m.CustomerLookupComponent,
+          ),
+      },
+      {
+        path: 'jobs',
+        title: 'sidebar.jobs',
+        canActivate: [roleGuard],
+        data: { roles: PRIVILEGED_ROLES },
+        loadComponent: () =>
+          import('@features/admin/jobs/batch-jobs.component').then(
+            (m) => m.BatchJobsComponent,
+          ),
+      },
     ],
   },
 ];

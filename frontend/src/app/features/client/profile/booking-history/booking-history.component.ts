@@ -11,6 +11,7 @@ import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
 import { ReservationProfile } from '@domain/reservation/models/reservation.model';
 import { TicketStubComponent } from '@shared/components/ticket-stub/ticket-stub.component';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { getCachedTicketQr, setCachedTicketQr } from '@shared/utils/qr-cache.util';
 
 export interface MovieTicket {
   id: string;
@@ -52,6 +53,10 @@ export class BookingHistoryComponent {
   openTicketDetail(ticket: ReservationProfile) {
     this.selectedTicket = ticket;
     this.isDetailVisible = true;
+    const key = ticket.reservationCode || ticket.reservationId || '';
+    if (key) {
+      void setCachedTicketQr(key, key).then(() => getCachedTicketQr(key));
+    }
   }
 
   closeTicketDetail() {

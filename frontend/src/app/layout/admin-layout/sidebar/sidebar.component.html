@@ -148,6 +148,15 @@
         <nz-icon nzType="scan" nzTheme="outline" class="text-lg" aria-hidden="true" />
         <span>{{ "sidebar.checkin" | translate }}</span>
       </li>
+      <li
+        nz-menu-item
+        [nzSelected]="isActive('/admin/customers')"
+        [routerLink]="['/admin/customers']"
+        class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
+      >
+        <nz-icon nzType="idcard" nzTheme="outline" class="text-lg" aria-hidden="true" />
+        <span>{{ "sidebar.customers" | translate }}</span>
+      </li>
       @if (isPrivileged()) {
         <li
           nz-menu-item
@@ -218,6 +227,15 @@
         >
           <nz-icon nzType="safety-certificate" nzTheme="outline" class="text-lg" aria-hidden="true" />
           <span>{{ "sidebar.permissions" | translate }}</span>
+        </li>
+        <li
+          nz-menu-item
+          [nzSelected]="isActive('/admin/jobs')"
+          [routerLink]="['/admin/jobs']"
+          class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
+        >
+          <nz-icon nzType="clock-circle" nzTheme="outline" class="text-lg" aria-hidden="true" />
+          <span>{{ "sidebar.jobs" | translate }}</span>
         </li>
       }
     </ul>
