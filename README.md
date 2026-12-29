@@ -5,9 +5,9 @@
 ![Java 21](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot 3.5.3](https://img.shields.io/badge/Spring%20Boot-3.5.3-brightgreen)
 ![Angular 20](https://img.shields.io/badge/Angular-20%20Zoneless-dd0031)
-![MySQL 8.4.5](https://img.shields.io/badge/MySQL-8.4.5-4479a1)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-**Status:** Actively maintained (`feat/modular-monolith`, private/proprietary — no open-source `LICENSE` file).
+**Status:** Actively maintained (`feat/modular-monolith`) · **License:** [MIT](./LICENSE)
 
 > [!NOTE]
 > **Why a Modular Monolith instead of microservices or a flat CRUD app?**
@@ -55,6 +55,14 @@ npx.cmd ng serve --port 4200
 - **Client Web:** `http://localhost:4200` · **Admin / POS:** `http://localhost:4200/admin`
 - **Swagger UI:** `http://localhost:8888/api/v1/swagger-ui.html`
 - **Demo Accounts (`dev,local` only):** See [docs/operations/setup.md](./docs/operations/setup.md#6-seeded-demo-accounts-devlocal-only)
+
+---
+
+## Interface Preview
+
+| Client Booking Home | Admin Revenue & ECharts Dashboard | Box-Office POS & Check-In |
+| --- | --- | --- |
+| ![CinePlex client booking homepage with featured movie hero and showtime quick-finder](./docs/assets/client-home.png) | ![CinePlex admin dashboard with revenue KPI cards and ECharts payment/revenue analytics](./docs/assets/admin-dashboard.png) | ![CinePlex box-office POS workspace with showtimes, combo, check-in, and shift ledger tabs](./docs/assets/admin-pos.png) |
 
 ---
 

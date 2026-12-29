@@ -88,7 +88,7 @@ docker compose -f infra/docker-compose.yml down -v
 | JWKS RS256 | `http://localhost:8888/.well-known/jwks.json` |
 | **Client Web (Booking)** | `http://localhost:4200` |
 | **Admin Dashboard** | `http://localhost:4200/admin` |
-| **POS Counter Sale** | `http://localhost:4200/admin/counter-sale` |
+| **POS Counter Sale** | `http://localhost:4200/admin/pos` |
 | **Audit Logs (Keyset Cursor)** | `http://localhost:4200/admin/audit` |
 
 ## 6. Seeded Demo Accounts (`dev,local` Only)
