@@ -57,14 +57,14 @@ Các điểm lệch sau đã được ghi nhận qua kiểm toán và đang đư
 - Một số màn hình đặt vé vẫn hiển thị bước Combo cộng tiền ở giao diện nhưng máy chủ chưa lưu/tính tiền Combo (vi phạm `BR-12` → tạm ẩn Combo theo `UC-06`).
 - Bán vé tại quầy chưa tạo bản ghi thanh toán tương ứng (lệch doanh thu báo cáo) và chưa kiểm tra khóa giữ ghế của khách trực tuyến (`BR-10`).
 - Truy vấn lịch chiếu mặc định còn trả cả suất đã hủy hoặc quá giờ cắt (`BR-09`), sắp xếp giảm dần theo ngày làm trôi lịch hôm nay, và một số luồng xóa phim/rạp/bài viết vẫn gọi xóa cứng (`BR-11`).
-- Một số enum và tên trường giữa máy chủ và giao diện (vai trò nhân viên/quản lý, ghế xe lăn, trạng thái thanh toán thất bại, mã đơn đặt vé ở lịch sử) đang lệch nhau và sẽ được đồng bộ theo [database-schema.md](../database-schema.md) và [endpoints.md](../api/endpoints.md).
+- Một số enum và tên trường giữa máy chủ và giao diện (vai trò nhân viên/quản lý, ghế xe lăn, trạng thái thanh toán thất bại, mã đơn đặt vé ở lịch sử) đang lệch nhau và sẽ được đồng bộ theo [database-schema.md](../architecture/database-schema.md) và [endpoints.md](../api/endpoints.md).
 - Lưu ý vận hành: `UC-10` (quét camera trực tiếp) phụ thuộc API `BarcodeDetector` của trình duyệt (hỗ trợ tốt trên Chrome/Edge); trên trình duyệt không hỗ trợ, nhân viên nhập mã đơn thủ công.
 
 ---
 
 ## 5. Lộ trình tính năng còn thiếu (Backlog đối chiếu — cập nhật tiến độ)
 
-> **Trạng thái:** Cập nhật ngày 2026-12-29 sau khi hoàn tất Batches A–D trên nhánh `feat/campaign-pricing` (merge nối tiếp `feat/combo-counter-collect` `d83314b5`). Đặc tả kỹ thuật và đối chiếu chi tiết nằm tại [campaign-and-dynamic-pricing-plan.md](../architecture/campaign-and-dynamic-pricing-plan.md) §6.
+> **Trạng thái:** Cập nhật ngày 2026-12-29 sau khi hoàn tất Batches A–D trên nhánh `feat/campaign-pricing` (merge nối tiếp `feat/combo-counter-collect` `d83314b5`). Đặc tả kỹ thuật và đối chiếu chi tiết nằm tại [campaign-and-dynamic-pricing-plan.md](../archive/campaign-and-dynamic-pricing-plan.md) §6.
 
 ### Nhóm A — Có trong dự án tham chiếu
 - **`BL-01` Combo bắp nước trọn vòng (P1)** — **Đã hoàn thành**: Quản trị danh mục combo, bán combo tại quầy, hàng đợi phát bắp đánh dấu đã giao và bước chọn combo ở luồng đặt vé trực tuyến (`BR-12`).

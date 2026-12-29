@@ -2,9 +2,9 @@
 
 | Mục | Nội dung |
 |---|---|
-| Tài liệu | `docs/architecture/long-term-storage-and-archival.md` |
+| Tài liệu | `docs/architecture/adr/adr-002-long-term-storage-and-archival.md` |
 | Ngày | 2026-12-29 |
-| Liên quan | [db-scale-redesign-100m.md](./db-scale-redesign-100m.md), [archive-cold-export.ps1](../../infra/scripts/archive-cold-export.ps1) |
+| Liên quan | [adr-001-db-scale-redesign-100m.md](./adr-001-db-scale-redesign-100m.md), [archive-cold-export.ps1](../../../infra/scripts/archive-cold-export.ps1) |
 
 ## 1. Kiến trúc 4 tầng lưu trữ (Hot / Warm / Cold / Backup-PITR)
 
@@ -38,7 +38,7 @@ flowchart LR
 
 Không để chứng từ lịch sử bị hỏng khi bảng master (`movie`, `theater`, `room`, `seat_template`) đổi tên hoặc ngừng hoạt động:
 - **Đã có sẵn trong OLTP (`V5` + `V18`):** `ticket.price`, `ticket.seat_label`, `reservation.total_amount`, `reservation.combo_amount`, `reservation.discount_amount`, `reservation_combos.unit_price`.
-- **Khi export sang Cold Archive ([archive-cold-export.ps1](../../infra/scripts/archive-cold-export.ps1)):** denormalize kèm `movie_title`, `theater_name`, `room_name`, `show_date`, `show_time` vào bản ghi xuất ra để đọc độc lập mà không cần `JOIN` lại bảng master sau 5–10 năm.
+- **Khi export sang Cold Archive ([archive-cold-export.ps1](../../../infra/scripts/archive-cold-export.ps1)):** denormalize kèm `movie_title`, `theater_name`, `room_name`, `show_date`, `show_time` vào bản ghi xuất ra để đọc độc lập mà không cần `JOIN` lại bảng master sau 5–10 năm.
 
 ---
 

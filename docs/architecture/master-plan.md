@@ -3,7 +3,7 @@
 > **Single Source of Truth cho mọi AI Agent & Developer** khi sửa conflict, nâng cấp kiến trúc và bàn giao giữa các phiên làm việc.
 > Được tổng hợp từ kiểm toán 100% toàn bộ codebase `CinePlex` + đối chiếu 100% `D:\Code\Auction` (đã loại bỏ hoàn toàn các thành phần SaaS/Multi-tenant).
 
-Kết quả audit technical debt chỉ-đọc ngày 2026-12-28 được ghi riêng tại [technical-debt-audit.md](./technical-debt-audit.md).
+Kết quả audit technical debt chỉ-đọc ngày 2026-12-28 được ghi riêng tại [technical-debt-audit.md](../archive/technical-debt-audit.md).
 
 ---
 
@@ -293,5 +293,5 @@ CinePlex là hệ thống rạp chiếu phim **đơn thương hiệu (Single-Bra
 
 > Không làm thay đổi trạng thái `[x] Complete` của **Pha 1–8** ở trên. Triển khai trên **nhánh riêng** sau khi đóng `feat/modular-monolith`.
 
-- Ma trận đối chiếu tính năng còn thiếu so với `D:\Code\Go` & `D:\Code\DotNet-Cinema` (Combo trọn vòng, `collect`/tra theo mã vé, Campaign, Dynamic Pricing, đổi mật khẩu/lịch sử giao dịch/NĐ 13, editor ghế nâng cao, và backlog tham khảo `SRS_SUPPLEMENT.md`): xem [campaign-and-dynamic-pricing-plan.md](./campaign-and-dynamic-pricing-plan.md) §6.
+- Ma trận đối chiếu tính năng còn thiếu so với `D:\Code\Go` & `D:\Code\DotNet-Cinema` (Combo trọn vòng, `collect`/tra theo mã vé, Campaign, Dynamic Pricing, đổi mật khẩu/lịch sử giao dịch/NĐ 13, editor ghế nâng cao, và backlog tham khảo `SRS_SUPPLEMENT.md`): xem [campaign-and-dynamic-pricing-plan.md](../archive/campaign-and-dynamic-pricing-plan.md) §6.
 - Danh mục nghiệp vụ `BL-01`..`BL-14` tương ứng: xem [user-story.md](../business/user-story.md) §5.

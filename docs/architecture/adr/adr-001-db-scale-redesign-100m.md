@@ -4,7 +4,7 @@
 |---|---|
 | Trạng thái | **Accepted & Applied (`V18`)** |
 | Ngày | 2026-12-29 |
-| Liên quan | [scale-10m-100m-benchmark-and-partitioning.md](../operations/scale-10m-100m-benchmark-and-partitioning.md) |
+| Liên quan | [scale-10m-100m-benchmark-and-partitioning.md](../../operations/scale-10m-100m-benchmark-and-partitioning.md) |
 
 ## 1. Bối cảnh
 Khi `reservation` đạt mốc **10M – 100M dòng**, hệ thống đối mặt với:
@@ -27,7 +27,7 @@ Rà soát schema `V1..V17` phát hiện **7 vấn đề kiến trúc DB** ngăn 
 
 ## 2. Lưu ý khi vận hành tiếp theo
 - Khi chạy **production** có dữ liệu lớn (> 5M dòng), **không** chạy `V18` trực tiếp trong giờ cao điểm — dùng **`gh-ost` / `pt-online-schema-change`** cho `ALTER TABLE` lớn.
-- Khi `audit_log` > 10M hoặc `seat_instance` > 20M: bật `RANGE COLUMNS (created_at)` / archive theo blueprint tại [scale-10m-100m-benchmark-and-partitioning.md](../operations/scale-10m-100m-benchmark-and-partitioning.md).
+- Khi `audit_log` > 10M hoặc `seat_instance` > 20M: bật `RANGE COLUMNS (created_at)` / archive theo blueprint tại [scale-10m-100m-benchmark-and-partitioning.md](../../operations/scale-10m-100m-benchmark-and-partitioning.md).
 - Sau khi toàn bộ code đọc/ghi `payment` chuyển sang `reservation_id`, có thể thêm `NOT NULL` + `FK fk_payment_reservation`.
 
 ## 3. Cắt fan-out thừa: `audit_log` & thiết kế tương lai `sparse seat_instance`

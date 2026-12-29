@@ -2,7 +2,7 @@
 
 | Mục | Nội dung |
 |---|---|
-| Tài liệu | `docs/testing-strategy.md` |
+| Tài liệu | `docs/testing/testing-strategy.md` |
 | Cập nhật | 2026-12-29 |
 | Nguyên tắc | Bằng chứng tái lập trên DB/Redis thật — **không** dùng mock/`ConcurrentHashMap` giả lập để chứng minh khóa hoặc SQL |
 

@@ -91,7 +91,7 @@ components:
 
 # Design System: CinePlex
 
-> Synced with [`docs/rules/design.md`](../docs/rules/design.md) and [`src/styles.css`](./src/styles.css).
+> Synced with [`docs/rules/design.md`](../rules/design.md) and [`frontend/src/styles.css`](../../frontend/src/styles.css).
 
 ## Overview
 

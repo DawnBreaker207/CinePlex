@@ -11,10 +11,12 @@ Mỗi file chỉ phục vụ **một** người đọc và làm **một** việc
 | Mục lục trung tâm | Cả hai | Tài liệu nào nằm ở đâu | `docs/INDEX.md` |
 | Luật làm việc | AI & Developer | Làm thế nào cho đúng | `docs/AGENTS.md`, `docs/rules/*` |
 | Nghiệp vụ | Chủ dự án, AI | Hệ thống **làm gì**, theo quy tắc nào | `docs/business/*` |
-| Kiến trúc & Kỹ thuật | AI, lập trình viên | Hệ thống **làm thế nào**, hiện đang ra sao | `docs/architecture/*`, `docs/database-schema.md`, `docs/security/INVARIANTS.md` |
-| API & Kiểm thử | AI, Frontend, QA | Contract, endpoints, Postman | `docs/api/*`, `docs/postman/*` |
-| Vận hành & Cài đặt | DevOps, Developer | Cài đặt, Docker, env, scripts | `docs/deployment/*` |
-| Thiết kế giao diện | Frontend, Design | UI spec, layout, luồng màn hình | `docs/design/*` |
+| Thiết kế giao diện | Frontend, Design | UI spec, design system, product principles | `docs/design/*` |
+| Kiến trúc & Dữ liệu | AI, lập trình viên | Hệ thống **làm thế nào**, ADR, schema, state | `docs/architecture/*`, `docs/architecture/adr/*` |
+| API & Kiểm thử | AI, Frontend, QA | Contract, endpoints, Postman, chiến lược test | `docs/api/*`, `docs/postman/*`, `docs/testing/*` |
+| Vận hành & Cài đặt | DevOps, Developer | Setup, Docker, env, runbooks, scale | `docs/operations/*` |
+| Bảo mật & SRE | Security, SRE, AI | Bất biến `I1`–`I4`, ma trận RBAC & PII | `docs/security/*` |
+| Lưu trữ lịch sử | Tech Lead, AI | Kế hoạch/audit cũ đã hoàn tất | `docs/archive/*` |
 
 - **Nghiệp vụ** viết bằng tiếng Việt thường: không code, không SQL, không tên class. Chủ dự án đọc xong phải hiểu hệ thống làm gì.
 - **Kỹ thuật** được dùng code, bảng, sơ đồ. Quy tắc nghiệp vụ không giải thích lại ở đây, chỉ trỏ mã (`BR-xx`, `UC-xx`, `I1`–`I4`).

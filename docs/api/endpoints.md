@@ -43,7 +43,7 @@ Bộ sưu tập cấu hình sẵn giúp kiểm thử API nhanh chóng:
 
 ## <span id="contracts"></span> 📐 Quy chuẩn Contract & DTO (Single Source of Truth)
 
-Mọi model, service và enum trên Frontend phải khớp 1:1 với các quy chuẩn sau (chi tiết bảng & enum xem tại [database-schema.md](../database-schema.md) §1):
+Mọi model, service và enum trên Frontend phải khớp 1:1 với các quy chuẩn sau (chi tiết bảng & enum xem tại [database-schema.md](../architecture/database-schema.md) §1):
 
 - **Response Wrapper (`ApiRes<T>`)**: `{ code: number, message: string, data: T }`.
 - **Pagination (`ResponsePage<T>`)**: `{ content: T[], pagination: { pageNumber: number, pageSize: number, totalElements: number, totalPages: number } }`. Tham số phân trang dùng chuẩn Spring `Pageable`: `page`, `size` (`<= 100`), `sort=field,asc|desc` (tránh gửi `sortBy`/`sortDirection` ở các endpoint không dùng custom filter).

@@ -1,7 +1,7 @@
 # Kế hoạch Mở rộng: Campaign Dịp Lễ & Dynamic Pricing Rules
 
+> **[ARCHIVED / COMPLETED]** — Đã hoàn tất triển khai Batches A–D trên nhánh `feat/campaign-pricing` (merge nối tiếp `feat/combo-counter-collect` `d83314b5`). Lưu giữ tại `docs/archive/` làm tài liệu tham khảo lịch sử.
 > Tham khảo từ mô hình thực tế đã kiểm chứng ở `D:\Code\Go` (`PLAN_CAMPAIGN.md`, `features/campaign/`, `features/pricing/`).
-> **Trạng thái:** Đã hoàn tất triển khai các hạng mục khả thi (Batches A–D) trên nhánh `feat/campaign-pricing` (trước đó `feat/combo-counter-collect` đã merge tại `d83314b5`). Các mục cần tài khoản/giấy phép ngoài hoặc rủi ro breaking contract được gắn nhãn rõ (`blocked-external` / `deferred`).
 
 ---
 

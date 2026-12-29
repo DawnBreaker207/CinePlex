@@ -13,4 +13,4 @@
 - Backend compile sạch và `.\mvnw.cmd test` pass 100%.
 - Nếu chạm DB/Redis/Lua/retention/query nóng: chạy thêm `.\mvnw.cmd test -Pintegration -pl dawn-booking,dawn-web`.
 - Nếu chạm Frontend: `npm run lint`, `npm run build`, và `npm test -- --watch=false` pass.
-- Chiến lược đầy đủ & ma trận bất biến (I1–I4, nhóm A–F): xem [docs/testing-strategy.md](../testing-strategy.md).
+- Chiến lược đầy đủ & ma trận bất biến (I1–I4, nhóm A–F): xem [docs/testing/testing-strategy.md](../testing/testing-strategy.md).
