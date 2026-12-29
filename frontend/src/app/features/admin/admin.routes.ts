@@ -114,6 +114,16 @@ export const ADMIN_ROUTES: Routes = [
           ),
       },
       {
+        path: 'combos',
+        title: 'admin.combo.manage',
+        canActivate: [roleGuard],
+        data: { roles: MANAGER_ROLES },
+        loadComponent: () =>
+          import('@features/admin/combos/combos.component').then(
+            (m) => m.AdminCombosComponent,
+          ),
+      },
+      {
         path: 'voucher',
         title: 'admin.voucher',
         canActivate: [roleGuard],

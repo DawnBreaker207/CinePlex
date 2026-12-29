@@ -20,6 +20,9 @@ export interface Reservation extends DateModel, IsDeleted {
   seats: string[];
   checkedIn?: boolean;
   checkedInAt?: string;
+  collectedAt?: string;
+  comboAmount?: number;
+  channel?: string;
 }
 
 export interface ReservationInitRequest {

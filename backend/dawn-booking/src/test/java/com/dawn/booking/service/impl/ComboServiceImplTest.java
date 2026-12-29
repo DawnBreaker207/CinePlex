@@ -1,6 +1,8 @@
 package com.dawn.booking.service.impl;
 
+import com.dawn.booking.dto.request.AdminComboRequest;
 import com.dawn.booking.dto.request.ReservationCombosRequest;
+import com.dawn.booking.dto.response.AdminComboResponse;
 import com.dawn.booking.dto.response.ReservationComboSummary;
 import com.dawn.booking.exception.BookingException;
 import com.dawn.booking.model.Combo;
@@ -11,7 +13,9 @@ import com.dawn.booking.repository.ReservationComboRepository;
 import com.dawn.booking.repository.ReservationRepository;
 import com.dawn.booking.service.ReservationQueryService;
 import com.dawn.common.core.constant.ReservationStatus;
+import com.dawn.common.core.exception.wrapper.ResourceAlreadyExistedException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
+import com.dawn.common.infra.redis.service.TwoTierCache;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -39,6 +43,8 @@ class ComboServiceImplTest {
     private ReservationRepository reservationRepository;
     @Mock
     private ReservationQueryService queryService;
+    @Mock
+    private TwoTierCache twoTierCache;
 
     @InjectMocks
     private ComboServiceImpl service;
@@ -112,5 +118,42 @@ class ComboServiceImplTest {
                 7L,
                 new ReservationCombosRequest(List.of(new ReservationCombosRequest.Item(999L, 1)))
         )).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void create_normalizesCodeAndPersists() {
+        when(comboRepository.existsByCodeIgnoreCase("COMBO-VIP")).thenReturn(false);
+        when(comboRepository.save(any(Combo.class))).thenAnswer(inv -> {
+            Combo c = inv.getArgument(0);
+            c.setId(5L);
+            return c;
+        });
+
+        AdminComboResponse res = service.create(new AdminComboRequest(
+                " combo-vip ", "Combo VIP", "2 bắp lớn + 2 nước", new BigDecimal("149000.00"), 2, true));
+
+        assertThat(res.id()).isEqualTo(5L);
+        assertThat(res.code()).isEqualTo("COMBO-VIP");
+        assertThat(res.isActive()).isTrue();
+    }
+
+    @Test
+    void create_rejectsDuplicateCode() {
+        when(comboRepository.existsByCodeIgnoreCase("COMBO-SOLO")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.create(new AdminComboRequest(
+                "combo-solo", "Dup", null, new BigDecimal("79000.00"), 0, true)))
+                .isInstanceOf(ResourceAlreadyExistedException.class);
+    }
+
+    @Test
+    void updateStatus_softTogglesCombo() {
+        Combo solo = Combo.builder().id(1L).code("SOLO").name("Solo").price(new BigDecimal("79000.00")).isActive(true).build();
+        when(comboRepository.findById(1L)).thenReturn(Optional.of(solo));
+        when(comboRepository.save(any(Combo.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AdminComboResponse res = service.updateStatus(1L, false);
+
+        assertThat(res.isActive()).isFalse();
     }
 }

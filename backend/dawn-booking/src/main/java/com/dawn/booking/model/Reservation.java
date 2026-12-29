@@ -91,6 +91,12 @@ public class Reservation extends AbstractMappedEntity {
     @Column(name = "checked_in_at")
     private Instant checkedInAt;
 
+    @Column(name = "collected_at")
+    private Instant collectedAt;
+
+    @Column(name = "collected_by")
+    private Long collectedBy;
+
     @Column(name = "is_deleted", nullable = false)
     @Builder.Default
     private Boolean isDeleted = false;

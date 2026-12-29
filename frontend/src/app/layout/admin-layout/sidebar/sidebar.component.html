@@ -108,6 +108,15 @@
           <nz-icon nzType="calendar" nzTheme="outline" class="text-lg" aria-hidden="true" />
           <span>{{ "sidebar.showtimes" | translate }}</span>
         </li>
+        <li
+          nz-menu-item
+          [nzSelected]="isActive('/admin/combos')"
+          [routerLink]="['/admin/combos']"
+          class="rounded-xl font-medium text-[var(--color-text-secondary)] hover:text-primary transition-all"
+        >
+          <nz-icon nzType="gift" nzTheme="outline" class="text-lg" aria-hidden="true" />
+          <span>{{ "sidebar.combos" | translate }}</span>
+        </li>
       }
       <li
         nz-menu-item

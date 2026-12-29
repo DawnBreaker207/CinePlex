@@ -6,6 +6,7 @@ import com.dawn.common.core.constant.ReservationStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -67,5 +68,23 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     // Bounded batch; each row is expired in its own transaction by ExpirationJob.
     List<Reservation> findTop200ByIsDeletedFalseAndReservationStatusAndExpiredAtBeforeOrderByExpiredAtAsc(
             ReservationStatus status, Instant now);
+
+    List<Reservation> findByCreatedAtBetweenAndIsDeletedFalseOrderByCreatedAtDesc(Instant start, Instant end);
+
+    List<Reservation> findByCollectedAtBetweenAndIsDeletedFalse(Instant start, Instant end);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            UPDATE Reservation r
+            SET r.collectedAt = :collectedAt, r.collectedBy = :collectedBy, r.version = r.version + 1
+            WHERE r.reservationCode = :reservationCode
+              AND r.reservationStatus = :confirmedStatus
+              AND r.collectedAt IS NULL
+              AND r.isDeleted = false
+            """)
+    int markTicketsCollected(@Param("reservationCode") String reservationCode,
+                             @Param("confirmedStatus") ReservationStatus confirmedStatus,
+                             @Param("collectedAt") Instant collectedAt,
+                             @Param("collectedBy") Long collectedBy);
 }
 

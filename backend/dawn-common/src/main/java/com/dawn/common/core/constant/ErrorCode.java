@@ -137,7 +137,14 @@ public enum ErrorCode {
 
     // VietQR / Audit / Storage
     VIETQR_NOT_CONFIGURED("VietQR bank details are not configured"),
-    AUDIT_CHAIN_BROKEN("Audit log hash chain verification failed");
+    AUDIT_CHAIN_BROKEN("Audit log hash chain verification failed"),
+
+    // Combos & Counter Collect
+    COMBO_NOT_FOUND("Combo not found"),
+    COMBO_CODE_EXISTED("Combo code already exists"),
+    COMBO_ORDER_NOT_FOUND("Combo order not found"),
+    COMBO_ORDER_ALREADY_COLLECTED("Combo order already collected"),
+    RESERVATION_ALREADY_COLLECTED("Tickets already collected at counter");
 
     private final String template;
 
