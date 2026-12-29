@@ -2,7 +2,7 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 
 /**
- * Combined soak + mixed read/write load scenario inspired by Auction's soak_and_race.js.
+ * Combined soak + mixed read/write load scenario.
  * Checks that latency stays flat and error rate stays near zero over sustained traffic
  * (no connection pool leak, no memory creep, no L1/L2 cache regression).
  *

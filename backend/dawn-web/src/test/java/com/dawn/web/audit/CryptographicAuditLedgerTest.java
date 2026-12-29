@@ -11,7 +11,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Cryptographic audit ledger integrity & tamper-detection suite (ported from Auction CryptographicAuditLedgerTest).
+ * Cryptographic audit ledger integrity & tamper-detection suite.
  */
 class CryptographicAuditLedgerTest {
 

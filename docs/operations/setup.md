@@ -57,12 +57,12 @@ docker compose -f infra/docker-compose.yml down -v
 1. **Flyway Seeds**: Demo data (`V100`–`V101`) lives in `backend/dawn-web/src/main/resources/db/seed/` and loads **only** under the `local` profile (`--spring.profiles.active=dev,local`). Production/staging never loads demo seeds (invariant `I1`).
 2. **Backend**:
    ```powershell
-   Set-Location D:\Code\CinePlex\backend
+   Set-Location backend
    .\mvnw.cmd test
    ```
 3. **Frontend**:
    ```powershell
-   Set-Location D:\Code\CinePlex\frontend
+   Set-Location frontend
    npm.cmd run lint
    npm.cmd run build
    npx.cmd ng test --watch=false --browsers=ChromeHeadless

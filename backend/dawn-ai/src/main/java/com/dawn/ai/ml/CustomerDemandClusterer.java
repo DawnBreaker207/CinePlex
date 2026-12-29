@@ -9,7 +9,7 @@ import java.util.Random;
 
 /**
  * Pure-Java StandardScaler + K-Means++ customer segmentation clusterer
- * (adapted from Auction's BidderBehaviorClusterer, zero external ML libraries).
+ * Zero external ML libraries; operates purely on in-memory feature vectors.
  */
 @Component
 public class CustomerDemandClusterer {

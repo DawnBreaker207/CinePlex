@@ -133,7 +133,7 @@
     </section>
   }
 
-  <!-- CATEGORY PILLS & SEARCH (Auction pattern) -->
+  <!-- CATEGORY PILLS & SEARCH -->
   <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-7">
     <div class="flex flex-wrap gap-2">
       <button
@@ -187,7 +187,7 @@
     </div>
   </div>
 
-  <!-- ARTICLES 3-COLUMN VISUAL CARD GRID (Auction pattern, mandatory image) -->
+  <!-- ARTICLES 3-COLUMN VISUAL CARD GRID (mandatory image) -->
   @if (loading()) {
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       @for (_ of [1, 2, 3]; track _) {

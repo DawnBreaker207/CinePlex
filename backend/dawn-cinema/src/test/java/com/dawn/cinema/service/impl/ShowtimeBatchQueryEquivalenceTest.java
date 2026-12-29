@@ -24,7 +24,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
 /**
- * Query-count regression guard (inspired by Auction/AuctionDataServiceQueryCountTest):
+ * Query-count regression guard:
  * verifies ShowtimeServiceImpl.getByDate enriches 25 showtimes using constant O(1) batch calls
  * instead of per-showtime N+1 lookups.
  */

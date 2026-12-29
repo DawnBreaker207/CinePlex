@@ -1,4 +1,4 @@
--- Parameterized scale seed script for MySQL 8.4 (Auction-style factor S).
+-- Parameterized scale seed script for MySQL 8.4 (scale factor S).
 -- NEVER run against production DB! Run ONLY on an isolated database (`cineplex_bench`).
 --
 -- Recommended milestones (adjust @S below):

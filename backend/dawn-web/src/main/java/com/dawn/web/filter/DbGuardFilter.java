@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 
 /**
- * Single-flight DB readiness guard inspired by D:\Code\Go\backend\internal\middleware\guard.go.
+ * Single-flight DB readiness guard.
  * Caches DB probe results for 1s and ensures at most one thread probes the pool at a time,
  * preventing ping storms during transient saturation while failing fast (503) when the DB is down
  * or after 3 consecutive slow/timeout probes.

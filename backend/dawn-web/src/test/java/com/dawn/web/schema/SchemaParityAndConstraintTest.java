@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Flyway migration hygiene & schema constraint guard (Auction-style squashed domain layout V1..V8).
+ * Flyway migration hygiene & schema constraint guard (V1..V18).
  */
 class SchemaParityAndConstraintTest {
 

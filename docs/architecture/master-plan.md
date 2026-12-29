@@ -59,5 +59,5 @@ CinePlex is a **Single-Brand B2C + B2E** cinema platform. Do **NOT** implement S
 
 ## 2. Post-Branch Follow-ups
 
-- Historical feature-gap matrix (`BL-01`..`BL-14`) and reference notes (`D:\Code\Go` & `D:\Code\DotNet-Cinema`): archived at [campaign-and-dynamic-pricing-plan.md](../archive/campaign-and-dynamic-pricing-plan.md) §6 and summarized in [README.md](../business/README.md) §5.
+- Historical feature backlog (`BL-01`..`BL-14`): archived at [campaign-and-dynamic-pricing-plan.md](../archive/campaign-and-dynamic-pricing-plan.md) §6 and summarized in [README.md](../business/README.md) §5.
 - Production follow-up after sustained dual-write verification: `V19` contract migration adding `NOT NULL` + `FK fk_payment_reservation` on `payment.reservation_id`, and monthly `RANGE COLUMNS (created_at)` partitioning once `audit_log` > 10M or `seat_instance` > 20M rows.

@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Deterministic rule-based cinema anomaly detector (adapted from Auction's RuleBasedDetector, zero LLM cost).
+ * Deterministic rule-based cinema anomaly detector (zero LLM cost).
  * Evaluates seat-hoarding/scalper bursts, multi-account voucher abuse, and POS refund anomalies.
  */
 @Component

@@ -15,7 +15,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Edge-case branch & condition coverage suite (ported from Auction ConditionCoverageComprehensiveTest).
+ * Edge-case branch & condition coverage suite.
  */
 class ConditionCoverageComprehensiveTest {
 

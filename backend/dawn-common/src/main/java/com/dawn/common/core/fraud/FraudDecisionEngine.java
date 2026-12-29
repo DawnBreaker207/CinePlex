@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * Pure, zero-I/O 4-tier anti-abuse / scalper decision engine (no DB or Redis calls).
- * Inspired by Fraud-Detection's tiered decision pattern:
+ * Tiered fraud decision engine:
  * APPROVE -> FLAGGED -> SOFT_BLOCK -> HARD_BLOCK, with explainable reasons[] for dawn-ai.
  */
 public final class FraudDecisionEngine {

@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * Nightly financial and seat-inventory invariant audit reconciling
  * {@code reservation <-> ticket <-> seat_instance <-> payment}.
- * Uses a rolling lookback window (default 7 days, matching Auction Q5: 34.5x faster)
+ * Uses a rolling lookback window (default 7 days)
  * so nightly runs remain bounded at 10M-100M rows; set {@code lookback-days=0} for full quarterly audits.
  */
 @Component

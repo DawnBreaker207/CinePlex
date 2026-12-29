@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Centralized generic state-transition validator (from Warehouse/Auction pattern).
+ * Centralized generic state-transition validator.
  */
 public final class StateMachineValidator {
 

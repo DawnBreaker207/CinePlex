@@ -1,6 +1,6 @@
 # Holiday Campaigns & Dynamic Pricing Rules Plan (`docs/archive/campaign-and-dynamic-pricing-plan.md`)
 
-> **[ARCHIVED / COMPLETED]** — Batches A–D implemented on `feat/campaign-pricing` (following `feat/combo-counter-collect` `d83314b5`), retained in `docs/archive/` for historical design & cross-project reference (`D:\Code\Go`, `D:\Code\DotNet-Cinema`, `D:\Code\Auction`).
+> **[ARCHIVED / COMPLETED]** — Batches A–D implemented on `feat/campaign-pricing` (following `feat/combo-counter-collect` `d83314b5`), retained in `docs/archive/` for historical design & engineering pattern reference.
 
 ## 1. Goals
 1. **Holiday Campaigns:** Group vouchers and promotional articles under a shared theater-wide schedule with `per_user_limit` quota protection.
@@ -68,33 +68,33 @@ CREATE TABLE `pricing_rules` (
 - Snapshot: changing `pricing_rules` after a booking is `PAID` does not alter `ticket.price`.
 - All ArchUnit, OpenAPI snapshot, `ng lint`, `ng build`, Karma, and Playwright Light/Dark checks pass.
 
-## 6. Feature Comparison Matrix (`D:\Code\Go` & `D:\Code\DotNet-Cinema`)
+## 6. Feature Roadmap & Delivery Matrix
 
-> Reference matrix captured 2026-12-29 against `D:\Code\Go` (`router.go`, `000001..000012`) and `D:\Code\DotNet-Cinema` (`Controllers/Api/*`). Corresponding business capabilities live in [README.md](../business/README.md).
+> Delivery matrix captured 2026-12-29 on `feat/modular-monolith`. Corresponding business capabilities live in [README.md](../business/README.md).
 
-### 6.1. Group A — Reference-Implemented Features (`P1`/`P2`/`P3`)
+### 6.1. Group A — Delivered Features (`P1`/`P2`/`P3`)
 
-| ID | Priority | Item | Reference Evidence | CinePlex Status |
-| --- | --- | --- | --- | --- |
-| `BL-01` | **P1** | **End-to-End Combos** (Admin CRUD, Client checkout, Counter POS, Pickup `collect`) | `Go` `000006_combo`, `000011_combo_counter`; `DotNet-Cinema` `ComboController.cs` | **Completed (`d83314b5`)**: `V10`/`V11`, `ComboAdminController`, `CounterOpsController`, `/admin/combos`, POS tabs, 4-step checkout |
-| `BL-02` | **P1** | **Paper Ticket Pickup (`collect`), Ticket Lookup & Daily Box-Office Summary** | `Go` `000012_booking_collect`; `DotNet-Cinema` `StaffController.cs` | **Completed (`d83314b5`)**: `POST /api/v1/reservation/{code}/collect`, `GET /api/v1/staff/orders/lookup`, `GET /api/v1/staff/boxoffice/day` |
-| `BL-03` | **P2** | **Holiday Campaigns** (`per_user_limit`) | `Go` `000009_promo`; `DotNet-Cinema` `CampaignController.cs` | **Implemented (`4ab1bc4b` + `72cbfce7`)**: `V12`, `CampaignController`, `/admin/campaigns`, `PESSIMISTIC_WRITE` limit enforcement |
-| `BL-04` | **P2** | **Dynamic Pricing Rules** | `Go` `000010_pricing`; `DotNet-Cinema` `PricingController.cs` | **Implemented (`4ab1bc4b`)**: `V12`, `PricingPolicyEngine` (Java 21 `sealed`), `PricingController`, `/admin/pricing` |
-| `BL-05` | **P2** | **Self-Service Password Change & Transaction History** | `PUT /users/me/password`, `GET /users/me/transactions` | **Completed (`41b4e17b`)**: `PUT /api/v1/auth/password`, `GET /api/v1/payment/me/transactions`, `/profile` tabs |
-| `BL-06` | **P2** | **Decree 13/2023 Compliance & Notification Preferences** | `POST /auth/terms-accept`, `DELETE /users/me`, `000008_notification_preferences` | **Completed (`41b4e17b` + `97636fa0`)**: `V13`, `AccountPrivacyServiceImpl`, `UserAnonymizedBookingListener`, `/profile` |
-| `BL-07` | **P3** | **Room Builder & Advanced Seat Editor** (`templates`, `clone`, `merge`/`split`) | `Go` `/admin/hall-templates`, `/clone`; `DotNet-Cinema` `POST .../seats/split` | **Completed (`2ca73b42`)**: `RoomToolsController`, `room.service.ts`, `/admin/theater/:theaterId/rooms` |
+| ID | Priority | Item | CinePlex Status |
+| --- | --- | --- | --- |
+| `BL-01` | **P1** | **End-to-End Combos** (Admin CRUD, Client checkout, Counter POS, Pickup `collect`) | **Completed (`d83314b5`)**: `V10`/`V11`, `ComboAdminController`, `CounterOpsController`, `/admin/combos`, POS tabs, 4-step checkout |
+| `BL-02` | **P1** | **Paper Ticket Pickup (`collect`), Ticket Lookup & Daily Box-Office Summary** | **Completed (`d83314b5`)**: `POST /api/v1/reservation/{code}/collect`, `GET /api/v1/staff/orders/lookup`, `GET /api/v1/staff/boxoffice/day` |
+| `BL-03` | **P2** | **Holiday Campaigns** (`per_user_limit`) | **Implemented (`4ab1bc4b` + `72cbfce7`)**: `V12`, `CampaignController`, `/admin/campaigns`, `PESSIMISTIC_WRITE` limit enforcement |
+| `BL-04` | **P2** | **Dynamic Pricing Rules** | **Implemented (`4ab1bc4b`)**: `V12`, `PricingPolicyEngine` (Java 21 `sealed`), `PricingController`, `/admin/pricing` |
+| `BL-05` | **P2** | **Self-Service Password Change & Transaction History** | **Completed (`41b4e17b`)**: `PUT /api/v1/auth/password`, `GET /api/v1/payment/me/transactions`, `/profile` tabs |
+| `BL-06` | **P2** | **Decree 13/2023 Compliance & Notification Preferences** | **Completed (`41b4e17b` + `97636fa0`)**: `V13`, `AccountPrivacyServiceImpl`, `UserAnonymizedBookingListener`, `/profile` |
+| `BL-07` | **P3** | **Room Builder & Advanced Seat Editor** (`templates`, `clone`, `merge`/`split`) | **Completed (`2ca73b42`)**: `RoomToolsController`, `room.service.ts`, `/admin/theater/:theaterId/rooms` |
 
-### 6.2. Group B — Long-Term Reference Backlog (`BL-08`..`BL-14`)
+### 6.2. Group B — Long-Term Backlog (`BL-08`..`BL-14`)
 - `BL-08` **Loyalty**, `BL-09` **Membership**, `BL-10` **Virtual Queue**, `BL-11` **Waitlist**, `BL-13` **Unified Ledger**: *Deferred*.
 - `BL-12` **Adjacent Seat Suggestions & Single-Seat Gap Warning**: **Implemented** (`GET /api/v1/seats/showtime/{showtimeId}/suggest`, `SeatSuggestionEngine`).
 - `BL-14` **VAT E-Invoicing**: *Blocked-external (requires e-invoice vendor contract and tax registration)*.
 
-### 6.3. Group C — CinePlex Differentiators
+### 6.3. Group C — Core Platform Security & Architecture
 - RS256 JWKS, TOTP MFA, dual Account+IP Lua `LoginLockoutService`, VNPay/MoMo/VietQR HMAC webhooks, 2-step refund approval, Read-Only `dawn-ai` + Classical ML, SHA-256 `audit_log` chain, and ArchUnit-enforced 10-module architecture.
 
-## 7. Cross-Project Engineering Patterns (`2026-12-29`)
+## 7. Engineering Patterns Implemented (`2026-12-29`)
 
-- **Fraud & Risk (`D:\Code\Fraud-Detection`):** Implemented `FraudDecisionEngine` (zero-I/O, Java 21 `sealed RiskSignal` + exhaustive `switch`, `FraudDecisionEngineTest`).
-- **Concurrency & Virtual Threads (`D:\Code\Realtime`, `D:\Code\Redis`):** Implemented `BoundedBatchRunner` (`Semaphore` + Virtual Threads + `sealed ItemOutcome` + `Collectors.teeing`).
-- **Pre-deploy & Edge (`D:\Code\Go-Devops`, `D:\Code\DotNet-Cinema`):** Added `infra/scripts/pre-deploy-guard.ps1` and `PageSpecArgumentResolverTest` boundary/sort-injection tests.
-- **Scale & Concurrency (`D:\Code\Auction`, `D:\Code\Warehouse`):** Implemented `StateMachineValidator`, `ShowtimeSummaryReadService` (`JdbcClient` + Virtual Threads), `ShowtimeQueryService` / `VoucherQueryService`, `OutboxBatchProcessor` Claim-then-Publish, `QueryCountIT`, `SeatHoldLuaRaceIT`, `DataRetentionSchedulerIT`, `BoundedBatchRunner`, `NioExportStreamer`, `SafeStorageService`, `WakeLockService`, `benchmark_1m_queries.sql`, and `adr-001` / `adr-002`.
+- **Fraud & Risk:** Implemented `FraudDecisionEngine` (zero-I/O, Java 21 `sealed RiskSignal` + exhaustive `switch`, `FraudDecisionEngineTest`).
+- **Concurrency & Virtual Threads:** Implemented `BoundedBatchRunner` (`Semaphore` + Virtual Threads + `sealed ItemOutcome` + `Collectors.teeing`).
+- **Pre-deploy & Edge:** Added `infra/scripts/pre-deploy-guard.ps1` and `PageSpecArgumentResolverTest` boundary/sort-injection tests.
+- **Scale & Concurrency:** Implemented `StateMachineValidator`, `ShowtimeSummaryReadService` (`JdbcClient` + Virtual Threads), `ShowtimeQueryService` / `VoucherQueryService`, `OutboxBatchProcessor` Claim-then-Publish, `QueryCountIT`, `SeatHoldLuaRaceIT`, `DataRetentionSchedulerIT`, `BoundedBatchRunner`, `NioExportStreamer`, `SafeStorageService`, `WakeLockService`, `benchmark_1m_queries.sql`, and `adr-001` / `adr-002`.

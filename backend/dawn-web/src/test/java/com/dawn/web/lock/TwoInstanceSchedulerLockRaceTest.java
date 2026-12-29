@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Concurrency mutual-exclusion verification harness modeled after Auction race tests.
+ * Concurrency mutual-exclusion verification harness for distributed scheduler locks.
  * Verifies exact single-winner semantics (== 1, never >= 1) under simultaneous contention.
  */
 class TwoInstanceSchedulerLockRaceTest {

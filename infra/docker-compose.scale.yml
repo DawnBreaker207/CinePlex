@@ -1,6 +1,6 @@
 name: cineplex-scale
 
-# Multi-node horizontal scale stack (Auction-inspired):
+# Multi-node horizontal scale stack:
 # ProxySQL multiplexing + 2 Backend replicas + Nginx 1.27.5 least_conn LB.
 # Usage:
 #   docker compose -f docker-compose.deploy.yml -f docker-compose.scale.yml up -d --scale backend=0

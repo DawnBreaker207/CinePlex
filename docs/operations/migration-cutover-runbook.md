@@ -19,7 +19,7 @@ Related architecture decision: [adr-001-db-scale-redesign-100m.md](../architectu
 - [ ] Verify `flyway_schema_history` has zero `success = 0` rows.
 - [ ] Verify the new migration applies cleanly from `V1` -> `Vn` on Testcontainers `mysql:8.4.5`:
   ```powershell
-  Set-Location D:\Code\CinePlex\backend
+  Set-Location backend
   .\mvnw.cmd test-compile failsafe:integration-test failsafe:verify -Pintegration -pl dawn-web
   ```
 - [ ] Confirm `SchemaParityAndConstraintTest` passes 100% against JPA entities.

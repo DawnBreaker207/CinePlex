@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Security hardening audit suite (ported from Auction SecurityHardeningAuditTest).
+ * Security hardening audit suite.
  * Verifies SSRF blocking, spoofed IP rejection, and constant-time HMAC webhook checks.
  */
 class SecurityHardeningAuditTest {

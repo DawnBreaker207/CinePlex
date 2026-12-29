@@ -16,21 +16,21 @@
 
 ### Infrastructure (MySQL, Redis, RabbitMQ)
 ```powershell
-Set-Location D:\Code\CinePlex\infra
+Set-Location infra
 Copy-Item .example.env .env   # configure local environment variables before starting
 docker compose up -d
 ```
 
 ### Backend (Spring Boot)
 ```powershell
-Set-Location D:\Code\CinePlex\backend
+Set-Location backend
 .\mvnw.cmd test
 .\mvnw.cmd spring-boot:run -pl dawn-web "-Dspring-boot.run.profiles=dev,local"
 ```
 
 ### Frontend (Angular 20)
 ```powershell
-Set-Location D:\Code\CinePlex\frontend
+Set-Location frontend
 npm.cmd install
 npm.cmd run lint
 npx.cmd ng test --watch=false --browsers=ChromeHeadless

@@ -50,7 +50,7 @@ public class VoucherApplicationServiceImpl implements VoucherApplicationService 
     @Override
     @DistributedIdempotent(prefix = "idemp:voucher:", key = "#reservationId + ':' + #code", ttlSeconds = 10, failClosed = false)
     public VoucherDiscountDTO applyVoucher(String reservationId, String code) {
-        // Rate-limit brute force attempts (learned from production Auction/Go specs)
+        // Rate-limit brute force attempts
         if (!velocityGuard.tryAcquire("rate:voucher:" + reservationId, 5, Duration.ofSeconds(60))) {
             log.warn("Rate limit exceeded for voucher application on reservation {}", reservationId);
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,

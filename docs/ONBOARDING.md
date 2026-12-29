@@ -19,23 +19,23 @@
 
 ### Step 1 — Start Infrastructure (MySQL, Redis, RabbitMQ)
 ```powershell
-Set-Location D:\Code\CinePlex\infra
+Set-Location infra
 Copy-Item .example.env .env   # fill local values before starting
 docker compose up -d
 ```
 
 ### Step 2 — Run Backend (`:8888`)
 ```powershell
-Set-Location D:\Code\CinePlex\backend
+Set-Location backend
 .\mvnw.cmd install -DskipTests
-Set-Location D:\Code\CinePlex\backend\dawn-web
+Set-Location backend\dawn-web
 java -jar target\dawn-web-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev,local --server.port=8888
 ```
 > The `dev,local` profile enables Flyway schema migrations (`V1`–`V18`) and demo seeds (`db/seed/V100`–`V101`).
 
 ### Step 3 — Run Frontend (`:4200`)
 ```powershell
-Set-Location D:\Code\CinePlex\frontend
+Set-Location frontend
 npm.cmd install
 npx.cmd ng serve --port 4200
 ```
@@ -47,6 +47,6 @@ See seeded demo accounts and local URLs in [dev-accounts.md](./operations/dev-ac
 
 | Scope | Command |
 | --- | --- |
-| **BE Unit & ArchUnit** | `Set-Location D:\Code\CinePlex\backend; .\mvnw.cmd test` |
-| **BE Integration (Testcontainers)** | `Set-Location D:\Code\CinePlex\backend; .\mvnw.cmd test-compile failsafe:integration-test failsafe:verify -Pintegration -pl dawn-web` |
-| **FE Lint + Build + Karma** | `Set-Location D:\Code\CinePlex\frontend; npm.cmd run lint; npm.cmd run build; npx.cmd ng test --watch=false --browsers=ChromeHeadless` |
+| **BE Unit & ArchUnit** | `Set-Location backend; .\mvnw.cmd test` |
+| **BE Integration (Testcontainers)** | `Set-Location backend; .\mvnw.cmd test-compile failsafe:integration-test failsafe:verify -Pintegration -pl dawn-web` |
+| **FE Lint + Build + Karma** | `Set-Location frontend; npm.cmd run lint; npm.cmd run build; npx.cmd ng test --watch=false --browsers=ChromeHeadless` |

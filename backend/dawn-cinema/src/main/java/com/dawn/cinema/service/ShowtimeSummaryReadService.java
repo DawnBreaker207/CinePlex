@@ -13,7 +13,7 @@ import java.util.concurrent.Future;
 
 /**
  * Composite read-only summary service using Spring {@link JdbcClient} + Java 21 Virtual Threads
- * fan-out (Auction pattern §9.1) to fetch showtime metadata, seat availability counts,
+ * fan-out to fetch showtime metadata, seat availability counts,
  * and active pricing base rates in parallel with zero Hibernate entity-graph overhead.
  */
 @Service

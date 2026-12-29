@@ -1,4 +1,4 @@
--- CinePlex Database Invariants Checker (ported from Auction perf/checks/invariants.sql)
+-- CinePlex Database Invariants Checker
 -- Every query MUST return 0 rows on a healthy database after race, load, chaos, or E2E runs.
 
 -- I1: No seat_instance double-sold by multiple tickets
