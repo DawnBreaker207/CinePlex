@@ -1050,5 +1050,21 @@
   "admin.pricing.condition": "Điều kiện",
   "admin.pricing.adjustment": "Điều chỉnh",
   "admin.pricing.priority": "Ưu tiên",
-  "admin.pricing.preview": "Xem thử giá"
+  "admin.pricing.preview": "Xem thử giá",
+  "privacy.tabLabel": "Quyền riêng tư & GD",
+  "privacy.changePasswordTitle": "Đổi mật khẩu",
+  "privacy.currentPassword": "Mật khẩu hiện tại",
+  "privacy.newPassword": "Mật khẩu mới (tối thiểu 8 ký tự)",
+  "privacy.updatePasswordBtn": "Cập nhật mật khẩu",
+  "privacy.notifTitle": "Tùy chọn thông báo",
+  "privacy.bookingReminder": "Nhắc lịch chiếu trước giờ bắt đầu",
+  "privacy.marketingEmail": "Nhận email ưu đãi & chiến dịch lễ",
+  "privacy.promoPush": "Nhận thông báo khuyến mãi mới",
+  "privacy.txTitle": "Lịch sử giao dịch thanh toán",
+  "privacy.txEmpty": "Chưa có giao dịch thanh toán nào",
+  "privacy.txRef": "Mã giao dịch",
+  "privacy.deleteTitle": "Xóa & ẩn danh hóa tài khoản (NĐ 13/2023)",
+  "privacy.deleteSubtitle": "Thông tin cá nhân sẽ được ẩn danh hóa vĩnh viễn và thu hồi mọi phiên đăng nhập. Lịch sử vé được giữ cho đối soát kế toán.",
+  "privacy.deleteBtn": "Xóa tài khoản",
+  "privacy.deleteConfirmHint": "Nhập mật khẩu hiện tại để xác nhận ẩn danh hóa tài khoản."
 }

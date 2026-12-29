@@ -8,9 +8,12 @@ import com.dawn.common.core.exception.wrapper.InternalServiceException;
 import com.dawn.common.core.exception.wrapper.InvalidRequestException;
 import com.dawn.common.core.service.ImageUploadPort;
 import com.dawn.common.infra.security.SecurityPolicy;
+import com.dawn.identity.dto.request.SelfDeleteRequest;
 import com.dawn.identity.dto.request.UserRequest;
+import com.dawn.identity.dto.response.NotificationPreferenceDto;
 import com.dawn.identity.dto.response.UserResponse;
 import com.dawn.identity.model.Role;
+import com.dawn.identity.service.AccountPrivacyService;
 import com.dawn.identity.service.UserService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,6 +37,7 @@ public class UserController {
     private static final long MAX_AVATAR_SIZE = 10 * 1024 * 1024;
 
     private final UserService userService;
+    private final AccountPrivacyService accountPrivacyService;
     private final ImageUploadPort imageUploadPort;
     private final SecurityPolicy securityPolicy;
 
@@ -90,6 +94,36 @@ public class UserController {
         } catch (IOException e) {
             throw new InternalServiceException("Could not read uploaded avatar", e);
         }
+    }
+
+    @GetMapping("/me/notification-preferences")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseObject<NotificationPreferenceDto> getNotificationPreferences() {
+        return ResponseObject.success(
+                accountPrivacyService.getNotificationPreferences(securityPolicy.requireAuthenticated()));
+    }
+
+    @PutMapping("/me/notification-preferences")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseObject<NotificationPreferenceDto> updateNotificationPreferences(
+            @RequestBody NotificationPreferenceDto dto) {
+        return ResponseObject.success(
+                accountPrivacyService.updateNotificationPreferences(securityPolicy.requireAuthenticated(), dto));
+    }
+
+    @PostMapping("/me/terms-accept")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseObject<String> acceptTerms(@RequestParam String version) {
+        accountPrivacyService.acceptTerms(securityPolicy.requireAuthenticated(), version);
+        return ResponseObject.success("Accepted");
+    }
+
+    @DeleteMapping("/me")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseObject<String> deleteAccount(@Valid @RequestBody SelfDeleteRequest request) {
+        accountPrivacyService.deleteAndAnonymizeAccount(
+                securityPolicy.requireAuthenticated(), request.password());
+        return ResponseObject.success("Account anonymized");
     }
 
     @GetMapping("/role/{roleName}")

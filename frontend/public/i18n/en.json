@@ -1050,5 +1050,21 @@
   "admin.pricing.condition": "Condition",
   "admin.pricing.adjustment": "Adjustment",
   "admin.pricing.priority": "Priority",
-  "admin.pricing.preview": "Preview quote"
+  "admin.pricing.preview": "Preview quote",
+  "privacy.tabLabel": "Privacy & billing",
+  "privacy.changePasswordTitle": "Change password",
+  "privacy.currentPassword": "Current password",
+  "privacy.newPassword": "New password (min 8 chars)",
+  "privacy.updatePasswordBtn": "Update password",
+  "privacy.notifTitle": "Notification preferences",
+  "privacy.bookingReminder": "Showtime reminder before start",
+  "privacy.marketingEmail": "Marketing & holiday campaign emails",
+  "privacy.promoPush": "Promotional notifications",
+  "privacy.txTitle": "Payment transaction history",
+  "privacy.txEmpty": "No payment transactions yet",
+  "privacy.txRef": "Transaction ref",
+  "privacy.deleteTitle": "Delete & anonymize account (Decree 13/2023)",
+  "privacy.deleteSubtitle": "Personal data will be permanently anonymized and all sessions revoked. Ticket records remain for accounting.",
+  "privacy.deleteBtn": "Delete account",
+  "privacy.deleteConfirmHint": "Enter your current password to confirm account anonymization."
 }

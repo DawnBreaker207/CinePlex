@@ -96,6 +96,17 @@
           <app-sessions />
         </div>
       </nz-tab>
+
+      <!-- PRIVACY, PASSWORD & TRANSACTIONS -->
+      <nz-tab [nzTitle]="privacyTitle">
+        <ng-template #privacyTitle>
+          <div class="flex items-center gap-2 px-2">
+            <nz-icon nzType="lock" nzTheme="outline" aria-hidden="true" />
+            {{ "privacy.tabLabel" | translate }}
+          </div>
+        </ng-template>
+        <app-privacy-settings />
+      </nz-tab>
     </nz-tabs>
   </div>
 </div>

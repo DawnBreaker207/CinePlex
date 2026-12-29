@@ -34,4 +34,6 @@ public interface BookingModuleApi {
     void markRefunded(String reservationCode);
 
     ResponsePage<UserReservationResponse> findReservationHistory(ReservationUserRequest request, Pageable pageable);
+
+    List<String> findReservationCodesByUserId(Long userId);
 }
