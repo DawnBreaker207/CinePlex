@@ -1,10 +1,8 @@
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { AiInsightsApiService } from '@domain/ai/data-access/ai-insights.service';
 import { DecimalPipe } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { getRuntimeConfig } from '@core/config/runtime-config';
-import { ApiRes } from '@core/models/common.model';
 import { PageHeaderComponent } from '@shared/components/page-header/page-header.component';
 import { AsyncViewComponent } from '@shared/components/async-view/async-view.component';
 import { NzTableModule } from 'ng-zorro-antd/table';
@@ -123,7 +121,7 @@ interface DemandSegment {
   `,
 })
 export class AiInsightsComponent implements OnInit {
-  private readonly http = inject(HttpClient);
+  private readonly aiApi = inject(AiInsightsApiService);
   private readonly translate = inject(TranslateService);
   readonly loading = signal(false);
   readonly flagsError = signal<string | null>(null);
@@ -136,19 +134,18 @@ export class AiInsightsComponent implements OnInit {
   }
 
   reload(): void {
-    const base = getRuntimeConfig().apiUrl;
     this.loading.set(true);
     this.flagsError.set(null);
     this.segmentsError.set(null);
 
     forkJoin({
-      flags: this.http.get<ApiRes<AnomalyFlag[] | { content?: AnomalyFlag[] }>>(`${base}/ai/flags`).pipe(
+      flags: this.aiApi.getFlags<AnomalyFlag[] | { content?: AnomalyFlag[] }>().pipe(
         catchError(() => {
           this.flagsError.set(this.translate.instant('admin.ai.flagsError'));
           return of(null);
         }),
       ),
-      segments: this.http.get<ApiRes<DemandSegment[] | { content?: DemandSegment[] }>>(`${base}/ai/analytics/segments`).pipe(
+      segments: this.aiApi.getSegments<DemandSegment[] | { content?: DemandSegment[] }>().pipe(
         catchError(() => {
           this.segmentsError.set(this.translate.instant('admin.ai.segmentsError'));
           return of(null);

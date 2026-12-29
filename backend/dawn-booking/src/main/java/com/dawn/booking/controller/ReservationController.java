@@ -119,14 +119,14 @@ public class ReservationController {
     }
 
     @PostMapping("/{reservationCode}/checkin")
-    @PreAuthorize("hasAnyRole('STAFF','MANAGER','ADMIN','OWNER')")
+    @PreAuthorize(AuthorizationExpressions.CAN_MANAGE_CONTENT)
     @Operation(summary = "Single-use entry check at the gate")
     public ResponseObject<ReservationResponse> reservationCheckIn(@PathVariable String reservationCode) {
         return ResponseObject.success(checkInService.checkIn(reservationCode));
     }
 
     @PostMapping("/{reservationCode}/collect")
-    @PreAuthorize("hasAnyRole('STAFF','MANAGER','ADMIN','OWNER')")
+    @PreAuthorize(AuthorizationExpressions.CAN_MANAGE_CONTENT)
     @Operation(summary = "Confirm paper ticket handover at the counter")
     public ResponseObject<ReservationResponse> collectTickets(@PathVariable String reservationCode,
                                                               Authentication authentication) {
@@ -135,7 +135,7 @@ public class ReservationController {
     }
 
     @PostMapping("/staff/counter-sale")
-    @PreAuthorize("hasAnyRole('STAFF','MANAGER','ADMIN','OWNER')")
+    @PreAuthorize(AuthorizationExpressions.CAN_MANAGE_CONTENT)
     @Operation(summary = "Box-office sale, confirmed immediately")
     public ResponseObject<ReservationResponse> counterSale(@Valid @RequestBody CounterSaleRequest request,
                                                            Authentication authentication) {

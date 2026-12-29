@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { AccountSecurityApiService } from '@domain/auth/data-access/account-security.service';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -12,8 +12,6 @@ import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { map } from 'rxjs';
-import { environment } from '@env/environment';
-import { ApiRes } from '@core/models/common.model';
 import { AuthStore } from '@core/auth/auth.store';
 import { ToastService } from '@core/services/toast/toast.service';
 import { PreventDoubleClickDirective } from '@shared/directives/prevent-double-click.directive';
@@ -132,7 +130,7 @@ interface PaymentTxn {
   `,
 })
 export class PrivacySettingsComponent implements OnInit {
-  private readonly http = inject(HttpClient);
+  private readonly accountApi = inject(AccountSecurityApiService);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
   private readonly translate = inject(TranslateService);
@@ -152,10 +150,10 @@ export class PrivacySettingsComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.http.get<ApiRes<NotifPrefs>>(`${environment.apiUrl}/user/me/notification-preferences`)
+    this.accountApi.getNotificationPreferences<NotifPrefs>()
       .pipe(map((r) => r.data), takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (p) => { if (p) this.prefs = { ...p }; } });
-    this.http.get<ApiRes<PaymentTxn[]>>(`${environment.apiUrl}/payment/me/transactions`)
+    this.accountApi.getPaymentTransactions<PaymentTxn>()
       .pipe(map((r) => r.data ?? []), takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (txs) => this.transactions.set(txs) });
   }
@@ -163,7 +161,7 @@ export class PrivacySettingsComponent implements OnInit {
   submitPassword(): void {
     if (this.pwForm.invalid) return;
     this.savingPw.set(true);
-    this.http.put<ApiRes<string>>(`${environment.apiUrl}/auth/password`, this.pwForm.getRawValue())
+    this.accountApi.changePassword(this.pwForm.getRawValue())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
@@ -179,7 +177,7 @@ export class PrivacySettingsComponent implements OnInit {
   }
 
   savePrefs(): void {
-    this.http.put<ApiRes<NotifPrefs>>(`${environment.apiUrl}/user/me/notification-preferences`, this.prefs)
+    this.accountApi.updateNotificationPreferences(this.prefs)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         error: (err) => this.toast.createNotification({ type: 'error', title: this.translate.instant('privacy.notifTitle'), message: errorMessage(err) }),
@@ -189,7 +187,7 @@ export class PrivacySettingsComponent implements OnInit {
   confirmDelete(): void {
     if (!this.deletePassword) return;
     this.deleting.set(true);
-    this.http.delete<ApiRes<string>>(`${environment.apiUrl}/user/me`, { body: { password: this.deletePassword } })
+    this.accountApi.deleteAccount(this.deletePassword)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {

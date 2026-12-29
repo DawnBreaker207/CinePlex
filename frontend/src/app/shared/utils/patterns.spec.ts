@@ -5,6 +5,7 @@ import { SafeStorageService } from '@core/services/safe-storage.service';
 import { parseListQueryParams } from '@shared/utils/typed-query-params';
 import { filterNil } from '@shared/utils/rxjs-operators';
 import { TimeAgoPipe } from '@shared/pipes/time-ago.pipe';
+import { formatClockTime } from '@shared/utils/date.helper';
 
 describe('Core FE patterns', () => {
   it('SafeStorageService stores and retrieves JSON safely', () => {
@@ -39,5 +40,11 @@ describe('Core FE patterns', () => {
     const now = new Date();
     expect(pipe.transform(now)).toBe('Vừa xong');
     expect(pipe.transform(new Date(now.getTime() - 5 * 60_000))).toContain('phút trước');
+  });
+
+  it('formatClockTime handles HH:mm:ss, ISO timestamps, and empty input', () => {
+    expect(formatClockTime('19:30:00')).toBe('19:30');
+    expect(formatClockTime(null)).toBe('--:--');
+    expect(formatClockTime('invalid-date')).toBe('--:--');
   });
 });

@@ -6,6 +6,7 @@ import com.dawn.booking.dto.response.ComboOrderResponse;
 import com.dawn.booking.dto.response.ReservationResponse;
 import com.dawn.booking.service.ComboOrderService;
 import com.dawn.booking.service.CounterOpsService;
+import com.dawn.common.core.constant.security.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import com.dawn.common.core.model.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,7 +25,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/staff")
 @Tag(name = "Counter Operations", description = "Walk-in combo sales, pickup queue, ticket collect & day summary")
-@PreAuthorize("hasAnyRole('STAFF','MANAGER','ADMIN','OWNER')")
+@PreAuthorize(AuthorizationExpressions.CAN_MANAGE_CONTENT)
 @RequiredArgsConstructor
 @Validated
 public class CounterOpsController {

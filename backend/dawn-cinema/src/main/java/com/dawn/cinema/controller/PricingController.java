@@ -4,6 +4,7 @@ import com.dawn.cinema.dto.request.BasePricesRequest;
 import com.dawn.cinema.dto.request.PricingRuleRequest;
 import com.dawn.cinema.dto.response.PricingQuoteResponse;
 import com.dawn.cinema.service.PricingService;
+import com.dawn.common.core.constant.security.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -38,35 +39,35 @@ public class PricingController {
     }
 
     @GetMapping("/admin/pricing/base")
-    @PreAuthorize("hasAnyRole('MANAGER','ADMIN','OWNER')")
+    @PreAuthorize(AuthorizationExpressions.CAN_MANAGE_PRICING)
     @Operation(summary = "Get base seat prices (admin)")
     public ResponseObject<Map<String, BigDecimal>> getBasePrices() {
         return ResponseObject.success(pricingService.getBasePrices());
     }
 
     @PutMapping("/admin/pricing/base")
-    @PreAuthorize("hasAnyRole('MANAGER','ADMIN','OWNER')")
+    @PreAuthorize(AuthorizationExpressions.CAN_MANAGE_PRICING)
     @Operation(summary = "Update global base seat prices")
     public ResponseObject<Map<String, BigDecimal>> updateBasePrices(@Valid @RequestBody BasePricesRequest request) {
         return ResponseObject.success(pricingService.updateBasePrices(request));
     }
 
     @GetMapping("/admin/pricing/rules")
-    @PreAuthorize("hasAnyRole('MANAGER','ADMIN','OWNER')")
+    @PreAuthorize(AuthorizationExpressions.CAN_MANAGE_PRICING)
     @Operation(summary = "List all pricing rules")
     public ResponseObject<List<PricingQuoteResponse.RuleResponse>> listRules() {
         return ResponseObject.success(pricingService.listRules());
     }
 
     @PostMapping("/admin/pricing/rules")
-    @PreAuthorize("hasAnyRole('MANAGER','ADMIN','OWNER')")
+    @PreAuthorize(AuthorizationExpressions.CAN_MANAGE_PRICING)
     @Operation(summary = "Create a pricing rule")
     public ResponseObject<PricingQuoteResponse.RuleResponse> createRule(@Valid @RequestBody PricingRuleRequest request) {
         return ResponseObject.created(pricingService.createRule(request));
     }
 
     @PutMapping("/admin/pricing/rules/{id}")
-    @PreAuthorize("hasAnyRole('MANAGER','ADMIN','OWNER')")
+    @PreAuthorize(AuthorizationExpressions.CAN_MANAGE_PRICING)
     @Operation(summary = "Update a pricing rule")
     public ResponseObject<PricingQuoteResponse.RuleResponse> updateRule(@PathVariable Long id,
                                                                         @Valid @RequestBody PricingRuleRequest request) {
@@ -74,7 +75,7 @@ public class PricingController {
     }
 
     @DeleteMapping("/admin/pricing/rules/{id}")
-    @PreAuthorize("hasAnyRole('MANAGER','ADMIN','OWNER')")
+    @PreAuthorize(AuthorizationExpressions.CAN_MANAGE_PRICING)
     @Operation(summary = "Deactivate a pricing rule (soft-delete)")
     public ResponseObject<Void> deleteRule(@PathVariable Long id) {
         pricingService.deleteRule(id);

@@ -1,3 +1,4 @@
+import { formatClockTime } from '@shared/utils/date.helper';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -387,16 +388,7 @@ export class CounterSaleComponent implements OnInit {
     return Array.from(map.values());
   });
 
-  formatTime(isoDate: string | Date | undefined): string {
-    if (!isoDate) return '--:--';
-    if (typeof isoDate === 'string' && /^\d{2}:\d{2}/.test(isoDate)) {
-      return isoDate.slice(0, 5);
-    }
-    const d = new Date(isoDate);
-    return Number.isNaN(d.getTime())
-      ? '--:--'
-      : d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-  }
+  formatTime = formatClockTime;
 
   formatDate(isoDate: string | Date | undefined): string {
     if (!isoDate) return '--/--/----';

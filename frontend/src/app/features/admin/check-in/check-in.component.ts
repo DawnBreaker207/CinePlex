@@ -18,6 +18,7 @@ import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ToastService } from '@core/services/toast/toast.service';
 import { WakeLockService } from '@core/services/wake-lock.service';
+import { formatClockTime } from '@shared/utils/date.helper';
 import { ReservationService } from '@domain/reservation/data-access/reservation.service';
 import { Reservation } from '@domain/reservation/models/reservation.model';
 import { TicketStubComponent } from '@shared/components/ticket-stub/ticket-stub.component';
@@ -70,15 +71,7 @@ export class CheckInComponent implements OnDestroy {
     }
   }
 
-  formatTime(raw: string | Date | undefined | null): string {
-    if (!raw) return '--:--';
-    const str = String(raw);
-    if (/^\d{2}:\d{2}/.test(str)) return str.slice(0, 5);
-    const d = new Date(str);
-    return Number.isNaN(d.getTime())
-      ? '--:--'
-      : d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-  }
+  formatTime = formatClockTime;
 
   toggleCamera() {
     const willOpen = !this.cameraOpen();
