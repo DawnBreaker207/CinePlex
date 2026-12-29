@@ -44,3 +44,12 @@ Rà soát schema `V1..V17` phát hiện **7 vấn đề kiến trúc DB** ngăn 
      `FROM seat_template st JOIN showtime s ON s.room_id = st.room_id LEFT JOIN seat_instance si ON si.showtime_id = s.id AND si.seat_template_id = st.id`.
   3. Ghế không có dòng `si` mặc định hiểu là `AVAILABLE` với giá tính từ `seat_base_prices` + `pricing_rules` (cache `TwoTierCache`).
   4. **Lợi ích:** cắt `~50–70%` tổng số dòng và dung lượng `seat_instance` ở các suất tỷ lệ lấp đầy thấp; **Đánh đổi:** chuyển tranh chấp ghế từ `UPDATE` sang `INSERT ... ON DUPLICATE KEY` / `DataIntegrityViolationException`, cần test đua `SeatHoldLuaRaceIT` + DB race trước khi chuyển đổi.
+
+## 4. Chính sách chống phình dữ liệu (DB Anti-Bloat Checklist — 6 nguyên tắc review PR)
+
+1. **Dọn ghế `AVAILABLE` quá hạn (`DataRetentionScheduler`)**: xóa theo lô `seat_instance` với `status='AVAILABLE'`, `show_date < today - 7d`, và `NOT EXISTS ticket` — cắt ~55% bảng nhiều dòng nhất mà không cần đổi sang kiến trúc sparse.
+2. **Làm sạch payload đối soát cũ (`SET NULL`)**: sau `90 ngày` (qua hạn tra soát ngân hàng), đặt `payment.gateway_response = NULL` và `payment.seat_snapshot = NULL` — giữ nguyên bản ghi tài chính nhưng chặn phình 100+ GB JSON/TEXT.
+3. **Kỷ luật `audit_log`**: không ghi log kỹ thuật tần suất cao (`OUTBOX_PUBLISHED`), chỉ lưu diff field thay vì full entity JSON, partition theo tháng + export Parquet lên S3/SeaweedFS khi > 12 tháng.
+4. **Kỷ luật Secondary Index (InnoDB)**: bảng Tầng 1 (> 10M dòng) tối đa 2–4 secondary index đã chứng minh qua `EXPLAIN`; cấm index đơn lẻ độ phân biệt thấp (vì mọi secondary index InnoDB đều sao chép PK).
+5. **TTL cho trạng thái tạm**: dọn theo lô `outbox(SENT)`, `processed_events`, `refresh_token` (> 30d), `reservation(EXPIRED/CANCELED)` và `user_voucher(AVAILABLE/EXPIRED)` chưa dùng (> 90d).
+6. **Kích thước kiểu dữ liệu & Media**: không lạm dụng `VARCHAR(255)` cho mã/ID có index; giữ tuyệt đối ảnh/tệp ở S3/SeaweedFS, không lưu BLOB/base64 trong DB.

@@ -7,10 +7,12 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 
@@ -86,8 +88,33 @@ class DataRetentionSchedulerIT {
                 showtimeId, userId, old100d);
         jdbc.update("INSERT INTO reservation (reservation_code, showtime_id, user_id, status, is_paid, total_amount, created_at) VALUES ('RES_OLD_PAID_EXP', ?, ?, 'EXPIRED', 0, 100000, ?)",
                 showtimeId, userId, old100d);
-        jdbc.update("INSERT INTO payment (reservation_code, payment_intent_id, txn_ref, amount, method, status, created_at) VALUES ('RES_OLD_PAID_EXP', 'pi_it_1', 'TXN_IT_1', 100000, 'VIETQR', 'FAILED', ?)",
+        jdbc.update("INSERT INTO payment (reservation_code, payment_intent_id, txn_ref, gateway_response, seat_snapshot, amount, method, status, created_at) VALUES ('RES_OLD_PAID_EXP', 'pi_it_1', 'TXN_IT_1', '{\"raw\":\"big\"}', '[1,2]', 100000, 'VIETQR', 'FAILED', ?)",
                 old100d);
+        jdbc.update("INSERT INTO payment (reservation_code, payment_intent_id, txn_ref, gateway_response, seat_snapshot, amount, method, status, created_at) VALUES ('RES_OLD_CONF', 'pi_it_2', 'TXN_IT_2', '{\"raw\":\"fresh\"}', '[3]', 100000, 'VIETQR', 'PAID', ?)",
+                recent1d);
+
+        // 5. seat_instance anti-bloat: AVAILABLE >7d (DELETE), AVAILABLE 2d (KEEP), BOOKED >7d (KEEP)
+        LocalDate today = LocalDate.now(fixedClock);
+        Date dateOld10d = Date.valueOf(today.minusDays(10));
+        Date dateRecent2d = Date.valueOf(today.minusDays(2));
+        jdbc.update("INSERT INTO seat_template (room_id, row_label, seat_number, seat_type) VALUES (?, 'Z', 1, 'NORMAL')", roomId);
+        jdbc.update("INSERT INTO seat_template (room_id, row_label, seat_number, seat_type) VALUES (?, 'Z', 2, 'NORMAL')", roomId);
+        jdbc.update("INSERT INTO seat_template (room_id, row_label, seat_number, seat_type) VALUES (?, 'Z', 3, 'NORMAL')", roomId);
+        Long tpl1 = jdbc.queryForObject("SELECT id FROM seat_template WHERE room_id = ? AND row_label = 'Z' AND seat_number = 1", Long.class, roomId);
+        Long tpl2 = jdbc.queryForObject("SELECT id FROM seat_template WHERE room_id = ? AND row_label = 'Z' AND seat_number = 2", Long.class, roomId);
+        Long tpl3 = jdbc.queryForObject("SELECT id FROM seat_template WHERE room_id = ? AND row_label = 'Z' AND seat_number = 3", Long.class, roomId);
+        jdbc.update("INSERT INTO seat_instance (showtime_id, seat_template_id, show_date, status, price) VALUES (?, ?, ?, 'AVAILABLE', 75000)", showtimeId, tpl1, dateOld10d);
+        jdbc.update("INSERT INTO seat_instance (showtime_id, seat_template_id, show_date, status, price) VALUES (?, ?, ?, 'AVAILABLE', 75000)", showtimeId, tpl2, dateRecent2d);
+        jdbc.update("INSERT INTO seat_instance (showtime_id, seat_template_id, show_date, status, price) VALUES (?, ?, ?, 'BOOKED', 75000)", showtimeId, tpl3, dateOld10d);
+
+        // 6. user_voucher anti-bloat: unused expired >90d (DELETE) vs USED >90d (KEEP)
+        jdbc.update("INSERT INTO vouchers (name, code, start_at, end_at, discount_type, discount_value, status) VALUES ('IT Voucher', 'ITV90', ?, ?, 'FIXED', 10000, 'ACTIVE')",
+                old100d, future30d);
+        Long voucherId = jdbc.queryForObject("SELECT id FROM vouchers WHERE code = 'ITV90'", Long.class);
+        jdbc.update("INSERT INTO user_voucher (user_id, voucher_id, code, status, expired_at) VALUES (?, ?, 'ITV90', 'AVAILABLE', ?)",
+                userId, voucherId, old100d);
+        jdbc.update("INSERT INTO user_voucher (user_id, voucher_id, code, status, expired_at) VALUES (?, ?, 'ITV90', 'USED', ?)",
+                userId, voucherId, old100d);
 
         DataRetentionScheduler scheduler = new DataRetentionScheduler(
                 jdbc, new DistributedSchedulerLock(jdbc), fixedClock);
@@ -104,5 +131,24 @@ class DataRetentionSchedulerIT {
                 "SELECT reservation_code FROM reservation WHERE reservation_code IN ('RES_OLD_EXP','RES_OLD_CONF','RES_OLD_PAID_EXP')",
                 String.class))
                 .containsExactlyInAnyOrder("RES_OLD_CONF", "RES_OLD_PAID_EXP");
+
+        // Verify unsold seat_instance >7d deleted while recent AVAILABLE and BOOKED preserved
+        assertThat(jdbc.queryForList(
+                "SELECT seat_template_id FROM seat_instance WHERE showtime_id = ? AND seat_template_id IN (?, ?, ?)",
+                Long.class, showtimeId, tpl1, tpl2, tpl3))
+                .containsExactlyInAnyOrder(tpl2, tpl3);
+
+        // Verify unused expired user_voucher deleted while USED preserved
+        assertThat(jdbc.queryForList(
+                "SELECT status FROM user_voucher WHERE user_id = ? AND voucher_id = ?",
+                String.class, userId, voucherId))
+                .containsExactly("USED");
+
+        // Verify old payment JSON/snapshot scrubbed to NULL while recent payment kept intact
+        assertThat(jdbc.queryForObject("SELECT gateway_response FROM payment WHERE txn_ref = 'TXN_IT_1'", String.class)).isNull();
+        assertThat(jdbc.queryForObject("SELECT seat_snapshot FROM payment WHERE txn_ref = 'TXN_IT_1'", String.class)).isNull();
+        assertThat(jdbc.queryForObject("SELECT gateway_response FROM payment WHERE txn_ref = 'TXN_IT_2'", String.class))
+                .contains("\"raw\"")
+                .contains("\"fresh\"");
     }
 }
