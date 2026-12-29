@@ -12,7 +12,7 @@ COPY dawn-payment/pom.xml dawn-payment/
 COPY dawn-ai/pom.xml dawn-ai/
 COPY dawn-web/pom.xml dawn-web/
 COPY . .
-RUN mvn install -DskipTests -pl dawn-web -am
+RUN --mount=type=cache,target=/root/.m2 mvn install -DskipTests -pl dawn-web -am
 
 FROM eclipse-temurin:21-jre-alpine AS runtime
 RUN addgroup -S cineplex && adduser -S cineplex -G cineplex \
