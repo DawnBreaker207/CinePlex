@@ -4,7 +4,11 @@ import com.dawn.common.core.constant.security.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import com.dawn.web.job.DataRetentionScheduler;
 import com.dawn.web.job.InvariantAuditJob;
-import lombok.RequiredArgsConstructor;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,22 +28,47 @@ import java.util.concurrent.ConcurrentHashMap;
 @RestController
 @RequestMapping("/admin/jobs")
 @PreAuthorize(AuthorizationExpressions.ROLE_ADMIN)
-@RequiredArgsConstructor
+@Slf4j
 public class AdminJobsController {
+
+    public static final String JOB_STATUS_HASH_KEY = "cineplex:admin:jobs:status";
 
     private final InvariantAuditJob invariantAuditJob;
     private final DataRetentionScheduler dataRetentionScheduler;
     private final Clock clock;
+    private final StringRedisTemplate stringRedisTemplate;
+    private final ObjectMapper objectMapper;
 
-    private final Map<String, JobStatus> statuses = new ConcurrentHashMap<>();
+    private final Map<String, JobStatus> localFallback = new ConcurrentHashMap<>();
 
     public record JobStatus(String name, String schedule, String status, Instant lastRunAt, String lastError) {}
+
+    @Autowired
+    public AdminJobsController(
+            InvariantAuditJob invariantAuditJob,
+            DataRetentionScheduler dataRetentionScheduler,
+            Clock clock,
+            @Autowired(required = false) StringRedisTemplate stringRedisTemplate,
+            ObjectMapper objectMapper) {
+        this.invariantAuditJob = invariantAuditJob;
+        this.dataRetentionScheduler = dataRetentionScheduler;
+        this.clock = clock;
+        this.stringRedisTemplate = stringRedisTemplate;
+        this.objectMapper = objectMapper;
+    }
+
+    AdminJobsController(
+            InvariantAuditJob invariantAuditJob,
+            DataRetentionScheduler dataRetentionScheduler,
+            Clock clock) {
+        this(invariantAuditJob, dataRetentionScheduler, clock, null, new ObjectMapper().findAndRegisterModules());
+    }
 
     @GetMapping
     public ResponseObject<List<JobStatus>> list() {
         return ResponseObject.success(List.of(
-                statuses.getOrDefault("invariant-audit", new JobStatus("invariant-audit", "0 45 3 * * *", "IDLE", null, null)),
-                statuses.getOrDefault("data-retention", new JobStatus("data-retention", "0 15 3 * * *", "IDLE", null, null))
+                readStatus("invariant-audit", "0 45 3 * * *"),
+                readStatus("data-retention", "0 15 3 * * *")
         ));
     }
 
@@ -64,18 +93,45 @@ public class AdminJobsController {
 
         Instant started = Instant.now(clock);
         JobStatus running = new JobStatus(name, schedule, "RUNNING", started, null);
-        statuses.put(name, running);
+        writeStatus(running);
 
         CompletableFuture.runAsync(() -> {
             try {
                 action.run();
-                statuses.put(name, new JobStatus(name, schedule, "SUCCESS", Instant.now(clock), null));
+                writeStatus(new JobStatus(name, schedule, "SUCCESS", Instant.now(clock), null));
             } catch (Exception ex) {
-                statuses.put(name, new JobStatus(name, schedule, "FAILED", Instant.now(clock), ex.getMessage()));
+                writeStatus(new JobStatus(name, schedule, "FAILED", Instant.now(clock), ex.getMessage()));
             }
         });
 
         return ResponseEntity.accepted()
                 .body(new ResponseObject<>(HttpStatus.ACCEPTED, "Job accepted", running));
+    }
+
+    private JobStatus readStatus(String name, String schedule) {
+        if (stringRedisTemplate != null) {
+            try {
+                Object raw = stringRedisTemplate.opsForHash().get(JOB_STATUS_HASH_KEY, name);
+                if (raw instanceof String json) {
+                    return objectMapper.readValue(json, JobStatus.class);
+                }
+            } catch (RuntimeException | JsonProcessingException e) {
+                log.warn("Failed to read job status '{}' from Redis; falling back to local cache", name, e);
+            }
+        }
+        return localFallback.getOrDefault(name, new JobStatus(name, schedule, "IDLE", null, null));
+    }
+
+    private void writeStatus(JobStatus status) {
+        localFallback.put(status.name(), status);
+        if (stringRedisTemplate == null) {
+            return;
+        }
+        try {
+            String json = objectMapper.writeValueAsString(status);
+            stringRedisTemplate.opsForHash().put(JOB_STATUS_HASH_KEY, status.name(), json);
+        } catch (RuntimeException | JsonProcessingException e) {
+            log.warn("Failed to persist job status '{}' to Redis", status.name(), e);
+        }
     }
 }
