@@ -17,7 +17,9 @@ import com.dawn.common.core.dto.response.ResponsePage;
 import com.dawn.common.core.exception.wrapper.PermissionDeniedException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,7 +47,11 @@ public class ReservationQueryServiceImpl implements ReservationQueryService {
         // Day boundaries in the cinema's zone, not the server's.
         Instant from = start.atStartOfDay(clock.getZone()).toInstant();
         Instant to = end.plusDays(1).atStartOfDay(clock.getZone()).toInstant();
-        return assembler.toAdminPage(reservationRepository.findAllWithFilter(req, from, to, pageable));
+        Sort sort = "oldest".equalsIgnoreCase(req.getSortBy())
+                ? Sort.by(Sort.Order.asc("createdAt"), Sort.Order.asc("id"))
+                : Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+        Pageable sorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
+        return assembler.toAdminPage(reservationRepository.findAllWithFilter(req, from, to, sorted));
     }
 
     @Override

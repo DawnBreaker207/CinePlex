@@ -23,7 +23,7 @@ class SchemaParityAndConstraintTest {
     private static final Pattern VERSION_PATTERN = Pattern.compile("^V(\\d+)__.*\\.sql$");
 
     @Test
-    @DisplayName("G18: Flyway migrations V1..V16 have unique monotonic versions and non-empty SQL")
+    @DisplayName("G18: Flyway migrations V1..V17 have unique monotonic versions and non-empty SQL")
     void flywayMigrations_haveUniqueVersionsAndValidFiles() throws IOException {
         Path migrationDir = Path.of("src", "main", "resources", "db", "migration", "schema");
         assertThat(migrationDir).exists();
@@ -34,7 +34,7 @@ class SchemaParityAndConstraintTest {
                     .sorted(Comparator.comparing(p -> p.getFileName().toString()))
                     .toList();
         }
-        assertThat(files).hasSize(16);
+        assertThat(files).hasSize(17);
 
         Set<Integer> seenVersions = new HashSet<>();
         for (Path file : files) {
@@ -50,7 +50,7 @@ class SchemaParityAndConstraintTest {
         }
 
         assertThat(seenVersions).containsExactlyInAnyOrder(
-                1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
+                1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17);
     }
 
     @Test

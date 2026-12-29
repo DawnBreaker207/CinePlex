@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,6 +55,28 @@ public class AuditLogService {
     public Page<AuditLog> search(String action, String entity, Long userId, String status,
                                  Instant from, Instant to, Pageable pageable) {
         return auditLogRepository.findAll(filter(action, entity, userId, status, from, to), pageable);
+    }
+
+    /**
+     * Keyset cursor pagination (O(log N), zero OFFSET, zero COUNT(*)) for 10M-100M audit_log scale.
+     */
+    @Transactional(readOnly = true)
+    public AuditCursorPage searchCursor(String action, String entity, Long userId, String status,
+                                        Instant from, Instant to, Long beforeId, int size) {
+        int clamped = Math.max(1, Math.min(size, 100));
+        Specification<AuditLog> spec = filter(action, entity, userId, status, from, to);
+        if (beforeId != null && beforeId > 0) {
+            spec = spec.and((root, query, cb) -> cb.lessThan(root.get("id"), beforeId));
+        }
+        List<AuditLog> rows = auditLogRepository.findAll(
+                spec, PageRequest.of(0, clamped + 1, Sort.by(Sort.Direction.DESC, "id"))).getContent();
+        boolean hasMore = rows.size() > clamped;
+        List<AuditLog> items = hasMore ? rows.subList(0, clamped) : rows;
+        Long nextCursor = hasMore && !items.isEmpty() ? items.getLast().getId() : null;
+        return new AuditCursorPage(items, nextCursor, hasMore);
+    }
+
+    public record AuditCursorPage(List<AuditLog> items, Long nextCursor, boolean hasMore) {
     }
 
     @Transactional(readOnly = true)

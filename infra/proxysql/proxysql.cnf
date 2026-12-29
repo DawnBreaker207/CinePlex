@@ -1,0 +1,38 @@
+# Minimal ProxySQL config for CinePlex multi-node MySQL connection multiplexing.
+# Note: replace CHANGE_ME passwords via environment/secret injection before production use.
+datadir="/var/lib/proxysql"
+
+admin_variables=
+{
+  admin_credentials="admin:admin"
+  mysql_ifaces="127.0.0.1:6032"
+}
+
+mysql_variables=
+{
+  threads=4
+  max_connections=1000
+  default_query_delay=0
+  default_query_timeout=30000
+  interfaces="0.0.0.0:6033"
+  default_schema="booking_ticket"
+  stacksize=1048576
+  server_version="8.4.0"
+  connect_timeout_server=3000
+}
+
+mysql_servers =
+(
+  { address="mysql", port=3306, hostgroup=10, max_connections=60, weight=1 }
+)
+
+mysql_users =
+(
+  { username="root", password="CHANGE_ME_MYSQL_PASSWORD", default_hostgroup=10, active=1 }
+)
+
+mysql_query_rules =
+(
+  { rule_id=1, active=1, match_pattern="^SELECT .* FOR UPDATE", destination_hostgroup=10, apply=1 },
+  { rule_id=2, active=1, match_pattern="GET_LOCK|RELEASE_LOCK", destination_hostgroup=10, apply=1 }
+)

@@ -22,9 +22,9 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     Optional<Reservation> findByReservationCode(@Param("reservationCode") String reservationCode);
 
     @Query(value = """
-              SELECT DISTINCT r FROM Reservation AS r
+              SELECT r FROM Reservation AS r
                    WHERE
-                          (:#{#reservation.getQuery()} IS NULL OR r.reservationCode LIKE CONCAT('%', :#{#reservation.getQuery()}, '%') )
+                          (:#{#reservation.getQuery()} IS NULL OR r.reservationCode LIKE CONCAT(:#{#reservation.getQuery()}, '%') )
                           AND (:#{#reservation.getUserId()} IS NULL OR r.userId = :#{#reservation.getUserId()})
                          AND (:#{#reservation.getReservationStatus()} IS NULL OR r.reservationStatus = :#{#reservation.getReservationStatus()})
                          AND (
@@ -34,9 +34,6 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
                          AND (:#{#reservation.getTotalAmount()} IS NULL OR r.totalAmount = :#{#reservation.getTotalAmount()})
                          AND (:#{#reservation.getIsPaid()} IS NULL OR r.isPaid = :#{#reservation.getIsPaid()})
                          AND r.isDeleted = false
-                    ORDER BY
-                        CASE WHEN :#{#reservation.getSortBy()} = 'oldest' THEN r.createdAt END ASC,
-                        CASE WHEN :#{#reservation.getSortBy()} = 'newest' THEN r.createdAt END DESC
             """)
     Page<Reservation> findAllWithFilter(ReservationFilterRequest reservation, Instant startDate, Instant endDate, Pageable pageable);
 

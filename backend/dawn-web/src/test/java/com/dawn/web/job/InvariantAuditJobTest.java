@@ -24,7 +24,7 @@ class InvariantAuditJobTest {
             return null;
         }).when(lock).executeIfAcquired(eq("invariant-audit-job"), any(Runnable.class));
 
-        when(jdbc.queryForObject(anyString(), eq(Long.class))).thenReturn(0L, 1L, 0L, 2L);
+        when(jdbc.queryForObject(anyString(), eq(Long.class), any())).thenReturn(0L, 1L, 0L, 2L);
 
         InvariantAuditJob job = new InvariantAuditJob(jdbc, lock, registry);
         job.runAudit();
@@ -43,7 +43,7 @@ class InvariantAuditJobTest {
             return null;
         }).when(lock).executeIfAcquired(eq("invariant-audit-job"), any(Runnable.class));
 
-        when(jdbc.queryForObject(anyString(), eq(Long.class))).thenReturn(null);
+        when(jdbc.queryForObject(anyString(), eq(Long.class), any())).thenReturn(null);
 
         InvariantAuditJob job = new InvariantAuditJob(jdbc, lock, registry);
         job.runAudit();
