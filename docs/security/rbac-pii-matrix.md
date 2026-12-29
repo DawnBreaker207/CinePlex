@@ -5,9 +5,9 @@
 | Role | Admin UI Access | Key Backend Permissions | AI Chat |
 | --- | --- | --- | --- |
 | `USER` | None | Public catalog, own bookings/payments/profile/avatar, own MFA, self-anonymization | No |
-| `STAFF` | `/admin/pos`, `/admin/checkin`, `/admin/article` | Counter sale, gate check-in, article drafts | No |
-| `MANAGER` | All `STAFF` + Dashboard, Movie, Theater, Showtime, Reservation, Voucher, AI Insights | Reporting, TMDB proxy, catalog/showtime management, AI flags/segments | Yes (Read-Only) |
-| `ADMIN` | All `MANAGER` + User, Refund, Audit Logs, Permission | User lock/unlock, refund approval, audit log verify, user search (PII masked in AI) | Yes (Read-Only) |
+| `STAFF` | `/admin/pos` (default landing), `/admin/checkin`, `/admin/customers` (email masked), `/admin/article` (drafts only) | Counter sale, gate check-in, masked customer lookup, article drafts (no publish/delete) | No |
+| `MANAGER` | All `STAFF` + Dashboard (incl. AI Insights tab), Movie, Theater, Showtime, Reservation, Pricing, Combos, Campaigns, Voucher (create/edit only) | Reporting, TMDB proxy, catalog/showtime management, AI flags/segments, voucher submission for approval | Yes (Read-Only) |
+| `ADMIN` | All `MANAGER` + User, Refund, Audit Logs, Permission, Jobs | User lock/unlock, voucher approve, refund approval, audit log verify, user search (PII masked in AI) | Yes (Read-Only) |
 | `OWNER` | Full access | All `ADMIN` + permission grant/revoke, last-admin protection | Yes (Read-Only) |
 
 ## PII Handling

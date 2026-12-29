@@ -57,5 +57,7 @@ CinePlex is a **Single-Brand B2C + B2E** cinema platform. Do **NOT** implement S
 
 ## 2. Post-Branch Follow-ups
 
-- Deferred feature backlog (`BL-08`..`BL-14`): tracked in [README.md](../business/README.md) §5.
-- Production follow-up after sustained dual-write verification: `V19` contract migration adding `NOT NULL` + `FK fk_payment_reservation` on `payment.reservation_id`, and monthly `RANGE COLUMNS (created_at)` partitioning once `audit_log` > 10M or `seat_instance` > 20M rows.
+- Squashed Flyway schema migrations to `V1`–`V5` (+ `V100`–`V105` local seeds) and implemented `BL-08` (Loyalty -> Personal Voucher), `BL-11` (Sold-Out Waitlist + RabbitMQ email), `BL-13` (Cashflow Ledger & Shift Close), atomic counter sale (Tickets + Combos + Voucher + Phone Search), force-majeure-only showtime cancellation (`CancelShowtimeRequest`), Verified Movie Reviews (`GET /api/v1/movies/*/reviews`), End-to-End Dynamic Pricing (`GET /api/v1/pricing/matrix`, floor guardrail `max(35k, 50% base)`, live upcoming `AVAILABLE` seat sync, 3-tier Client `/pricing` fallback), Extended Dashboard (`GET /api/v1/dashboard/extended` + 7 ECharts), and real DB-backed K-Means segmentation in AI Insights.
+- Adopted strict coding, hygiene, and backlog rules in `docs/agent/` and tracked compliance findings in [BACKLOG.md](../BACKLOG.md).
+- Deferred backlog (`BL-09`, `BL-10`, `BL-14`): tracked in [README.md](../business/README.md) §5.
+- Production follow-up after sustained dual-write verification: `V6` contract migration adding `NOT NULL` + `FK fk_payment_reservation` on `payment.reservation_id`, and monthly `RANGE COLUMNS (created_at)` partitioning once `audit_log` > 10M or `seat_instance` > 20M rows.

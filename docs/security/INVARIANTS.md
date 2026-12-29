@@ -7,7 +7,7 @@
    - JWTs are signed with **RS256** via `DatabaseJwkSource`, private keys are AES-256-GCM encrypted via `SecretEnvelope`, public keys are exposed at `GET /.well-known/jwks.json`, and `iss`/`aud` claims are validated.
    - `TokenRevocationService` (`auth:revoked:sub:{userId}`) immediately revokes access tokens on user lock, password change, or password reset.
    - TOTP MFA (RFC 6238) + SHA-256 backup codes: enforced for `ADMIN`/`OWNER` in `prod` (`app.mfa.enforce-admins: true`), optional in `local`/`dev`, opt-in for other roles.
-   - Never grant broad `permitAll()` on prefixes containing mutating or private endpoints; open only explicit public routes (`GET /api/v1/notification/subscribe/showtime/**`, `GET /.well-known/jwks.json`, `POST /api/v1/payment/callback/vietqr`).
+   - Never grant broad `permitAll()` on prefixes containing mutating or private endpoints; open only explicit public routes (`GET /api/v1/notification/subscribe/showtime/**`, `GET /.well-known/jwks.json`, `GET /api/v1/movies/*/reviews`, `GET /api/v1/pricing`, `GET /api/v1/pricing/matrix`, `POST /api/v1/payment/callback/vietqr`).
    - Login must pass through `LoginLockoutService` (**dual Account + IP lockout** via atomic Redis Lua).
    - Every uploaded file must pass magic-byte inspection via `FileSignatureValidator` before optimization (`ImageOptimizer`) and storage via `FileStoragePort`.
 

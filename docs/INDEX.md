@@ -16,6 +16,7 @@ Behavioral guardrails, forbidden patterns, and execution rules for AI agents and
 | [testing.md](./agent/rules/testing.md) | QA & Developer | Unit tests, ArchUnit (`ModularArchitectureTest`), OpenAPI, E2E |
 | [performance-verification.md](./agent/rules/performance-verification.md) | Backend, SRE | Performance verification gates and regression prevention |
 | [docs.md](./agent/rules/docs.md) | Owner, AI | 5 anti-rot documentation rules and traceability IDs (`UC-xx`, `BR-xx`, `I1`–`I4`) |
+| [BACKLOG.md](./BACKLOG.md) | Owner, AI | Out-of-scope bug, feature, and tech-debt compliance backlog |
 
 > Shared mandatory invariants for both AI Agents and Humans: [INVARIANTS.md](./security/INVARIANTS.md).
 

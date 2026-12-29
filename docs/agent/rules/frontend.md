@@ -18,6 +18,10 @@
 - Background requests (polling/heartbeat/silent refresh) must use `HTTP_CONTEXT.silent()` (`core/constants/http-context.tokens.ts`) to suppress unwanted error toasts or spinners.
 - Every `.subscribe(...)` inside a component/directive must use `takeUntilDestroyed(...)` or `DestroyRef` to prevent memory leaks.
 - Never use `any` (wrap missing Web API typings in a local interface) and never leave stray `console.log` statements.
+- For Angular route redirects that preserve query params (e.g. `?tab=checkin`, `?tab=ai`), use a `RedirectFunction` (`() => inject(Router).parseUrl('/admin/...')`) instead of a string `redirectTo`, which strips query parameters.
+- Keep `nz-sider` free of `nzBreakpoint` and `(nzCollapsedChange)` bindings so `localStorage`-persisted sidebar state is never overwritten on load or resize.
+- Admin navigation uses the 13-item tabbed-hub sidebar (`ADMIN_NAV_GROUPS` + `COMMAND_PALETTE_EXTRA_ITEMS`), and all admin templates must pass ESLint `design/no-admin-slop` and `design/no-admin-min-h-dvh`.
+- **Component & Type Hygiene**: Keep non-trivial components in separate `.component.ts` + `.component.html` files (target <= 350–400 LOC `.ts`), use signal APIs (`input()`, `output()`, `computed()`), define strict Union Types for status/severity fields in `domain/<module>/*.model.ts`, guard `withComponentInputBinding` route inputs with `transform`, and never use `eslint-disable*`, `@ts-ignore`, `@ts-expect-error`, or `@ts-nocheck`.
 
 ## 4. Verification Commands
 - `npm.cmd run lint` (0 errors)

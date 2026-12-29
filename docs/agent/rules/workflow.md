@@ -10,9 +10,9 @@
 ## 2. 5-Step Task Workflow
 1. Read `docs/INDEX.md` and the relevant rule files (`backend.md`, `frontend.md`, `testing.md`, `docs.md`, `INVARIANTS.md`).
 2. Locate the target module/domain and read existing code first (reuse existing helpers such as `AfterCommit`, `ClockConfig`, `ServerClockService`, `withCallState`).
-3. Keep changes focused and respect module boundaries (`*ModuleApi`); update `docs/` in the same change set if APIs, architecture, or rules change.
+3. Confirm scope before non-trivial edits (files to touch, behavior change, side effects). Keep changes focused, respect module boundaries (`*ModuleApi`), and record out-of-scope findings in `docs/BACKLOG.md`. Update `docs/` in the same change set if APIs, architecture, or rules change.
 4. Run the corresponding verification tests before reporting completion.
-5. Never commit or revert unrelated changes unless explicitly requested by the user.
+5. Commit cleanly per feature using English Conventional Commits (`type(scope): summary`) with **no** `Co-Authored-By` or AI trailers. Never commit unrelated changes or push unless explicitly requested by the user.
 
 ## 3. Quick Verification Commands
 - Backend unit + ArchUnit tests: `Set-Location backend; .\mvnw.cmd test`

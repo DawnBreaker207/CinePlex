@@ -182,3 +182,52 @@ CinePlex uses **Light Mode as the default primary standard** across Client and A
   - `aria-hidden="true"` on decorative icons; `aria-label` on icon-only buttons; `aria-pressed` on toggle chips/seats.
   - Maintain `>= 44px` tap targets on primary mobile controls and zero horizontal overflow at `375px`, `1024px`, and `1440px`.
   - Maintain `>= 4.5:1` contrast for normal text in both Light and Dark themes.
+
+## Admin Console Design Language (`[data-theme="admin"]`)
+
+> Linear / Stripe-inspired operational console: flat surfaces, crisp `1px` hairlines, compact scannable geometry, and strict separation from Client B2C pill styling.
+
+### 1. Visual Style & Admin-Scoped Tokens
+- **Style**: **Stripe / Linear / Vercel Dashboard** — crisp surface contrast (Light `#f6f7f9` canvas / `#ffffff` card / `#e5e7eb` hairline; Dark `#09090b` canvas / `#111114` card / `#232328` hairline), subtle `0 1px 2px rgba(16,24,40,0.04)` elevation on cards, zero gradients/glows, zero pastel icon boxes.
+- **Readable Scale (Flexible for Desktop & 24"+ monitors)**:
+  - Fluid `width: 100%` `.admin-page` with responsive padding (`20–36px`) — never choke tables with narrow `max-w-7xl` caps.
+  - Default body/table font **`14px`**, table headers **`12px`** uppercase without vertical pipes (`th::before`), controls/inputs/buttons **`36px`**, table cells **`12px 16px`** (`compact`: `8px 12px`, `comfortable`: `14px 18px`), sidebar **`256px`/`68px`** with **`36px`** nav rows, action buttons **`32×32px`**.
+- **Geometry**:
+  - Controls, buttons, inputs, and status tags: `6px` (`--radius-btn: 6px`, `--radius-input: 6px`). Never use `rounded-full` on admin buttons, filter tabs, or table tags.
+  - Panels, cards, and table containers: `8px` (`--radius-card: 8px`, `.admin-surface`).
+- **Restrained Cinema Crimson (`#e11d48`)**:
+  - **Only** use Crimson for the single primary CTA per view, active nav left bar / tab underline, and brand mark. Pagination active uses neutral inverted ink (`--color-surface`). Filter apply buttons (`Áp dụng`) use neutral `default`.
+  - Reservation codes, IDs, actors, actions, types, and row actions **must** use neutral ink. Use dot-indicator `nz-tag` **only** on Status columns (zero rainbow tag soup).
+- **No Footer & No Fake CRUD Stats**: Admin console omits the bottom copyright footer (`© 2026`). Do not render `.admin-inline-stats` strips above CRUD tables (show the true total beside `<h1>`; reserve stat bars for Dashboard and POS day summary).
+- **Loading & Motion**: Never overlay tables with `blur-[4px]`; `<app-loading>` uses a flat top progress bar and subtle opacity fade (`opacity-50`).
+
+### 2. App Shell & Navigation
+- **Single 60px Topbar (`h-[60px]`)**: Aligned 1:1 with the `60px` sidebar logo bar. Never nest `<nz-header>` inside `<nz-header>` or add a second header bar inside feature pages (including Dashboard).
+- **Breadcrumbs**: Every route in `admin.routes.ts` declares `data.breadcrumb` (i18n key) rendered in the topbar.
+- **Flat-Grouped Sidebar (`256px` expanded / `68px` collapsed)**: Organize routes into flat sections (`Overview`, `Operations`, `Cinema`, `Commercial`, `System`) with `12px` (`text-xs`) section labels and `36px` (`h-9`) nav rows — no accordion collapsing.
+- **Command Palette (`Ctrl+K` / `Cmd+K`)**: Role-filtered quick navigation across all admin pages defined in `admin-nav.config.ts`.
+- **Mobile (`< md`)**: Left-sliding `nz-drawer` (`272px`) replacing horizontal nav strips.
+
+### 3. Two Context Modes
+- **Management Mode** (17 admin pages): High data clarity; table padding responds live to `data-density="compact|comfortable"`.
+- **Box-Office Focus Mode** (`/admin/pos`, `/admin/checkin`): Auto-collapses the sidebar on entry and keeps primary counter controls `>= 40px` tall for rapid touch/mouse operation.
+
+### 4. Page Anatomy & Data Tables
+- **Page Wrapper**: Always wrap admin views in `.admin-page` — **never** use `min-h-dvh` or `min-h-screen` inside `nz-content` (prevents double scrollbars).
+- **Header**: Use `app-page-header` or standard single-row header with `<h1>` (`20px font-semibold`), optional total count beside title, optional subtitle, and at most one primary CTA.
+- **KPI Strip**: Only render `.admin-kpi-strip` (`repeat(auto-fit, minmax(190px, 1fr))`) for **true full-dataset metrics** (Dashboard, Refund, Combos, Campaigns, Voucher, Permissions). Never render fake per-page `pageTotal` or per-page counts alongside server-paginated tables.
+- **Row Actions**: `.admin-action-btn` is `32×32px` (`border-radius: 6px`).
+- **Async States & Forms**: Use `app-async-view` for loading/error/empty states with inline retry; use `bottomRight` Toast for mutation results, `onBlur` inline validation (`aria-describedby`), and a focusable `role="alert"` error summary for multi-error forms.
+- **Operations Telemetry**: Label dashboard metrics live only when backed by an update timestamp and stale state; prefer Line/Area charts for trends (with solid/dashed differentiation and direct labels) and bullet/progress bars for targets, paired with accessible numeric data.
+
+### 5. Overlay, Sub-Route & Destructive Action Policy
+- **Dedicated Sub-Routes (`/new`, `/:id`)**: Complex forms and rich editors (`movie` including inline TMDB search, `article`) must use real URL routes instead of stacked modals so browser Back/F5 and link sharing work cleanly.
+- **Right Drawer (`520–640px`)**: Medium forms and detail inspection preserving table context (`theater`, `showtime`, `reservation`, `voucher`, `campaigns`, `combos`, `pricing`, `audit`, `customers`). Use the shared Drawer Shell (`sticky header`, scrollable body, `sticky footer` with Cancel left / Primary Save right, auto-focus first input, `Ctrl+Enter` submit).
+- **Small Modal (`max-w-[480px]`)**: Quick 1–3 field actions, POS receipt view, and high-risk confirmations only.
+- **Dismiss Safety**: Set `nzMaskClosable: false` on all create/edit forms. `Esc` and `X` remain active and prompt an unsaved-changes confirmation when the form is dirty.
+- **Destructive Actions**: Mandatory `nz-popconfirm` for soft/single-row deletes and Confirm Modal naming the target entity for irreversible/high-risk actions (user lock, refund approve/reject, batch job trigger).
+
+### 6. Icon Policy & Runtime Display Settings
+- **Icons**: Use **Lucide** (`strokeWidth="1.75"`, tree-shaken in `lucide-icons.ts`) for all Admin navigation, headers, KPIs, and row actions. Keep `nz-icon` strictly for `ng-zorro-antd` internal widget controls.
+- **Display Settings**: Consolidated inside the Admin Profile menu (`<app-auth-menu [adminMode]="true" />`, backed by `AdminDisplaySettingsService`, `localStorage`-persisted) to avoid duplicating Theme/Language toggles on the Topbar. Controls Table Density (`compact | comfortable`), Theme (`light | dark | system`), Default Sidebar (`expanded | collapsed`), and Language (`vi | en`).
+- **Sidebar Toggle & Notifications**: Full-width (`w-full h-10`) clickable icon-only collapse/expand button sits in the bottom footer of the left Sidebar (no text label). Notification bell uses `currentColor` directly (no `nz-badge` wrapper) with a crisp absolute badge count and no sticky `nz-tooltip`. Admin toast notifications anchor at `bottomRight` so they never cover header menus.

@@ -53,7 +53,7 @@ The frontend is built with **Angular 20 (Zoneless Change Detection)** organized 
 ## 5. Infrastructure & Observability
 
 - **Containerization**: Orchestrated via `infra/docker-compose.yml` (App, MySQL, Redis, RabbitMQ, Nginx), `infra/docker-compose.scale.yml` (ProxySQL + multi-replica), and `infra/docker-compose.monitor.yml`.
-- **Database Migration**: Schema managed by Flyway (`db/migration/schema/V1..V18`); demo seeds live separately in `db/seed/` and load only under the `local` profile.
+- **Database Migration**: Schema managed by Flyway (`db/migration/schema/V1..V5`); local demo seeds live separately in `db/seed/` (`V100..V105`) and load only under the `local` profile.
 - **Observability & SRE**: Prometheus (with alert rules in `infra/prometheus/alerts.yml`), Grafana, Tempo (distributed tracing), Loki + Promtail (log aggregation).
 - **Media CDN**: Movie posters and article thumbnails are stored on Cloudinary; the database stores URLs only after magic-byte validation via `FileSignatureValidator`.
 

@@ -50,13 +50,16 @@ Technical implementations in `docs/architecture/` and `docs/api/` reference rule
 | **Soft Delete** | Deactivating records (`isActive = false`, `CANCELED`, or `ARCHIVED`) so historical tickets and financial ledgers never break (`BR-11`) |
 | **Daily Rollup** | Pre-aggregated daily revenue summary used for historical dashboard queries alongside live today figures |
 
-## 5. Deferred & Blocked Backlog (`BL-08`..`BL-14`)
+## 5. Active Post-Phase Extensions & Deferred Backlog (`BL-08`..`BL-14`)
 
-Features below are intentionally deferred or blocked externally and are **not** active capabilities (`BL-01`..`BL-07` and `BL-12` are already live and documented as `UC-xx`):
+- **Implemented (`BL-08`, `BL-11`, `BL-13`, Verified Reviews & Force-Majeure Refunds):**
+  - **`BL-08` Loyalty Points & Rewards**: Earn 1 point per 10,000 VND on confirmed bookings; redeem in multiples of 100 points to issue a single-use personal `LOYALTY-*` fixed-discount voucher (`POST /api/v1/loyalty/redeem`).
+  - **`BL-11` Sold-Out Waitlist**: Authenticated customers join/leave waitlists for sold-out showtimes (`/api/v1/waitlist/**`); cancellations notify top waiting entries via RabbitMQ (`notification.waitlist.available`) with `processed_events` dedup.
+  - **`BL-13` Unified Cashflow Ledger**: Box-office cash/card/transfer/refund breakdown and shift cash reconciliation (`GET /api/v1/staff/cashflow`, `POST /api/v1/staff/cashflow/close`).
+  - **Force-Majeure-Only Refunds**: Normal customer ticket cancellations are non-refundable; batch cancellation/refunds on `POST /api/v1/showtime/{id}/cancel` require an explicit force-majeure `reason` recorded in `audit_log`.
 
-- **`BL-08` Loyalty Points & Rewards** — *Deferred (product model not finalized)*.
+Features below remain intentionally deferred or blocked externally:
+
 - **`BL-09` Paid Membership Tiers** — *Deferred*.
 - **`BL-10` Virtual Waiting Room for Blockbusters** — *Deferred*.
-- **`BL-11` Sold-Out Waitlist** — *Deferred*.
-- **`BL-13` Unified Cashflow Ledger** — *Deferred*.
 - **`BL-14` VAT E-Invoicing** — *Blocked-external (requires e-invoice vendor contract and tax-authority registration)*.
