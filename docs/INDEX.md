@@ -18,7 +18,7 @@
 
 | Tài liệu | Đối tượng | Nội dung chính |
 | --- | --- | --- |
-| [user-story.md](./business/user-story.md) | Chủ dự án, AI | Mục tiêu, danh sách chức năng `UC-01`..`UC-14`, quy tắc `BR-01`..`BR-08` |
+| [user-story.md](./business/user-story.md) | Chủ dự án, AI | Mục tiêu, danh sách chức năng `UC-01`..`UC-14`, quy tắc `BR-01`..`BR-12`, backlog `BL-01`..`BL-14` |
 | [ui-spec.md](./design/ui-spec.md) | Frontend, Design | Đặc tả giao diện, hệ thống thiết kế và luồng màn hình |
 
 ## 3. Kiến trúc & Dữ liệu
@@ -27,6 +27,7 @@
 | --- | --- | --- |
 | [overview.md](./architecture/overview.md) | AI, Developer | Kiến trúc Modular Monolith (10 module `dawn-*`), luồng đặt vé 3 pha, SSE, hạ tầng |
 | [master-plan.md](./architecture/master-plan.md) | AI, Tech Lead | Lộ trình 8 pha (Non-SaaS), danh sách conflict P0/P1, hạng mục nâng cấp & Gate kiểm chứng |
+| [campaign-and-dynamic-pricing-plan.md](./architecture/campaign-and-dynamic-pricing-plan.md) | AI, Tech Lead | Kế hoạch Campaign & Dynamic Pricing + ma trận tính năng (`Go`, `DotNet-Cinema`) + bài học mở rộng (`Fraud-Detection`, `Realtime`, `Redis`, `Go-Devops`, `Auction`, `Warehouse`) |
 | [technical-debt-audit.md](./architecture/technical-debt-audit.md) | Tech Lead, Developer | Snapshot audit technical debt read-only ngày 2026-12-28 |
 | [state-machine.md](./architecture/state-machine.md) | AI, Backend | State machine của Reservation, Seat và Payment |
 | [database-schema.md](./database-schema.md) | Backend, DBA | Lược đồ cơ sở dữ liệu MySQL & quan hệ bảng |

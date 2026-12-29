@@ -286,3 +286,12 @@ CinePlex là hệ thống rạp chiếu phim **đơn thương hiệu (Single-Bra
 
 - [x] **Đồng bộ Docs & Governance**: Cập nhật `docs/architecture/overview.md`, `docs/security/INVARIANTS.md`, `docs/database-schema.md` (`V1..V30`), `docs/api/endpoints.md`, `docs/AGENTS.md` (thêm luật FE & AI Scope Guard), `docs/postman/Collection.json` (13 folders); bổ sung `docs/rules/design.md`, `docs/rules/performance-verification.md`, mở rộng `frontend.md`/`testing.md`; thêm runbooks (`PRODUCTION_READINESS.md`, `incident-response-playbook.md`, `backup-restore-runbook.md`, `rbac-pii-matrix.md`).
 - [x] **Full E2E & Visual Verification**: `e2e/visual-audit.spec.ts` **4/4 PASS** (48 Light/Dark screenshots) + `e2e/live-smoke.spec.ts` **1/1 PASS** (real unmocked `:8888`, 0 HTTP 5xx: login `user1`/`user1234`, home, Profile → Bảo mật 2FA, VietQR QR PNG, forgot-password). *(Chưa commit — chờ chủ dự án duyệt trực quan.)*
+
+---
+
+## Post-Branch Backlog / Future Phases
+
+> Không làm thay đổi trạng thái `[x] Complete` của **Pha 1–8** ở trên. Triển khai trên **nhánh riêng** sau khi đóng `feat/modular-monolith`.
+
+- Ma trận đối chiếu tính năng còn thiếu so với `D:\Code\Go` & `D:\Code\DotNet-Cinema` (Combo trọn vòng, `collect`/tra theo mã vé, Campaign, Dynamic Pricing, đổi mật khẩu/lịch sử giao dịch/NĐ 13, editor ghế nâng cao, và backlog tham khảo `SRS_SUPPLEMENT.md`): xem [campaign-and-dynamic-pricing-plan.md](./campaign-and-dynamic-pricing-plan.md) §6.
+- Danh mục nghiệp vụ `BL-01`..`BL-14` tương ứng: xem [user-story.md](../business/user-story.md) §5.
