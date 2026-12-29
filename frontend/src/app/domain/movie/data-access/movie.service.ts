@@ -79,7 +79,7 @@ export class MovieService {
     );
   }
 
-  searchMovies(query: string, language = 'vi-VN') {
+  searchMovies(query: string, language = 'en-US') {
     const params = new HttpParams()
       .set('query', query)
       .set('language', language)
@@ -89,7 +89,7 @@ export class MovieService {
       .pipe(map((res) => res.data.results ?? []));
   }
 
-  getMovieDetails(id: number, language = 'vi-VN'): Observable<TMDBMovieDetail> {
+  getMovieDetails(id: number, language = 'en-US'): Observable<TMDBMovieDetail> {
     const params = new HttpParams().set('language', language);
     return this.http
       .get<ApiRes<TMDBMovieDetail>>(`${this.apiMovie}/${id}`, { params })

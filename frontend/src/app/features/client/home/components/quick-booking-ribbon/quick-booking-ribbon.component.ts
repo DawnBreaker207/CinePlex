@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NzSelectModule } from 'ng-zorro-antd/select';
+import { TranslatePipe } from '@ngx-translate/core';
 import dayjs from 'dayjs';
 import { Movie } from '@domain/movie/models/movie.model';
 import { ShowtimeService } from '@domain/showtime/data-access/showtime.service';
@@ -18,7 +19,7 @@ import { timeFormat } from '@shared/utils/date.helper';
 
 @Component({
   selector: 'app-quick-booking-ribbon',
-  imports: [FormsModule, NzSelectModule],
+  imports: [FormsModule, NzSelectModule, TranslatePipe],
   templateUrl: './quick-booking-ribbon.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

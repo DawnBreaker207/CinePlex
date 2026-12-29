@@ -57,7 +57,9 @@ export class SliderComponent {
 
     return list.slice(0, 5).map((movie) => {
       const genres = movie.genres?.slice(0, 2).join(' · ') || '';
-      const duration = movie.duration ? `${movie.duration} phút` : '';
+      const duration = movie.duration
+        ? `${movie.duration} ${this.translate.instant('common.minutesUnit')}`
+        : '';
       const meta = [genres, duration].filter(Boolean).join(' · ');
 
       return {

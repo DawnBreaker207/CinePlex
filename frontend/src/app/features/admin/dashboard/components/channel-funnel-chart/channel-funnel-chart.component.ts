@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import type { EChartsCoreOption } from 'echarts/core';
 import { LucideAngularModule } from 'lucide-angular';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ChannelPoint, PaymentStatusPoint } from '@domain/dashboard/models/dashboard.model';
 import { CHART_COLORS } from '@shared/utils/colors';
 
@@ -20,11 +21,12 @@ const STATUS_META: Record<string, { label: string; colorClass: string }> = {
 
 @Component({
   selector: 'app-channel-funnel-chart',
-  imports: [NgxEchartsDirective, LucideAngularModule, DecimalPipe],
+  imports: [NgxEchartsDirective, LucideAngularModule, DecimalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './channel-funnel-chart.component.html',
 })
 export class ChannelFunnelChartComponent {
+  private translate = inject(TranslateService);
   channels = input<ChannelPoint[]>([]);
   paymentStatuses = input<PaymentStatusPoint[]>([]);
 
@@ -64,7 +66,12 @@ export class ChannelFunnelChartComponent {
           itemStyle: { borderColor: 'transparent', borderWidth: 2 },
           label: { show: false },
           data: rows.map((r, i) => ({
-            name: CHANNEL_LABELS[r.channel] ?? r.channel,
+            name:
+              r.channel === 'ONLINE'
+                ? this.translate.instant('admin.dashboard.channelOnline')
+                : r.channel === 'COUNTER'
+                  ? this.translate.instant('admin.dashboard.channelCounter')
+                  : (CHANNEL_LABELS[r.channel] ?? r.channel),
             value: r.revenue,
             orders: r.orders,
             itemStyle: { color: i === 0 ? CHART_COLORS.info() : CHART_COLORS.primary() },

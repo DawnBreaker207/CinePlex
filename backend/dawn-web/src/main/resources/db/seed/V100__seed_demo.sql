@@ -2,11 +2,11 @@
 -- vouchers, articles, rolling 7-day non-overlapping showtimes + 180-day history for V9 revenue demo, seat_instance.
 -- All dates are relative to CURDATE() / NOW() so every fresh seed is immediately usable.
 INSERT IGNORE INTO users (username, email, password, phone, address, email_verified) VALUES
-    ('user1', 'user1@test.com', '$2a$10$v/AVN94eluHfZaeaOxTRHO/akchqyaVfqEmh2MeRo0.WDRTEsM0iW', '0123456789', 'Hà Nội', TRUE),
-    ('user2', 'user2@test.com', '$2a$10$v/AVN94eluHfZaeaOxTRHO/akchqyaVfqEmh2MeRo0.WDRTEsM0iW', '0123456790', 'Hồ Chí Minh', TRUE),
-    ('user3', 'user3@test.com', '$2a$10$v/AVN94eluHfZaeaOxTRHO/akchqyaVfqEmh2MeRo0.WDRTEsM0iW', '0123456791', 'Đà Nẵng', TRUE),
-    ('user4', 'user4@test.com', '$2a$10$v/AVN94eluHfZaeaOxTRHO/akchqyaVfqEmh2MeRo0.WDRTEsM0iW', '0123456792', 'Hải Phòng', TRUE),
-    ('user5', 'user5@test.com', '$2a$10$v/AVN94eluHfZaeaOxTRHO/akchqyaVfqEmh2MeRo0.WDRTEsM0iW', '0123456793', 'Cần Thơ', TRUE);
+    ('user1', 'user1@test.com', '$2a$10$v/AVN94eluHfZaeaOxTRHO/akchqyaVfqEmh2MeRo0.WDRTEsM0iW', '0123456789', 'Hanoi', TRUE),
+    ('user2', 'user2@test.com', '$2a$10$v/AVN94eluHfZaeaOxTRHO/akchqyaVfqEmh2MeRo0.WDRTEsM0iW', '0123456790', 'Ho Chi Minh City', TRUE),
+    ('user3', 'user3@test.com', '$2a$10$v/AVN94eluHfZaeaOxTRHO/akchqyaVfqEmh2MeRo0.WDRTEsM0iW', '0123456791', 'Da Nang', TRUE),
+    ('user4', 'user4@test.com', '$2a$10$v/AVN94eluHfZaeaOxTRHO/akchqyaVfqEmh2MeRo0.WDRTEsM0iW', '0123456792', 'Hai Phong', TRUE),
+    ('user5', 'user5@test.com', '$2a$10$v/AVN94eluHfZaeaOxTRHO/akchqyaVfqEmh2MeRo0.WDRTEsM0iW', '0123456793', 'Can Tho', TRUE);
 
 INSERT IGNORE INTO user_role (user_id, role_id)
 SELECT u.id, r.id FROM users u, roles r WHERE u.username = 'user1' AND r.name = 'USER';
@@ -19,30 +19,30 @@ SELECT u.id, r.id FROM users u, roles r WHERE u.username = 'user4' AND r.name = 
 INSERT IGNORE INTO user_role (user_id, role_id)
 SELECT u.id, r.id FROM users u, roles r WHERE u.username = 'user5' AND r.name = 'USER';
 
--- All 10 movies kept as "Đang chiếu" with release_date relative to CURDATE()
+-- All 10 movies kept as Now Showing with release_date relative to CURDATE()
 INSERT IGNORE INTO movie (id, title, original_title, poster, backdrop, overview, duration, release_date, language, trailer_url, age_rating) VALUES
-    (1, 'Siêu nhân', 'Superman', '/assets/posters/poster-1.jpg', '/assets/posters/backdrop-1.jpg', 'Clark Kent cân bằng giữa di sản Krypton và cuộc sống nhân loại tại Metropolis trước mối đe dọa toàn cầu mới.', 143, DATE_SUB(CURDATE(), INTERVAL 5 DAY), 'en', 'https://www.youtube.com/watch?v=example1', 'C13'),
-    (2, 'Hành trình thuần hóa rồng', 'How to Train Your Dragon', '/assets/posters/poster-2.jpg', '/assets/posters/backdrop-2.jpg', 'Hiccup kết bạn với chú rồng Răng Sún và thay đổi mãi mãi định kiến giữa người Viking và loài rồng trên đảo Berk.', 104, DATE_SUB(CURDATE(), INTERVAL 9 DAY), 'en', 'https://www.youtube.com/watch?v=example2', 'P'),
-    (3, 'Cướp biển Caribbean', 'Pirates of the Caribbean', '/assets/posters/poster-3.jpg', '/assets/posters/backdrop-3.jpg', 'Thuyền trưởng Jack Sparrow cùng Will Turner dấn thân vào đại dương Caribe để phá giải lời nguyền Ngọc Trai Đen.', 143, DATE_SUB(CURDATE(), INTERVAL 12 DAY), 'en', 'https://www.youtube.com/watch?v=example3', 'C13'),
-    (4, 'V for Vendetta', 'V for Vendetta', '/assets/posters/poster-4.jpg', '/assets/posters/backdrop-4.jpg', 'Trong tương lai London bị kiểm soát chặt chẽ, một người đeo mặt nạ bí ẩn khơi dậy ngọn lửa tự do.', 132, DATE_SUB(CURDATE(), INTERVAL 16 DAY), 'en', 'https://www.youtube.com/watch?v=example4', 'C16'),
-    (5, 'Biệt đội siêu anh hùng: Hồi kết', 'Avengers: Endgame', '/assets/posters/poster-5.jpg', '/assets/posters/backdrop-5.jpg', 'Các Avengers còn lại tập hợp lần cuối để đảo ngược cú búng tay định mệnh và cứu lấy vũ trụ.', 181, DATE_SUB(CURDATE(), INTERVAL 20 DAY), 'en', 'https://www.youtube.com/watch?v=example5', 'C13'),
-    (6, 'Người sắt', 'Iron Man', '/assets/posters/poster-6.jpg', '/assets/posters/backdrop-6.jpg', 'Tỷ phú công nghệ Tony Stark chế tạo bộ giáp tối tân để thoát khỏi nơi giam cầm và trở thành Người Sắt.', 126, DATE_SUB(CURDATE(), INTERVAL 24 DAY), 'en', 'https://www.youtube.com/watch?v=example6', 'C13'),
-    (7, 'Người dơi: Khởi đầu', 'Batman Begins', '/assets/posters/poster-7.jpg', '/assets/posters/backdrop-7.jpg', 'Hành trình rèn luyện của Bruce Wayne từ nỗi đau quá khứ để trở thành biểu tượng công lý của Gotham.', 140, DATE_SUB(CURDATE(), INTERVAL 28 DAY), 'en', 'https://www.youtube.com/watch?v=example7', 'C13'),
-    (8, 'Ma trận', 'The Matrix', '/assets/posters/poster-8.jpg', '/assets/posters/backdrop-8.jpg', 'Hacker Neo khám phá sự thật chấn động rằng thế giới quanh anh chỉ là một chương trình mô phỏng khổng lồ.', 136, DATE_SUB(CURDATE(), INTERVAL 32 DAY), 'en', 'https://www.youtube.com/watch?v=example8', 'C16'),
-    (9, 'John Wick', 'John Wick', '/assets/posters/poster-9.jpg', '/assets/posters/backdrop-9.jpg', 'Sát thủ huyền thoại John Wick tái xuất thế giới ngầm New York để đòi lại công lý cho mất mát cuối cùng.', 101, DATE_SUB(CURDATE(), INTERVAL 36 DAY), 'en', 'https://www.youtube.com/watch?v=example9', 'C18'),
-    (10, 'Câu chuyện Lego', 'The Lego Movie', '/assets/posters/poster-10.jpg', '/assets/posters/backdrop-10.jpg', 'Chàng công nhân Lego bình thường Emmet vô tình được chọn làm người giải cứu thế giới khỏi âm mưu dán keo.', 100, DATE_SUB(CURDATE(), INTERVAL 40 DAY), 'en', 'https://www.youtube.com/watch?v=example10', 'P');
+    (1, 'Superman', 'Superman', '/assets/posters/poster-1.jpg', '/assets/posters/backdrop-1.jpg', 'Clark Kent reconciles his Kryptonian heritage with his human upbringing in Metropolis against a new global threat.', 143, DATE_SUB(CURDATE(), INTERVAL 5 DAY), 'en', 'https://www.youtube.com/watch?v=example1', 'C13'),
+    (2, 'How to Train Your Dragon', 'How to Train Your Dragon', '/assets/posters/poster-2.jpg', '/assets/posters/backdrop-2.jpg', 'Hiccup befriends the dragon Toothless and forever changes the rivalry between Vikings and dragons on the island of Berk.', 104, DATE_SUB(CURDATE(), INTERVAL 9 DAY), 'en', 'https://www.youtube.com/watch?v=example2', 'P'),
+    (3, 'Pirates of the Caribbean', 'Pirates of the Caribbean', '/assets/posters/poster-3.jpg', '/assets/posters/backdrop-3.jpg', 'Captain Jack Sparrow teams up with Will Turner across the Caribbean Sea to lift the curse of the Black Pearl.', 143, DATE_SUB(CURDATE(), INTERVAL 12 DAY), 'en', 'https://www.youtube.com/watch?v=example3', 'C13'),
+    (4, 'V for Vendetta', 'V for Vendetta', '/assets/posters/poster-4.jpg', '/assets/posters/backdrop-4.jpg', 'In a dystopian London under strict surveillance, a masked revolutionary sparks a fight for freedom.', 132, DATE_SUB(CURDATE(), INTERVAL 16 DAY), 'en', 'https://www.youtube.com/watch?v=example4', 'C16'),
+    (5, 'Avengers: Endgame', 'Avengers: Endgame', '/assets/posters/poster-5.jpg', '/assets/posters/backdrop-5.jpg', 'The remaining Avengers assemble one final time to undo the fateful snap and restore order to the universe.', 181, DATE_SUB(CURDATE(), INTERVAL 20 DAY), 'en', 'https://www.youtube.com/watch?v=example5', 'C13'),
+    (6, 'Iron Man', 'Iron Man', '/assets/posters/poster-6.jpg', '/assets/posters/backdrop-6.jpg', 'Tech billionaire Tony Stark builds an armored suit to escape captivity and becomes Iron Man.', 126, DATE_SUB(CURDATE(), INTERVAL 24 DAY), 'en', 'https://www.youtube.com/watch?v=example6', 'C13'),
+    (7, 'Batman Begins', 'Batman Begins', '/assets/posters/poster-7.jpg', '/assets/posters/backdrop-7.jpg', 'Bruce Wayne trains to overcome past trauma and become Gotham City''s symbol of justice.', 140, DATE_SUB(CURDATE(), INTERVAL 28 DAY), 'en', 'https://www.youtube.com/watch?v=example7', 'C13'),
+    (8, 'The Matrix', 'The Matrix', '/assets/posters/poster-8.jpg', '/assets/posters/backdrop-8.jpg', 'Hacker Neo uncovers the shocking truth that his world is a simulated reality controlled by machines.', 136, DATE_SUB(CURDATE(), INTERVAL 32 DAY), 'en', 'https://www.youtube.com/watch?v=example8', 'C16'),
+    (9, 'John Wick', 'John Wick', '/assets/posters/poster-9.jpg', '/assets/posters/backdrop-9.jpg', 'Legendary hitman John Wick returns to the New York underworld seeking vengeance for his final loss.', 101, DATE_SUB(CURDATE(), INTERVAL 36 DAY), 'en', 'https://www.youtube.com/watch?v=example9', 'C18'),
+    (10, 'The Lego Movie', 'The Lego Movie', '/assets/posters/poster-10.jpg', '/assets/posters/backdrop-10.jpg', 'Ordinary Lego construction worker Emmet is mistakenly identified as the key to saving the universe.', 100, DATE_SUB(CURDATE(), INTERVAL 40 DAY), 'en', 'https://www.youtube.com/watch?v=example10', 'P');
 
 INSERT IGNORE INTO movie_genre (movie_id, genre_id) VALUES
     (1, 1), (1, 3), (2, 2), (2, 4), (2, 5), (3, 2), (3, 3), (4, 6), (4, 8), (5, 1), (5, 3), (5, 8), (6, 1), (6, 3), (7, 3), (7, 8), (8, 1), (8, 3), (9, 3), (9, 6), (10, 10), (10, 5);
 
 INSERT IGNORE INTO vouchers (name, code, start_at, end_at, quantity_total, min_order_value, discount_type, discount_value, max_discount_amount, category, status, max_per_user) VALUES
-    ('Giảm 10% đơn đầu', 'DAWN10', DATE_SUB(NOW(), INTERVAL 30 DAY), DATE_ADD(NOW(), INTERVAL 30 DAY), 100, 50000, 'PERCENT', 10.00, 50000, 'CAMPAIGN', 'ACTIVE', 1),
-    ('Giảm 20% cuối tuần', 'WEEKEND20', DATE_SUB(NOW(), INTERVAL 30 DAY), DATE_ADD(NOW(), INTERVAL 30 DAY), 50, 100000, 'PERCENT', 20.00, 100000, 'CAMPAIGN', 'ACTIVE', 1),
-    ('50k cho đơn 200k', 'SAVE50', DATE_SUB(NOW(), INTERVAL 30 DAY), DATE_ADD(NOW(), INTERVAL 30 DAY), 200, 200000, 'FIXED', 50000, NULL, 'CAMPAIGN', 'ACTIVE', 1);
+    ('10% Off First Order', 'DAWN10', DATE_SUB(NOW(), INTERVAL 30 DAY), DATE_ADD(NOW(), INTERVAL 30 DAY), 100, 50000, 'PERCENT', 10.00, 50000, 'CAMPAIGN', 'ACTIVE', 1),
+    ('20% Off Weekend', 'WEEKEND20', DATE_SUB(NOW(), INTERVAL 30 DAY), DATE_ADD(NOW(), INTERVAL 30 DAY), 50, 100000, 'PERCENT', 20.00, 100000, 'CAMPAIGN', 'ACTIVE', 1),
+    ('50k Off Orders Over 200k', 'SAVE50', DATE_SUB(NOW(), INTERVAL 30 DAY), DATE_ADD(NOW(), INTERVAL 30 DAY), 200, 200000, 'FIXED', 50000, NULL, 'CAMPAIGN', 'ACTIVE', 1);
 
 INSERT IGNORE INTO article (title, slug, summary, content, author_id, status, type) VALUES
-    ('CinePlex khai trương rạp mới', 'cineplex-khai-truong-rap-moi', 'CinePlex mở rộng hệ thống với rạp chiếu phim hiện đại tại Hà Nội.', '<p>CinePlex hân hạnh thông báo khai trương rạp chiếu phim thứ 6 tại Hà Nội...</p>', 1, 'PUBLISHED', 'NEWS'),
-    ('Khuyến mãi tháng 7', 'khuyen-mai-thang-7', 'Giảm giá vé xem phim lên đến 20% trong tháng 7.', '<p>Trong tháng 7 này, CinePlex dành tặng ưu đãi đặc biệt...</p>', 1, 'PUBLISHED', 'PROMOTION');
+    ('CinePlex Opens New Flagship Cinema', 'cineplex-opens-new-flagship-cinema', 'CinePlex expands its network with a modern cinema complex in Hanoi.', '<p>CinePlex is delighted to announce the grand opening of our 6th cinema location in Hanoi...</p>', 1, 'PUBLISHED', 'NEWS'),
+    ('Summer Blockbuster Promotion', 'summer-blockbuster-promotion', 'Save up to 20% on movie tickets and combo bundles all month long.', '<p>Enjoy special ticket discounts and combo perks throughout this month at CinePlex...</p>', 1, 'PUBLISHED', 'PROMOTION');
 
 -- 1. Upcoming 7 days (CURDATE() .. CURDATE() + 6): deterministic, non-overlapping per room & slot.
 --    8 rooms x 6 slots (09:00..21:30) x 7 days = 336 upcoming showtimes covering all 10 movies evenly.

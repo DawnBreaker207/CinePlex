@@ -90,21 +90,21 @@ INSERT IGNORE INTO genre (name) VALUES
     ('Animation');
 
 INSERT IGNORE INTO theater (name, location) VALUES
-    ('Thanh Xuân', 'Khu đô thị Royal City, Thanh Xuân, Hà Nội'),
-    ('Mỹ Đình', 'Khu đô thị Mỹ Đình, Nam Từ Liêm, Hà Nội'),
-    ('Cầu Giấy', '236 Cầu Giấy, Hà Nội'),
-    ('Hà Đông', 'Hà Đông, Hà Nội'),
-    ('Đại Mô', 'Đại Mô, Hà Nội');
+    ('CinePlex Thanh Xuan', 'Royal City Urban Area, Thanh Xuan, Hanoi'),
+    ('CinePlex My Dinh', 'My Dinh Urban Area, Nam Tu Liem, Hanoi'),
+    ('CinePlex Cau Giay', '236 Cau Giay, Hanoi'),
+    ('CinePlex Ha Dong', 'Ha Dong, Hanoi'),
+    ('CinePlex Dai Mo', 'Dai Mo, Hanoi');
 
 INSERT IGNORE INTO room (theater_id, name, total_seats) VALUES
-    (1, 'Rạp 1', 60),
-    (1, 'Rạp 2', 40),
-    (2, 'Rạp 1', 60),
-    (2, 'Rạp 2', 50),
-    (3, 'Rạp 1', 80),
-    (3, 'Rạp 2', 60),
-    (4, 'Rạp 1', 60),
-    (5, 'Rạp 1', 60);
+    (1, 'Hall 1', 60),
+    (1, 'Hall 2', 40),
+    (2, 'Hall 1', 60),
+    (2, 'Hall 2', 50),
+    (3, 'Hall 1', 80),
+    (3, 'Hall 2', 60),
+    (4, 'Hall 1', 60),
+    (5, 'Hall 1', 60);
 
 INSERT IGNORE INTO seat_template (room_id, row_label, seat_number, seat_type, pos_x, pos_y) VALUES
     (1, 'A', 1, 'NORMAL', 0, 0), (1, 'A', 2, 'NORMAL', 1, 0), (1, 'A', 3, 'NORMAL', 2, 0), (1, 'A', 4, 'NORMAL', 3, 0), (1, 'A', 5, 'NORMAL', 4, 0),
@@ -127,10 +127,10 @@ INSERT IGNORE INTO seat_template (room_id, row_label, seat_number, seat_type, po
 INSERT IGNORE INTO seat_template (room_id, row_label, seat_number, seat_type, pos_x, pos_y) SELECT 8, st.row_label, st.seat_number, st.seat_type, st.pos_x, st.pos_y FROM seat_template st WHERE st.room_id = 1 LIMIT 60;
 
 INSERT IGNORE INTO combos (code, name, description, price, sort_order, is_active) VALUES
-    ('COMBO-SOLO', 'Solo Bắp Nước', '1 bắp rang bơ vị ngọt/mặn cỡ vừa + 1 nước ngọt cỡ vừa', 79000.00, 1, TRUE),
-    ('COMBO-DUO', 'Duo Couple', '1 bắp rang cỡ lớn (tùy chọn 2 vị) + 2 nước ngọt cỡ lớn', 139000.00, 2, TRUE),
-    ('COMBO-FAMILY', 'Family Feast', '2 bắp rang cỡ lớn + 4 nước ngọt + 2 snack giòn', 219000.00, 3, TRUE),
-    ('COMBO-DRINK', 'Nước Ngọt Lớn', '1 ly Coca-Cola / Sprite / Fanta ướp lạnh cỡ lớn', 35000.00, 4, TRUE);
+    ('COMBO-SOLO', 'Solo Popcorn & Drink', '1 medium butter popcorn (sweet/salted) + 1 medium soft drink', 79000.00, 1, TRUE),
+    ('COMBO-DUO', 'Duo Couple', '1 large popcorn (2 flavors optional) + 2 large soft drinks', 139000.00, 2, TRUE),
+    ('COMBO-FAMILY', 'Family Feast', '2 large popcorns + 4 soft drinks + 2 crispy snacks', 219000.00, 3, TRUE),
+    ('COMBO-DRINK', 'Large Soft Drink', '1 chilled large Coca-Cola / Sprite / Fanta cup', 35000.00, 4, TRUE);
 
 INSERT IGNORE INTO `seat_base_prices` (`seat_type`, `price`) VALUES
     ('NORMAL', 75000.00),

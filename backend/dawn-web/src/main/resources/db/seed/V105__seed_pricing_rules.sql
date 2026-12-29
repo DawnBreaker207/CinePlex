@@ -4,11 +4,11 @@ SELECT * FROM (
     SELECT 'Happy Tuesday (-15%)' AS name, 2 AS day_of_week, NULL AS start_time, NULL AS end_time, NULL AS specific_date,
            'PERCENT' AS adjust_kind, -15.00 AS adjust_value, 10 AS priority, TRUE AS active
     UNION ALL
-    SELECT 'Phụ thu Thứ 7 (+15.000 đ)', 6, NULL, NULL, NULL, 'FIXED', 15000.00, 20, TRUE
+    SELECT 'Saturday Surcharge (+15,000 VND)', 6, NULL, NULL, NULL, 'FIXED', 15000.00, 20, TRUE
     UNION ALL
-    SELECT 'Phụ thu Chủ nhật (+15.000 đ)', 7, NULL, NULL, NULL, 'FIXED', 15000.00, 20, TRUE
+    SELECT 'Sunday Surcharge (+15,000 VND)', 7, NULL, NULL, NULL, 'FIXED', 15000.00, 20, TRUE
     UNION ALL
-    SELECT 'Giờ vàng 18h-22h (+10.000 đ)', NULL, '18:00:00', '22:00:00', NULL, 'FIXED', 10000.00, 30, TRUE
+    SELECT 'Prime Time 18:00-22:00 (+10,000 VND)', NULL, '18:00:00', '22:00:00', NULL, 'FIXED', 10000.00, 30, TRUE
 ) seed_rules
 WHERE NOT EXISTS (
     SELECT 1 FROM pricing_rules pr WHERE pr.name = seed_rules.name

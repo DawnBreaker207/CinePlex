@@ -1,5 +1,5 @@
 <div class="space-y-3">
-  <!-- Search Input -->
+  <!-- Search Input + TMDB Language Selector -->
   <div class="flex gap-2">
     <input
       nz-input
@@ -8,6 +8,15 @@
       [placeholder]="'admin.movie.api.searchPlaceholder' | translate"
       class="flex-1"
     />
+    <nz-select
+      [ngModel]="tmdbLanguage()"
+      (ngModelChange)="onLanguageChange($event)"
+      class="w-28 shrink-0"
+      [attr.aria-label]="'admin.movie.api.languageLabel' | translate"
+    >
+      <nz-option nzValue="en-US" nzLabel="EN (US)" />
+      <nz-option nzValue="vi-VN" nzLabel="VI (VN)" />
+    </nz-select>
     <button
       nz-button
       nzType="primary"

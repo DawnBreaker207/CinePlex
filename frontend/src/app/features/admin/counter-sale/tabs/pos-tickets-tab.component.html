@@ -331,17 +331,17 @@
 
         <div>
           <label for="counter-voucher-code" class="block text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)] mb-1">
-            Mã giảm giá vé (tùy chọn)
+            {{ 'pos.voucherLabel' | translate }}
           </label>
           <input
             id="counter-voucher-code"
             nz-input
             [(ngModel)]="voucherCode"
-            placeholder="Ví dụ: GIAM20K"
+            [placeholder]="'pos.voucherPlaceholder' | translate"
             class="w-full font-mono uppercase text-xs font-medium"
           />
           <p class="text-xs text-[var(--color-muted)] m-0 mt-1">
-            Áp dụng atomic lên tiền vé khi bấm xuất vé.
+            {{ 'pos.voucherHint' | translate }}
           </p>
         </div>
 

@@ -45,7 +45,7 @@ public class MovieController {
     @PreAuthorize(AuthorizationExpressions.ROLE_MANAGER)
     public ResponseObject<JsonNode> searchTmdbMovies(
             @RequestParam String query,
-            @RequestParam(defaultValue = "vi-VN") String language) {
+            @RequestParam(defaultValue = "en-US") String language) {
         return ResponseObject.success(tmdbProxyService.searchMovies(query, language));
     }
 
@@ -54,7 +54,7 @@ public class MovieController {
     @PreAuthorize(AuthorizationExpressions.ROLE_MANAGER)
     public ResponseObject<JsonNode> getTmdbMovie(
             @PathVariable Long tmdbId,
-            @RequestParam(defaultValue = "vi-VN") String language) {
+            @RequestParam(defaultValue = "en-US") String language) {
         return ResponseObject.success(tmdbProxyService.getMovie(tmdbId, language));
     }
 

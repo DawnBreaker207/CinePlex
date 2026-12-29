@@ -6,8 +6,8 @@
           class="w-full text-sm"
           nzSize="large"
           nzShowSearch
-          aria-label="Chọn phim"
-          nzPlaceHolder="Chọn phim"
+          [attr.aria-label]="'home.quick.selectMovie' | translate"
+          [nzPlaceHolder]="'home.quick.selectMovie' | translate"
           [ngModel]="quickMovieId()"
           (ngModelChange)="onQuickMovieChange($event)"
         >
@@ -19,9 +19,9 @@
         <nz-select
           class="w-full text-sm"
           nzSize="large"
-          aria-label="Chọn rạp"
+          [attr.aria-label]="'home.quick.selectTheater' | translate"
           [nzDisabled]="!quickMovieId()"
-          nzPlaceHolder="Chọn rạp"
+          [nzPlaceHolder]="'home.quick.selectTheater' | translate"
           [ngModel]="quickTheaterId()"
           (ngModelChange)="onQuickTheaterChange($event)"
         >
@@ -33,9 +33,9 @@
         <nz-select
           class="w-full text-sm"
           nzSize="large"
-          aria-label="Chọn ngày"
+          [attr.aria-label]="'home.quick.selectDate' | translate"
           [nzDisabled]="!quickTheaterId() || !quickMovieId() || quickAvailableDates().length === 0"
-          nzPlaceHolder="Chọn ngày"
+          [nzPlaceHolder]="'home.quick.selectDate' | translate"
           [ngModel]="quickDate()"
           (ngModelChange)="onQuickDateChange($event)"
         >
@@ -47,9 +47,9 @@
         <nz-select
           class="w-full text-sm"
           nzSize="large"
-          aria-label="Chọn suất chiếu"
+          [attr.aria-label]="'home.quick.selectShowtime' | translate"
           [nzDisabled]="!quickDate() || quickAvailableShowtimes().length === 0"
-          nzPlaceHolder="Chọn suất chiếu"
+          [nzPlaceHolder]="'home.quick.selectShowtime' | translate"
           [ngModel]="quickShowtimeId()"
           (ngModelChange)="onQuickShowtimeChange($event)"
         >
@@ -70,7 +70,7 @@
             : 'bg-[var(--color-surface-elevated)] text-[var(--color-muted)] cursor-not-allowed'
         "
       >
-        Đặt vé
+        {{ 'home.quick.bookBtn' | translate }}
       </button>
     </div>
   </div>

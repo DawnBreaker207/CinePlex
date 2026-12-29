@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import type { EChartsCoreOption } from 'echarts/core';
 import { LucideAngularModule } from 'lucide-angular';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { TicketComboPoint } from '@domain/dashboard/models/dashboard.model';
 import { CHART_COLORS } from '@shared/utils/colors';
 import dayjs from 'dayjs';
@@ -14,11 +15,12 @@ function formatCompactVnd(val: number): string {
 
 @Component({
   selector: 'app-ticket-combo-chart',
-  imports: [NgxEchartsDirective, LucideAngularModule],
+  imports: [NgxEchartsDirective, LucideAngularModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ticket-combo-chart.component.html',
 })
 export class TicketComboChartComponent {
+  private translate = inject(TranslateService);
   data = input<TicketComboPoint[]>([]);
   granularity = input<'day' | 'week' | 'month'>('day');
 
@@ -82,7 +84,7 @@ export class TicketComboChartComponent {
       },
       series: [
         {
-          name: 'Doanh thu Vé',
+          name: this.translate.instant('admin.dashboard.ticketRevenue'),
           type: 'bar',
           stack: 'total',
           barMaxWidth: 28,

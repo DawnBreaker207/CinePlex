@@ -31,7 +31,10 @@ import { MovieService, TMDBMovie, TMDBMovieDetail } from '@domain/movie/data-acc
 import { environment } from '@env/environment';
 import { MovieStore } from '@domain/movie/data-access/movie.store';
 import { Movie, MovieRequest } from '@domain/movie/models/movie.model';
-import { FormMovieAPIComponent } from '@features/admin/movie/form/api/api-form.component';
+import {
+  FormMovieAPIComponent,
+  TmdbLanguage,
+} from '@features/admin/movie/form/api/api-form.component';
 import { UploadService } from '@core/services/io/upload.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
@@ -110,6 +113,7 @@ export class FormMovieComponent implements OnInit {
   readonly uploading = signal(false);
   readonly posterBroken = signal(false);
   readonly showTmdbPanel = signal(false);
+  readonly tmdbLanguage = signal<TmdbLanguage>('en-US');
   private initialFormValue: MovieRequest | null = null;
   private patched = false;
 
@@ -277,7 +281,7 @@ export class FormMovieComponent implements OnInit {
   onTmdbMovieSelected(selectMovie: TMDBMovie) {
     this.showTmdbPanel.set(false);
     this.movieService
-      .getMovieDetails(selectMovie.id)
+      .getMovieDetails(selectMovie.id, this.tmdbLanguage())
       .pipe(
         map((movie: TMDBMovieDetail) => ({
           ...movie,

@@ -101,7 +101,10 @@
           <i-lucide name="x" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
         </button>
       </div>
-      <app-movie-form-api (movieSelected)="onTmdbMovieSelected($event)" />
+      <app-movie-form-api
+        (languageChanged)="tmdbLanguage.set($event)"
+        (movieSelected)="onTmdbMovieSelected($event)"
+      />
     </div>
   }
 

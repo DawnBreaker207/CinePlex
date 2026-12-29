@@ -14,10 +14,10 @@ SELECT
     '$2a$10$v/AVN94eluHfZaeaOxTRHO/akchqyaVfqEmh2MeRo0.WDRTEsM0iW',
     CONCAT('0981000', LPAD(n, 3, '0')),
     CASE (n MOD 4)
-        WHEN 0 THEN 'Hà Nội'
-        WHEN 1 THEN 'Hồ Chí Minh'
-        WHEN 2 THEN 'Đà Nẵng'
-        ELSE 'Hải Phòng'
+        WHEN 0 THEN 'Hanoi'
+        WHEN 1 THEN 'Ho Chi Minh City'
+        WHEN 2 THEN 'Da Nang'
+        ELSE 'Hai Phong'
     END,
     TRUE
 FROM seq;
@@ -65,7 +65,7 @@ SELECT
         ELSE hd.id
     END AS showtime_id,
     IF(MOD(u.id + b.k, 5) = 0, 'COUNTER', 'ONLINE') AS channel,
-    CONCAT('Khách AI ', SUBSTRING(u.username, 9, 2)) AS customer_name,
+    CONCAT('AI Guest ', SUBSTRING(u.username, 9, 2)) AS customer_name,
     u.phone AS customer_phone,
     'CONFIRMED' AS status,
     CASE
@@ -107,35 +107,35 @@ WHERE u.username LIKE 'ai_user_%';
 INSERT INTO cinema_anomaly_flags (flag_type, severity, subject_type, subject_id, score, evidence, status, detected_at)
 SELECT * FROM (
     SELECT 'RAPID_SEAT_HOLD' AS flag_type, 'HIGH' AS severity, 'USER' AS subject_type, 'ai_user_24' AS subject_id, 0.94 AS score,
-           'Giữ và hủy 14 ghế liên tiếp trong 12 phút tại khung giờ vàng tối thứ 7 (nghi vấn bot giữ ghế)' AS evidence,
+           'Held and released 14 consecutive seats within 12 minutes during Saturday prime time (suspected hold bot)' AS evidence,
            'OPEN' AS status, DATE_SUB(NOW(), INTERVAL 45 MINUTE) AS detected_at
     UNION ALL
     SELECT 'PAYMENT_RETRY_BURST', 'HIGH', 'THEATER', '3', 0.89,
-           'Tỷ lệ giao dịch MoMo thất bại tăng đột biến 18.4% tại rạp Cầu Giấy trong 2 giờ qua',
+           'MoMo transaction failure rate spiked 18.4% at CinePlex Cau Giay over the last 2 hours',
            'OPEN', DATE_SUB(NOW(), INTERVAL 2 HOUR)
     UNION ALL
     SELECT 'VOUCHER_ABUSE_CLUSTER', 'HIGH', 'VOUCHER', 'WEEKEND20', 0.86,
-           'Phát hiện 9 tài khoản mới đăng ký cùng dải IP áp dụng mã WEEKEND20 liên tiếp',
+           'Detected 9 newly registered accounts on the same IP range redeeming WEEKEND20 consecutively',
            'OPEN', DATE_SUB(NOW(), INTERVAL 4 HOUR)
     UNION ALL
     SELECT 'SHOWTIME_LOW_OCCUPANCY', 'MEDIUM', 'SHOWTIME', '18', 0.72,
-           'Suất chiếu 09:00 tại Rạp 1 Hà Đông chỉ đạt 8% công suất ghế trước giờ chiếu 24h',
+           '09:00 showtime in Hall 1 Ha Dong reached only 8% occupancy 24h before screening',
            'OPEN', DATE_SUB(NOW(), INTERVAL 5 HOUR)
     UNION ALL
     SELECT 'COMBO_ATTACH_DROP', 'MEDIUM', 'THEATER', '4', 0.68,
-           'Tỷ lệ bán kèm Combo F&B tại quầy Hà Đông giảm 22% so với tuần trước',
+           'F&B combo attach rate at Ha Dong box office dropped 22% week-over-week',
            'REVIEWED', DATE_SUB(NOW(), INTERVAL 9 HOUR)
     UNION ALL
     SELECT 'SHIFT_CASH_VARIANCE', 'MEDIUM', 'THEATER', '2', 0.64,
-           'Chênh lệch két tiền mặt ca ngày -5.000 đ lặp lại 2 phiên gần đây tại Mỹ Đình',
+           'Day-shift cash drawer variance of -5,000 VND repeated across the last 2 shifts at My Dinh',
            'RESOLVED', DATE_SUB(NOW(), INTERVAL 1 DAY)
     UNION ALL
     SELECT 'WEEKEND_VIP_SELLOUT', 'LOW', 'MOVIE', '5', 0.54,
-           'Hạng ghế VIP phim Avengers: Endgame hết vé trước 48h vào tối thứ 7 và Chủ nhật',
+           'VIP seats for Avengers: Endgame sold out 48h ahead for Saturday and Sunday evenings',
            'REVIEWED', DATE_SUB(NOW(), INTERVAL 2 DAY)
     UNION ALL
     SELECT 'COUNTER_QUEUE_PEAK', 'LOW', 'THEATER', '1', 0.51,
-           'Lưu lượng bán vé tại quầy Thanh Xuân vượt 140% mức bình quân khung 19:00-20:00',
+           'Counter ticket volume at CinePlex Thanh Xuan exceeded 140% of average during 19:00-20:00',
            'RESOLVED', DATE_SUB(NOW(), INTERVAL 3 DAY)
 ) seed_flags
 WHERE NOT EXISTS (

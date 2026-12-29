@@ -40,7 +40,7 @@ FROM (
         u.id AS user_id,
         st.id AS showtime_id,
         IF(MOD(st.id + sl.seq, 4) = 0, 'COUNTER', 'ONLINE') AS channel,
-        CONCAT('Khách ', u.username) AS customer_name,
+        CONCAT('Guest ', u.username) AS customer_name,
         u.phone AS customer_phone,
         CASE WHEN MOD(st.id * 5 + sl.seq, 100) < 93 THEN 'CONFIRMED' ELSE 'EXPIRED' END AS status,
         CASE WHEN MOD(st.id * 5 + sl.seq, 100) < 93 AND (MOD(st.id + sl.seq, 4) = 0 OR MOD(st.id + sl.seq, 5) <> 0) THEN 1 ELSE 0 END AS checked_in,
@@ -81,7 +81,7 @@ SELECT
     u.id,
     @sold_out_showtime_id,
     IF(MOD(sl.seq, 3) = 0, 'COUNTER', 'ONLINE'),
-    CONCAT('Khách ', u.username),
+    CONCAT('Guest ', u.username),
     u.phone,
     'CONFIRMED',
     0, 0, 0, 0,
@@ -111,7 +111,7 @@ SELECT
     u.id,
     st.id,
     IF(MOD(st.id + sl.seq, 3) = 0, 'COUNTER', 'ONLINE'),
-    CONCAT('Khách ', u.username),
+    CONCAT('Guest ', u.username),
     u.phone,
     'CONFIRMED',
     0, 0, 0, 0,
@@ -292,12 +292,12 @@ WHERE @sold_out_showtime_id IS NOT NULL
 -- 11. Walk-in POS combo orders (today + recent days)
 INSERT IGNORE INTO combo_orders (order_code, user_id, sold_channel, status, pay_method, customer_name, total_amount, collected_at, collected_by, created_at)
 VALUES
-    ('CNT-CMB-TODAY-01', 1, 'COUNTER', 'COLLECTED', 'CASH', 'Khách lẻ quầy 1', 158000.00, DATE_SUB(NOW(), INTERVAL 90 MINUTE), 1, DATE_SUB(NOW(), INTERVAL 90 MINUTE)),
-    ('CNT-CMB-TODAY-02', 1, 'COUNTER', 'COLLECTED', 'CARD', 'Khách lẻ quầy 2', 139000.00, DATE_SUB(NOW(), INTERVAL 60 MINUTE), 1, DATE_SUB(NOW(), INTERVAL 60 MINUTE)),
-    ('CNT-CMB-TODAY-03', 1, 'COUNTER', 'COLLECTED', 'TRANSFER', 'Khách lẻ quầy 1', 219000.00, DATE_SUB(NOW(), INTERVAL 35 MINUTE), 1, DATE_SUB(NOW(), INTERVAL 35 MINUTE)),
-    ('CNT-CMB-TODAY-04', 1, 'COUNTER', 'COLLECTED', 'CASH', 'Khách lẻ quầy 3', 70000.00, DATE_SUB(NOW(), INTERVAL 15 MINUTE), 1, DATE_SUB(NOW(), INTERVAL 15 MINUTE)),
-    ('CNT-CMB-D1-01', 1, 'COUNTER', 'COLLECTED', 'CASH', 'Khách vãng lai', 139000.00, DATE_SUB(NOW(), INTERVAL 1 DAY), 1, DATE_SUB(NOW(), INTERVAL 1 DAY)),
-    ('CNT-CMB-D2-01', 1, 'COUNTER', 'COLLECTED', 'TRANSFER', 'Khách vãng lai', 219000.00, DATE_SUB(NOW(), INTERVAL 2 DAY), 1, DATE_SUB(NOW(), INTERVAL 2 DAY));
+    ('CNT-CMB-TODAY-01', 1, 'COUNTER', 'COLLECTED', 'CASH', 'Counter Guest 1', 158000.00, DATE_SUB(NOW(), INTERVAL 90 MINUTE), 1, DATE_SUB(NOW(), INTERVAL 90 MINUTE)),
+    ('CNT-CMB-TODAY-02', 1, 'COUNTER', 'COLLECTED', 'CARD', 'Counter Guest 2', 139000.00, DATE_SUB(NOW(), INTERVAL 60 MINUTE), 1, DATE_SUB(NOW(), INTERVAL 60 MINUTE)),
+    ('CNT-CMB-TODAY-03', 1, 'COUNTER', 'COLLECTED', 'TRANSFER', 'Counter Guest 1', 219000.00, DATE_SUB(NOW(), INTERVAL 35 MINUTE), 1, DATE_SUB(NOW(), INTERVAL 35 MINUTE)),
+    ('CNT-CMB-TODAY-04', 1, 'COUNTER', 'COLLECTED', 'CASH', 'Counter Guest 3', 70000.00, DATE_SUB(NOW(), INTERVAL 15 MINUTE), 1, DATE_SUB(NOW(), INTERVAL 15 MINUTE)),
+    ('CNT-CMB-D1-01', 1, 'COUNTER', 'COLLECTED', 'CASH', 'Walk-in Guest', 139000.00, DATE_SUB(NOW(), INTERVAL 1 DAY), 1, DATE_SUB(NOW(), INTERVAL 1 DAY)),
+    ('CNT-CMB-D2-01', 1, 'COUNTER', 'COLLECTED', 'TRANSFER', 'Walk-in Guest', 219000.00, DATE_SUB(NOW(), INTERVAL 2 DAY), 1, DATE_SUB(NOW(), INTERVAL 2 DAY));
 
 INSERT IGNORE INTO combo_order_items (combo_order_id, combo_id, quantity, unit_price, subtotal)
 SELECT co.id, 1, 2, 79000.00, 158000.00 FROM combo_orders co WHERE co.order_code = 'CNT-CMB-TODAY-01'
@@ -319,41 +319,41 @@ INSERT IGNORE INTO shift_reconciliation (
     notes, closed_by, closed_at
 )
 VALUES
-    (DATE_SUB(CURDATE(), INTERVAL 5 DAY), 'FULL_DAY', 1450000.00, 1450000.00, 0.00, 620000.00, 380000.00, 2070000.00, 380000.00, 150000.00, 'Khớp sổ cuối ngày', 1, TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 5 DAY), '23:15:00')),
-    (DATE_SUB(CURDATE(), INTERVAL 4 DAY), 'FULL_DAY', 1680000.00, 1675000.00, -5000.00, 540000.00, 410000.00, 2210000.00, 420000.00, 0.00, 'Lệch nhẹ tiền lẻ', 1, TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 4 DAY), '23:10:00')),
-    (DATE_SUB(CURDATE(), INTERVAL 3 DAY), 'FULL_DAY', 1920000.00, 1920000.00, 0.00, 890000.00, 520000.00, 2810000.00, 520000.00, 180000.00, 'Ca tối đông khách', 1, TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 3 DAY), '23:20:00')),
-    (DATE_SUB(CURDATE(), INTERVAL 2 DAY), 'FULL_DAY', 2650000.00, 2650000.00, 0.00, 1120000.00, 740000.00, 3820000.00, 690000.00, 220000.00, 'Cuối tuần cao điểm', 1, TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 2 DAY), '23:30:00')),
-    (DATE_SUB(CURDATE(), INTERVAL 1 DAY), 'FULL_DAY', 2340000.00, 2345000.00, 5000.00, 980000.00, 630000.00, 3360000.00, 590000.00, 160000.00, 'Kiểm quỹ cuối ca chuẩn', 1, TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '23:15:00'));
+    (DATE_SUB(CURDATE(), INTERVAL 5 DAY), 'FULL_DAY', 1450000.00, 1450000.00, 0.00, 620000.00, 380000.00, 2070000.00, 380000.00, 150000.00, 'Balanced end-of-day ledger', 1, TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 5 DAY), '23:15:00')),
+    (DATE_SUB(CURDATE(), INTERVAL 4 DAY), 'FULL_DAY', 1680000.00, 1675000.00, -5000.00, 540000.00, 410000.00, 2210000.00, 420000.00, 0.00, 'Minor coin variance', 1, TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 4 DAY), '23:10:00')),
+    (DATE_SUB(CURDATE(), INTERVAL 3 DAY), 'FULL_DAY', 1920000.00, 1920000.00, 0.00, 890000.00, 520000.00, 2810000.00, 520000.00, 180000.00, 'Busy evening shift', 1, TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 3 DAY), '23:20:00')),
+    (DATE_SUB(CURDATE(), INTERVAL 2 DAY), 'FULL_DAY', 2650000.00, 2650000.00, 0.00, 1120000.00, 740000.00, 3820000.00, 690000.00, 220000.00, 'Peak weekend traffic', 1, TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 2 DAY), '23:30:00')),
+    (DATE_SUB(CURDATE(), INTERVAL 1 DAY), 'FULL_DAY', 2340000.00, 2345000.00, 5000.00, 980000.00, 630000.00, 3360000.00, 590000.00, 160000.00, 'Standard shift cash check', 1, TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '23:15:00'));
 
 -- 13. Verified movie reviews across movies 1..10
 INSERT IGNORE INTO review (user_id, movie_id, rating, comment, is_active, moderated, created_at)
-SELECT u.id, 1, 5, 'Kỹ xảo hoành tráng, âm thanh IMAX cực đã, nhịp phim cuốn từ đầu tới cuối!', 1, 1, DATE_SUB(NOW(), INTERVAL 3 DAY) FROM users u WHERE u.username = 'user1'
+SELECT u.id, 1, 5, 'Spectacular VFX, punchy IMAX sound, and great pacing from start to finish!', 1, 1, DATE_SUB(NOW(), INTERVAL 3 DAY) FROM users u WHERE u.username = 'user1'
 UNION ALL
-SELECT u.id, 1, 5, 'Superman bản mới rất có chiều sâu nhân vật, xem rạp Thanh Xuân ghế VIP quá êm.', 1, 1, DATE_SUB(NOW(), INTERVAL 2 DAY) FROM users u WHERE u.username = 'user2'
+SELECT u.id, 1, 5, 'This Superman brings real character depth; VIP seats at Thanh Xuan were super comfortable.', 1, 1, DATE_SUB(NOW(), INTERVAL 2 DAY) FROM users u WHERE u.username = 'user2'
 UNION ALL
-SELECT u.id, 1, 4, 'Hành động mãn nhãn, phần đầu hơi chậm một chút nhưng đoạn cao trào xuất sắc.', 1, 1, DATE_SUB(NOW(), INTERVAL 1 DAY) FROM users u WHERE u.username = 'user3'
+SELECT u.id, 1, 4, 'Thrilling action; the opening act is a bit measured, but the climax really delivers.', 1, 1, DATE_SUB(NOW(), INTERVAL 1 DAY) FROM users u WHERE u.username = 'user3'
 UNION ALL
-SELECT u.id, 2, 5, 'Răng Sún dễ thương xỉu, cả nhà đi xem cuối tuần ai cũng thích mê.', 1, 1, DATE_SUB(NOW(), INTERVAL 4 DAY) FROM users u WHERE u.username = 'user1'
+SELECT u.id, 2, 5, 'Toothless is adorable—the whole family loved watching this over the weekend.', 1, 1, DATE_SUB(NOW(), INTERVAL 4 DAY) FROM users u WHERE u.username = 'user1'
 UNION ALL
-SELECT u.id, 2, 4, 'Hình ảnh đẹp lung linh, nhạc phim hào hùng.', 1, 1, DATE_SUB(NOW(), INTERVAL 2 DAY) FROM users u WHERE u.username = 'user4'
+SELECT u.id, 2, 4, 'Gorgeous animation and a soaring orchestral score.', 1, 1, DATE_SUB(NOW(), INTERVAL 2 DAY) FROM users u WHERE u.username = 'user4'
 UNION ALL
-SELECT u.id, 3, 5, 'Jack Sparrow vẫn duyên dáng như ngày nào, xem giải trí cực tốt.', 1, 1, DATE_SUB(NOW(), INTERVAL 5 DAY) FROM users u WHERE u.username = 'user2'
+SELECT u.id, 3, 5, 'Jack Sparrow is as charming as ever—pure swashbuckling entertainment.', 1, 1, DATE_SUB(NOW(), INTERVAL 5 DAY) FROM users u WHERE u.username = 'user2'
 UNION ALL
-SELECT u.id, 4, 5, 'Kịch bản kinh điển, thoại sâu sắc, đáng xem lại nhiều lần trên màn ảnh rộng.', 1, 1, DATE_SUB(NOW(), INTERVAL 6 DAY) FROM users u WHERE u.username = 'user3'
+SELECT u.id, 4, 5, 'Timeless script and sharp dialogue; well worth rewatching on the big screen.', 1, 1, DATE_SUB(NOW(), INTERVAL 6 DAY) FROM users u WHERE u.username = 'user3'
 UNION ALL
-SELECT u.id, 5, 5, 'Cảm xúc vỡ òa ở trận chiến cuối, xứng đáng phim hay nhất thập kỷ!', 1, 1, DATE_SUB(NOW(), INTERVAL 3 DAY) FROM users u WHERE u.username = 'user1'
+SELECT u.id, 5, 5, 'Unforgettable final battle—easily one of the best superhero films of the decade!', 1, 1, DATE_SUB(NOW(), INTERVAL 3 DAY) FROM users u WHERE u.username = 'user1'
 UNION ALL
-SELECT u.id, 5, 5, 'Đi xem lại lần 3 vẫn nổi da gà khúc cổng dịch chuyển.', 1, 1, DATE_SUB(NOW(), INTERVAL 1 DAY) FROM users u WHERE u.username = 'user5'
+SELECT u.id, 5, 5, 'Third rewatch and the portals scene still gives me chills.', 1, 1, DATE_SUB(NOW(), INTERVAL 1 DAY) FROM users u WHERE u.username = 'user5'
 UNION ALL
-SELECT u.id, 6, 5, 'Khởi đầu huyền thoại của MCU, Robert Downey Jr diễn quá đỉnh.', 1, 1, DATE_SUB(NOW(), INTERVAL 2 DAY) FROM users u WHERE u.username = 'user4'
+SELECT u.id, 6, 5, 'The legendary start of the MCU; Robert Downey Jr nails every scene.', 1, 1, DATE_SUB(NOW(), INTERVAL 2 DAY) FROM users u WHERE u.username = 'user4'
 UNION ALL
-SELECT u.id, 7, 4, 'Không khí Gotham u tối rất chất lượng, âm thanh rạp Mỹ Đình cực rõ.', 1, 1, DATE_SUB(NOW(), INTERVAL 4 DAY) FROM users u WHERE u.username = 'user2'
+SELECT u.id, 7, 4, 'Gritty Gotham atmosphere and crystal-clear sound at CinePlex My Dinh.', 1, 1, DATE_SUB(NOW(), INTERVAL 4 DAY) FROM users u WHERE u.username = 'user2'
 UNION ALL
-SELECT u.id, 8, 5, 'Ý tưởng vượt thời đại, các cảnh quay bullet-time xem ngoài rạp quá phê.', 1, 1, DATE_SUB(NOW(), INTERVAL 5 DAY) FROM users u WHERE u.username = 'user5'
+SELECT u.id, 8, 5, 'Groundbreaking concept—seeing the bullet-time sequences in theaters is unreal.', 1, 1, DATE_SUB(NOW(), INTERVAL 5 DAY) FROM users u WHERE u.username = 'user5'
 UNION ALL
-SELECT u.id, 9, 4, 'Đánh đấm chân thực, tiết tấu dồn dập không kịp thở.', 1, 1, DATE_SUB(NOW(), INTERVAL 3 DAY) FROM users u WHERE u.username = 'user3'
+SELECT u.id, 9, 4, 'Relentless choreography and crisp, grounded action.', 1, 1, DATE_SUB(NOW(), INTERVAL 3 DAY) FROM users u WHERE u.username = 'user3'
 UNION ALL
-SELECT u.id, 10, 5, 'Hài hước thông minh, trẻ con lẫn người lớn đều cười nghiêng ngả.', 1, 1, DATE_SUB(NOW(), INTERVAL 2 DAY) FROM users u WHERE u.username = 'user1';
+SELECT u.id, 10, 5, 'Smart humor that keeps both kids and adults laughing throughout.', 1, 1, DATE_SUB(NOW(), INTERVAL 2 DAY) FROM users u WHERE u.username = 'user1';
 
 -- 14. Loyalty accounts & transactions
 INSERT IGNORE INTO loyalty_account (user_id, balance, lifetime_earned)
@@ -376,10 +376,10 @@ FROM users u
 WHERE u.username IN ('user1', 'user2', 'user3', 'user4', 'user5');
 
 INSERT IGNORE INTO loyalty_transaction (user_id, tx_type, points, reference_code, description)
-SELECT u.id, 'EARN', 450, CONCAT('SEED-EARN-', u.username, '-1'), 'Tích điểm đặt vé tháng này'
+SELECT u.id, 'EARN', 450, CONCAT('SEED-EARN-', u.username, '-1'), 'Earned points from monthly ticket bookings'
 FROM users u WHERE u.username IN ('user1', 'user2', 'user3', 'user4', 'user5')
 UNION ALL
-SELECT u.id, 'REDEEM', -200, CONCAT('SEED-REDEEM-', u.username, '-1'), 'Đổi voucher giảm 20k tại quầy'
+SELECT u.id, 'REDEEM', -200, CONCAT('SEED-REDEEM-', u.username, '-1'), 'Redeemed 20k discount voucher at counter'
 FROM users u WHERE u.username IN ('user1', 'user2', 'user3');
 
 -- 15. User voucher usages & counters
@@ -404,12 +404,12 @@ VALUES
     ('RESERVATION_CREATED', 'RESERVATION', 'CPXTODAY-SEED-01', 1, 'NONE', 'CONFIRMED', 'SUCCESS', '{"channel":"ONLINE","source":"seed"}', DATE_SUB(NOW(), INTERVAL 4 HOUR)),
     ('PAYMENT_PAID', 'PAYMENT', 'rich-txn-seed-01', 1, 'PENDING', 'PAID', 'SUCCESS', '{"method":"MOMO"}', DATE_SUB(NOW(), INTERVAL 3 HOUR)),
     ('COUNTER_SALE', 'RESERVATION', 'CPXTODAY-SEED-02', 1, 'NONE', 'CONFIRMED', 'SUCCESS', '{"method":"CASH","channel":"COUNTER"}', DATE_SUB(NOW(), INTERVAL 2 HOUR)),
-    ('TICKET_CHECKED_IN', 'RESERVATION', 'CPXTODAY-SEED-02', 1, 'NOT_CHECKED_IN', 'CHECKED_IN', 'SUCCESS', '{"gate":"Thanh Xuân - Rạp 1"}', DATE_SUB(NOW(), INTERVAL 90 MINUTE)),
+    ('TICKET_CHECKED_IN', 'RESERVATION', 'CPXTODAY-SEED-02', 1, 'NOT_CHECKED_IN', 'CHECKED_IN', 'SUCCESS', '{"gate":"Thanh Xuan - Hall 1"}', DATE_SUB(NOW(), INTERVAL 90 MINUTE)),
     ('COMBO_ORDER_COLLECTED', 'COMBO_ORDER', 'CNT-CMB-TODAY-01', 1, 'CONFIRMED', 'COLLECTED', 'SUCCESS', '{"method":"CASH"}', DATE_SUB(NOW(), INTERVAL 90 MINUTE)),
     ('SHIFT_CLOSED', 'SHIFT_RECONCILIATION', 'YESTERDAY', 1, 'OPEN', 'CLOSED', 'SUCCESS', '{"variance":5000}', DATE_SUB(NOW(), INTERVAL 12 HOUR));
 
 INSERT IGNORE INTO cinema_anomaly_flags (flag_type, severity, subject_type, subject_id, score, evidence, status, detected_at)
 VALUES
-    ('HIGH_REFUND_RATE', 'MEDIUM', 'THEATER', '2', 0.78, 'Tỷ lệ hoàn vé cuối tuần tại Mỹ Đình tăng 6.8% so với trung bình 30 ngày', 'OPEN', DATE_SUB(NOW(), INTERVAL 6 HOUR)),
-    ('PRIME_TIME_SURGE', 'LOW', 'MOVIE', '1', 0.65, 'Suất tối Siêu nhân đạt tỷ lệ lấp đầy > 95% trong 48h qua', 'REVIEWED', DATE_SUB(NOW(), INTERVAL 1 DAY)),
-    ('COUNTER_CASH_SPIKE', 'LOW', 'THEATER', '1', 0.59, 'Giao dịch tiền mặt tại quầy Thanh Xuân tăng 32% khung 19h-21h', 'OPEN', DATE_SUB(NOW(), INTERVAL 3 HOUR));
+    ('HIGH_REFUND_RATE', 'MEDIUM', 'THEATER', '2', 0.78, 'Weekend refund rate at CinePlex My Dinh rose 6.8% above the 30-day average', 'OPEN', DATE_SUB(NOW(), INTERVAL 6 HOUR)),
+    ('PRIME_TIME_SURGE', 'LOW', 'MOVIE', '1', 0.65, 'Evening screenings of Superman exceeded 95% occupancy over the last 48h', 'REVIEWED', DATE_SUB(NOW(), INTERVAL 1 DAY)),
+    ('COUNTER_CASH_SPIKE', 'LOW', 'THEATER', '1', 0.59, 'Counter cash transactions at CinePlex Thanh Xuan rose 32% during 19:00-21:00', 'OPEN', DATE_SUB(NOW(), INTERVAL 3 HOUR));
