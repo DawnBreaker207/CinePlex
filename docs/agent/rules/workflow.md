@@ -49,8 +49,8 @@ flowchart LR
 
 ### 4.2. Merge, Tagging & Hygiene Rules
 - **Feature/Fix PRs → `develop`**: Use **Squash & Merge** (1 PR = 1 clean Conventional Commit) after `.github/workflows/ci.yml` passes, then delete the source branch.
-- **Release PR `develop` → `main`**: Use **Merge Commit (`--no-ff`)** to preserve release history, then create an annotated SemVer tag (`git tag -a vX.Y.Z -m "Release vX.Y.Z"`).
-- **Hotfix PR `hotfix/*` → `main`**: **Squash & Merge**, tag patch `vX.Y.(Z+1)`, and immediately merge/cherry-pick back into `develop` so fixes are never lost.
+- **Release PR `develop` → `main`**: Use **Merge Commit (`--no-ff`)** to preserve release history, then create an annotated SemVer tag (`git tag -a vX.Y.Z -m "Release vX.Y.Z"`). Release on a regular cadence (weekly or per milestone) so `develop` never drifts months ahead of `main`.
+- **Hotfix PR `hotfix/*` → `main`**: **Squash & Merge**, tag patch `vX.Y.(Z+1)`, and back-port via `git cherry-pick <squashed-main-commit>` onto `develop` (never cross-merge after squashing, to avoid duplicate-history conflicts).
 - **Commit messages**: English Conventional Commits (`type(scope): summary`), zero `Co-Authored-By` or AI trailers.
 - **Current convergence path**: `feat/modular-monolith` → PR into `develop` (CI green) → Release PR into `main` + tag `v1.0.0` (and archive as `V6`).
 
@@ -63,3 +63,9 @@ git push origin V0
 # 3. Delete the old branch only after the tag is confirmed on origin
 git push origin --delete backend-V0
 ```
+
+### 4.4. GitHub Branch Protection Checklist (`main` & `develop`)
+- Require a Pull Request before merging (block direct pushes).
+- Require `CinePlex CI` status checks to pass (`backend-test`, `frontend-test`, `trivy`).
+- Block force pushes and branch deletions on `main` and `develop`.
+- Enable **Automatically delete head branches** in repository settings so merged `feat/*`/`fix/*` branches clean up automatically.
