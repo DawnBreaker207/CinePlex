@@ -17,3 +17,32 @@
 ## 3. Quick Verification Commands
 - Backend unit + ArchUnit tests: `Set-Location backend; .\mvnw.cmd test`
 - Frontend lint, build, unit tests: `Set-Location frontend; npm.cmd run lint; npm.cmd run build; npx.cmd ng test --watch=false --browsers=ChromeHeadless`
+
+## 4. Git Flow & Release Strategy
+
+CinePlex follows a **2-branch Git Flow** (`main` + `develop`):
+
+```mermaid
+flowchart LR
+  M["main (prod + vX.Y.Z tags)"] -->|"hotfix/*"| H["hotfix/*"]
+  H -->|"Squash & Merge + tag patch"| M
+  H -->|"back-merge"| D["develop (integration)"]
+  D -->|"feat/*, fix/*, refactor/*, docs/*"| F["short-lived branch"]
+  F -->|"PR + CI green -> Squash & Merge"| D
+  D -->|"Release PR -> Merge Commit (--no-ff) + tag"| M
+```
+
+### 4.1. Branch Roles
+- **`main`**: Production-ready branch. Only accepts PRs from `develop` (releases) or `hotfix/*`. Never commit or force-push directly.
+- **`develop`**: Primary integration branch. All regular development branches off and merges back here.
+- **Short-lived branches**:
+  - From `develop`: `feat/<slug>`, `fix/<slug>`, `refactor/<slug>`, `perf/<slug>`, `docs/<slug>`.
+  - From `main`: `hotfix/<slug>` (urgent production fixes only).
+- **Read-only archive branches**: `backend-V0`..`backend-V4` preserve historical architecture milestones; do not commit to or delete them.
+
+### 4.2. Merge, Tagging & Hygiene Rules
+- **Feature/Fix PRs → `develop`**: Use **Squash & Merge** (1 PR = 1 clean Conventional Commit) after `.github/workflows/ci.yml` passes, then delete the source branch.
+- **Release PR `develop` → `main`**: Use **Merge Commit (`--no-ff`)** to preserve release history, then create an annotated SemVer tag (`git tag -a vX.Y.Z -m "Release vX.Y.Z"`).
+- **Hotfix PR `hotfix/*` → `main`**: **Squash & Merge**, tag patch `vX.Y.(Z+1)`, and immediately merge/cherry-pick back into `develop` so fixes are never lost.
+- **Commit messages**: English Conventional Commits (`type(scope): summary`), zero `Co-Authored-By` or AI trailers.
+- **Current convergence path**: `feat/modular-monolith` → PR into `develop` (CI green) → Release PR into `main` + tag `v1.0.0`.

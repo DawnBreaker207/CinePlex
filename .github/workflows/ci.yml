@@ -2,12 +2,12 @@ name: CinePlex CI
 
 on:
   push:
-    branches: [main, feat/modular-monolith]
+    branches: [main, develop, feat/modular-monolith]
     paths-ignore:
       - '**.md'
       - 'docs/**'
   pull_request:
-    branches: [main, feat/modular-monolith]
+    branches: [main, develop, feat/modular-monolith]
     paths-ignore:
       - '**.md'
       - 'docs/**'
