@@ -12,7 +12,7 @@
     <artifactId>dawn-reporting</artifactId>
     <packaging>jar</packaging>
     <properties>
-        <jasperreports.version>6.20.6</jasperreports.version>
+        <jasperreports.version>6.21.5</jasperreports.version>
     </properties>
     <dependencies>
         <dependency>
