@@ -20,6 +20,40 @@
             <artifactId>dawn-common</artifactId>
         </dependency>
 
+        <dependency>
+            <groupId>com.dawn.backend</groupId>
+            <artifactId>dawn-identity</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.dawn.backend</groupId>
+            <artifactId>dawn-booking</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.dawn.backend</groupId>
+            <artifactId>dawn-payment</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.dawn.backend</groupId>
+            <artifactId>dawn-catalog</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.dawn.backend</groupId>
+            <artifactId>dawn-reporting</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-spring-boot-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-open-ai-spring-boot-starter</artifactId>
+        </dependency>
+
     </dependencies>
 
 </project>

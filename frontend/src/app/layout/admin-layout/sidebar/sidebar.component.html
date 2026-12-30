@@ -3,64 +3,92 @@
   [nzCollapsed]="isCollapsed()"
   [nzTrigger]="null"
   nzWidth="256px"
-  nzBreakpoint="lg"
-  [nzCollapsedWidth]="0"
+  [nzCollapsedWidth]="68"
   nzTheme="light"
-  class="shadow-md z-20 h-full border-r border-gray-100 hidden md:block overflow-y-auto"
+  class="z-20 h-full border-r border-[var(--color-border)] hidden md:flex flex-col bg-surface-card"
 >
+  <!-- BRAND BAR (60px aligned 1:1 with Topbar) -->
   <div
-    class="h-16 flex items-center justify-center border-b border-gray-100 sticky top-0 bg-white z-10"
+    class="h-[60px] shrink-0 flex items-center px-4 border-b border-[var(--color-border)] bg-surface-card"
+    [class.justify-center]="isCollapsed()"
+    [class.px-0]="isCollapsed()"
   >
-    <a routerLink="/" class="flex items-center gap-2 text-decoration-none">
-      <nz-icon nzType="shop" nzTheme="fill" class="text-3xl text-primary" />
+    <a routerLink="/admin/dashboard" class="flex items-center gap-2.5 no-underline min-w-0">
+      <div class="w-8 h-8 rounded-[6px] bg-primary flex items-center justify-center shrink-0 text-white">
+        <i-lucide name="film" [size]="16" [strokeWidth]="1.75" aria-hidden="true" />
+      </div>
       @if (!isCollapsed()) {
-        <h1
-          class="text-xl font-bold tracking-wide text-gray-800 m-0 animate-fade-in"
-        >
-          CINE <span class="text-primary">ADMIN</span>
-        </h1>
+        <div class="flex items-baseline gap-1.5 min-w-0 truncate">
+          <span class="text-[15px] font-bold tracking-tight text-[var(--color-surface)]">CinePlex</span>
+          <span class="text-xs font-medium text-[var(--color-muted)]">Admin</span>
+        </div>
       }
     </a>
   </div>
 
-  <ul
-    class="border-r-0 py-4"
-    nz-menu
-    nzTheme="light"
-    nzMode="inline"
-    [nzInlineCollapsed]="isCollapsed()"
+  <!-- FLAT GROUPED NAV LIST (Stripe/Linear readable scale) -->
+  <nav
+    class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2.5 py-3 space-y-4"
+    [attr.aria-label]="'adminLayout.title' | translate"
   >
-    <li nz-menu-item nzMatchRouterExact [routerLink]="['/admin/dashboard']">
-      <nz-icon nzType="dashboard" nzTheme="outline" />
-      <span>{{ "Thống Kê" | translate }}</span>
-    </li>
-    <li nz-menu-item nzMatchRouterExact [routerLink]="['/admin/movie']">
-      <nz-icon nzType="video-camera" nzTheme="outline" />
-      <span>{{ "Phim" | translate }}</span>
-    </li>
-    <li nz-menu-item nzMatchRouterExact [routerLink]="['/admin/theater']">
-      <nz-icon nzType="shop" nzTheme="outline" />
-      <span>{{ "Rạp Chiếu" | translate }}</span>
-    </li>
-    <li nz-menu-item nzMatchRouterExact [routerLink]="['/admin/showtime']">
-      <nz-icon nzType="calendar" nzTheme="outline" />
-      <span>{{ "Suất Chiếu" | translate }}</span>
-    </li>
-    <li nz-menu-item nzMatchRouterExact [routerLink]="['/admin/reservation']">
-      <nz-icon nzType="ordered-list" nzTheme="outline" />
-      <span>{{ "Vé đã đặt" | translate }}</span>
-    </li>
-    <li nz-menu-item nzMatchRouterExact [routerLink]="['/admin/voucher']">
-      <nz-icon nzType="tags" nzTheme="outline" />
-      <span>{{ "Voucher" | translate }}</span>
-    </li>
-    <li nz-menu-item nzMatchRouterExact [routerLink]="['/admin/user']">
-      <nz-icon nzType="user" nzTheme="outline" />
-      <span>{{ "Người dùng" | translate }}</span>
-    </li>
-    <li nz-menu-item nzMatchRouterExact [routerLink]="['/admin/article']">
-      <nz-icon nzType="form" nzTheme="outline" />
-      <span>{{ "Bài viết" | translate }}</span>
-    </li>
-  </ul>
+    @for (group of visibleGroups(); track group.id; let first = $first) {
+      <div>
+        @if (!isCollapsed()) {
+          <div class="px-3 pb-1 text-xs font-medium text-[var(--color-text-faint)] select-none">
+            {{ group.labelKey | translate }}
+          </div>
+        } @else if (!first) {
+          <div class="my-2 mx-2 border-t border-[var(--color-border)]"></div>
+        }
+        <ul class="list-none m-0 p-0 space-y-0.5">
+          @for (item of group.items; track item.path) {
+            <li>
+              <a
+                [routerLink]="item.path"
+                nz-tooltip
+                nzTooltipPlacement="right"
+                [nzTooltipTitle]="isCollapsed() ? (item.labelKey | translate) : null"
+                class="relative flex items-center gap-3 h-9 px-3 rounded-[6px] text-sm transition-colors no-underline"
+                [class.justify-center]="isCollapsed()"
+                [class.px-0]="isCollapsed()"
+                [class]="isActive(item.path, item.exact)
+                  ? 'bg-[var(--color-surface-elevated)] text-[var(--color-surface)] font-semibold before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-r-sm before:bg-primary'
+                  : 'text-[var(--color-text-secondary)] font-medium hover:bg-[var(--color-surface-elevated)]/70 hover:text-[var(--color-surface)]'"
+              >
+                <i-lucide
+                  [name]="item.icon"
+                  [size]="16"
+                  [strokeWidth]="1.75"
+                  class="shrink-0"
+                  [class]="isActive(item.path, item.exact) ? 'text-primary' : 'text-[var(--color-muted)]'"
+                  aria-hidden="true"
+                />
+                @if (!isCollapsed()) {
+                  <span class="truncate">{{ item.labelKey | translate }}</span>
+                }
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </nav>
+
+  <!-- FULL-BAR CLICKABLE ICON-ONLY COLLAPSE / EXPAND FOOTER -->
+  <button
+    type="button"
+    (click)="triggerCollapsed.emit(!isCollapsed())"
+    nz-tooltip
+    nzTooltipPlacement="right"
+    [nzTooltipTitle]="'navbar.toggleSidebar' | translate"
+    [attr.aria-label]="'navbar.toggleSidebar' | translate"
+    class="w-full h-11 shrink-0 border-0 border-t border-[var(--color-border)] flex items-center justify-center text-[var(--color-muted)] hover:text-[var(--color-surface)] hover:bg-[var(--color-surface-elevated)] bg-transparent cursor-pointer transition-colors"
+  >
+    <i-lucide
+      [name]="isCollapsed() ? 'panel-left-open' : 'panel-left-close'"
+      [size]="17"
+      [strokeWidth]="1.75"
+      aria-hidden="true"
+    />
+  </button>
 </nz-sider>

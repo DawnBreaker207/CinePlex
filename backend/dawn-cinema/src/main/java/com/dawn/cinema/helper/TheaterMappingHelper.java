@@ -13,24 +13,26 @@ public interface TheaterMappingHelper {
                 .builder()
                 .name(theater.getName())
                 .location(theater.getLocation())
-                .capacity(theater.getCapacity())
                 .build();
     }
 
-    static TheaterResponse map(final Theater theater, final List<Long> showtimeId) {
+    static TheaterResponse map(final Theater theater, final List<Long> showtimeId, final Integer capacity) {
         return TheaterResponse
                 .builder()
                 .id(theater.getId())
                 .name(theater.getName())
                 .location(theater.getLocation())
-                .capacity(theater.getCapacity())
+                .capacity(capacity)
                 .showtime(showtimeId)
-                .isDeleted(theater.getIsDeleted())
+                .isActive(theater.getIsActive())
                 .createdAt(theater.getCreatedAt())
                 .updatedAt(theater.getUpdatedAt())
                 .build();
     }
+    static TheaterResponse map(final Theater theater, final List<Long> showtimeId) {
+        return map(theater, showtimeId, 0);
+    }
     static TheaterResponse map(final Theater theater){
-        return map(theater, Collections.emptyList());
+        return map(theater, Collections.emptyList(), 0);
     }
 }

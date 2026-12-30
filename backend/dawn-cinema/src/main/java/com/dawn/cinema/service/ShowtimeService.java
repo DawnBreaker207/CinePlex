@@ -14,19 +14,23 @@ public interface ShowtimeService {
 
     List<ShowtimeResponse> getByDate(LocalDate date);
 
+    List<ShowtimeResponse> findAllByIds(List<Long> ids);
+
     ResponsePage<ShowtimeResponse> getByMovie(Long movieId, Pageable pageable);
+
+    ResponsePage<ShowtimeResponse> getByMovie(Long movieId, boolean includePast, Pageable pageable);
 
     ResponsePage<ShowtimeResponse> getByTheater(ShowtimeFilterRequest req, Pageable pageable);
 
     List<ShowtimeResponse> getAvailableShowtime(LocalDate date);
 
-    // get available showtimes for a specific movie from a date (paginated)
-    // this is what the booking page uses
     List<ShowtimeResponse> getAvailableShowtimeForMovie(Long movieId, LocalDate date);
 
     ShowtimeResponse getById(Long id);
 
     ShowtimeResponse add(ShowtimeRequest showtime);
+
+    ShowtimeResponse cancelShowtime(Long id, String reason);
 
     ShowtimeResponse update(Long id, ShowtimeRequest showtimeDetails);
 

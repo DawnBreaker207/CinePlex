@@ -1,0 +1,113 @@
+name: CinePlex CI
+
+on:
+  push:
+    branches: [main, develop, feat/modular-monolith]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  pull_request:
+    branches: [main, develop, feat/modular-monolith]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-test:
+    name: Backend Unit, JaCoCo & ArchUnit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run Checkstyle
+        run: chmod +x mvnw && ./mvnw checkstyle:check -pl dawn-web -am
+      - name: Run Maven unit & ArchUnit tests
+        run: ./mvnw test -Duser.timezone=UTC
+      - name: Upload JaCoCo reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-reports
+          path: backend/*/target/site/jacoco/
+
+  backend-integration:
+    name: Backend Integration Tests (Testcontainers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run Testcontainers IT suite
+        run: chmod +x mvnw && ./mvnw test -Pintegration -pl dawn-booking,dawn-web -Dtest="*IT" -Dsurefire.failIfNoSpecifiedTests=false -Duser.timezone=UTC
+
+  frontend-test:
+    name: Frontend Typecheck, Lint, Build & Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npm run lint
+      - name: Production Build
+        run: npm run build
+      - name: Unit Tests (ChromeHeadless)
+        run: npm test -- --watch=false --browsers=ChromeHeadless
+
+  security-scan:
+    name: Security Scan (Trivy FS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Trivy CRITICAL gate (fail build)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Run Trivy HIGH report (advisory)
+        if: always()
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH
+          ignore-unfixed: true
+          exit-code: '0'

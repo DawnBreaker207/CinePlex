@@ -1,0 +1,83 @@
+<div class="space-y-8 p-6 sm:p-8">
+  <!-- CHANGE PASSWORD -->
+  <section class="space-y-3 max-w-md">
+    <h3 class="text-base font-bold text-[var(--color-surface)] m-0">{{ 'privacy.changePasswordTitle' | translate }}</h3>
+    <form [formGroup]="pwForm" (ngSubmit)="submitPassword()" class="space-y-3">
+      <div>
+        <label for="cur-pw" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">{{ 'privacy.currentPassword' | translate }}</label>
+        <input id="cur-pw" type="password" nz-input class="w-full rounded-xl" formControlName="currentPassword" />
+      </div>
+      <div>
+        <label for="new-pw" class="block text-xs font-semibold text-[var(--color-text-secondary)] mb-1">{{ 'privacy.newPassword' | translate }}</label>
+        <input id="new-pw" type="password" nz-input class="w-full rounded-xl" formControlName="newPassword" />
+      </div>
+      <button nz-button nzType="primary" class="rounded-full px-5" dawnPreventDoubleClick [nzLoading]="savingPw()" [disabled]="pwForm.invalid || savingPw()" type="submit">
+        {{ 'privacy.updatePasswordBtn' | translate }}
+      </button>
+    </form>
+  </section>
+
+  <!-- NOTIFICATION PREFERENCES -->
+  <section class="space-y-3 pt-6 border-t border-[var(--color-border)] max-w-xl">
+    <h3 class="text-base font-bold text-[var(--color-surface)] m-0">{{ 'privacy.notifTitle' | translate }}</h3>
+    <div class="space-y-3">
+      <div class="flex items-center justify-between gap-4">
+        <span class="text-sm text-[var(--color-text-secondary)]">{{ 'privacy.bookingReminder' | translate }}</span>
+        <nz-switch [(ngModel)]="prefs.bookingReminder" (ngModelChange)="savePrefs()" />
+      </div>
+      <div class="flex items-center justify-between gap-4">
+        <span class="text-sm text-[var(--color-text-secondary)]">{{ 'privacy.marketingEmail' | translate }}</span>
+        <nz-switch [(ngModel)]="prefs.marketingEmail" (ngModelChange)="savePrefs()" />
+      </div>
+      <div class="flex items-center justify-between gap-4">
+        <span class="text-sm text-[var(--color-text-secondary)]">{{ 'privacy.promoPush' | translate }}</span>
+        <nz-switch [(ngModel)]="prefs.promoPush" (ngModelChange)="savePrefs()" />
+      </div>
+    </div>
+  </section>
+
+  <!-- PAYMENT TRANSACTIONS -->
+  <section class="space-y-3 pt-6 border-t border-[var(--color-border)]">
+    <h3 class="text-base font-bold text-[var(--color-surface)] m-0">{{ 'privacy.txTitle' | translate }}</h3>
+    <nz-table class="admin-dense-table" [nzData]="transactions()" [nzFrontPagination]="true" [nzPageSize]="5" [nzNoResult]="'privacy.txEmpty' | translate">
+      <thead>
+        <tr>
+          <th>{{ 'privacy.txRef' | translate }}</th>
+          <th>{{ 'refund.reservation' | translate }}</th>
+          <th>{{ 'refund.method' | translate }}</th>
+          <th>{{ 'common.status' | translate }}</th>
+          <th class="text-right">{{ 'refund.amount' | translate }}</th>
+          <th>{{ 'common.time' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (tx of transactions(); track tx.txnRef) {
+          <tr>
+            <td class="font-mono text-xs text-primary">{{ tx.txnRef }}</td>
+            <td class="font-mono text-xs">{{ tx.reservationCode }}</td>
+            <td><nz-tag nzColor="default" class="m-0 rounded-full text-xs">{{ tx.method }}</nz-tag></td>
+            <td><nz-tag [nzColor]="tx.status === 'PAID' ? 'success' : (tx.status === 'FAILED' ? 'error' : 'default')" class="m-0 rounded-full text-xs">{{ tx.status }}</nz-tag></td>
+            <td class="text-right tabular-nums font-semibold">{{ tx.amount | currencyFormat }}</td>
+            <td class="text-xs tabular-nums text-[var(--color-muted)]">{{ tx.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+          </tr>
+        }
+      </tbody>
+    </nz-table>
+  </section>
+
+  <!-- DANGER ZONE: SELF-DELETE / ANONYMIZE (DECREE 13/2023) -->
+  <section class="space-y-2 pt-6 border-t border-[var(--color-border)] max-w-xl">
+    <h3 class="text-base font-bold text-danger m-0">{{ 'privacy.deleteTitle' | translate }}</h3>
+    <p class="text-xs text-[var(--color-muted)] m-0">{{ 'privacy.deleteSubtitle' | translate }}</p>
+    <button nz-button nzDanger class="rounded-full px-5 bg-transparent! border-danger/50! text-danger!" (click)="deleteModal.set(true)">
+      <nz-icon nzType="delete" aria-hidden="true" /> {{ 'privacy.deleteBtn' | translate }}
+    </button>
+  </section>
+
+  <nz-modal [nzVisible]="deleteModal()" [nzTitle]="'privacy.deleteTitle' | translate" [nzOkDanger]="true" [nzOkText]="'privacy.deleteBtn' | translate" [nzCancelText]="'common.cancel' | translate" [nzOkLoading]="deleting()" (nzOnCancel)="deleteModal.set(false)" (nzOnOk)="confirmDelete()">
+    <ng-container *nzModalContent>
+      <p class="text-sm text-[var(--color-text-secondary)] mb-3">{{ 'privacy.deleteConfirmHint' | translate }}</p>
+      <input type="password" nz-input class="w-full rounded-xl" [(ngModel)]="deletePassword" [placeholder]="'privacy.currentPassword' | translate" />
+    </ng-container>
+  </nz-modal>
+</div>

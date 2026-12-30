@@ -1,0 +1,314 @@
+<div class="flex items-center gap-1.5 sm:gap-2">
+  @if (!authService.isAuthenticated()) {
+    <!-- GUEST: CLEAN FLAT LOGIN BUTTON -->
+    <a
+      routerLink="/login"
+      class="inline-flex items-center gap-1.5 sm:gap-2 h-8 sm:h-9 px-3 sm:px-4 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap bg-primary hover:bg-primary-dark text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface-card)]"
+    >
+      <nz-icon nzType="user" aria-hidden="true" />
+      <span>{{ 'header.login' | translate }}</span>
+    </a>
+
+    <!-- GUEST: QUICK SETTINGS DROPDOWN TRIGGER -->
+    <button
+      nz-dropdown
+      nzTrigger="click"
+      [nzDropdownMenu]="menu"
+      [nzPlacement]="'bottomRight'"
+      type="button"
+      nz-tooltip
+      [nzTooltipTitle]="'settings.theme' | translate"
+      [attr.aria-label]="'settings.theme' | translate"
+      class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[var(--color-surface-elevated)] hover:bg-[var(--color-card-hover)] flex items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-surface)] transition-colors cursor-pointer border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus shrink-0"
+    >
+      <i-lucide name="settings-2" class="w-4 h-4" aria-hidden="true" />
+    </button>
+  } @else if (adminMode()) {
+    <!-- ADMIN AUTHENTICATED: MINIMAL SQUARE-CORNER TRIGGER -->
+    <button
+      nz-dropdown
+      nzTrigger="click"
+      [nzDropdownMenu]="menu"
+      [nzPlacement]="'bottomRight'"
+      [nzVisible]="menuOpen()"
+      (nzVisibleChange)="menuOpen.set($event)"
+      [nzClickHide]="false"
+      type="button"
+      class="flex items-center gap-2 h-8 pl-1 pr-2 rounded-md bg-transparent hover:bg-[var(--color-surface-elevated)] transition-colors cursor-pointer border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+    >
+      @if (userStore.selectedUser(); as user) {
+        @if (user.avatar) {
+          <nz-avatar [nzSize]="24" [nzSrc]="user.avatar" class="shrink-0" />
+        } @else {
+          <nz-avatar
+            [nzSize]="24"
+            [nzText]="(user.username || 'A').charAt(0).toUpperCase()"
+            class="shrink-0 bg-[var(--color-surface-elevated)] text-[var(--color-surface)] border border-[var(--color-border)] font-semibold text-xs"
+          />
+        }
+        <span class="hidden sm:inline text-xs font-medium text-[var(--color-surface)] truncate max-w-[110px]">
+          {{ user.username || 'Admin' }}
+        </span>
+      } @else {
+        <nz-avatar [nzSize]="24" nzIcon="user" class="bg-[var(--color-surface-elevated)] text-[var(--color-surface)]" />
+      }
+      <i-lucide name="chevron-down" [size]="14" [strokeWidth]="1.75" class="text-[var(--color-muted)]" aria-hidden="true" />
+    </button>
+  } @else {
+    <!-- CLIENT AUTHENTICATED: CLEAN USER CHIP -->
+    <button
+      nz-dropdown
+      nzTrigger="click"
+      [nzDropdownMenu]="menu"
+      [nzPlacement]="'bottomRight'"
+      type="button"
+      class="flex items-center gap-2 h-9 pl-1.5 pr-3 rounded-full bg-[var(--color-surface-elevated)] hover:bg-[var(--color-card-hover)] transition-colors cursor-pointer border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus group"
+    >
+      @if (userStore.selectedUser(); as user) {
+        @if (user.avatar) {
+          <nz-avatar [nzSize]="26" [nzSrc]="user.avatar" class="shrink-0" />
+        } @else {
+          <nz-avatar
+            [nzSize]="26"
+            [nzText]="(user.username || 'U').charAt(0).toUpperCase()"
+            class="shrink-0 bg-primary text-white font-semibold text-xs"
+          />
+        }
+        <div class="hidden sm:flex items-center gap-1.5 text-left">
+          <span class="text-xs font-semibold text-[var(--color-surface)] group-hover:text-primary dark:group-hover:text-[#fb7185] transition-colors truncate max-w-[110px]">
+            {{ user.username || 'Member' }}
+          </span>
+          @if (isAdmin()) {
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/12 text-primary dark:text-[#fb7185]">
+              Admin
+            </span>
+          }
+        </div>
+      } @else {
+        <nz-avatar [nzSize]="26" nzIcon="user" class="bg-primary text-white" />
+      }
+      <i-lucide name="chevron-down" class="w-3.5 h-3.5 text-[var(--color-muted)]" aria-hidden="true" />
+    </button>
+  }
+
+  <!-- DROPDOWN MENU -->
+  <nz-dropdown-menu #menu="nzDropdownMenu">
+    <div
+      [class]="adminMode()
+        ? 'w-[264px] rounded-xl border border-[var(--color-border)] bg-surface-card shadow-lg py-1 text-[var(--color-surface)] mt-1.5'
+        : 'min-w-[248px] rounded-2xl border border-[var(--color-border)] bg-surface-card shadow-[0_12px_36px_rgba(17,17,21,0.12)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.6)] py-1.5 text-[var(--color-surface)]'"
+    >
+      @if (authService.isAuthenticated()) {
+        @if (userStore.selectedUser(); as user) {
+          <div class="px-3.5 py-2.5 border-b border-[var(--color-border)]">
+            <p class="truncate text-sm font-semibold text-[var(--color-surface)] m-0">
+              {{ user.username || 'Member' }}
+            </p>
+            <p class="truncate text-xs text-[var(--color-text-secondary)] mt-0.5 m-0">
+              {{ user.email }}
+            </p>
+          </div>
+        }
+      }
+
+      <!-- Admin dashboard shortcut (CLIENT ONLY) -->
+      @if (isAdmin() && !adminMode()) {
+        <button
+          type="button"
+          (click)="goAdmin()"
+          class="flex w-full items-center gap-2.5 border-b border-[var(--color-border)] px-4 py-2.5 text-left text-xs font-semibold text-primary dark:text-[#fb7185] hover:bg-primary/10 transition-colors cursor-pointer bg-transparent border-x-0 border-t-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+        >
+          <nz-icon nzType="dashboard" nzTheme="outline" class="text-sm" aria-hidden="true" />
+          <span>{{ 'profileMenu.admin' | translate }}</span>
+          <i-lucide name="arrow-right" class="ml-auto h-3.5 w-3.5 opacity-80" aria-hidden="true" />
+        </button>
+      }
+
+      @if (adminMode()) {
+        <!-- CONSOLIDATED ADMIN DISPLAY SETTINGS -->
+        <div class="px-3.5 py-2.5 border-b border-[var(--color-border)] space-y-2.5">
+          <div class="text-xs font-medium text-[var(--color-muted)]">
+            {{ 'admin.display.title' | translate }}
+          </div>
+
+          <!-- Density -->
+          <div class="space-y-1">
+            <span class="block text-xs text-[var(--color-text-secondary)]">{{ 'admin.display.density' | translate }}</span>
+            <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-[var(--color-surface-elevated)]">
+              <button
+                type="button"
+                (click)="$event.stopPropagation(); displaySettings.setDensity('compact')"
+                class="h-7 rounded-md text-xs font-medium border-0 cursor-pointer transition-colors"
+                [class]="displaySettings.density() === 'compact'
+                  ? 'bg-surface-card text-[var(--color-surface)] shadow-xs font-semibold'
+                  : 'bg-transparent text-[var(--color-muted)] hover:text-[var(--color-surface)]'"
+              >
+                {{ 'admin.display.compact' | translate }}
+              </button>
+              <button
+                type="button"
+                (click)="$event.stopPropagation(); displaySettings.setDensity('comfortable')"
+                class="h-7 rounded-md text-xs font-medium border-0 cursor-pointer transition-colors"
+                [class]="displaySettings.density() === 'comfortable'
+                  ? 'bg-surface-card text-[var(--color-surface)] shadow-xs font-semibold'
+                  : 'bg-transparent text-[var(--color-muted)] hover:text-[var(--color-surface)]'"
+              >
+                {{ 'admin.display.comfortable' | translate }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Theme -->
+          <div class="space-y-1">
+            <span class="block text-xs text-[var(--color-text-secondary)]">{{ 'admin.display.theme' | translate }}</span>
+            <div class="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-[var(--color-surface-elevated)]">
+              <button
+                type="button"
+                (click)="$event.stopPropagation(); displaySettings.setThemeMode('light')"
+                class="h-7 rounded-md text-xs font-medium border-0 cursor-pointer inline-flex items-center justify-center gap-1 transition-colors"
+                [class]="displaySettings.themeMode() === 'light'
+                  ? 'bg-surface-card text-[var(--color-surface)] shadow-xs font-semibold'
+                  : 'bg-transparent text-[var(--color-muted)] hover:text-[var(--color-surface)]'"
+              >
+                <i-lucide name="sun" [size]="12" [strokeWidth]="1.75" aria-hidden="true" />
+                <span>{{ 'admin.display.light' | translate }}</span>
+              </button>
+              <button
+                type="button"
+                (click)="$event.stopPropagation(); displaySettings.setThemeMode('dark')"
+                class="h-7 rounded-md text-xs font-medium border-0 cursor-pointer inline-flex items-center justify-center gap-1 transition-colors"
+                [class]="displaySettings.themeMode() === 'dark'
+                  ? 'bg-surface-card text-[var(--color-surface)] shadow-xs font-semibold'
+                  : 'bg-transparent text-[var(--color-muted)] hover:text-[var(--color-surface)]'"
+              >
+                <i-lucide name="moon" [size]="12" [strokeWidth]="1.75" aria-hidden="true" />
+                <span>{{ 'admin.display.dark' | translate }}</span>
+              </button>
+              <button
+                type="button"
+                (click)="$event.stopPropagation(); displaySettings.setThemeMode('system')"
+                class="h-7 rounded-md text-xs font-medium border-0 cursor-pointer inline-flex items-center justify-center gap-1 transition-colors"
+                [class]="displaySettings.themeMode() === 'system'
+                  ? 'bg-surface-card text-[var(--color-surface)] shadow-xs font-semibold'
+                  : 'bg-transparent text-[var(--color-muted)] hover:text-[var(--color-surface)]'"
+              >
+                <i-lucide name="monitor" [size]="12" [strokeWidth]="1.75" aria-hidden="true" />
+                <span>{{ 'admin.display.system' | translate }}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Sidebar Default -->
+          <div class="space-y-1">
+            <span class="block text-xs text-[var(--color-text-secondary)]">{{ 'admin.display.sidebar' | translate }}</span>
+            <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-[var(--color-surface-elevated)]">
+              <button
+                type="button"
+                (click)="$event.stopPropagation(); displaySettings.setSidebarDefaultCollapsed(false)"
+                class="h-7 rounded-md text-xs font-medium border-0 cursor-pointer transition-colors"
+                [class]="!displaySettings.sidebarDefaultCollapsed()
+                  ? 'bg-surface-card text-[var(--color-surface)] shadow-xs font-semibold'
+                  : 'bg-transparent text-[var(--color-muted)] hover:text-[var(--color-surface)]'"
+              >
+                {{ 'admin.display.expanded' | translate }}
+              </button>
+              <button
+                type="button"
+                (click)="$event.stopPropagation(); displaySettings.setSidebarDefaultCollapsed(true)"
+                class="h-7 rounded-md text-xs font-medium border-0 cursor-pointer transition-colors"
+                [class]="displaySettings.sidebarDefaultCollapsed()
+                  ? 'bg-surface-card text-[var(--color-surface)] shadow-xs font-semibold'
+                  : 'bg-transparent text-[var(--color-muted)] hover:text-[var(--color-surface)]'"
+              >
+                {{ 'admin.display.collapsed' | translate }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Language -->
+          <div class="space-y-1">
+            <span class="block text-xs text-[var(--color-text-secondary)]">{{ 'admin.display.language' | translate }}</span>
+            <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-[var(--color-surface-elevated)]">
+              <button
+                type="button"
+                (click)="$event.stopPropagation(); displaySettings.setLang('vi')"
+                class="h-7 rounded-md text-xs font-medium border-0 cursor-pointer transition-colors"
+                [class]="displaySettings.lang() === 'vi'
+                  ? 'bg-surface-card text-[var(--color-surface)] shadow-xs font-semibold'
+                  : 'bg-transparent text-[var(--color-muted)] hover:text-[var(--color-surface)]'"
+              >
+                Tiếng Việt
+              </button>
+              <button
+                type="button"
+                (click)="$event.stopPropagation(); displaySettings.setLang('en')"
+                class="h-7 rounded-md text-xs font-medium border-0 cursor-pointer transition-colors"
+                [class]="displaySettings.lang() === 'en'
+                  ? 'bg-surface-card text-[var(--color-surface)] shadow-xs font-semibold'
+                  : 'bg-transparent text-[var(--color-muted)] hover:text-[var(--color-surface)]'"
+              >
+                English
+              </button>
+            </div>
+          </div>
+        </div>
+      } @else {
+        <!-- CLIENT Quick theme & lang toggles -->
+        <div class="px-4 py-2.5 border-b border-[var(--color-border)] flex items-center justify-between text-xs text-[var(--color-text-secondary)]">
+          <span class="flex items-center gap-2">
+            <i-lucide name="moon" class="w-3.5 h-3.5 text-[var(--color-muted)]" aria-hidden="true" />
+            {{ 'settings.theme' | translate }}
+          </span>
+          <app-switch
+            [checked]="settings.theme()"
+            (checkedChange)="settings.toggleTheme()"
+            [ariaLabel]="'settings.theme' | translate"
+          >
+            @if (settings.theme()) {
+              <i-lucide name="moon" class="size-3 text-[#111115]" aria-hidden="true" />
+            } @else {
+              <i-lucide name="sun" class="size-3 text-amber-500" aria-hidden="true" />
+            }
+          </app-switch>
+        </div>
+
+        <div class="px-4 py-2.5 border-b border-[var(--color-border)] flex items-center justify-between text-xs text-[var(--color-text-secondary)]">
+          <span class="flex items-center gap-2">
+            <i-lucide name="languages" class="w-3.5 h-3.5 text-[var(--color-muted)]" aria-hidden="true" />
+            {{ 'settings.language' | translate }}
+          </span>
+          <app-switch
+            [checked]="settings.lang() === 'en'"
+            (checkedChange)="toggleLang($event)"
+            [ariaLabel]="'settings.language' | translate"
+          >
+            <span class="text-xs font-bold leading-none text-[#111115] scale-[0.82]">
+              {{ settings.lang() === 'en' ? 'EN' : 'VI' }}
+            </span>
+          </app-switch>
+        </div>
+      }
+
+      <!-- Profile Links List -->
+      <ul class="flex flex-col gap-0.5 p-1.5 m-0 list-none">
+        @for (item of filterMenu(); track item.title) {
+          <li>
+            <button
+              type="button"
+              (click)="handleItemClick(item)"
+              [class]="
+                'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus transition-colors cursor-pointer bg-transparent border-0 ' +
+                (item.isDanger
+                  ? 'text-danger hover:bg-danger/10'
+                  : 'text-[var(--color-text-secondary)] hover:text-[var(--color-surface)] hover:bg-[var(--color-surface-elevated)]')
+              "
+            >
+              <i-lucide [name]="item.icon" [size]="15" [strokeWidth]="1.75" class="opacity-75" aria-hidden="true" />
+              <span>{{ item.title | translate }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  </nz-dropdown-menu>
+</div>

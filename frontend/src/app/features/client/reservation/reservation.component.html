@@ -1,29 +1,83 @@
-<nz-layout class="min-h-screen bg-gray-50">
-  <!-- HEADER STEPS -->
-  <div
-    class="bg-white! px-0 h-auto shadow-sm sticky top-0 z-50 border-b border-gray-200"
-  >
-    <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-      <nz-steps nzType="navigation" nzSize="small" [nzCurrent]="index()">
-        <nz-step nzTitle="Chọn ghế" nzIcon="table"
-          >{{ "Vị trí ngồi" | translate }}
-        </nz-step>
-        <nz-step nzTitle="Xác nhận thông tin & phương thức" nzIcon="solution">
-          {{ "Xác nhận thông tin & phương thức" | translate }}
-        </nz-step>
-      </nz-steps>
+<nz-layout class="min-h-screen bg-transparent">
+  <!-- HEADER STEPS: 1. Seat -> 2. Combo -> 3. Review & Voucher -> 4. Payment -->
+  <div class="bg-surface-card border-b border-[var(--color-border)] px-0 h-auto sticky top-16 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <nav aria-label="Booking progress" class="flex items-center justify-between gap-2 sm:gap-3">
+        @for (
+          step of [
+            { idx: 0, label: 'reservation.stepSeat' },
+            { idx: 1, label: 'reservation.stepCombo' },
+            { idx: 2, label: 'reservation.stepReview' },
+            { idx: 3, label: 'reservation.stepPayment' }
+          ];
+          track step.idx
+        ) {
+          @let active = index() === step.idx;
+          @let done = index() > step.idx;
+          <button
+            type="button"
+            (click)="onStepChange(step.idx)"
+            [disabled]="step.idx >= index()"
+            class="flex items-center gap-2 sm:gap-2.5 bg-transparent border-0 p-1 text-left transition-colors shrink-0"
+            [class.cursor-pointer]="done"
+            [class.cursor-default]="!done"
+          >
+            <span
+              class="w-7 h-7 rounded-full flex items-center justify-center text-xs tabular-nums font-bold transition-colors shrink-0"
+              [class]="
+                active
+                  ? 'bg-primary text-[var(--color-on-primary)]'
+                  : done
+                    ? 'bg-success/15 text-success'
+                    : 'bg-[var(--color-surface-elevated)] text-[var(--color-text-secondary)]'
+              "
+            >
+              @if (done) {
+                <nz-icon nzType="check" aria-hidden="true" />
+              } @else {
+                {{ step.idx + 1 }}
+              }
+            </span>
+            <span
+              class="text-xs sm:text-sm font-semibold whitespace-nowrap"
+              [class]="
+                (active
+                  ? 'inline text-neutral-950 dark:text-white'
+                  : done
+                    ? 'hidden sm:inline text-success'
+                    : 'hidden sm:inline text-[var(--color-text-secondary)]')
+              "
+            >
+              {{ step.label | translate }}
+            </span>
+          </button>
+          @if (!$last) {
+            <div
+              class="flex-1 h-px min-w-4 transition-colors"
+              [class]="done ? 'bg-success/50' : 'bg-[var(--color-border)]'"
+              aria-hidden="true"
+            ></div>
+          }
+        }
+      </nav>
     </div>
   </div>
 
   <!-- BODY CONTENT -->
-  <nz-content class="py-8 px-4 sm:px-6 lg:px-8">
+  <nz-content class="pt-8 pb-24 lg:pb-12 px-4 sm:px-6 lg:px-8">
     <div class="max-w-7xl mx-auto">
-      <!--   LEFT MAIN CONTENT     -->
-      <nz-layout class="!bg-transparent flex-col lg:flex-row gap-8">
-        <nz-content class="!bg-transparent flex-1 min-w-0">
-          <div
-            class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 min-h-full"
-          >
+      <div class="flex flex-col lg:flex-row gap-8 items-start">
+        <div class="flex-1 min-w-0 w-full">
+          <div class="min-h-full">
+            @if (reservationStore.expiredAtCheckout() && index() === 3) {
+              <nz-alert
+                class="mb-5 rounded-xl"
+                nzType="warning"
+                nzShowIcon
+                [nzMessage]="'reservation.expired' | translate"
+                [nzDescription]="'reservation.expiredAtPaymentHint' | translate"
+              />
+            }
             @switch (index()) {
               @case (0) {
                 @if (seatStore.selectedSeats()) {
@@ -31,27 +85,95 @@
                 }
               }
               @case (1) {
-                <app-confirm />
+                <app-combo
+                  [initialSelections]="combos()"
+                  [saving]="savingCombos()"
+                  (changed)="onCombosChanged($event)"
+                  (next)="saveCombosAndAdvance($event)"
+                />
+              }
+              @case (2) {
+                <app-confirm [combos]="combos()" mode="review" />
+              }
+              @case (3) {
+                <app-confirm [combos]="combos()" mode="payment" />
               }
             }
           </div>
-        </nz-content>
+        </div>
 
-        <!--  RIGHT SIDEBAR  -->
-        <nz-sider
-          [nzWidth]="380"
-          nzTheme="light"
-          class="!bg-transparent hidden lg:block shrink-0"
-        >
-          <div class="sticky top-28">
-            <app-detail-film
-              [index]="index()"
-              [steps]="steps()"
-              (stepChange)="onStepChange($event)"
-            />
-          </div>
-        </nz-sider>
-      </nz-layout>
+        <aside class="w-full lg:w-[380px] shrink-0 sticky top-28">
+          <app-detail-film
+            [index]="index()"
+            [steps]="steps()"
+            [comboTotal]="comboTotal()"
+            [holdingSeats]="reservationStore.holdingSeats()"
+            [paymentLoading]="reservationStore.submittingPayment()"
+            (stepChange)="onStepChange($event)"
+            (confirm)="onConfirm()"
+            (pay)="onPay()"
+          />
+        </aside>
+      </div>
     </div>
   </nz-content>
+
+  <!-- MOBILE BOTTOM BAR -->
+  <div class="lg:hidden sticky bottom-0 z-30 bg-surface-card border-t border-[var(--color-border)] px-4 py-3">
+    <div class="flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-xs text-[var(--color-text-secondary)] m-0 truncate">
+          {{ "reservation.total" | translate }}
+          @if (seatStore.selectSeatsCount() > 0) {
+            · <span class="tabular-nums font-bold text-[var(--color-surface)]">{{ seatStore.selectSeatsCount() }} ghế</span>
+          }
+        </p>
+        <p class="text-xl font-bold tabular-nums text-primary m-0">
+          {{ seatStore.totalPrice() + comboTotal() | currency: "VND" }}
+        </p>
+      </div>
+      @if (index() === 0) {
+        <button
+          nz-button
+          nzType="primary"
+          class="h-11 px-6 rounded-full font-semibold text-xs border-none cursor-pointer"
+          [disabled]="seatStore.selectSeatsCount() === 0 || reservationStore.holdingSeats()"
+          [nzLoading]="reservationStore.holdingSeats()"
+          (click)="onConfirm()"
+        >
+          {{ "reservation.holdSeat" | translate }}
+        </button>
+      } @else if (index() === 1) {
+        <button
+          nz-button
+          nzType="primary"
+          class="h-11 px-6 rounded-full font-semibold text-xs border-none cursor-pointer"
+          [nzLoading]="savingCombos()"
+          (click)="onConfirm()"
+        >
+          {{ "reservation.comboContinue" | translate }}
+        </button>
+      } @else if (index() === 2) {
+        <button
+          nz-button
+          nzType="primary"
+          class="h-11 px-6 rounded-full font-semibold text-xs border-none cursor-pointer"
+          (click)="onConfirm()"
+        >
+          {{ "reservation.continueToPayment" | translate }}
+        </button>
+      } @else {
+        <button
+          nz-button
+          nzType="primary"
+          class="h-11 px-6 rounded-full font-semibold text-xs border-none cursor-pointer"
+          [disabled]="reservationStore.submittingPayment()"
+          [nzLoading]="reservationStore.submittingPayment()"
+          (click)="onPay()"
+        >
+          {{ "reservation.payNow" | translate }}
+        </button>
+      }
+    </div>
+  </div>
 </nz-layout>

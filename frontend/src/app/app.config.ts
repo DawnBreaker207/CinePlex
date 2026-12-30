@@ -1,17 +1,33 @@
 import {
   ApplicationConfig,
+  ErrorHandler,
   importProvidersFrom,
-  isDevMode,
+  inject,
   LOCALE_ID,
+  provideAppInitializer,
   provideBrowserGlobalErrorListeners,
-  provideZoneChangeDetection,
+  provideZonelessChangeDetection,
 } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import {
+  provideRouter,
+  Router,
+  TitleStrategy,
+  withComponentInputBinding,
+  withInMemoryScrolling,
+  withNavigationErrorHandler,
+  withPreloading,
+  withRouterConfig,
+  withViewTransitions,
+} from '@angular/router';
+import { catchError, firstValueFrom, of, timeout } from 'rxjs';
+import { SelectivePreloadingStrategy } from '@core/config/selective-preloading.strategy';
+import { loadRuntimeConfig } from '@core/config/runtime-config';
 import { routes } from './app.routes';
-import { provideStore } from '@ngrx/store';
+import { AuthService } from '@core/auth/auth.service';
+import { AuthStore } from '@core/auth/auth.store';
 import { nzIcons } from './icons-provider';
 import { provideNzIcons } from 'ng-zorro-antd/icon';
-import { en_US, provideNzI18n } from 'ng-zorro-antd/i18n';
+import { vi_VN, provideNzI18n } from 'ng-zorro-antd/i18n';
 import {
   CommonModule,
   CurrencyPipe,
@@ -19,35 +35,38 @@ import {
 } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideEffects } from '@ngrx/effects';
-import { provideStoreDevtools } from '@ngrx/store-devtools';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { NgxEchartsModule } from 'ngx-echarts';
-import { icons, LucideAngularModule } from 'lucide-angular';
+import { LucideAngularModule } from 'lucide-angular';
+import { LUCIDE_ICONS_MAP } from './lucide-icons';
 import localVi from '@angular/common/locales/vi';
+import { provideNzConfig, NzConfig } from 'ng-zorro-antd/core/config';
 import { CurrencyFormatPipe } from '@shared/pipes/currency-format.pipe';
-import { AuthInterceptor } from '@core/interceptor/auth.interceptor';
-import { ErrorInterceptor } from '@core/interceptor/error.interceptor';
-import { authFeatureKey, authReducer } from '@core/auth/auth.reducers';
-import {
-  movieFeatureKey,
-  movieReducer,
-} from '@domain/movie/data-access/movie.reducers';
-import {
-  theaterFeatureKey,
-  theaterReducer,
-} from '@domain/theater/data-access/theater.reducers';
-import {
-  showtimeFeatureKey,
-  showtimeReducer,
-} from '@domain/showtime/data-access/showtime.reducers';
-import { AuthEffects } from '@core/auth/auth.effects';
-import { MovieEffects } from '@domain/movie/data-access/movie.effects';
-import { TheaterEffects } from '@domain/theater/data-access/theater.effects';
-import { ShowtimeEffects } from '@domain/showtime/data-access/showtime.effects';
+import { NzModalModule } from 'ng-zorro-antd/modal';
+
+const nzConfig: NzConfig = {
+  theme: {
+    primaryColor: '#e11d48',
+  },
+  message: {
+    nzTop: 72,
+  },
+  notification: {
+    nzTop: 72,
+    nzMaxStack: 4,
+    nzPauseOnHover: true,
+  },
+};
+import { AuthInterceptor } from '@core/interceptors/auth.interceptor';
+import { CacheInterceptor } from '@core/interceptors/cache.interceptor';
+import { ErrorInterceptor } from '@core/interceptors/error.interceptor';
+import { loadingInterceptor } from '@core/interceptors/loading.interceptor';
+import { retryInterceptor } from '@core/interceptors/retry.interceptor';
+import { GlobalErrorHandler } from '@core/services/error/global-error.handler';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { provideTranslateService } from '@ngx-translate/core';
-import { provideAppSecurity } from '@core/config/app.security';
+import { SettingsService } from '@core/services/ui/settings.service';
+import { AppTitleStrategy } from '@core/config/title-strategy';
 import { provideMarkdown } from 'ngx-markdown';
 
 registerLocaleData(localVi);
@@ -56,25 +75,52 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     CurrencyPipe,
     CurrencyFormatPipe,
-    provideZoneChangeDetection({ eventCoalescing: true }),
-    provideHttpClient(withInterceptors([AuthInterceptor, ErrorInterceptor])),
-    provideRouter(routes),
+    provideZonelessChangeDetection(),
+    provideHttpClient(
+      withFetch(),
+      withInterceptors([
+        loadingInterceptor,
+        retryInterceptor,
+        AuthInterceptor,
+        CacheInterceptor,
+        ErrorInterceptor,
+      ]),
+    ),
+    provideRouter(
+      routes,
+      withRouterConfig({ paramsInheritanceStrategy: 'always' }),
+      withInMemoryScrolling({
+        anchorScrolling: 'enabled',
+        scrollPositionRestoration: 'enabled',
+      }),
+      withComponentInputBinding(),
+      withViewTransitions(),
+      withPreloading(SelectivePreloadingStrategy),
+      withNavigationErrorHandler(() => {
+        inject(Router).navigate(['/errors/500']);
+      }),
+    ),
     provideNzIcons(nzIcons),
-    provideNzI18n(en_US),
-    provideStore({
-      [authFeatureKey]: authReducer,
-      [movieFeatureKey]: movieReducer,
-      [theaterFeatureKey]: theaterReducer,
-      [showtimeFeatureKey]: showtimeReducer,
+    provideNzI18n(vi_VN),
+    provideNzConfig(nzConfig),
+    importProvidersFrom(NzModalModule),
+    provideAppInitializer(async () => {
+      // Call all inject() BEFORE the first await to stay inside Angular's injection context (NG0203).
+      const authService = inject(AuthService);
+      // Ensure AuthStore subscribes to sessionRestored$ before silentRefresh() emits.
+      inject(AuthStore);
+      inject(SettingsService);
+      await loadRuntimeConfig();
+      // Restore session after F5: valid httpOnly cookie refetches access token.
+      // Bounded by 8s timeout so slow dev reloads never cancel an in-flight rotation mid-way.
+      await firstValueFrom(
+        authService.silentRefresh().pipe(
+          timeout(8000),
+          catchError(() => of(null)),
+        ),
+      );
     }),
-    provideEffects([
-      AuthEffects,
-      MovieEffects,
-      TheaterEffects,
-      ShowtimeEffects,
-    ]),
     provideTranslateService({
-      lang: 'vi',
       fallbackLang: 'vi',
       loader: provideTranslateHttpLoader({
         prefix: '/i18n/',
@@ -90,12 +136,12 @@ export const appConfig: ApplicationConfig = {
       CommonModule,
       FormsModule,
       ReactiveFormsModule,
-      LucideAngularModule.pick(icons),
+      LucideAngularModule.pick(LUCIDE_ICONS_MAP),
     ),
     { provide: LOCALE_ID, useValue: 'vi' },
-    provideAppSecurity(),
+    { provide: ErrorHandler, useClass: GlobalErrorHandler },
+    { provide: TitleStrategy, useClass: AppTitleStrategy },
     provideMarkdown(),
     provideAnimationsAsync(),
-    provideStoreDevtools({ maxAge: 25, logOnly: !isDevMode() }),
   ],
 };

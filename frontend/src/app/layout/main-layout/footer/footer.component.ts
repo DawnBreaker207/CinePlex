@@ -1,21 +1,33 @@
-import { Component } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { NzIconModule } from 'ng-zorro-antd/icon';
-import { NzMenuDirective } from 'ng-zorro-antd/menu';
-import { NzFooterComponent } from 'ng-zorro-antd/layout';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { ToastService } from '@core/services/ui/toast.service';
 
 @Component({
   selector: 'app-footer',
-  imports: [
-    NzIconModule,
-    NzMenuDirective,
-    NzMenuDirective,
-    NzFooterComponent,
-    TranslatePipe,
-  ],
+  imports: [FormsModule, RouterLink, NzIconModule, TranslatePipe],
   templateUrl: './footer.component.html',
-  styleUrl: './footer.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FooterComponent {
+  private toast = inject(ToastService);
+  private translate = inject(TranslateService);
   protected readonly date = new Date();
+  readonly subscribed = signal(false);
+  email = '';
+
+  onSubscribe(): void {
+    if (!this.email.trim()) return;
+    this.subscribed.set(true);
+  }
+
+  soon(): void {
+    this.toast.createNotification({
+      type: 'info',
+      title: this.translate.instant('common.soon'),
+      message: this.translate.instant('common.soonMessage'),
+    });
+  }
 }

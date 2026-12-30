@@ -1,0 +1,55 @@
+<app-admin-drawer-shell
+  [visible]="visible()"
+  [title]="(editingItem() ? 'admin.combo.editTitle' : 'admin.combo.addNew') | translate"
+  [width]="520"
+  [saving]="submitting()"
+  [dirty]="form.dirty"
+  (closed)="closed.emit()"
+  (submitted)="submit()"
+>
+  <form nz-form nzLayout="vertical" [formGroup]="form" class="space-y-4">
+    <nz-form-item class="mb-0">
+      <nz-form-label nzRequired nzFor="combo-code">{{ 'admin.combo.code' | translate }}</nz-form-label>
+      <nz-form-control [nzErrorTip]="'admin.combo.validationError' | translate">
+        <input id="combo-code" nz-input class="w-full font-mono uppercase" placeholder="COMBO-SOLO" formControlName="code" />
+      </nz-form-control>
+    </nz-form-item>
+
+    <nz-form-item class="mb-0">
+      <nz-form-label nzRequired nzFor="combo-name">{{ 'common.name' | translate }}</nz-form-label>
+      <nz-form-control [nzErrorTip]="'admin.combo.validationError' | translate">
+        <input id="combo-name" nz-input class="w-full" formControlName="name" />
+      </nz-form-control>
+    </nz-form-item>
+
+    <nz-form-item class="mb-0">
+      <nz-form-label nzFor="combo-desc">{{ 'common.description' | translate }}</nz-form-label>
+      <nz-form-control>
+        <textarea id="combo-desc" nz-input rows="3" class="w-full" formControlName="description"></textarea>
+      </nz-form-control>
+    </nz-form-item>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <nz-form-item class="mb-0">
+        <nz-form-label nzRequired nzFor="combo-price">{{ 'admin.combo.price' | translate }} (₫)</nz-form-label>
+        <nz-form-control [nzErrorTip]="'admin.combo.validationError' | translate">
+          <nz-input-number id="combo-price" class="w-full" [nzMin]="1000" [nzStep]="5000" formControlName="price" />
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item class="mb-0">
+        <nz-form-label nzFor="combo-sort">{{ 'admin.combo.sortOrder' | translate }}</nz-form-label>
+        <nz-form-control>
+          <nz-input-number id="combo-sort" class="w-full" [nzMin]="0" [nzMax]="9999" formControlName="sortOrder" />
+        </nz-form-control>
+      </nz-form-item>
+    </div>
+
+    <div class="flex items-center justify-between pt-3 border-t border-[var(--color-border)]">
+      <span class="text-sm font-medium text-[var(--color-text-secondary)]">
+        {{ 'admin.customers.active' | translate }}
+      </span>
+      <nz-switch formControlName="isActive" />
+    </div>
+  </form>
+</app-admin-drawer-shell>

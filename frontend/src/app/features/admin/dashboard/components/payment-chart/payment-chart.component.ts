@@ -1,44 +1,80 @@
-import { Component, input, OnInit } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import type { EChartsCoreOption } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
-import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzIconModule } from 'ng-zorro-antd/icon';
+import { LucideAngularModule } from 'lucide-angular';
 import { PaymentDistribution } from '@domain/dashboard/models/dashboard.model';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { CHART_COLORS } from '@shared/utils/colors';
 
 @Component({
   selector: 'app-payment-chart',
-  imports: [NgxEchartsDirective, NzIconModule, NzButtonModule, TranslatePipe],
+  imports: [NgxEchartsDirective, LucideAngularModule, TranslatePipe],
   templateUrl: './payment-chart.component.html',
-  styleUrl: './payment-chart.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PaymentChartComponent implements OnInit {
+export class PaymentChartComponent {
+  private readonly translate = inject(TranslateService);
+  private readonly langChange = toSignal(this.translate.onLangChange);
   payments = input<PaymentDistribution[]>([]);
-  options!: EChartsCoreOption;
-
-  ngOnInit() {
-    const chartData = this.payments().map((p) => ({
+  options = computed<EChartsCoreOption>(() => {
+    this.langChange();
+    const payments = this.payments();
+    const chartData = payments.map((p) => ({
       name: p.method,
       value: p.amount,
     }));
-    this.loadChartData(chartData);
-  }
-
-  loadChartData(data: { name: string; value: number }[]) {
-    this.options = {
+    const total = payments.reduce((sum, p) => sum + p.amount, 0);
+    const percentByMethod = new Map<string, string>(
+      payments.map((p) => [
+        p.method,
+        total > 0 ? `${Math.round((p.amount / total) * 100)}%` : '0%',
+      ]),
+    );
+    const formatVnd = (val: number) =>
+      new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(val);
+    return {
       tooltip: {
         trigger: 'item',
+        formatter: (params: unknown) => {
+          const p = params as { name?: string; value?: number; percent?: number };
+          return `${p.name ?? ''}: ${formatVnd(p.value ?? 0)} (${p.percent ?? 0}%)`;
+        },
       },
-      legend: { bottom: '0%', left: 'center', icon: 'circle' },
+      legend: {
+        bottom: 4,
+        left: 'center',
+        icon: 'circle',
+        itemGap: 12,
+        textStyle: { color: CHART_COLORS.textSecondary() },
+        formatter: (name: string) =>
+          total > 0 ? `${name} (${percentByMethod.get(name) ?? '0%'})` : name,
+      },
       series: [
         {
-          name: 'Payment Type',
+          name: this.translate.instant('admin.dashboard.chart.paymentType'),
           type: 'pie',
-          radius: ['40%', '70%'],
-          center: ['50%', '45%'],
-          itemStyle: { borderRadius: 2, borderColor: '#fff', borderWidth: 2 },
+          radius: ['38%', '64%'],
+          center: ['50%', '41%'],
+          color: [
+            CHART_COLORS.primary(),
+            CHART_COLORS.success(),
+            CHART_COLORS.warning(),
+            CHART_COLORS.info(),
+          ],
+          itemStyle: {
+            borderRadius: 2,
+            borderColor: CHART_COLORS.border(),
+            borderWidth: 2,
+          },
           label: { show: false },
-          data: data,
+          data: chartData,
         },
       ],
       emphasis: {
@@ -50,5 +86,5 @@ export class PaymentChartComponent implements OnInit {
         },
       },
     };
-  }
+  });
 }

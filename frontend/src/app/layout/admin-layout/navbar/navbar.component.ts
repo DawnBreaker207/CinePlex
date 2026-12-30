@@ -1,5 +1,19 @@
-import { Component, input, output } from '@angular/core';
-import { NzBadgeComponent } from 'ng-zorro-antd/badge';
+import { NgClass } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  input,
+  output,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { SocketService } from '@core/services/realtime/socket.service';
+import { InsightService } from '@domain/ai/data-access/insight.service';
+import { Insight } from '@domain/ai/models/insight.model';
+import { TranslatePipe } from '@ngx-translate/core';
+import { AuthMenuComponent } from '@shared/components/auth-menu/auth-menu.component';
+import { LucideAngularModule } from 'lucide-angular';
 import {
   NzBreadCrumbComponent,
   NzBreadCrumbItemComponent,
@@ -8,35 +22,53 @@ import {
   NzDropDownDirective,
   NzDropdownMenuComponent,
 } from 'ng-zorro-antd/dropdown';
-import { NzHeaderComponent } from 'ng-zorro-antd/layout';
-import { NzIconDirective } from 'ng-zorro-antd/icon';
-import { ProfileMenuComponent } from '@shared/components/profile-menu/profile-menu.component';
+import { switchMap } from 'rxjs';
 import { Breadcrumb } from '../admin-layout.component';
-import { RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-navbar',
   imports: [
-    NzBadgeComponent,
+    AuthMenuComponent,
+    LucideAngularModule,
+    NgClass,
     NzBreadCrumbComponent,
     NzBreadCrumbItemComponent,
     NzDropDownDirective,
     NzDropdownMenuComponent,
-    NzHeaderComponent,
-    NzIconDirective,
-    ProfileMenuComponent,
     RouterLink,
     TranslatePipe,
   ],
   templateUrl: './navbar.component.html',
   styleUrl: './navbar.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NavbarComponent {
   breadcrumbs = input<Breadcrumb[]>([]);
-  isCollapsed = input<boolean>(true);
-  toggleCollapsed = output<boolean>();
-  toggleCollapse() {
-    this.toggleCollapsed.emit(!this.isCollapsed());
+  openCommandPalette = output<void>();
+  openMobileMenu = output<void>();
+
+  private readonly insightsSvc = inject(InsightService);
+  private readonly socket = inject(SocketService);
+  readonly unreadInsights = this.insightsSvc.unread;
+
+  constructor() {
+    this.insightsSvc.load().subscribe();
+    this.socket
+      .watchEvent<{ action: string }>('/topic/dashboard/update')
+      .pipe(
+        switchMap((data) =>
+          data?.action === 'REFRESH' ? this.insightsSvc.load() : [],
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
+  }
+
+  markRead(insight: Insight): void {
+    this.insightsSvc.markRead(insight);
+  }
+
+  markAllRead(): void {
+    this.insightsSvc.markAllRead();
   }
 }

@@ -1,13 +1,15 @@
 import { inject, Injectable } from '@angular/core';
 import { environment } from '@env/environment';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { ApiRes, ResponsePage } from '@core/models/common.model';
+import { ApiRes, FilterQuery, FilterSort, ResponsePage } from '@core/models/common.model';
+import { errorMessage } from '@shared/utils/error.helper';
 import { catchError, map, Observable, throwError } from 'rxjs';
 import {
   Voucher,
   VoucherCalculate,
   VoucherRequest,
-} from '@domain/voucher/model/voucher.model';
+  UserVoucher,
+} from '@domain/voucher/models/voucher.model';
 
 @Injectable({
   providedIn: 'root',
@@ -16,7 +18,7 @@ export class VoucherService {
   URL = `${environment.apiUrl}/voucher`;
   private http = inject(HttpClient);
 
-  getAll(query?: any) {
+  getAll(query?: FilterSort & FilterQuery) {
     let params = new HttpParams();
     if (query) {
       Object.entries(query).forEach(([key, value]) => {
@@ -33,8 +35,8 @@ export class VoucherService {
       );
   }
 
-  getOne(id: number) {
-    return this.http.get<ApiRes<Voucher>>(`${this.URL}/${id}`).pipe(
+  getOne(code: string | number) {
+    return this.http.get<ApiRes<Voucher>>(`${this.URL}/${encodeURIComponent(String(code))}`).pipe(
       map((res) => res.data),
       catchError(this.handleError<Voucher>('voucher')),
     );
@@ -49,6 +51,13 @@ export class VoucherService {
 
   update(id: number, voucher: VoucherRequest) {
     return this.http.put<ApiRes<Voucher>>(`${this.URL}/${id}`, voucher).pipe(
+      map((res) => res.data),
+      catchError(this.handleError<Voucher>('voucher')),
+    );
+  }
+
+  approve(id: number) {
+    return this.http.put<ApiRes<Voucher>>(`${this.URL}/${id}/approve`, null).pipe(
       map((res) => res.data),
       catchError(this.handleError<Voucher>('voucher')),
     );
@@ -71,10 +80,29 @@ export class VoucherService {
         catchError(this.handleError<VoucherCalculate>('voucher')),
       );
   }
-  private handleError<T>(operation = 'operation') {
-    return (error: any): Observable<T> => {
-      console.log(`${operation} failed: ${error}`);
-      return throwError(() => error);
+
+  claimVoucher(code: string) {
+    return this.http
+      .post<ApiRes<UserVoucher>>(
+        `${this.URL}/claim`,
+        null,
+        { params: new HttpParams().set('code', code) },
+      )
+      .pipe(
+        map((res) => res.data),
+        catchError(this.handleError<UserVoucher>('voucher')),
+      );
+  }
+
+  getUserVouchers() {
+    return this.http.get<ApiRes<UserVoucher[]>>(`${this.URL}/user`).pipe(
+      map((res) => res.data ?? []),
+      catchError(this.handleError<UserVoucher[]>('voucher')),
+    );
+  }
+  private handleError<T>(_operation = 'operation') {
+    return (error: unknown): Observable<T> => {
+      return throwError(() => ({ message: errorMessage(error) }));
     };
   }
 }

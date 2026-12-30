@@ -14,7 +14,7 @@ public class ReservationInitRequest {
 
     private String reservationId;
 
-    @NotNull
+    // Always overwritten by the controller with the authenticated user; never trusted from the body.
     private Long userId;
 
     @NotNull
@@ -22,4 +22,6 @@ public class ReservationInitRequest {
 
     @NotNull
     private Long theaterId;
+
+    private String idempotencyKey;
 }

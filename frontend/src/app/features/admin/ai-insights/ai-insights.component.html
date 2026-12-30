@@ -1,0 +1,165 @@
+<div [class]="embedded() ? 'space-y-5' : 'admin-page space-y-6'">
+  @if (!embedded()) {
+    <app-page-header
+      [title]="'admin.ai.title' | translate"
+      [subtitle]="'admin.ai.subtitle' | translate"
+      [actionLabel]="'admin.ai.refresh' | translate"
+      actionLucideIcon="refresh-cw"
+      (actionClick)="reload()"
+    />
+  }
+
+  <!-- 1. AI Operational Insights -->
+  <div class="admin-surface overflow-hidden">
+    <div class="px-5 py-4 border-b border-[var(--color-border)] flex items-center justify-between">
+      <h2 class="text-[15px] font-semibold text-[var(--color-surface)] flex items-center gap-2 m-0">
+        <i-lucide name="radar" [size]="16" [strokeWidth]="1.75" class="text-primary" aria-hidden="true" />
+        Khuyến nghị vận hành AI
+      </h2>
+      <span class="text-xs text-[var(--color-muted)]">{{ insights().length }} đề xuất</span>
+    </div>
+    <div class="p-5">
+      @if (insights().length === 0) {
+        <div class="text-sm text-[var(--color-muted)] text-center py-4">Chưa có khuyến nghị mới</div>
+      } @else {
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          @for (item of insights(); track item.title) {
+            <div class="rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-4 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-semibold text-[var(--color-surface)]">{{ item.title }}</span>
+                <nz-tag [nzColor]="insightTagColor(item.severity)" class="m-0 shrink-0">
+                  {{ item.severity }}
+                </nz-tag>
+              </div>
+              <p class="text-xs text-[var(--color-text-secondary)] m-0 leading-relaxed">{{ item.detail }}</p>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- 2. Forecast 14d + K-Means Segment Chart -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 bg-surface-card rounded-[6px] border border-[var(--color-border)] p-4">
+      <div class="flex justify-between items-center mb-3">
+        <h4 class="text-sm font-semibold text-[var(--color-surface)] flex items-center gap-2 m-0">
+          <i-lucide name="trending-up" [size]="15" [strokeWidth]="1.75" class="text-[var(--color-muted)]" aria-hidden="true" />
+          Dự báo doanh thu AI 14 ngày tới
+        </h4>
+      </div>
+      @if (forecast().length === 0) {
+        <div class="h-[260px] flex items-center justify-center text-sm text-[var(--color-muted)]">Chưa đủ dữ liệu dự báo</div>
+      } @else {
+        <div echarts [options]="forecastOptions()" class="w-full h-[260px]"></div>
+      }
+    </div>
+
+    <div class="lg:col-span-5 bg-surface-card rounded-[6px] border border-[var(--color-border)] p-4">
+      <div class="flex justify-between items-center mb-3">
+        <h4 class="text-sm font-semibold text-[var(--color-surface)] flex items-center gap-2 m-0">
+          <i-lucide name="users" [size]="15" [strokeWidth]="1.75" class="text-[var(--color-muted)]" aria-hidden="true" />
+          Phân bổ Phân khúc Khách hàng (K-Means)
+        </h4>
+      </div>
+      @if (segments().length === 0) {
+        <div class="h-[260px] flex items-center justify-center text-sm text-[var(--color-muted)]">Chưa có dữ liệu phân khúc</div>
+      } @else {
+        <div echarts [options]="segmentOptions()" class="w-full h-[260px]"></div>
+      }
+    </div>
+  </div>
+
+  <!-- 3. K-Means Segment Cards -->
+  <div class="admin-surface overflow-hidden">
+    <div class="px-5 py-4 border-b border-[var(--color-border)]">
+      <h2 class="text-[15px] font-semibold text-[var(--color-surface)] m-0">
+        {{ 'admin.ai.segmentsTitle' | translate }}
+      </h2>
+    </div>
+    <div class="p-5">
+      <app-async-view
+        [loading]="loading()"
+        [error]="segmentsError()"
+        [empty]="segments().length === 0"
+        [emptyText]="'admin.ai.segmentsEmpty' | translate"
+        (retry)="reload()"
+      >
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          @for (seg of segments(); track seg.segment) {
+            <div class="rounded-[6px] border border-[var(--color-border)] p-4 bg-[var(--color-surface-elevated)]">
+              <div class="text-xs font-mono uppercase text-[var(--color-muted)] truncate">
+                {{ seg.segment }}
+              </div>
+              <div class="text-sm font-semibold text-[var(--color-surface)] mt-1">
+                {{ segmentLabel(seg.segment) }}
+              </div>
+              <div class="text-xl font-semibold tabular-nums text-[var(--color-surface)] mt-2">
+                {{ seg.count }} <span class="text-xs font-normal text-[var(--color-muted)]">{{ 'admin.ai.customers' | translate }}</span>
+              </div>
+              <div class="mt-2 pt-2 border-t border-[var(--color-border)] text-xs text-[var(--color-text-secondary)] space-y-0.5 tabular-nums">
+                <div>Chi tiêu TB: <span class="font-medium text-[var(--color-surface)]">{{ seg.avgSpend | number:'1.0-0' }} đ</span></div>
+                <div>Tần suất 90d: <span class="font-medium text-[var(--color-surface)]">{{ seg.avgBookings90d | number:'1.1-1' }} đơn</span></div>
+                <div>Cuối tuần: {{ seg.avgWeekendShare | percent:'1.0-0' }} · Voucher: {{ seg.avgVoucherShare | percent:'1.0-0' }}</div>
+              </div>
+            </div>
+          }
+        </div>
+      </app-async-view>
+    </div>
+  </div>
+
+  <!-- 4. Anomaly Flags Table -->
+  <div class="admin-surface overflow-hidden">
+    <div class="px-5 py-4 border-b border-[var(--color-border)]">
+      <h2 class="text-[15px] font-semibold text-[var(--color-surface)] m-0">
+        {{ 'admin.ai.flagsTitle' | translate }}
+      </h2>
+    </div>
+    <app-async-view
+      [loading]="loading()"
+      [error]="flagsError()"
+      [empty]="flags().length === 0"
+      [emptyText]="'admin.ai.flagsEmpty' | translate"
+      (retry)="reload()"
+    >
+      <div class="overflow-x-auto">
+        <nz-table class="admin-dense-table" [nzData]="flags()" [nzShowPagination]="false">
+          <thead>
+            <tr>
+              <th>{{ 'admin.ai.colType' | translate }}</th>
+              <th>{{ 'admin.ai.colSeverity' | translate }}</th>
+              <th>{{ 'admin.ai.colTarget' | translate }}</th>
+              <th>{{ 'admin.ai.colScore' | translate }}</th>
+              <th>{{ 'admin.ai.colReason' | translate }}</th>
+              <th>{{ 'admin.ai.colStatus' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (flag of flags(); track flag.id) {
+              <tr>
+                <td class="font-mono text-xs text-[var(--color-text-secondary)]">{{ flag.flagType }}</td>
+                <td
+                  class="font-mono text-xs font-medium"
+                  [class]="flag.severity === 'HIGH' ? 'text-danger' : flag.severity === 'MEDIUM' ? 'text-warning' : 'text-[var(--color-text-secondary)]'"
+                >
+                  {{ flag.severity }}
+                </td>
+                <td class="font-mono tabular-nums text-xs text-[var(--color-text-secondary)]">
+                  {{ flag.subjectType ?? flag.targetType }} #{{ flag.subjectId ?? flag.targetId }}
+                </td>
+                <td class="font-mono tabular-nums">{{ flag.score | number:'1.2-2' }}</td>
+                <td>{{ flag.evidence ?? flag.reason }}</td>
+                <td>
+                  <nz-tag [nzColor]="flagTagColor(flag)" class="m-0">
+                    {{ flagStatusLabel(flag) }}
+                  </nz-tag>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </nz-table>
+      </div>
+    </app-async-view>
+  </div>
+</div>

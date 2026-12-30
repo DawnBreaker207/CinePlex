@@ -1,63 +1,93 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
-import { Store } from '@ngrx/store';
-import { DatePipe, NgClass } from '@angular/common';
-import { map } from 'rxjs';
-import { NzTagModule } from 'ng-zorro-antd/tag';
-import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzIconModule } from 'ng-zorro-antd/icon';
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  linkedSignal,
+  numberAttribute,
+  OnInit,
+  viewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import { Router } from '@angular/router';
+import { DatePipe } from '@angular/common';
+import { AuthStore } from '@core/auth/auth.store';
+import { ReservationStore } from '@features/client/reservation/reservation.store';
 import { NzTabsModule } from 'ng-zorro-antd/tabs';
 import { NzAvatarModule } from 'ng-zorro-antd/avatar';
 import { NzRateModule } from 'ng-zorro-antd/rate';
 import { FormsModule } from '@angular/forms';
-import { selectMovieById } from '@domain/movie/data-access/movie.selectors';
-import { MovieActions } from '@domain/movie/data-access/movie.actions';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { MovieStore } from '@domain/movie/data-access/movie.store';
 import { LoadingComponent } from '@shared/components/loading/loading.component';
-import { selectAllShowtimes } from '@domain/showtime/data-access/showtime.selectors';
-import {
-  selectAllTheaters,
-  selectSelectedTheaterId,
-} from '@domain/theater/data-access/theater.selectors';
-import { ShowtimeActions } from '@domain/showtime/data-access/showtime.actions';
-import { TheaterActions } from '@domain/theater/data-access/theater.actions';
-import dayjs from 'dayjs';
+import { NzSkeletonModule } from 'ng-zorro-antd/skeleton';
+import { ShowtimeStore } from '@domain/showtime/data-access/showtime.store';
+import { TheaterStore } from '@domain/theater/data-access/theater.store';
+import { NzIconModule } from 'ng-zorro-antd/icon';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
+import dayjs from 'dayjs';
+import {
+  CinemaGroup,
+  ShowtimeSectionComponent,
+} from '@features/client/detail/components/showtime-section/showtime-section.component';
+import { DetailHeaderComponent } from '@features/client/detail/components/detail-header/detail-header.component';
+import { MovieReviewsPanelComponent } from '@features/client/detail/components/movie-reviews-panel/movie-reviews-panel.component';
+
+interface Review {
+  user: string;
+  avatar: string;
+  rating: number;
+  comment: string;
+  date: string;
+}
 
 @Component({
   selector: 'app-detail',
   imports: [
     DatePipe,
-    NzTagModule,
-    NzButtonModule,
-    NzIconModule,
     NzTabsModule,
     NzAvatarModule,
     NzRateModule,
     FormsModule,
     LoadingComponent,
-    NgClass,
+    NzSkeletonModule,
     TranslatePipe,
+    NzIconModule,
+    NzButtonModule,
+    NzToolTipModule,
+    DetailHeaderComponent,
+    ShowtimeSectionComponent,
+    MovieReviewsPanelComponent,
   ],
   templateUrl: './detail.component.html',
-  styleUrl: './detail.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DetailComponent implements OnInit {
-  private route = inject(ActivatedRoute);
-  private store = inject(Store);
+  private authStore = inject(AuthStore);
+  private movieStore = inject(MovieStore);
+  private showtimeStore = inject(ShowtimeStore);
+  private theaterStore = inject(TheaterStore);
   private router = inject(Router);
+  private reservationStore = inject(ReservationStore);
 
-  private movieId = toSignal(this.route.params.pipe(map((p) => +p['id'])));
-  selectedDate = signal<Date>(dayjs().startOf('day').toDate());
+  id = input(0, { transform: numberAttribute });
+  selectedDate = linkedSignal({
+    source: this.id,
+    computation: () => dayjs().startOf('day').toDate(),
+  });
+  // Real store flag — can't get stuck true when a movie has zero showtimes.
+  showtimesLoading = this.showtimeStore.loading;
 
   movie = computed(() => {
-    const id = this.movieId();
-    return id ? this.store.selectSignal(selectMovieById(id))() : null;
+    const id = this.id();
+    return id ? this.movieStore.getMovieById(id) : null;
   });
 
-  allShowtimes = this.store.selectSignal(selectAllShowtimes);
-  allTheaters = this.store.selectSignal(selectAllTheaters);
-  selectedTheaterId = this.store.selectSignal(selectSelectedTheaterId);
+  allShowtimes = this.showtimeStore.showtimes;
+  allTheaters = this.theaterStore.theaters;
+  selectedTheaterId = this.theaterStore.selectedTheaterId;
 
   dates = computed(() => {
     return Array.from({ length: 7 }).map((_, i) =>
@@ -65,24 +95,24 @@ export class DetailComponent implements OnInit {
     );
   });
 
-  showtimes = computed(() => {
+  showtimes = computed<CinemaGroup[]>(() => {
     const movie = this.movie();
     const showtimes = this.allShowtimes();
     const theaters = this.allTheaters();
     const currentTheaterId = this.selectedTheaterId();
     const date = this.selectedDate();
 
-    if (!movie || !showtimes.length || !currentTheaterId) return [];
+    if (!movie || !showtimes.length) return [];
 
     const filtered = showtimes.filter(
       (st) =>
         st.movieId === movie.id &&
         dayjs(st.showDate).isSame(date, 'day') &&
-        st.theaterId === currentTheaterId,
+        (!currentTheaterId || st.theaterId === currentTheaterId),
     );
     if (filtered.length === 0) return [];
 
-    const groupTheater = new Map<number, any>();
+    const groupTheater = new Map<number, CinemaGroup>();
 
     filtered.forEach((st) => {
       const theater = theaters.find((t) => t.id === st.theaterId);
@@ -94,32 +124,57 @@ export class DetailComponent implements OnInit {
             showtimes: [],
           });
         }
-        groupTheater.get(theater.id).showtimes.push({
+        groupTheater.get(theater.id)!.showtimes.push({
           id: st.id,
           time: st.showTime.toString().substring(0, 5),
-          availableSeats: st.availableSeats,
+          roomName: st.roomName,
+          availableSeats: st.availableSeats ?? -1,
           totalSeats: st.totalSeats || 100,
         });
       }
     });
-    return Array.from(groupTheater.values());
+    return Array.from(groupTheater.values()).map((group) => ({
+      ...group,
+      showtimes: [...group.showtimes].sort((a, b) => a.time.localeCompare(b.time)),
+    }));
   });
 
+  private showtimesSection = viewChild('showtimesSection', { read: ElementRef });
+
+  scrollToShowtimes(): void {
+    this.showtimesSection()?.nativeElement?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+  }
+
+  bookShowtime(sel: { showtimeId: number; theaterId: number }): void {
+    const user = this.authStore.jwt();
+    if (!user) {
+      this.router.navigate(['/login'], {
+        queryParams: { returnUrl: `/movie/detail/${this.id()}` },
+      });
+      return;
+    }
+    this.reservationStore.initReservation({
+      reservationId: '',
+      userId: user.userId,
+      showtimeId: sel.showtimeId,
+      theaterId: sel.theaterId,
+    });
+  }
+
   ngOnInit() {
-    const id = this.movieId();
+    const id = this.id();
     if (id) {
-      this.store.dispatch(MovieActions.loadMovie({ id: id }));
-      this.store.dispatch(
-        ShowtimeActions.loadShowtimesByMovieId({
-          movieId: id,
-          page: 0,
-          size: 50,
-        }),
-      );
+      this.movieStore.loadMovie(id);
+      this.showtimeStore.loadShowtimesByMovieId({
+        movieId: id,
+        page: 0,
+        size: 100,
+      });
       if (this.allTheaters().length === 0) {
-        this.store.dispatch(
-          TheaterActions.loadTheaters({ page: 0, size: 100 }),
-        );
+        this.theaterStore.loadTheaters({ page: 0, size: 100 });
       }
     }
   }
@@ -128,20 +183,5 @@ export class DetailComponent implements OnInit {
     this.selectedDate.set(date);
   }
 
-  reviews = [
-    {
-      user: 'Minh Tuấn',
-      avatar: 'https://i.pravatar.cc/150?u=99',
-      rating: 5,
-      comment: 'Phim đỉnh cao, hình ảnh và âm thanh quá tuyệt vời!',
-      date: '02/03/2025',
-    },
-    {
-      user: 'Lan Ngọc',
-      avatar: 'https://i.pravatar.cc/150?u=88',
-      rating: 4,
-      comment: 'Hơi dài nhưng xứng đáng.',
-      date: '03/03/2025',
-    },
-  ];
+  reviews: Review[] = [];
 }

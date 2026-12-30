@@ -1,0 +1,84 @@
+<div [class]="embedded() ? 'space-y-4' : 'admin-page space-y-5'">
+  @if (!embedded()) {
+    <div>
+      <div class="flex items-baseline gap-2.5 flex-wrap">
+        <h1 class="m-0">{{ "permission.title" | translate }}</h1>
+        <span class="text-sm font-medium text-[var(--color-muted)] tabular-nums">{{ store.staff().length }}</span>
+      </div>
+      <p class="mt-1 mb-0 text-sm text-[var(--color-muted)]">
+        {{ "permission.subtitle" | translate }}
+      </p>
+    </div>
+  } @else {
+    <p class="m-0 text-sm text-[var(--color-muted)]">
+      {{ "permission.subtitle" | translate }}
+    </p>
+  }
+
+  <app-loading [isLoading]="store.loading()">
+    <div class="admin-surface overflow-hidden">
+      <div class="overflow-x-auto">
+        <nz-table
+          class="admin-dense-table"
+          [nzData]="store.staff()"
+          [nzFrontPagination]="true"
+          [nzPageSize]="10"
+          [nzShowSizeChanger]="true"
+          [nzNoResult]="'permission.empty' | translate"
+        >
+          <thead>
+            <tr>
+              <th>{{ "common.name" | translate }}</th>
+              <th>{{ "common.email" | translate }}</th>
+              <th>{{ "common.role" | translate }}</th>
+              <th class="text-right">{{ "permission.permissions" | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of store.staff(); track trackByUser($index, user)) {
+              <tr>
+                <td>
+                  <div class="flex items-center gap-2.5">
+                    <nz-avatar
+                      nzSize="small"
+                      [nzText]="user.username.charAt(0).toUpperCase()"
+                      class="bg-[var(--color-surface-elevated)] text-[var(--color-text-secondary)] border border-[var(--color-border)] shrink-0"
+                    ></nz-avatar>
+                    <span class="font-medium text-[var(--color-surface)] truncate">
+                      {{ user.username }}
+                    </span>
+                  </div>
+                </td>
+                <td class="text-[var(--color-text-secondary)]">{{ user.email }}</td>
+                <td class="font-mono text-xs font-medium text-[var(--color-text-secondary)]">{{ user.role }}</td>
+                <td>
+                  <div class="flex flex-wrap items-center justify-end gap-x-5 gap-y-2">
+                    @for (key of keys; track key) {
+                      <div class="flex items-center gap-2" [class.opacity-50]="store.saving()">
+                        <span class="flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+                          <i-lucide [name]="icons[key]" [size]="13" [strokeWidth]="1.75" aria-hidden="true" />
+                          {{ labels[key] | translate }}
+                        </span>
+                        <nz-switch
+                          nzSize="small"
+                          [ngModel]="hasPerm(user.userId, key)"
+                          [nzDisabled]="store.saving() || store.denied()"
+                          [attr.aria-label]="user.username + ' - ' + (labels[key] | translate)"
+                          (ngModelChange)="onToggle(user.userId, key, $event)"
+                        ></nz-switch>
+                      </div>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </nz-table>
+      </div>
+    </div>
+  </app-loading>
+
+  @if (store.error()) {
+    <nz-alert nzType="error" [nzMessage]="store.error()" nzShowIcon nzCloseable (nzOnClose)="store.clearError()"></nz-alert>
+  }
+</div>

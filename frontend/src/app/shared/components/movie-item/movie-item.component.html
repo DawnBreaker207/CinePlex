@@ -1,62 +1,71 @@
-<div
-  class="group relative bg-white rounded-xl shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 overflow-hidden flex flex-col h-full"
->
-  <!-- Poster -->
-  <div class="relative aspect-[2/3] overflow-hidden bg-gray-200">
-    <img
-      [src]="movie().poster"
-      [alt]="movie().title"
-      class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-    />
-
-    <!-- Overlay Buttons -->
-    <div
-      class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-4 z-20"
+<article class="group flex flex-col h-full">
+  <!-- FRAMELESS 2:3 POSTER with smooth hover-reveal booking pill -->
+  <div class="relative aspect-[2/3] w-full overflow-hidden rounded-2xl bg-[var(--color-surface-elevated)] shadow-[0_8px_24px_rgba(17,17,21,0.08)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 group-hover:shadow-[0_18px_36px_rgba(17,17,21,0.16)] dark:group-hover:shadow-[0_20px_40px_rgba(0,0,0,0.6)]">
+    <a
+      [routerLink]="['/movie/detail', movie().id]"
+      class="block w-full h-full"
+      [attr.aria-label]="movie().title"
     >
-      <!-- Detail -->
-      <button
-        [routerLink]="['/movie/detail', movie().id]"
-        class="bg-white text-gray-900 w-12 h-12 rounded-full flex items-center justify-center hover:scale-110 transition-transform shadow-lg border-none cursor-pointer"
-        [title]="'Xem chi tiết' | translate"
-      >
-        <nz-icon nzType="info-circle" class="text-xl" />
-      </button>
+      <img
+        [src]="movie().poster || movie().backdrop || ''"
+        [alt]="movie().title"
+        dawnImgFallback
+        loading="lazy"
+        class="w-full h-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
+      />
+    </a>
+
+    <!-- Rating Pill (top-left, subtle glass) -->
+    @if (movie().rating !== undefined && movie().rating !== null) {
+      <span class="absolute top-3 left-3 z-10 pointer-events-none inline-flex items-center gap-1 bg-black/65 backdrop-blur-md text-white text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full">
+        <span class="text-amber-400">★</span>
+        <span>{{ movie().rating }}</span>
+      </span>
+    }
+
+    <!-- Hover-reveal booking scrim (desktop; tapping poster works on mobile) -->
+    <div class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/80 via-black/30 to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-250 ease-out"></div>
+    <div class="absolute inset-x-3 bottom-3 z-10 flex justify-center opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]">
+      @if (canBook()) {
+        <button
+          type="button"
+          class="w-full h-9 rounded-full text-xs font-semibold border-0 bg-primary hover:bg-primary-dark text-white cursor-pointer shadow-[0_6px_18px_rgba(225,29,72,0.4)] transition-colors"
+          (click)="onSelectMovie(movie().id)"
+        >
+          {{ "common.bookTicket" | translate }}
+        </button>
+      } @else {
+        <a
+          [routerLink]="['/movie/detail', movie().id]"
+          class="w-full h-9 rounded-full text-xs font-semibold bg-white/90 hover:bg-white text-neutral-900 flex items-center justify-center transition-colors"
+        >
+          {{ "common.viewDetail" | translate }}
+        </a>
+      }
     </div>
   </div>
 
-  <!-- Info -->
-  <div class="p-4 flex-1 flex flex-col">
-    <h3
+  <!-- CLEAN EDITORIAL META (no boxed bottom button) -->
+  <div class="pt-3.5 px-0.5 flex flex-col gap-1">
+    <a
       [routerLink]="['/movie/detail', movie().id]"
-      class="font-bold text-gray-800 text-lg line-clamp-1 mb-1 group-hover:text-primary transition-colors cursor-pointer"
+      class="block text-sm sm:text-[15px] font-bold text-[var(--color-surface)] group-hover:text-primary line-clamp-2 leading-snug transition-colors"
       [title]="movie().title"
     >
       {{ movie().title }}
-    </h3>
+    </a>
 
-    <!-- Metadata -->
-    <div class="flex items-center justify-between text-xs text-gray-500 mb-4">
-      <!-- Genres -->
-      <span class="truncate max-w-[60%]" [title]="movie().genres.join(', ')">
-        {{ movie().genres.join(", ") }}
+    <div class="flex items-center gap-1.5 text-xs text-[var(--color-muted)] tabular-nums min-w-0">
+      <span class="truncate" [title]="movie().genres.join(', ')">
+        @if (movie().genres.length > 0) {
+          {{ movie().genres.slice(0, 2).join(", ") }}
+        } @else {
+          {{ "movie.genreUpdating" | translate }}
+        }
       </span>
-
-      <!-- Durations -->
-      <span class="flex items-center gap-1 shrink-0">
-        <nz-icon nzType="clock-circle" />
-        {{ movie().duration }} {{ "phút" | translate }}
-      </span>
+      @if (movie().duration) {
+        <span class="shrink-0 whitespace-nowrap">· {{ movie().duration }} phút</span>
+      }
     </div>
-
-    <!-- Buy button -->
-    <button
-      nz-button
-      nzBlock
-      nzType="default"
-      (click)="onSelectMovie(movie().id)"
-      class="mt-auto border-primary text-primary hover:bg-primary hover:text-white font-semibold rounded-lg transition-colors h-10"
-    >
-      {{ "Mua Vé" | translate }}
-    </button>
   </div>
-</div>
+</article>

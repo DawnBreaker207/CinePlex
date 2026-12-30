@@ -1,29 +1,47 @@
 <app-loading [isLoading]="reservationStore.loading()">
   @if (reservationStore.reservation(); as reservation) {
     <div class="w-full h-full">
-      <div>{{ "Mã vé" | translate }}: {{ reservation.id }}</div>
-      <div>{{ "Name" | translate }}: {{ reservation.user.username }}</div>
+      <div>{{ "common.ticketCode" | translate }}: {{ reservation.reservationCode || reservation.id }}</div>
       <div>
-        {{ "Suất chiếu" | translate }}:
+        {{ "common.name" | translate }}: {{ reservation.user.username }}
+      </div>
+      <div>
+        {{ "reservation.showtime" | translate }}:
         {{ reservation.showtime.showDate | date: "dd/MM/yyyy" }}
       </div>
       <div>
-        Status:
+        {{ "common.status" | translate }}:
         <nz-tag [nzColor]="(reservation.reservationStatus | tags).color">
           {{ (reservation.reservationStatus | tags).status }}
         </nz-tag>
       </div>
       <div>
-        {{ "Tổng tiền" | translate }}:
-        {{ reservation.totalAmount | currency: "VND" }}
+        {{ "common.total" | translate }}:
+        {{ reservation.totalAmount | currencyFormat }}
       </div>
       <div>
-        {{ "Ngày đặt vé" | translate }}:
+        {{ "common.bookingDate" | translate }}:
         {{ reservation.createdAt | date: "dd/MM/yyyy" }}
       </div>
-      <div>{{ "Ghế" | translate }}: {{ reservation.seats }}</div>
+      <div>{{ "booking.seat" | translate }}: {{ reservation.seats.join(', ') }}</div>
+      <div class="mt-4 pt-3 border-t border-[var(--color-border)] flex justify-end">
+        <app-ticket-print-slip
+          mode="button"
+          [data]="{
+            reservationCode: reservation.reservationCode || reservation.id,
+            theaterName: reservation.showtime.theaterName,
+            movieTitle: reservation.showtime.movieTitle,
+            roomName: reservation.showtime.roomName,
+            showTime: reservation.showtime.showTime,
+            showDate: reservation.showtime.showDate,
+            seats: reservation.seats,
+            customerName: reservation.user.username,
+            totalAmount: reservation.totalAmount
+          }"
+        />
+      </div>
     </div>
   } @else {
-    <p>{{ "Lỗi" | translate }}</p>
+    <p>{{ "common.error" | translate }}</p>
   }
 </app-loading>

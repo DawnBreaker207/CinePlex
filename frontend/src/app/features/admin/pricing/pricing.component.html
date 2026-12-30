@@ -1,0 +1,122 @@
+<div class="admin-page space-y-6">
+  <!-- HEADER: Single primary CTA -->
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <div>
+      <h1 class="m-0">{{ 'admin.pricing.manage' | translate }}</h1>
+      <p class="mt-1 mb-0 text-sm text-[var(--color-muted)]">{{ 'admin.pricing.subtitle' | translate }}</p>
+    </div>
+    <button nz-button nzType="primary" class="inline-flex items-center gap-1.5 shrink-0" (click)="openCreateRule()">
+      <i-lucide name="plus" [size]="15" [strokeWidth]="2" aria-hidden="true" />
+      <span>{{ 'admin.pricing.addRule' | translate }}</span>
+    </button>
+  </div>
+
+  <app-async-view [loading]="loading()" [error]="loadError()" [empty]="false" (retry)="load()">
+    <!-- BASE PRICES (flat grid, secondary Save button so page keeps 1 primary CTA) -->
+    <div class="admin-surface overflow-hidden">
+      <div class="px-5 py-4 border-b border-[var(--color-border)] flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-[15px] font-semibold text-[var(--color-surface)] m-0">{{ 'admin.pricing.baseTitle' | translate }}</h2>
+        <button nz-button nzType="default" dawnPreventDoubleClick [nzLoading]="savingBase()" (click)="saveBase()" class="inline-flex items-center gap-1.5">
+          <i-lucide name="save" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+          <span>{{ 'common.save' | translate }}</span>
+        </button>
+      </div>
+      <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        @for (type of seatTypes; track type) {
+          <div class="space-y-1.5">
+            <span class="block text-xs font-semibold uppercase tracking-wide text-[var(--color-muted)]">{{ type }}</span>
+            <nz-input-number class="w-full" [nzMin]="1000" [nzStep]="5000" [(ngModel)]="basePrices[type]" />
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- RULES TABLE (full-bleed inside card) -->
+    <div class="admin-surface overflow-hidden mt-6">
+      <div class="px-5 py-4 border-b border-[var(--color-border)] flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-baseline gap-2">
+          <h2 class="text-[15px] font-semibold text-[var(--color-surface)] m-0">{{ 'admin.pricing.rulesTitle' | translate }}</h2>
+          <span class="text-xs font-medium text-[var(--color-muted)] tabular-nums">{{ rules().length }}</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="pricing-preview-id" class="text-xs font-medium text-[var(--color-muted)] whitespace-nowrap">
+            Mã suất chiếu:
+          </label>
+          <nz-input-number id="pricing-preview-id" class="w-28" [(ngModel)]="previewShowtimeId" [nzMin]="1" />
+          <button nz-button nzType="default" (click)="preview()">{{ 'admin.pricing.preview' | translate }}</button>
+        </div>
+      </div>
+
+      @if (quote(); as q) {
+        <div class="px-5 py-3 bg-[var(--color-surface-elevated)] border-b border-[var(--color-border)] grid grid-cols-2 lg:grid-cols-4 gap-4">
+          @for (item of q.quotes; track item.seatType) {
+            <div>
+              <div class="text-xs font-medium text-[var(--color-muted)]">{{ item.seatType }}</div>
+              <div class="text-base font-semibold tabular-nums text-[var(--color-surface)]">{{ item.finalPrice | currencyFormat }}</div>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="overflow-x-auto">
+        <nz-table class="admin-dense-table" [nzData]="rules()" [nzFrontPagination]="true" [nzPageSize]="10" [nzNoResult]="'admin.pricing.emptyRules' | translate">
+          <thead>
+            <tr>
+              <th>{{ 'common.name' | translate }}</th>
+              <th>{{ 'admin.pricing.condition' | translate }}</th>
+              <th class="text-right">{{ 'admin.pricing.adjustment' | translate }}</th>
+              <th class="text-right">{{ 'admin.pricing.priority' | translate }}</th>
+              <th>{{ 'common.status' | translate }}</th>
+              <th class="text-right">{{ 'common.actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rules(); track r.id) {
+              <tr>
+                <td class="font-medium text-[var(--color-surface)]">{{ r.name }}</td>
+                <td class="tabular-nums text-[var(--color-text-secondary)]">
+                  {{ r.specificDate || (r.dayOfWeek ? 'DOW ' + r.dayOfWeek : 'Mọi ngày') }}
+                  @if (r.startTime || r.endTime) { · {{ r.startTime || '00:00' }}–{{ r.endTime || '23:59' }} }
+                </td>
+                <td class="text-right font-mono font-medium tabular-nums whitespace-nowrap" [class]="r.adjustValue >= 0 ? 'text-[var(--color-surface)]' : 'text-success'">
+                  {{ r.adjustValue >= 0 ? '+' : '' }}{{ r.adjustKind === 'PERCENT' ? r.adjustValue + '%' : (r.adjustValue | currencyFormat) }}
+                </td>
+                <td class="text-right tabular-nums text-[var(--color-text-secondary)]">{{ r.priority }}</td>
+                <td>
+                  <nz-tag [nzColor]="r.active ? 'success' : 'default'" class="m-0">
+                    {{ (r.active ? 'admin.customers.active' : 'admin.customers.inactive') | translate }}
+                  </nz-tag>
+                </td>
+                <td class="text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1">
+                    <button type="button" class="admin-action-btn" [attr.aria-label]="'common.edit' | translate" (click)="openEditRule(r)">
+                      <i-lucide name="pencil" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      class="admin-action-btn admin-action-btn-danger"
+                      nz-popconfirm
+                      [nzPopconfirmTitle]="'common.confirmDelete' | translate"
+                      [attr.aria-label]="'common.delete' | translate"
+                      (nzOnConfirm)="deleteRule(r.id)"
+                    >
+                      <i-lucide name="trash-2" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </nz-table>
+      </div>
+    </div>
+  </app-async-view>
+
+  <app-pricing-rule-modal
+    [visible]="modalVisible()"
+    [editingRule]="editingRule()"
+    [submitting]="savingRule()"
+    (closed)="modalVisible.set(false)"
+    (saved)="saveRule($event)"
+  />
+</div>

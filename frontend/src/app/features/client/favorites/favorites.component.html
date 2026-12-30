@@ -1,0 +1,60 @@
+<div class="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+  <div class="border-b border-[var(--color-border)] pb-6 mb-8">
+    <h1 class="text-2xl sm:text-4xl font-bold tracking-[-0.03em] text-[var(--color-surface)] m-0">
+      {{ 'favorites.title' | translate }}
+    </h1>
+  </div>
+
+  @if (favorites.value(); as movies) {
+    @if (movies.length) {
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-5 gap-y-8">
+        @for (movie of movies; track movie.id) {
+          <article class="group flex flex-col h-full">
+            <div class="relative aspect-[2/3] w-full overflow-hidden rounded-2xl bg-[#0a0a0c] shadow-[0_8px_24px_rgba(17,17,21,0.08)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
+              <a
+                [routerLink]="['/movie/detail', movie.id]"
+                class="block w-full h-full"
+                [attr.aria-label]="movie.title"
+              >
+                <img
+                  [src]="movie.poster || movie.backdrop"
+                  [alt]="movie.title"
+                  loading="lazy"
+                  class="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+              </a>
+
+              <button
+                type="button"
+                class="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full bg-black/45 backdrop-blur-sm border-0 flex items-center justify-center text-white hover:bg-black/70 transition-colors cursor-pointer"
+                [attr.aria-label]="('favorites.remove' | translate) + ': ' + movie.title"
+                nz-tooltip
+                [nzTooltipTitle]="'favorites.remove' | translate"
+                (click)="remove(movie.id)"
+              >
+                <nz-icon nzType="heart" nzTheme="fill" class="text-primary text-sm" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div class="pt-3">
+              <a
+                [routerLink]="['/movie/detail', movie.id]"
+                class="block text-sm font-bold text-[var(--color-surface)] group-hover:text-primary line-clamp-2 leading-snug transition-colors"
+                [title]="movie.title"
+              >
+                {{ movie.title }}
+              </a>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="flex flex-col items-center justify-center py-20 text-center">
+        <nz-empty [nzNotFoundContent]="'favorites.empty' | translate" />
+        <a nz-button nzType="primary" routerLink="/movies" class="mt-4 h-11 px-6 rounded-full font-semibold inline-flex items-center">
+          {{ 'favorites.browse' | translate }}
+        </a>
+      </div>
+    }
+  }
+</div>

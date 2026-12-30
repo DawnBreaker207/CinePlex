@@ -1,0 +1,81 @@
+<div class="admin-page space-y-5 no-print">
+  <!-- TOP BAR: FLAT HEADER & SELECTORS (Utilitarian Box-Office) -->
+  <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 pb-3 border-b border-[var(--color-border)]">
+    <div>
+      <h1 class="text-lg font-semibold text-[var(--color-surface)] tracking-tight m-0 flex items-center gap-2">
+        {{ 'pos.title' | translate }}
+        <span class="text-xs px-1.5 py-0.5 rounded-[4px] font-mono font-medium bg-[var(--color-surface-elevated)] border border-[var(--color-border)] text-[var(--color-muted)] uppercase">POS</span>
+      </h1>
+      <p class="text-xs text-[var(--color-muted)] m-0 mt-0.5">
+        {{ 'pos.subtitle' | translate }}
+      </p>
+    </div>
+
+    <!-- Rạp & Ngày selector (chỉ hiện ở tab Bán vé) -->
+    @if (activeTab() === 'tickets') {
+      <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+        <div class="w-full sm:w-60">
+          <span class="block text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)] mb-1">{{ 'pos.theater' | translate }}</span>
+          <nz-select
+            class="w-full"
+            [ngModel]="selectedTheaterId()"
+            (ngModelChange)="onTheaterChange($event)"
+            [nzPlaceHolder]="'pos.selectTheater' | translate"
+            [attr.aria-label]="'pos.theater' | translate"
+          >
+            @for (t of theaters(); track t.id) {
+              <nz-option [nzValue]="t.id" [nzLabel]="t.name"></nz-option>
+            }
+          </nz-select>
+        </div>
+
+        <div class="w-full sm:w-52">
+          <span class="block text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)] mb-1">{{ 'pos.showDate' | translate }}</span>
+          <nz-select
+            class="w-full"
+            [ngModel]="selectedDate()"
+            (ngModelChange)="onDateChange($event)"
+            [nzPlaceHolder]="'pos.selectDate' | translate"
+            [attr.aria-label]="'pos.showDate' | translate"
+          >
+            @for (d of availableDates; track d.date) {
+              <nz-option [nzValue]="d.date" [nzLabel]="d.label"></nz-option>
+            }
+          </nz-select>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- SEGMENTED TAB SWITCHER -->
+  <div role="tablist" class="admin-segmented">
+    @for (tab of tabs; track tab.id) {
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === tab.id"
+        [attr.data-active]="activeTab() === tab.id"
+        (click)="setActiveTab(tab.id)"
+        class="admin-segmented-btn h-9 px-3.5 inline-flex items-center gap-1.5"
+      >
+        <i-lucide [name]="tab.icon" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+        <span>{{ tab.label | translate }}</span>
+      </button>
+    }
+  </div>
+
+  @if (activeTab() === 'combo') {
+    <app-pos-combo-tab />
+  } @else if (activeTab() === 'pickup') {
+    <app-pos-pickup-tab />
+  } @else if (activeTab() === 'checkin') {
+    <app-check-in />
+  } @else if (activeTab() === 'day') {
+    <app-pos-day-summary-tab />
+  } @else {
+    <app-pos-tickets-tab
+      [theaterId]="selectedTheaterId()"
+      [selectedDate]="selectedDate()"
+    />
+  }
+</div>

@@ -1,16 +1,35 @@
-import { Component, inject, input } from '@angular/core';
-import { NzSpinComponent } from 'ng-zorro-antd/spin';
-import { LoadingService } from '@shared/service/loading.service';
-import { SpinnerComponent } from '@shared/components/spinner/spinner.component';
+import {
+  ChangeDetectorRef,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import { LoadingService } from '@core/services/ui/loading.service';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-loading',
-  imports: [NzSpinComponent, SpinnerComponent],
+  imports: [TranslatePipe],
   templateUrl: './loading.component.html',
   styleUrl: './loading.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoadingComponent {
   isLoading = input<boolean | null | undefined>(true);
-  tip = input<string>('lmao');
+  tip = input<string>('common.loading');
   protected loadingService = inject(LoadingService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  protected readonly spinning = computed(
+    () => Boolean(this.isLoading()) || this.loadingService.isLoading(),
+  );
+
+  constructor() {
+    effect(() => {
+      this.spinning();
+      this.cdr.markForCheck();
+    });
+  }
 }

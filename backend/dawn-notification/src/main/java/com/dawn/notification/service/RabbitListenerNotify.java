@@ -1,7 +1,7 @@
 package com.dawn.notification.service;
 
+import com.dawn.common.core.constant.Constants;
 import com.dawn.common.core.constant.RabbitMQConstants;
-import com.dawn.common.core.dto.request.BookingNotificationEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -18,17 +18,10 @@ public class RabbitListenerNotify {
 
     private final SimpMessagingTemplate messagingTemplate;
 
-    private final EmailService emailService;
-
-    @RabbitListener(queues = RabbitMQConstants.QUEUE_NOTIFY)
-    public void handleBookingEvent(BookingNotificationEvent event) {
-        log.info("Received booking event for: {}", event.getReservationId());
-        emailService.sendReservationEmail(event);
-    }
-
-    @RabbitListener(queues = RabbitMQConstants.QUEUE_DASHBOARD)
+    @RabbitListener(queues = RabbitMQConstants.QUEUE_DASHBOARD,
+            containerFactory = "notificationListenerContainerFactory")
     public void handleUpdateDashboard() {
-        Map<String, String> payload = Collections.singletonMap("action", "REFRESH");
+        Map<String, String> payload = Collections.singletonMap(Constants.SSE_FIELD_ACTION, "REFRESH");
         messagingTemplate.convertAndSend("/topic/dashboard/update", payload);
     }
 }

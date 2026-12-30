@@ -1,0 +1,164 @@
+<div [class]="embedded() ? 'space-y-4' : 'admin-page space-y-5'">
+  <!-- HEADER -->
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    @if (!embedded()) {
+      <div class="flex items-baseline gap-2.5 flex-wrap">
+        <h1 class="m-0">{{ "voucher.manage" | translate }}</h1>
+        <span class="text-sm font-medium text-[var(--color-muted)] tabular-nums">
+          {{ voucherStore.vouchers().length }}
+        </span>
+      </div>
+    } @else {
+      <span class="text-sm text-[var(--color-muted)] tabular-nums">
+        {{ voucherStore.vouchers().length }} {{ "profile.voucher" | translate }}
+      </span>
+    }
+    <button nz-button nzType="primary" class="inline-flex items-center gap-1.5 shrink-0" (click)="openModal('add')">
+      <i-lucide name="plus" [size]="15" [strokeWidth]="2" aria-hidden="true" />
+      <span>{{ "common.add" | translate }}</span>
+    </button>
+  </div>
+
+  @if (voucherStore.error()) {
+    <nz-alert nzType="error" [nzMessage]="voucherStore.error()" nzShowIcon nzCloseable></nz-alert>
+  }
+
+  <app-loading [isLoading]="voucherStore.loading()">
+    <div class="admin-surface overflow-hidden">
+      <!-- UNIFIED TOOLBAR -->
+      <div class="px-4 py-3.5 border-b border-[var(--color-border)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="admin-segmented" role="tablist">
+          <button type="button" class="admin-segmented-btn" [attr.data-active]="statusFilter() === null" (click)="statusFilter.set(null)">
+            {{ "voucher.all" | translate }}
+          </button>
+          <button type="button" class="admin-segmented-btn" [attr.data-active]="statusFilter() === 'true'" (click)="statusFilter.set('true')">
+            {{ "voucher.active" | translate }}
+          </button>
+          <button type="button" class="admin-segmented-btn" [attr.data-active]="statusFilter() === 'PENDING'" (click)="statusFilter.set('PENDING')">
+            {{ "voucher.status.pending" | translate }}
+          </button>
+          <button type="button" class="admin-segmented-btn" [attr.data-active]="statusFilter() === 'false'" (click)="statusFilter.set('false')">
+            {{ "voucher.paused" | translate }}
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 flex-1 lg:flex-none">
+          <ng-template #vSearchIcon>
+            <i-lucide name="search" [size]="15" [strokeWidth]="1.75" class="text-[var(--color-muted)]" aria-hidden="true" />
+          </ng-template>
+          <nz-input-group [nzPrefix]="vSearchIcon" class="flex-1 lg:w-72">
+            <input nz-input [placeholder]="'common.search' | translate" [attr.aria-label]="'common.search' | translate" class="w-full" type="text" maxlength="255" [(ngModel)]="searchText" />
+          </nz-input-group>
+          <nz-select class="w-[140px] shrink-0" [nzPlaceHolder]="'common.sort' | translate" [attr.aria-label]="'common.sort' | translate" [(ngModel)]="sortOrder">
+            <nz-option [nzLabel]="'admin.movie.sortNewest' | translate" nzValue="newest"></nz-option>
+            <nz-option [nzLabel]="'admin.movie.sortOldest' | translate" nzValue="oldest"></nz-option>
+          </nz-select>
+        </div>
+      </div>
+
+      <!-- FULL-BLEED TABLE -->
+      <div class="overflow-x-auto">
+        <nz-table
+          class="admin-dense-table"
+          [nzData]="filteredVouchers()"
+          [nzPageSize]="pageSize"
+          nzShowPagination
+          [nzShowSizeChanger]="true"
+          [nzNoResult]="'voucher.empty' | translate"
+          (nzQueryParams)="onQueryParamsChange($event)"
+        >
+          <thead>
+            <tr>
+              @for (header of headerColumn; track header; let last = $last) {
+                <th [class.text-right]="last">{{ header | translate }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of filteredVouchers(); track item.id) {
+              <tr>
+                <td class="min-w-[220px]">
+                  <div class="font-medium text-[var(--color-surface)]" [title]="item.name">
+                    {{ item.name }}
+                  </div>
+                  <div class="font-mono text-xs text-[var(--color-muted)] mt-0.5">{{ item.code }}</div>
+                </td>
+                <td class="whitespace-nowrap tabular-nums text-[var(--color-text-secondary)]">
+                  {{ item.startAt | date: "dd/MM/yyyy" }} → {{ item.endAt | date: "dd/MM/yyyy" }}
+                </td>
+                <td class="whitespace-nowrap tabular-nums font-medium text-[var(--color-surface)]">
+                  @if (item.discountType === "PERCENT") {
+                    {{ item.discountValue }}%
+                    <div class="text-xs text-[var(--color-muted)] font-normal">
+                      {{ "voucher.max" | translate }}: {{ item.maxDiscountAmount | currencyFormat }}
+                    </div>
+                  } @else {
+                    {{ item.discountValue | currencyFormat }}
+                  }
+                </td>
+                <td class="min-w-[140px]">
+                  <div class="flex justify-between text-xs mb-1 tabular-nums">
+                    <span class="text-[var(--color-muted)]">{{ "voucher.used" | translate }}</span>
+                    <span class="font-medium text-[var(--color-surface)]">{{ item.quantityUsed || 0 }} / {{ item.quantityTotal || 0 }}</span>
+                  </div>
+                  <nz-progress
+                    [nzPercent]="(item.quantityTotal || 0) > 0 ? ((item.quantityUsed || 0) / item.quantityTotal) * 100 : 0"
+                    [nzShowInfo]="false"
+                    nzSize="small"
+                    [nzStrokeColor]="(item.quantityTotal || 0) > 0 && (item.quantityUsed || 0) / item.quantityTotal >= 1 ? chartColors.danger() : chartColors.primary()"
+                  ></nz-progress>
+                </td>
+                <td class="whitespace-nowrap text-[var(--color-text-secondary)]">
+                  {{ item.category === "SYSTEM" ? ("voucher.category.system" | translate) : ("voucher.category.campaign" | translate) }}
+                </td>
+                <td class="whitespace-nowrap">
+                  @let statusTag = item.status | voucherStatus;
+                  <nz-tag [nzColor]="statusTag.color" class="m-0">
+                    {{ statusTag.label | translate }}
+                  </nz-tag>
+                </td>
+                <td class="text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-0.5">
+                    @if (item.status === 'PENDING_APPROVAL' && canApprove()) {
+                      <button type="button" class="admin-action-btn" [attr.aria-label]="'voucher.approve' | translate" nz-tooltip [nzTooltipTitle]="'voucher.approve' | translate" (click)="onApprove(item.id)">
+                        <i-lucide name="check-circle-2" [size]="15" [strokeWidth]="1.75" class="text-success" aria-hidden="true" />
+                      </button>
+                    }
+                    <button type="button" class="admin-action-btn admin-action-btn-primary" [attr.aria-label]="'common.view' | translate" nz-tooltip [nzTooltipTitle]="'common.viewDetail' | translate" (click)="openModal('view', item.id)">
+                      <i-lucide name="eye" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+                    </button>
+                    <button type="button" class="admin-action-btn" [attr.aria-label]="'common.edit' | translate" nz-tooltip [nzTooltipTitle]="'common.edit' | translate" (click)="openModal('edit', item.id)">
+                      <i-lucide name="pencil" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+                    </button>
+                    <button type="button" class="admin-action-btn admin-action-btn-danger" [attr.aria-label]="'common.delete' | translate" nz-tooltip [nzTooltipTitle]="'common.delete' | translate" (click)="onDelete(item.id)">
+                      <i-lucide name="trash-2" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </nz-table>
+      </div>
+    </div>
+  </app-loading>
+
+  <app-admin-drawer-shell
+    [(visible)]="drawerVisible"
+    [title]="drawerTitle()"
+    [width]="600"
+    [saving]="voucherStore.saving()"
+    [readOnly]="drawerMode() === 'view'"
+    [dirty]="drawerDirty()"
+    (closed)="drawerDirty.set(false)"
+    (submitted)="submitDrawer()"
+  >
+    <app-voucher-form
+      [mode]="drawerMode()"
+      [voucherId]="drawerVoucherId()"
+      [active]="drawerVisible()"
+      (dirtyChange)="drawerDirty.set($event)"
+      (saved)="onDrawerSaved()"
+    />
+  </app-admin-drawer-shell>
+</div>

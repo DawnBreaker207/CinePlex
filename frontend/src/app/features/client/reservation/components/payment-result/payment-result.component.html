@@ -1,28 +1,90 @@
-<div class="flex h-screen w-screen justify-center items-center">
-  <nz-result
-    [nzStatus]="status()"
-    [nzTitle]="
-      status() === 'success'
-        ? ('Đơn đã thanh toán thành công' | translate)
-        : ('Thanh toán thất bại' | translate)
-    "
-    [nzSubTitle]="
-      status() === 'success'
-        ? ('Mã đơn ' | translate) +
-          reservationCode() +
-          (' đã được thanh toán thành công' | translate)
-        : errorMessage()
-    "
-  >
-    <div nz-result-extra>
-      <button nz-button nzType="primary" (click)="goHome()">
-        {{ "Về trang chủ" | translate }}
-      </button>
-      <div class="mt-4 flex justify-center items-center gap-2">
-        <p>
-          {{ "Tự động về trang chủ trong" | translate }} {{ countdown() }}...
-        </p>
+<div
+  class="min-h-[calc(100vh-4rem)] bg-transparent flex flex-col items-center justify-center px-4 py-12"
+>
+  <div class="mb-7 text-center">
+    @if (status() === "success") {
+      <div
+        class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success/12"
+      >
+        <nz-icon nzType="check" class="text-3xl text-success" aria-hidden="true" />
       </div>
+      <h1 class="mb-1.5 text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[var(--color-surface)]">
+        {{ "reservation.success" | translate }}
+      </h1>
+      <p class="text-sm text-[var(--color-muted)] m-0">
+        {{ "common.orderCode" | translate }} <span class="font-mono font-semibold text-[var(--color-surface)]">{{ reservationCode() }}</span>
+        {{ "reservation.confirmed" | translate }}
+      </p>
+    } @else {
+      <div
+        class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-danger/12"
+      >
+        <nz-icon nzType="close" class="text-3xl text-danger" aria-hidden="true" />
+      </div>
+      <h1 class="mb-1.5 text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[var(--color-surface)]">
+        {{ "reservation.paymentFailed" | translate }}
+      </h1>
+      <p class="text-sm text-[var(--color-muted)] m-0">{{ errorMessage() }}</p>
+    }
+  </div>
+
+  @if (status() === "success") {
+    <div class="mb-7 w-full max-w-md">
+      <app-ticket-stub
+        [title]="'CinePlex'"
+        [subtitle]="'reservation.validTicket' | translate"
+        [code]="reservationCode()"
+        [meta]="reservationMeta()"
+      />
     </div>
-  </nz-result>
+  }
+
+  <div class="flex w-full max-w-md flex-col gap-3">
+    @if (sessionExpired()) {
+      <button
+        nz-button
+        nzType="primary"
+        class="h-12 w-full rounded-full font-semibold"
+        (click)="goToLogin()"
+      >
+        {{ "header.login" | translate }}
+      </button>
+    } @else if (status() !== "success") {
+      <button
+        nz-button
+        nzType="primary"
+        class="h-12 w-full rounded-full font-semibold"
+        (click)="retryPayment()"
+      >
+        {{ "reservation.retry" | translate }}
+      </button>
+      <button
+        nz-button
+        nzType="default"
+        class="h-12 w-full rounded-full font-medium"
+        [nzLoading]="rechecking()"
+        (click)="recheck()"
+      >
+        {{ "reservation.recheck" | translate }}
+      </button>
+    }
+    <button nz-button class="h-12 w-full rounded-full font-medium" (click)="goHome()">
+      {{ "reservation.backHome" | translate }}
+    </button>
+    @if (status() === "success" && autoRedirect()) {
+      <p class="text-center text-xs text-[var(--color-muted)]">
+        <span aria-live="polite" class="tabular-nums"
+          >{{ "reservation.autoRedirect" | translate }} {{ countdown() }}s</span
+        >
+        <button
+          nz-button
+          nzType="link"
+          (click)="cancelAutoRedirect()"
+          class="min-h-10"
+        >
+          {{ "reservation.cancelAuto" | translate }}
+        </button>
+      </p>
+    }
+  </div>
 </div>

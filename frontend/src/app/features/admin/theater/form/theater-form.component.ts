@@ -1,166 +1,163 @@
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import {
-  FormBuilder,
+  Component,
+  effect,
+  inject,
+  Injector,
+  input,
+  OnInit,
+  output,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DestroyRef } from '@angular/core';
+import {
+  FormControl,
   FormGroup,
   FormsModule,
+  NonNullableFormBuilder,
   ReactiveFormsModule,
+  Validators,
 } from '@angular/forms';
-import { NzModalRef } from 'ng-zorro-antd/modal';
-import { filter, Subject, take, takeUntil } from 'rxjs';
+import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputDirective } from 'ng-zorro-antd/input';
-import { NzColDirective, NzRowDirective } from 'ng-zorro-antd/grid';
-import {
-  NzFormControlComponent,
-  NzFormDirective,
-  NzFormLabelComponent,
-} from 'ng-zorro-antd/form';
-import { Store } from '@ngrx/store';
-import { Actions, ofType } from '@ngrx/effects';
 import { NzOptionComponent, NzSelectComponent } from 'ng-zorro-antd/select';
-import { TheaterActions } from '@domain/theater/data-access/theater.actions';
-import { selectTheaterById } from '@domain/theater/data-access/theater.selectors';
-import { Theater } from '@domain/theater/models/theater.model';
+import { TheaterStore } from '@domain/theater/data-access/theater.store';
+import { Theater, TheaterRequest } from '@domain/theater/models/theater.model';
 import { TranslatePipe } from '@ngx-translate/core';
+import {
+  disableForm,
+  markFormTouched,
+  watchSaveState,
+} from '@shared/utils/form-utils';
 
 @Component({
   selector: 'app-theater-form',
   imports: [
     FormsModule,
-    NzColDirective,
-    NzFormControlComponent,
-    NzFormDirective,
-    NzFormLabelComponent,
+    NzFormModule,
     NzInputDirective,
-    NzRowDirective,
     ReactiveFormsModule,
     NzOptionComponent,
     NzSelectComponent,
     TranslatePipe,
   ],
   templateUrl: './theater-form.component.html',
-  styleUrl: './theater-form.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class FormTheaterComponent implements OnInit, OnDestroy {
-  mode: 'add' | 'edit' | 'view' = 'add';
-  theaterId!: number;
-  form!: FormGroup;
-  private fb = inject(FormBuilder);
-  private modelRef = inject(NzModalRef);
-  private store = inject(Store);
-  private actions$ = inject(Actions);
+export class FormTheaterComponent implements OnInit {
+  readonly submitting = signal(false);
+  readonly mode = input<'add' | 'edit' | 'view'>('add');
+  readonly theaterId = input<number | null>(null);
+  readonly active = input<boolean>(true);
 
-  private initialForm: any = null;
-  destroy$: Subject<void> = new Subject<void>();
+  readonly saved = output<void>();
+  readonly dirtyChange = output<boolean>();
+
+  form!: FormGroup<{
+    id: FormControl<string>;
+    name: FormControl<string>;
+    location: FormControl<string>;
+    capacity: FormControl<number | null>;
+  }>;
+
+  private fb = inject(NonNullableFormBuilder);
+  private theaterStore = inject(TheaterStore);
+  private injector = inject(Injector);
+  private destroyRef = inject(DestroyRef);
+  private patchedId: number | null = null;
 
   ngOnInit() {
     this.initForm();
 
-    const { mode, id } = this.modelRef.getConfig().nzData;
+    watchSaveState(
+      this.injector,
+      this.theaterStore.saving,
+      this.theaterStore.error,
+      () => {
+        if (!this.submitting()) return;
+        this.submitting.set(false);
+        this.form.markAsPristine();
+        this.dirtyChange.emit(false);
+        this.saved.emit();
+      },
+      () => {
+        if (!this.submitting()) return;
+        this.submitting.set(false);
+      },
+    );
 
-    this.mode = mode;
-    this.theaterId = id;
-    if (this.mode !== 'add' && this.theaterId) {
-      this.store.dispatch(
-        TheaterActions.loadTheater({ id: this.theaterId as number }),
-      );
-      this.store
-        .select(selectTheaterById(this.theaterId))
-        .pipe(
-          filter(
-            (theater) => theater !== null && theater.id === this.theaterId,
-          ),
-          take(1),
-          takeUntil(this.destroy$),
-        )
-        .subscribe((theater) => {
-          if (theater) {
-            this.patchFormValue(theater);
-            this.initialForm = this.form.value;
-            if (this.mode === 'view') {
-              this.disableForm();
-            }
-          } else {
-            this.initialForm = this.form.value;
+    effect(
+      () => {
+        if (!this.active()) return;
+        const mode = this.mode();
+        const id = this.theaterId();
+        this.form.enable({ emitEvent: false });
+        if (mode === 'add') {
+          this.patchedId = null;
+          this.form.reset({ id: '', name: '', location: '', capacity: null }, { emitEvent: false });
+          this.form.markAsPristine();
+          this.dirtyChange.emit(false);
+        } else if (id) {
+          this.theaterStore.loadTheater(id);
+        }
+      },
+      { injector: this.injector },
+    );
+
+    effect(
+      () => {
+        const mode = this.mode();
+        const id = this.theaterId();
+        const theater = this.theaterStore.selectedTheater();
+        if (mode !== 'add' && id && theater && theater.id === id && this.patchedId !== id) {
+          this.patchedId = id;
+          this.patchFormValue(theater);
+          this.form.markAsPristine();
+          this.dirtyChange.emit(false);
+          if (mode === 'view') {
+            disableForm(this.form);
           }
-        });
-    }
-  }
-
-  private disableForm() {
-    Object.keys(this.form.controls).forEach((key) => {
-      this.form.get(key)?.disable();
-    });
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   initForm() {
     this.form = this.fb.group({
       id: [''],
-      name: [''],
-      location: [''],
-      capacity: [''],
+      name: ['', Validators.required],
+      location: ['', Validators.required],
+      capacity: [null as number | null, [Validators.required, Validators.min(1)]],
+    });
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.form.dirty) this.dirtyChange.emit(true);
     });
   }
 
   private patchFormValue(theater: Theater) {
     this.form.patchValue({
       name: theater.name,
-      location: theater.name,
+      location: theater.location,
       capacity: theater.capacity,
     });
   }
 
-  hasData(): boolean {
-    return Object.values(this.form.value).some(
-      (v) => v !== null && v !== '' && !(Array.isArray(v) && v.length === 0),
-    );
-  }
-
   submit() {
-    if (this.form.valid) {
-      const theaterData = this.form.value;
-      if (this.mode === 'edit') {
-        this.store.dispatch(
-          TheaterActions.updateTheater({
-            id: this.theaterId as number,
-            theater: theaterData,
-          }),
-        );
-      } else if (this.mode === 'add') {
-        this.store.dispatch(
-          TheaterActions.createTheater({ theater: theaterData }),
-        );
-      }
-
-      this.actions$
-        .pipe(
-          ofType(
-            TheaterActions.createTheaterSuccess,
-            TheaterActions.updateTheaterSuccess,
-          ),
-          take(1),
-          takeUntil(this.destroy$),
-        )
-        .subscribe(() => {
-          this.modelRef.close();
-        });
-
-      this.actions$
-        .pipe(
-          ofType(
-            TheaterActions.createTheaterFailed,
-            TheaterActions.updateTheaterFailed,
-          ),
-          take(1),
-          takeUntil(this.destroy$),
-        )
-        .subscribe(({ error }) => {
-          console.error('Save theater failed', error);
-        });
+    if (this.mode() === 'view') return;
+    if (!this.form.valid || this.submitting()) {
+      markFormTouched(this.form);
+      return;
     }
-  }
 
-  ngOnDestroy() {
-    this.destroy$.next();
-    this.destroy$.complete();
+    this.submitting.set(true);
+    const theaterData = this.form.getRawValue() as TheaterRequest;
+    const id = this.theaterId();
+    if (this.mode() === 'edit' && id) {
+      this.theaterStore.updateTheater({ id, theater: theaterData as Theater });
+    } else if (this.mode() === 'add') {
+      this.theaterStore.createTheater(theaterData);
+    }
   }
 }

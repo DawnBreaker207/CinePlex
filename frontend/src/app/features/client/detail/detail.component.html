@@ -1,263 +1,72 @@
 @if (movie(); as movie) {
-  <div class="min-h-screen bg-[#0f172a] text-white font-sans pb-20">
-    <!-- HERO SECTION -->
-    <div class="relative w-full h-[600px] overflow-hidden group">
-      <!-- Backdrop Image -->
-      <div
-        class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-        [style.backgroundImage]="'url(' + movie.backdrop + ')'"
-      ></div>
-      <div
-        class="absolute inset-0 bg-gradient-to-t from-[#0f172a] via-[#0f172a]/80 to-transparent"
-      ></div>
+  <div class="min-h-screen bg-transparent pb-20 text-neutral-900 dark:text-neutral-100">
+    <!-- HERO HEADER -->
+    <app-detail-header [movie]="movie" (bookNow)="scrollToShowtimes()" />
 
-      <!--  Content  -->
-      <div
-        class="relative container mx-auto px-4 h-full flex items-end pb-12 gap-8"
-      >
-        <!--  Poster  -->
-        <div
-          class="hidden md:block w-64 rounded-xl overflow-hidden shadow-2xl border-2 border-white/10 shrink-0 transform translate-y-16"
-        >
-          <img
-            [src]="movie.poster"
-            [alt]="movie.title"
-            class="w-full h-full object-cover"
-          />
-        </div>
+    <!-- MAIN DETAIL CONTENT (7xl wide) -->
+    <div class="mx-auto mt-8 flex max-w-7xl flex-col gap-8 px-4 sm:px-6 lg:px-8">
+      <!-- SHOWTIMES SECTION -->
+      <app-showtime-section
+        #showtimesSection
+        [dates]="dates()"
+        [selectedDate]="selectedDate()"
+        [cinemas]="showtimes()"
+        (dateChange)="selectDate($event)"
+        (showtimeSelect)="bookShowtime($event)"
+      />
 
-        <!--   Info  -->
-        <div class="flex-1 mb-4">
-          <div class="flex items-center gap-3 mb-2">
-            <span class="text-gray-300 text-sm">{{
-              movie.releaseDate | date: "dd/MM/yyy"
-            }}</span>
-            <span class="text-gray-300 text-sm"
-              >• {{ movie.duration }} phút</span
-            >
-          </div>
-
-          <h1
-            class="text-4xl md:text-6xl font-extrabold text-white! mb-2 leading-tight"
-          >
-            {{ movie.title }}
-          </h1>
-          <p class="text-xl text-gray-400 italic md-4">
-            {{ movie.originalTitle }}
-          </p>
-
-          <!--    Genres  -->
-          <div class="flex items-center gap-6 mb-6">
-            <div class="flex gap-2">
-              @for (genre of movie.genres; track genre) {
-                <nz-tag
-                  [nzColor]="'transparent'"
-                  class="border border-gray-500 text-gray-300 rounded-full px-3"
-                >
-                  {{ genre }}
-                </nz-tag>
-              }
-            </div>
-          </div>
-
-          <!--  Action Buttons    -->
-          <div class="flex gap-4">
-            <button
-              nz-button
-              nzType="primary"
-              nzSize="large"
-              class="bg-red-600 border-none hover:bg-red-700 font-bold! px-8 rounded-full shadow-lg shadow-red-600/30"
-            >
-              {{ "Đặt vé ngay" | translate }}
-            </button>
-
-            <button
-              nz-button
-              nzType="default"
-              nzSize="large"
-              class="bg-white/10 border-white/20 text-white hover:bg-white/20 backdrop-blur-md rounded-full px-6"
-            >
-              <nz-icon nzType="play-circle" nzTheme="fill" class="mr-2" />
-              {{ "Xem Trailer" | translate }}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- MAIN CONTENT & SIDEBAR -->
-    <div class="container mx-auto px-4 mt-20 flex flex-col lg:flex-row gap-10">
-      <!-- LEFT COLUMN -->
-      <div class="w-full lg:w-full space-y-8">
-        <!--  Showtime Section  -->
-        <div
-          class="bg-[#1e293b] rounded-2xl p-6 shadow-xl border border-white/5"
-        >
-          <h2
-            class="text-2xl font-bold mb-6 border-l-4 border-red-500 pl-3 text-white!"
-          >
-            {{ "Lịch Chiếu" | translate }}
-          </h2>
-
-          <!-- Date Selector -->
-          <div class="flex gap-3 overflow-x-auto pb-4 mb-6 scrollbar-hide">
-            @for (date of dates(); track date) {
-              <div
-                (click)="selectDate(date)"
-                (keyup)="selectDate(date)"
-                tabindex="0"
-                role="button"
-                class="cursor-pointer min-w-[80px] flex flex-col items-center justify-center p-3 rounded-xl border transition-all duration-300"
-                [ngClass]="
-                  (selectedDate() | date: 'ddMMyy') === (date | date: 'ddMMyy')
-                    ? 'bg-red-600 border-red-600 text-white shadow-lg scale-105'
-                    : 'bg-[#0f172a] border-gray-700 text-gray-400 hover:border-gray-500'
-                "
-              >
-                <span class="text-sm">{{ date | date: "EEE" }}</span>
-                <span class="text-2xl font-bold">{{ date | date: "dd" }}</span>
-              </div>
-            }
-          </div>
-
-          <!-- Cinema List & Times -->
-          <div class="space-y-4">
-            @for (cinema of showtimes(); track cinema.id) {
-              <div
-                class="bg-[#0f172a]/50 p-4 rounded-xl border border-white/5 hover:border-white/10 transition"
-              >
-                <div class="flex flex-wrap gap-3">
-                  @for (show of cinema.showtimes; track show.time) {
-                    <div
-                      class="group cursor-pointer relative bg-[#1e293b] border border-gray-600 hover:border-red-500 rounded-lg p-3 w-[110px] text-center transition-all overflow-hidden"
-                    >
-                      <div
-                        class="text-lg font-bold text-white group-hover:text-red-400"
-                      >
-                        {{ show.time }}
-                      </div>
-                      <!-- Seat Available -->
-                      <div class="flex items-center gap-1.5 mt-1">
-                        <div class="w-1.5 h-1.5 rounded-full"></div>
-                        <span
-                          class="text-[10px] font-medium group-hover:text-red-400"
-                        >
-                          {{
-                            show.availableSeats > 0
-                              ? show.availableSeats + ("ghế trống" | translate)
-                              : ("Hết vé" | translate)
-                          }}
-                        </span>
-                      </div>
-                    </div>
-                  }
-                </div>
-              </div>
-            } @empty {
-              <div
-                class="flex flex-col items-center justify-center py-20 bg-[#1e293b]/20 rounded-3xl border-2 border-dashed border-white/5"
-              >
-                <nz-icon
-                  nzType="calendar"
-                  class="text-5xl text-gray-600 mb-4"
-                ></nz-icon>
-                <p class="text-gray-500 text-lg">
-                  {{
-                    "Hôm nay không có suất chiếu nào cho phim này" | translate
-                  }}
-                </p>
-                <button
-                  nz-button
-                  nzType="link"
-                  (click)="selectDate(dates()[0])"
-                  class="text-red-500"
-                >
-                  {{ "Xem lịch ngày khác" | translate }}
-                </button>
-              </div>
-            }
-          </div>
-        </div>
-        <!--  Detail Info  -->
-        <div
-          class="bg-[#1e293b] rounded-2xl p-6 shadow-xl border border-white/5"
-        >
-          <nz-tabset [nzTabBarGutter]="20" nzType="card" class="custom-tabs">
-            <!--  Content -->
-            <nz-tab nzTitle="Nội dung phim">
-              <p class="text-gray-300 leading-relaxed text-lg">
+      <!-- MOVIE SYNOPSIS & REVIEWS TABS (open canvas, hairline divider) -->
+      <div class="border-t border-[var(--color-border)] pt-6">
+        <nz-tabs [nzTabBarGutter]="28" nzType="line" class="cinema-tabs">
+          <!-- TAB 1: NỘI DUNG PHIM -->
+          <nz-tab [nzTitle]="'detail.movieContent' | translate">
+            <div class="py-4 space-y-6">
+              <p class="text-sm sm:text-base leading-relaxed text-[var(--color-text-secondary)]">
                 {{ movie.overview }}
               </p>
-              <div class="mt-6 grid grid-cols-2 gap-4 text-sm text-gray-400">
+
+              <!-- Clean open metadata row -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-[var(--color-border)] text-sm">
                 <div>
-                  <strong>{{ "Khởi chiếu:" | translate }}</strong>
-                  <span class="text-white ml-2">
+                  <span class="block text-xs font-medium text-[var(--color-muted)] mb-1">
+                    {{ "detail.premiere" | translate }}
+                  </span>
+                  <span class="text-base font-semibold tabular-nums text-[var(--color-surface)]">
                     {{ movie.releaseDate | date: "dd/MM/yyyy" }}
                   </span>
                 </div>
-                <div>
-                  <strong>{{ "Quốc gia:" | translate }}</strong>
-                  <span class="text-white ml-2">
-                    {{ movie.country }}
-                  </span>
-                </div>
-                <div>
-                  <strong>{{ "Ngôn ngữ" | translate }}</strong>
-                  <span class="text-white ml-2">
-                    {{ movie.language }}
-                  </span>
-                </div>
-              </div>
-            </nz-tab>
-            <!--  Review  -->
-            <nz-tab
-              [nzTitle]="('Đánh giá' | translate) + ' (' + reviews.length + ')'"
-            >
-              <div class="space-y-6">
-                @for (review of reviews; track review.user) {
-                  <div
-                    class="flex gap-4 border-b border-gray-700 pb-4 last:border-0"
-                  >
-                    <nz-avatar
-                      [nzSrc]="review.avatar"
-                      nzSize="large"
-                    ></nz-avatar>
-                    <div>
-                      <div class="flex items-center gap-2 mb-1">
-                        <span class="font-bold text-white">{{
-                          review.user
-                        }}</span>
-                        <nz-rate
-                          [ngModel]="review.rating"
-                          nzDisabled
-                          class="text-xs"
-                        ></nz-rate>
-                      </div>
-                      <p class="text-gray-300 text-sm">{{ review.comment }}</p>
-                      <span class="text-xs text-gray-500 mt-1 block">{{
-                        review.date
-                      }}</span>
-                    </div>
-                  </div>
-                }
-                <button
-                  nz-button
-                  nzBlock
-                  nzType="dashed"
-                  class="text-gray-400 hover:text-white border-gray-600"
-                >
-                  {{ "Viết đánh giá của bạn" | translate }}
-                </button>
-              </div>
-            </nz-tab>
-          </nz-tabset>
-        </div>
-      </div>
 
-      <!-- RIGHT COLUMN -->
-      <!--      <div class="w-full lg:w-[30%] space-y-8"></div>-->
+                <div>
+                  <span class="block text-xs font-medium text-[var(--color-muted)] mb-1">
+                    {{ "detail.country" | translate }}
+                  </span>
+                  <span class="text-base font-semibold text-[var(--color-surface)]">
+                    {{ movie.country || "—" }}
+                  </span>
+                </div>
+
+                <div>
+                  <span class="block text-xs font-medium text-[var(--color-muted)] mb-1">
+                    {{ "common.language" | translate }}
+                  </span>
+                  <span class="text-base font-semibold text-[var(--color-surface)]">
+                    {{ movie.language || "—" }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </nz-tab>
+
+          <!-- TAB 2: ĐÁNH GIÁ XÁC THỰC -->
+          <nz-tab [nzTitle]="'common.rating' | translate">
+            <app-movie-reviews-panel [movieId]="movie.id" />
+          </nz-tab>
+        </nz-tabs>
+      </div>
     </div>
   </div>
 } @else {
-  <app-loading />
+  <div class="min-h-screen flex items-center justify-center">
+    <app-loading />
+  </div>
 }

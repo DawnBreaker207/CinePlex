@@ -1,59 +1,31 @@
-# Frontend
+# CinePlex Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.1.4.
+> Angular 20 Zoneless SPA for customer booking and cinema administration; see [../README.md](../README.md) for full repository setup.
 
-## Development server
-
-To start a local development server, run:
+## Commands
 
 ```bash
-ng serve
+npm start                                           # Dev server at http://localhost:4200
+npm run lint                                        # ESLint check
+npm run build                                       # Production bundle in dist/
+npx ng test --watch=false --browsers=ChromeHeadless # Karma / Jasmine unit tests
+npx playwright test                                 # Playwright E2E suite
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Component Standard (10-Point Checklist)
 
-## Code scaffolding
+1. Template contains bindings, `@if`/`@for`, and event handlers only (no business logic or service calls).
+2. `ChangeDetectionStrategy.OnPush` on every component.
+3. Signal-based `input()` / `output()` / `model()` instead of `@Input` / `@Output` decorators.
+4. Zero `any` types.
+5. Zero bare `.subscribe()` calls (use `takeUntilDestroyed()` or `rxMethod`).
+6. Zero business logic inside components (delegate to `signalStore`, services, or pure helpers).
+7. Every event handler is concise (`<= 3` lines: validate -> `store.method()` / `output.emit()`).
+8. `ngOnInit` is `<= 2` lines (store initialization / param reading only).
+9. Component TypeScript file stays concise (`<= 350` lines).
+10. Clear input -> display -> output flow without inspecting store internals.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## References
 
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- [../docs/agent/rules/frontend.md](../docs/agent/rules/frontend.md) — Frontend agent architecture & coding rules
+- [../docs/design/design-system.md](../docs/design/design-system.md) — Design tokens, typography, and component specs

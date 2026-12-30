@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { catchError, map, Observable, throwError } from 'rxjs';
 import { environment } from '@env/environment';
-import { ApiRes, ResponsePage } from '@core/models/common.model';
+import { ApiRes, FilterDate, FilterSort, ResponsePage } from '@core/models/common.model';
 import {
   Showtime,
   ShowtimeRequest,
@@ -26,7 +26,7 @@ export class ShowtimeService {
       );
   }
 
-  getShowtimeByMovie(movieId: number, query?: any) {
+  getShowtimeByMovie(movieId: number, query?: FilterSort & FilterDate) {
     let params = new HttpParams();
     if (query) {
       Object.entries(query).forEach(([key, value]) => {
@@ -45,7 +45,7 @@ export class ShowtimeService {
       );
   }
 
-  getShowtimeByTheater(theaterId: number, query?: any) {
+  getShowtimeByTheater(theaterId: number, query?: FilterSort & FilterDate) {
     let params = new HttpParams();
     if (query) {
       Object.entries(query).forEach(([key, value]) => {
@@ -115,9 +115,17 @@ export class ShowtimeService {
       .delete<void>(`${this.URL_SHOWTIME}/${id}`)
       .pipe(catchError(this.handleError<void>('showtime')));
   }
-  private handleError<T>(operation = 'operation') {
-    return (error: any): Observable<T> => {
-      console.log(`${operation} failed: ${error}`);
+
+  cancelShowtime(id: number, reason: string) {
+    return this.http
+      .post<ApiRes<string>>(`${this.URL_SHOWTIME}/${id}/cancel`, { reason })
+      .pipe(
+        map((res) => res.data),
+        catchError(this.handleError<string>('cancelShowtime')),
+      );
+  }
+  private handleError<T>(_operation = 'operation') {
+    return (error: unknown): Observable<T> => {
       return throwError(() => error);
     };
   }

@@ -1,0 +1,311 @@
+<div class="admin-page space-y-4">
+  <!-- Sticky Top Action Bar (Sub-route instead of 900px modal) -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--color-border)]">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button
+        type="button"
+        class="admin-action-btn shrink-0"
+        [attr.aria-label]="'common.back' | translate"
+        (click)="goBack()"
+      >
+        <i-lucide name="arrow-left" [size]="16" [strokeWidth]="1.75" aria-hidden="true" />
+      </button>
+      <div class="min-w-0">
+        <h1 class="text-lg font-semibold text-[var(--color-surface)] m-0 truncate">
+          {{
+            (mode === 'add'
+              ? 'movie.form.newTitle'
+              : mode === 'edit'
+                ? 'movie.form.editTitle'
+                : 'common.viewDetail') | translate
+          }}
+        </h1>
+        @if (form.get('filmId')?.value || form.get('imdbId')?.value) {
+          <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+            @if (form.get('filmId')?.value) {
+              <span class="font-mono text-xs px-1.5 py-0.5 rounded-[4px] bg-[var(--color-surface-elevated)] border border-[var(--color-border)] text-[var(--color-text-secondary)]">
+                TMDB #{{ form.get('filmId')?.value }}
+              </span>
+            }
+            @if (form.get('imdbId')?.value) {
+              <span class="font-mono text-xs px-1.5 py-0.5 rounded-[4px] bg-[var(--color-surface-elevated)] border border-[var(--color-border)] text-[var(--color-text-secondary)]">
+                IMDb {{ form.get('imdbId')?.value }}
+              </span>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0 flex-wrap">
+      @if (mode !== 'view') {
+        <button
+          type="button"
+          nz-button
+          nzType="default"
+          class="h-8 px-3 text-xs font-medium inline-flex items-center gap-1.5"
+          (click)="showTmdbPanel.set(!showTmdbPanel())"
+        >
+          <i-lucide name="cloud-download" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+          <span>{{ "admin.movie.form.autoFill" | translate }}</span>
+        </button>
+        <button
+          type="button"
+          nz-button
+          nzType="default"
+          class="h-8 px-3.5 text-xs font-medium"
+          (click)="goBack()"
+        >
+          {{ "common.cancel" | translate }}
+        </button>
+        <button
+          type="button"
+          nz-button
+          nzType="primary"
+          class="h-8 px-4 text-xs font-semibold inline-flex items-center gap-1.5"
+          [nzLoading]="saving() || submitting()"
+          [disabled]="saving() || submitting()"
+          (click)="submit()"
+        >
+          <i-lucide name="save" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+          <span>{{ "common.save" | translate }}</span>
+        </button>
+      } @else {
+        <button
+          type="button"
+          nz-button
+          nzType="primary"
+          class="h-8 px-4 text-xs font-semibold inline-flex items-center gap-1.5"
+          (click)="switchToEdit()"
+        >
+          <i-lucide name="pencil" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+          <span>{{ "common.edit" | translate }}</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Inline Collapsible TMDB Search Panel (NO nested modal!) -->
+  @if (showTmdbPanel() && mode !== 'view') {
+    <div class="bg-surface-card rounded-[6px] border border-[var(--color-border)] p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--color-border)]">
+        <span class="text-sm font-semibold text-[var(--color-surface)]">
+          {{ "admin.movie.api.title" | translate }}
+        </span>
+        <button
+          type="button"
+          class="admin-action-btn"
+          [attr.aria-label]="'common.cancel' | translate"
+          (click)="showTmdbPanel.set(false)"
+        >
+          <i-lucide name="x" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+        </button>
+      </div>
+      <app-movie-form-api
+        (languageChanged)="tmdbLanguage.set($event)"
+        (movieSelected)="onTmdbMovieSelected($event)"
+      />
+    </div>
+  }
+
+  @if (error(); as currentError) {
+    <nz-alert nzType="error" [nzMessage]="currentError" nzShowIcon nzCloseable></nz-alert>
+  }
+
+  <nz-spin [nzSpinning]="loading() || saving()">
+    <form nz-form nzLayout="vertical" [formGroup]="form" class="w-full" (ngSubmit)="submit()">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- LEFT COLUMN: Primary Fields -->
+        <div class="lg:col-span-8 bg-surface-card rounded-[6px] border border-[var(--color-border)] p-5 space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <nz-form-item class="mb-0">
+              <nz-form-label nzRequired>{{ "admin.movie.form.title" | translate }}</nz-form-label>
+              <nz-form-control [nzErrorTip]="'common.required' | translate">
+                <input
+                  nz-input
+                  formControlName="title"
+                  [placeholder]="'admin.movie.form.name' | translate"
+                  [readOnly]="mode === 'view'"
+                  maxlength="255"
+                />
+              </nz-form-control>
+            </nz-form-item>
+
+            <nz-form-item class="mb-0">
+              <nz-form-label nzRequired>{{ "admin.movie.form.originalName" | translate }}</nz-form-label>
+              <nz-form-control [nzErrorTip]="'admin.movie.form.originalTitlePlaceholder' | translate">
+                <input
+                  nz-input
+                  formControlName="originalTitle"
+                  [placeholder]="'admin.movie.form.originalTitle' | translate"
+                  [readOnly]="mode === 'view'"
+                  maxlength="255"
+                />
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[var(--color-border)]">
+            <nz-form-item class="mb-0">
+              <nz-form-label nzRequired>{{ "admin.movie.form.durationMinutes" | translate }}</nz-form-label>
+              <nz-form-control [nzErrorTip]="'admin.movie.form.durationPlaceholder' | translate">
+                <input
+                  type="number"
+                  nz-input
+                  formControlName="duration"
+                  [placeholder]="'admin.movie.form.durationExample' | translate"
+                  [readOnly]="mode === 'view'"
+                />
+              </nz-form-control>
+            </nz-form-item>
+
+            <nz-form-item class="mb-0">
+              <nz-form-label nzRequired>{{ "common.releaseDate" | translate }}</nz-form-label>
+              <nz-form-control [nzErrorTip]="'admin.movie.form.releaseDatePlaceholder' | translate">
+                <nz-date-picker
+                  formControlName="releaseDate"
+                  class="w-full"
+                  [nzDisabled]="mode === 'view'"
+                ></nz-date-picker>
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <nz-form-item class="mb-0">
+              <nz-form-label nzRequired>{{ "common.language" | translate }}</nz-form-label>
+              <nz-form-control [nzErrorTip]="'admin.movie.form.languagePlaceholder' | translate">
+                <nz-select
+                  formControlName="language"
+                  [nzPlaceHolder]="'admin.movie.form.selectLanguage' | translate"
+                  [nzDisabled]="mode === 'view'"
+                  class="w-full"
+                >
+                  <nz-option [nzLabel]="'common.langEnglish' | translate" nzValue="en"></nz-option>
+                  <nz-option [nzLabel]="'common.langVietnamese' | translate" nzValue="vi"></nz-option>
+                </nz-select>
+              </nz-form-control>
+            </nz-form-item>
+
+            <nz-form-item class="mb-0">
+              <nz-form-label nzRequired>{{ "common.country" | translate }}</nz-form-label>
+              <nz-form-control [nzErrorTip]="'admin.movie.form.countryPlaceholder' | translate">
+                <nz-select
+                  formControlName="country"
+                  [nzPlaceHolder]="'admin.movie.form.selectCountry' | translate"
+                  [nzDisabled]="mode === 'view'"
+                  class="w-full"
+                >
+                  <nz-option [nzLabel]="'common.countryUS' | translate" nzValue="US"></nz-option>
+                  <nz-option [nzLabel]="'common.countryVN' | translate" nzValue="VI"></nz-option>
+                </nz-select>
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+
+          <nz-form-item class="mb-0">
+            <nz-form-label nzRequired>{{ "common.genre" | translate }}</nz-form-label>
+            <nz-form-control [nzErrorTip]="'admin.movie.form.genrePlaceholder' | translate">
+              <nz-select
+                formControlName="genres"
+                nzMode="tags"
+                [nzPlaceHolder]="'admin.movie.form.typeAndEnter' | translate"
+                [nzDisabled]="mode === 'view'"
+                class="w-full"
+              ></nz-select>
+            </nz-form-control>
+          </nz-form-item>
+
+          <nz-form-item class="mb-0">
+            <nz-form-label nzRequired>{{ "admin.movie.form.backdrop" | translate }}</nz-form-label>
+            <nz-form-control [nzErrorTip]="'admin.movie.form.backdropPlaceholder' | translate">
+              <input
+                type="text"
+                nz-input
+                formControlName="backdrop"
+                [placeholder]="'admin.movie.form.tmdbExample' | translate"
+                [readOnly]="mode === 'view'"
+                maxlength="500"
+              />
+            </nz-form-control>
+          </nz-form-item>
+
+          <nz-form-item class="mb-0">
+            <nz-form-label nzRequired>{{ "common.description" | translate }}</nz-form-label>
+            <nz-form-control [nzErrorTip]="'admin.movie.form.descriptionPlaceholder' | translate">
+              <textarea
+                nz-input
+                formControlName="overview"
+                [nzAutosize]="{ minRows: 5, maxRows: 10 }"
+                class="resize-none"
+                [placeholder]="'admin.movie.form.summaryPlaceholder' | translate"
+                [readOnly]="mode === 'view'"
+                maxlength="2000"
+              ></textarea>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <!-- RIGHT COLUMN: Poster -->
+        <div class="lg:col-span-4 bg-surface-card rounded-[6px] border border-[var(--color-border)] p-4 space-y-3">
+          <nz-form-item class="mb-0">
+            <nz-form-label nzRequired>{{ "admin.movie.form.posterUrl" | translate }}</nz-form-label>
+            <nz-form-control [nzErrorTip]="'common.required' | translate">
+              <input
+                nz-input
+                formControlName="poster"
+                [placeholder]="'admin.movie.form.tmdbExample' | translate"
+                [readOnly]="mode === 'view'"
+                maxlength="500"
+              />
+              @if (mode !== 'view') {
+                <div class="mt-2 flex items-center gap-2">
+                  <input
+                    #posterFile
+                    type="file"
+                    accept="image/*"
+                    class="hidden"
+                    (change)="onPosterFile($event)"
+                  />
+                  <button
+                    nz-button
+                    type="button"
+                    nzType="default"
+                    class="h-8 px-3 text-xs inline-flex items-center gap-1.5"
+                    [nzLoading]="uploading()"
+                    (click)="posterFile.click()"
+                  >
+                    <i-lucide name="upload" [size]="13" [strokeWidth]="1.75" aria-hidden="true" />
+                    <span>{{ "common.upload" | translate }}</span>
+                  </button>
+                </div>
+              }
+            </nz-form-control>
+          </nz-form-item>
+
+          <div class="w-full aspect-[2/3] bg-[var(--color-surface-elevated)] rounded-[6px] border border-dashed border-[var(--color-border)] overflow-hidden flex items-center justify-center">
+            @if (form.get("poster")?.value && !posterBroken()) {
+              <img
+                [src]="form.get('poster')?.value"
+                (error)="posterBroken.set(true)"
+                loading="lazy"
+                class="w-full h-full object-cover"
+                [alt]="'common.poster' | translate"
+              />
+            } @else if (form.get("poster")?.value) {
+              <div class="flex flex-col items-center justify-center text-[var(--color-muted)] gap-1.5">
+                <i-lucide name="frown" [size]="24" [strokeWidth]="1.5" aria-hidden="true" />
+                <span class="text-xs font-medium">{{ "common.imageNotFound" | translate }}</span>
+              </div>
+            } @else {
+              <div class="flex flex-col items-center justify-center text-[var(--color-muted)] gap-1.5">
+                <i-lucide name="image" [size]="28" [strokeWidth]="1.5" class="opacity-60" aria-hidden="true" />
+                <span class="text-xs font-medium">{{ "common.noPoster" | translate }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </form>
+  </nz-spin>
+</div>

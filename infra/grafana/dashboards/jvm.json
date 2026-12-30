@@ -1,0 +1,9 @@
+{
+  "title": "CinePlex — JVM & GC",
+  "uid": "cineplex-jvm",
+  "schemaVersion": 39,
+  "panels": [
+    { "type": "timeseries", "title": "JVM Heap Used vs Max", "targets": [{ "expr": "sum(jvm_memory_used_bytes{area=\"heap\"})" }, { "expr": "sum(jvm_memory_max_bytes{area=\"heap\"})" }] },
+    { "type": "timeseries", "title": "Live Threads", "targets": [{ "expr": "jvm_threads_live_threads" }] }
+  ]
+}

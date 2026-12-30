@@ -1,0 +1,115 @@
+<div class="admin-page space-y-5">
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <div>
+      <div class="flex items-baseline gap-2.5 flex-wrap">
+        <h1 class="m-0">{{ 'admin.combo.manage' | translate }}</h1>
+        <span class="text-sm font-medium text-[var(--color-muted)] tabular-nums">{{ store.combos().length }}</span>
+      </div>
+      <p class="mt-1 mb-0 text-sm text-[var(--color-muted)]">{{ 'admin.combo.subtitle' | translate }}</p>
+    </div>
+    <button nz-button nzType="primary" class="inline-flex items-center gap-1.5 shrink-0" (click)="openCreate()">
+      <i-lucide name="plus" [size]="15" [strokeWidth]="2" aria-hidden="true" />
+      <span>{{ 'admin.combo.addNew' | translate }}</span>
+    </button>
+  </div>
+
+  <app-async-view
+    [loading]="store.isLoading()"
+    [error]="store.error()"
+    [empty]="!store.isLoading() && !store.error() && store.combos().length === 0"
+    [emptyText]="'admin.combo.empty' | translate"
+    (retry)="store.load()"
+  >
+    <div class="admin-surface overflow-hidden">
+      <div class="px-4 py-3.5 border-b border-[var(--color-border)] flex flex-wrap items-center justify-between gap-3">
+        <ng-template #comboSearchIcon>
+          <i-lucide name="search" [size]="15" [strokeWidth]="1.75" class="text-[var(--color-muted)]" aria-hidden="true" />
+        </ng-template>
+        <nz-input-group [nzPrefix]="comboSearchIcon" class="w-full sm:w-80">
+          <input
+            nz-input
+            [placeholder]="'admin.combo.searchPlaceholder' | translate"
+            [ngModel]="store.query()"
+            (ngModelChange)="store.setQuery($event)"
+          />
+        </nz-input-group>
+        <button nz-button nzType="default" class="inline-flex items-center gap-1.5" (click)="store.load()">
+          <i-lucide name="refresh-cw" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+          <span>{{ 'common.reload' | translate }}</span>
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <nz-table
+          class="admin-dense-table"
+          [nzData]="store.filteredCombos()"
+          [nzFrontPagination]="true"
+          [nzPageSize]="10"
+          [nzNoResult]="'admin.combo.empty' | translate"
+        >
+          <thead>
+            <tr>
+              <th>{{ 'admin.combo.code' | translate }}</th>
+              <th>{{ 'common.name' | translate }}</th>
+              <th class="text-right">{{ 'admin.combo.price' | translate }}</th>
+              <th class="text-right">{{ 'admin.combo.sortOrder' | translate }}</th>
+              <th>{{ 'common.status' | translate }}</th>
+              <th class="text-right">{{ 'common.actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of store.filteredCombos(); track item.id) {
+              <tr>
+                <td class="font-mono text-sm text-[var(--color-text-secondary)] whitespace-nowrap">{{ item.code }}</td>
+                <td>
+                  <div class="font-medium text-[var(--color-surface)]">{{ item.name }}</div>
+                  @if (item.description) {
+                    <div class="text-xs text-[var(--color-muted)] truncate max-w-md mt-0.5">{{ item.description }}</div>
+                  }
+                </td>
+                <td class="text-right font-medium tabular-nums text-[var(--color-surface)] whitespace-nowrap">
+                  {{ item.price | currencyFormat }}
+                </td>
+                <td class="text-right tabular-nums text-[var(--color-text-secondary)]">
+                  {{ item.sortOrder }}
+                </td>
+                <td>
+                  <nz-tag [nzColor]="item.isActive ? 'success' : 'default'" class="m-0">
+                    {{ (item.isActive ? 'admin.customers.active' : 'admin.customers.inactive') | translate }}
+                  </nz-tag>
+                </td>
+                <td class="text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-2">
+                    <nz-switch
+                      nzSize="small"
+                      [ngModel]="item.isActive"
+                      [attr.aria-label]="item.name"
+                      (ngModelChange)="toggleActive(item, $event)"
+                    />
+                    <button
+                      type="button"
+                      class="admin-action-btn"
+                      [attr.aria-label]="'common.edit' | translate"
+                      (click)="openEdit(item)"
+                    >
+                      <i-lucide name="pencil" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </nz-table>
+      </div>
+    </div>
+  </app-async-view>
+
+  <app-combo-form-modal
+    [visible]="modalVisible()"
+    [editingItem]="editingItem()"
+    [defaultSortOrder]="store.combos().length"
+    [submitting]="store.submitting()"
+    (closed)="closeModal()"
+    (saved)="save($event)"
+  />
+</div>

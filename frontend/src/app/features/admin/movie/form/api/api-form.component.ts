@@ -1,61 +1,98 @@
-import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import {
+  Component,
+  effect,
+  inject,
+  output,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import { FormsModule, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
-import { NzModalModule, NzModalRef } from 'ng-zorro-antd/modal';
-import { NzListModule } from 'ng-zorro-antd/list';
-import { NzAvatarModule } from 'ng-zorro-antd/avatar';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzIconModule } from 'ng-zorro-antd/icon';
+import { NzAlertModule } from 'ng-zorro-antd/alert';
+import { NzSelectModule } from 'ng-zorro-antd/select';
+import { LucideAngularModule } from 'lucide-angular';
 import { NzSpinComponent } from 'ng-zorro-antd/spin';
-import { MovieService } from '@domain/movie/data-access/movie.service';
+import { MovieService, TMDBMovie } from '@domain/movie/data-access/movie.service';
+import { SettingsService } from '@core/services/ui/settings.service';
 import { TranslatePipe } from '@ngx-translate/core';
+import { errorMessage } from '@shared/utils/error.helper';
+
+export type TmdbLanguage = 'en-US' | 'vi-VN';
 
 @Component({
-  selector: 'movie-form-api',
+  selector: 'app-movie-form-api',
   imports: [
+    FormsModule,
     ReactiveFormsModule,
     DatePipe,
-    NzModalModule,
-    NzListModule,
-    NzAvatarModule,
     NzInputModule,
     NzButtonModule,
-    NzIconModule,
+    NzAlertModule,
+    NzSelectModule,
+    LucideAngularModule,
     NzSpinComponent,
     TranslatePipe,
   ],
   templateUrl: './api-form.component.html',
-  styleUrl: './api-form.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FormMovieAPIComponent {
-  private fb = inject(FormBuilder);
+  private fb = inject(NonNullableFormBuilder);
   private movieService = inject(MovieService);
-  private modalRef = inject(NzModalRef);
+  private settings = inject(SettingsService);
 
+  readonly movieSelected = output<TMDBMovie>();
+  readonly languageChanged = output<TmdbLanguage>();
+
+  readonly tmdbLanguage = signal<TmdbLanguage>(
+    this.settings.lang() === 'vi' ? 'vi-VN' : 'en-US',
+  );
   searchCtrl = this.fb.control('');
-  searchResults = signal<any[]>([]);
+  searchResults = signal<TMDBMovie[]>([]);
   isLoading = signal<boolean>(false);
+  errorMsg = signal<string | null>(null);
+
+  constructor() {
+    effect(() => {
+      const synced: TmdbLanguage = this.settings.lang() === 'vi' ? 'vi-VN' : 'en-US';
+      this.tmdbLanguage.set(synced);
+      this.languageChanged.emit(synced);
+    });
+  }
+
+  onLanguageChange(lang: TmdbLanguage): void {
+    this.tmdbLanguage.set(lang);
+    this.languageChanged.emit(lang);
+    if (this.searchCtrl.value?.trim()) {
+      this.onSearch();
+    }
+  }
 
   onSearch() {
     const query = this.searchCtrl.value?.trim();
     if (!query) {
       this.searchResults.set([]);
+      this.errorMsg.set(null);
       return;
     }
     this.isLoading.set(true);
-    this.movieService.searchMovies(query).subscribe({
+    this.errorMsg.set(null);
+    this.movieService.searchMovies(query, this.tmdbLanguage()).subscribe({
       next: (res) => {
         this.isLoading.set(false);
         this.searchResults.set(res);
       },
-      error: () => {
+      error: (err) => {
         this.isLoading.set(false);
+        this.errorMsg.set(errorMessage(err));
       },
     });
   }
 
-  selectMovie(movie: any) {
-    this.modalRef.destroy(movie);
+  selectMovie(movie: TMDBMovie) {
+    this.languageChanged.emit(this.tmdbLanguage());
+    this.movieSelected.emit(movie);
   }
 }

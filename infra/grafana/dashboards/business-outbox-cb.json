@@ -1,0 +1,10 @@
+{
+  "title": "CinePlex — Business, Outbox & Circuit Breakers",
+  "uid": "cineplex-business-resilience",
+  "schemaVersion": 39,
+  "panels": [
+    { "type": "stat", "title": "Circuit Breaker OPEN", "targets": [{ "expr": "resilience4j_circuitbreaker_state{state=\"open\"}" }] },
+    { "type": "timeseries", "title": "VelocityGuard Fail-Open", "targets": [{ "expr": "rate(cineplex_redis_velocity_fail_open_total[5m])" }] },
+    { "type": "stat", "title": "Invariant Audit Anomalies", "targets": [{ "expr": "cineplex_invariant_anomalies" }] }
+  ]
+}

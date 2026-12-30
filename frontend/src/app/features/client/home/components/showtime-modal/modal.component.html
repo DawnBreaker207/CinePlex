@@ -1,45 +1,58 @@
 <div class="p-2">
-  <p class="text-lg font-bold mb-4 text-blue-600">
-    {{ "Lịch chiếu phim" | translate }}
+  <p class="text-lg font-bold mb-4 text-primary">
+    {{ "home.movieShowtimes" | translate }}
   </p>
 
-  <div class="max-h-[25rem] overflow-y-auto pr-2">
-    @for (group of groupShowtimes(); track group.date) {
+  <div class="max-h-[22rem] overflow-y-auto pr-2">
+    @for (group of groupShowtimes(); track group.rawDate) {
       <div class="mb-6">
         <div class="flex items-center gap-2 mb-3">
           <span
-            class="bg-blue-500 text-white px-2 py-1 rounded text-xs font-bold"
-            >{{ "Ngày" | translate }}</span
+            class="bg-primary text-white px-2.5 py-0.5 rounded-full text-xs font-semibold"
+            >{{ "common.date" | translate }}</span
           >
-          <span class="font-bold text-gray-700">{{
-            formatShowtime(group.date)
-          }}</span>
+          <span class="font-bold text-[var(--color-surface)]">
+            @if (getDateLabel(group.rawDate); as label) {
+              {{ label }}
+            } @else {
+              {{ group.label }}
+            }
+          </span>
         </div>
-        <div class="grid grid-cols-3 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           @for (st of group.items; track st.id) {
+            @let past = isPastShowtime(st);
+            @let disabled = st.availableSeats === 0 || past;
             <button
+              type="button"
               (click)="onSelect(st.id)"
-              [disabled]="st.availableSeats === 0"
-              class="relative flex flex-col items-center p-3 border-2 rounded-lg transition-all duration-200"
+              [disabled]="disabled"
+              class="relative flex flex-col items-center p-3 border-0 rounded-xl transition-colors duration-200 cursor-pointer"
               [ngClass]="{
-                'border-blue-500 bg-blue-50': st.id === selectedShowtimeId(),
-                'border-gray-200 hover:border-blue-300':
-                  st.id !== selectedShowtimeId() && st.availableSeats > 0,
-                'bg-gray-100 opacity-50 cursor-not-allowed':
-                  st.availableSeats === 0,
+                'bg-[var(--color-primary-light)] ring-2 ring-primary text-[var(--color-surface)]':
+                  st.id === selectedShowtimeId(),
+                'bg-[var(--color-surface-elevated)] hover:bg-[var(--color-card-hover)] text-[var(--color-surface)]':
+                  st.id !== selectedShowtimeId() && !disabled,
+                'bg-[var(--color-surface-elevated)] opacity-45 cursor-not-allowed text-[var(--color-muted)]':
+                  disabled,
               }"
             >
-              <span class="text-sm">{{ st.showTime }}</span>
-              <span class="text-[10px] text-gray-600">
-                {{ st?.availableSeats }}/{{ st?.totalSeats }}
-                {{ "ghế" | translate }}
-              </span>
+              <span class="text-sm font-bold tabular-nums">{{ formatShowTime(st.showTime) }}</span>
+              @if (past) {
+                <span class="text-xs text-[var(--color-muted)]">Đã chiếu</span>
+              } @else if (st.availableSeats !== null && st.availableSeats !== undefined && st.availableSeats >= 0) {
+                <span class="text-xs tabular-nums text-[var(--color-text-secondary)]">
+                  {{ st.availableSeats }}/{{ st.totalSeats }}
+                  {{ "home.seats" | translate }}
+                </span>
+              }
 
               @if (st.id === selectedShowtimeId()) {
                 <nz-icon
                   nzType="check"
                   nzTheme="outline"
-                  class="absolute -top-2 -right-2 bg-blue-500 text-white! rounded-full w-5 h-5 flex items-center justify-center text-[10px]"
+                  aria-hidden="true"
+                  class="absolute -top-2 -right-2 bg-primary text-white! rounded-full w-5 h-5 flex items-center justify-center text-xs"
                 />
               }
             </button>
@@ -47,23 +60,21 @@
         </div>
       </div>
     } @empty {
-      <div class="text-center py-10 text-gray-400">
-        {{ "Rất tiếc, hiện không có suất chiếu này" | translate }}
+      <div class="text-center py-10 text-[var(--color-muted)]">
+        <nz-icon nzType="calendar" class="text-3xl mb-2" aria-hidden="true" />
+        <p>{{ "detail.noShowtime" | translate }}</p>
       </div>
     }
   </div>
 
-  <div class="mt-6 flex flex-col gap-2">
-    <button
-      nz-button
-      nzType="primary"
-      nzBlock
-      nzSize="large"
-      [disabled]="!selectedShowtimeId()"
-      (click)="confirmSelection()"
-      class="rounded-lg font-bold"
-    >
-      {{ "XÁC NHẬN CHỌN SUẤT CHIẾU" | translate }}
-    </button>
-  </div>
+  <button
+    nz-button
+    nzType="primary"
+    nzBlock
+    class="mt-4 h-11 rounded-full font-semibold text-sm"
+    [disabled]="!selectedShowtimeId()"
+    (click)="confirmSelection()"
+  >
+    {{ "common.confirm" | translate }}
+  </button>
 </div>

@@ -3,9 +3,11 @@ import { catchError, map, Observable, throwError } from 'rxjs';
 import { environment } from '@env/environment';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import {
+  DashboardExtended,
   DashboardMetrics,
   DashboardQuery,
   DashboardSummary,
+  DailyForecast,
   PaymentDistribution,
   RevenuePoint,
   TopMovie,
@@ -133,9 +135,37 @@ export class DashboardService {
       );
   }
 
-  private handleError<T>(operation = 'operation') {
-    return (error: any): Observable<T> => {
-      console.log(`${operation} failed: ${error}`);
+  getForecast(days = 7) {
+    const params = new HttpParams().set('days', days.toString());
+    return this.http
+      .get<ApiRes<DailyForecast[]>>(`${environment.apiUrl}/ai/forecast/revenue`, {
+        params,
+      })
+      .pipe(
+        map((res) => res.data ?? []),
+        catchError(this.handleError<DailyForecast[]>('Revenue forecast')),
+      );
+  }
+
+  getExtended(query?: Partial<DashboardQuery>) {
+    let params = new HttpParams();
+    if (query) {
+      Object.entries(query).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          params = params.set(key, value.toString());
+        }
+      });
+    }
+    return this.http
+      .get<ApiRes<DashboardExtended>>(`${this.URL}/extended`, { params })
+      .pipe(
+        map((res) => res.data),
+        catchError(this.handleError<DashboardExtended>('Dashboard extended')),
+      );
+  }
+
+  private handleError<T>(_operation = 'operation') {
+    return (error: unknown): Observable<T> => {
       return throwError(() => error);
     };
   }

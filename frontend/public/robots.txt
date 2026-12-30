@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /home
+Allow: /movies
+Allow: /showtimes
+Allow: /theaters
+Allow: /news
+Allow: /pricing
+Disallow: /admin/
+Disallow: /profile
+Disallow: /reservation/
+Disallow: /paymentResult

@@ -4,8 +4,11 @@ import com.dawn.common.core.model.AbstractMappedEntity;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Builder;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
@@ -17,11 +20,17 @@ import java.time.LocalTime;
 @Entity
 @Table(name = "showtime")
 @SuperBuilder
-@Data
+@Getter
+@Setter
+@ToString(onlyExplicitlyIncluded = true)
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @NoArgsConstructor
 @AllArgsConstructor
-@EqualsAndHashCode(callSuper = true)
 public class Showtime extends AbstractMappedEntity {
+    @EqualsAndHashCode.Include
+
+    @ToString.Include
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
@@ -30,9 +39,8 @@ public class Showtime extends AbstractMappedEntity {
     @Column(name = "movie_id", nullable = false)
     private Long movieId;
 
-    @ManyToOne
-    @JoinColumn(name = "theater_id", nullable = false)
-    private Theater theater;
+    @Column(name = "room_id", nullable = false)
+    private Long roomId;
 
     @Column(name = "show_date", nullable = false)
     private LocalDate showDate;
@@ -40,12 +48,16 @@ public class Showtime extends AbstractMappedEntity {
     @Column(name = "show_time", nullable = false)
     private LocalTime showTime;
 
+    @Column(name = "end_time")
+    private LocalTime endTime;
+
     @Column(name = "price", nullable = false)
     private BigDecimal price;
 
-    @Column(name = "total_seats", nullable = false)
-    private Integer totalSeats;
+    @Column(name = "vip_price")
+    private BigDecimal vipPrice;
 
-    @Column(name = "available_seats", nullable = false)
-    private Integer availableSeats;
+    @Column(name = "status", nullable = false)
+    @Builder.Default
+    private String status = "ACTIVE";
 }

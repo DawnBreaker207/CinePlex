@@ -1,67 +1,96 @@
-<nz-header nz-menu nzTheme="light" style="height: auto">
-  <div
-    class="w-full bg-[url('/assets/bg-header.png')] bg-repeat-x bg-bottom h-[7.5rem]"
-  >
-    <div
-      class="max-w-5xl mx-auto flex gap-6 items-center justify-between h-full"
-    >
-      <!-- LEFT SIDE-->
-      <div class="flex items-center gap-6">
-        <a
-          routerLink="/"
-          class="flex items-center gap-2 group cursor-pointer text-decoration-none shrink-0"
-        >
+<nz-header
+  style="height: auto; line-height: normal; padding: 0"
+  class="sticky top-0 z-50 bg-surface-card/95 backdrop-blur-md border-b border-[var(--color-border)] transition-colors duration-200"
+>
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+    <!-- LEFT: Brand & Theater Picker -->
+    <div class="flex items-center gap-2 sm:gap-5 min-w-0">
+      <a
+        routerLink="/"
+        class="flex items-center gap-2 sm:gap-2.5 group cursor-pointer shrink-0 rounded-lg"
+      >
+        <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shrink-0">
           <nz-icon
-            nzType="shop"
+            nzType="video-camera"
             nzTheme="fill"
-            class="text-3xl text-primary group-hover:scale-110 transition-transform"
+            class="text-base text-white"
+            aria-hidden="true"
           />
-          <span
-            class="text-2xl font-bold tracking-tighter text-gray-900 hidden sm:block"
-            >CINE<span class="text-primary">PLEX</span></span
-          >
+        </div>
+        <span class="text-base sm:text-xl font-bold tracking-[-0.02em] text-[var(--color-surface)] whitespace-nowrap">
+          CINE<span class="text-primary">PLEX</span>
+        </span>
+      </a>
+
+      <div class="hidden md:block h-5 w-px bg-[var(--color-border)]"></div>
+
+      <div class="hidden md:block">
+        <app-theater-select />
+      </div>
+    </div>
+
+    <!-- MIDDLE: Navigation -->
+    <nav aria-label="Điều hướng chính" class="hidden lg:flex items-center gap-1 h-full">
+      @for (header of headers; track header.path) {
+        <a
+          [routerLink]="header.path"
+          routerLinkActive="text-primary! font-semibold! after:scale-x-100!"
+          [routerLinkActiveOptions]="{ exact: header.path === '/home' }"
+          ariaCurrentWhenActive="page"
+          class="relative h-full inline-flex items-center px-3.5 text-sm font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-surface)] transition-colors duration-150 after:content-[''] after:absolute after:inset-x-3.5 after:bottom-0 after:h-0.5 after:bg-primary after:scale-x-0 after:transition-transform after:duration-200"
+        >
+          {{ header.name | translate }}
         </a>
+      }
+    </nav>
 
-        <div class="hidden md:block h-8 w-px bg-gray-300"></div>
-
+    <!-- RIGHT: Actions & Auth -->
+    <div class="flex items-center gap-1 sm:gap-3 shrink-0">
+      <div class="hidden sm:block md:hidden">
         <app-theater-select />
       </div>
 
-      <!-- MIDDLE: Navigation-->
-      <div
-        class="hidden lg:flex items-center gap-8 font-medium text-gray-600 text-sm xl:text-base"
+      <app-auth-menu />
+
+      <!-- Mobile Hamburger Button -->
+      <button
+        type="button"
+        nz-button
+        nzType="text"
+        class="lg:hidden text-[var(--color-text-secondary)] hover:text-primary flex items-center justify-center w-9 h-9 rounded-full hover:bg-[var(--color-surface-elevated)]"
+        [attr.aria-label]="mobileOpen() ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'"
+        [attr.aria-expanded]="mobileOpen()"
+        (click)="mobileOpen.set(!mobileOpen())"
       >
-        @for (header of headers; track header) {
-          <a
-            class="font-bold hover:text-primary transition-colors py-2"
-            [routerLink]="header.path"
-          >
-            {{ header.name | translate | uppercase }}
-          </a>
-        }
-      </div>
-
-      <!-- RIGHT SIDE -->
-      <div class="flex items-center gap-3 h-10 shrink-8">
-        <div>
-          <button (click)="useLanguage('vi')">VI</button>
-          /
-          <button (click)="useLanguage('en')">EN</button>
-        </div>
-
-        @if (authService.isAuthenticated()) {
-          <app-profile-menu />
-        } @else {
-          <a
-            routerLink="/login"
-            nz-button
-            nzType="primary"
-            class="rounded-full px-5 md:px-6 font-semibold! shadow-lg shadow-blue-200 hover:scale-105 transition-transform"
-          >
-            {{ "Đăng Nhập" | translate }}
-          </a>
-        }
-      </div>
+        <nz-icon [nzType]="mobileOpen() ? 'close' : 'menu'" class="text-xl" aria-hidden="true" />
+      </button>
     </div>
   </div>
+
+  <!-- MOBILE NAV DRAWER -->
+  @if (mobileOpen()) {
+    <nav
+      class="lg:hidden border-t border-[var(--color-border)] bg-surface-card px-4 py-3 animate-fade-in-up"
+      aria-label="Điều hướng trên di động"
+    >
+      <div class="sm:hidden pb-3 mb-2 border-b border-[var(--color-border)]">
+        <app-theater-select />
+      </div>
+      <ul class="flex flex-col gap-1 list-none p-0 m-0">
+        @for (header of headers; track header.path) {
+          <li>
+            <a
+              class="flex items-center px-3.5 py-2.5 rounded-lg text-sm font-medium text-[var(--color-text-secondary)] hover:text-primary hover:bg-[var(--color-surface-elevated)] transition-colors"
+              [routerLink]="header.path"
+              routerLinkActive="text-primary! font-semibold! bg-primary/10"
+              [routerLinkActiveOptions]="{ exact: header.path === '/home' }"
+              (click)="mobileOpen.set(false)"
+            >
+              {{ header.name | translate }}
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
+  }
 </nz-header>

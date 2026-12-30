@@ -49,4 +49,9 @@ public class DashboardController {
         return ResponseObject.success(dashboardService.getPaymentDistribution(request));
     }
 
+    @GetMapping("/extended")
+    public ResponseObject<DashboardExtendedResponse> getExtended(@ModelAttribute DashboardFilterRequest request) {
+        return ResponseObject.success(dashboardService.getExtended(request));
+    }
+
 }

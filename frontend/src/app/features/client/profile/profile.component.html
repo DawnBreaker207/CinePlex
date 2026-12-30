@@ -1,30 +1,28 @@
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 text-neutral-900 dark:text-neutral-100">
   <!-- HEADER -->
-  <div class="mb-6">
-    <h1 class="text-2xl font-bold text-gray-900">
-      {{ "Tài khoản của tôi" | translate }}
+  <div class="border-b border-[var(--color-border)] pb-6 mb-8">
+    <h1 class="text-2xl sm:text-4xl font-bold tracking-[-0.03em] text-[var(--color-surface)] m-0">
+      {{ "profile.myAccount" | translate }}
     </h1>
-    <p class="text-gray-500">
-      {{ "Quản lý thông tin và lịch sử đặt vé" | translate }}
+    <p class="text-sm text-[var(--color-muted)] mt-2 mb-0">
+      {{ "profile.subtitle" | translate }}
     </p>
   </div>
 
-  <!-- CONTAINER -->
-  <div
-    class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden min-h-[600px]"
-  >
+  <!-- OPEN CANVAS TABS (no giant outer box border) -->
+  <div>
     <nz-tabs
       [nzTabPosition]="tabPosition"
       nzType="line"
       nzSize="large"
       class="h-full custom-tabs"
     >
-      <!-- INFO  -->
+      <!-- INFO -->
       <nz-tab [nzTitle]="infoTitle">
         <ng-template #infoTitle>
           <div class="flex items-center gap-2 px-2">
-            <nz-icon nzType="idcard" nzTheme="outline" />
-            {{ "Hồ sơ cá nhân" | translate }}
+            <nz-icon nzType="idcard" nzTheme="outline" aria-hidden="true" />
+            {{ "profile.title" | translate }}
           </div>
         </ng-template>
         @if (userStore.selectedUser(); as user) {
@@ -36,61 +34,89 @@
       <nz-tab [nzTitle]="historyFile">
         <ng-template #historyFile>
           <div class="flex items-center gap-2 px-2">
-            <nz-icon nzType="history" />
-            {{ "Lịch sử đặt vé" | translate }}
+            <nz-icon nzType="history" aria-hidden="true" />
+            {{ "profile.bookingHistory" | translate }}
           </div>
         </ng-template>
+        <div class="flex gap-2 px-6 pt-5">
+          <button
+            nz-button
+            [nzType]="ticketStatus() === 'PENDING' ? 'primary' : 'default'"
+            nzSize="small"
+            (click)="onTicketStatus('PENDING')"
+          >
+            <nz-icon nzType="clock-circle" aria-hidden="true" />
+            {{ "status.pending" | translate }}
+          </button>
+          <button
+            nz-button
+            [nzType]="ticketStatus() === 'CONFIRMED' ? 'primary' : 'default'"
+            nzSize="small"
+            (click)="onTicketStatus('CONFIRMED')"
+          >
+            <nz-icon nzType="check-circle" aria-hidden="true" />
+            {{ "status.confirmed" | translate }}
+          </button>
+          <button
+            nz-button
+            [nzType]="ticketStatus() === 'CANCELED' ? 'primary' : 'default'"
+            nzSize="small"
+            (click)="onTicketStatus('CANCELED')"
+          >
+            <nz-icon nzType="close-circle" aria-hidden="true" />
+            {{ "status.cancelled" | translate }}
+          </button>
+        </div>
         @if (reservationStore.reservationProfile(); as tickets) {
           <app-booking-history [tickets]="tickets" />
         }
-      </nz-tab>
-
-      <!--  MEMBERS    -->
-      <nz-tab [nzTitle]="memberTitle">
-        <ng-template #memberTitle>
-          <div class="flex items-center gap-2 px-2">
-            <nz-icon nzType="crown" nzTheme="outline" />
-            {{ "Thành viên" | translate }}
-          </div>
-        </ng-template>
-        <div class="p-12 text-center">
-          <nz-empty [nzNotFoundContent]="null"></nz-empty>
-          <p class="text-gray-500">
-            {{ "Tính năng đang phát triển" | translate }}
-          </p>
-        </div>
       </nz-tab>
 
       <!-- VOUCHER -->
       <nz-tab [nzTitle]="voucherTitle">
         <ng-template #voucherTitle>
           <div class="flex items-center gap-2 px-2">
-            <nz-icon nzType="tags" nzTheme="outline" />
-            {{ "Voucher" | translate }}
+            <nz-icon nzType="tags" nzTheme="outline" aria-hidden="true" />
+            {{ "profile.voucher" | translate }}
           </div>
         </ng-template>
-        <div class="p-12 text-center">
-          <nz-empty [nzNotFoundContent]="null"></nz-empty>
-          <p class="text-gray-500">
-            {{ "Tính năng đang phát triển" | translate }}
-          </p>
+        <app-user-vouchers />
+      </nz-tab>
+
+      <!-- LOYALTY & WAITLIST -->
+      <nz-tab [nzTitle]="loyaltyTitle">
+        <ng-template #loyaltyTitle>
+          <div class="flex items-center gap-2 px-2">
+            <nz-icon nzType="star" nzTheme="outline" aria-hidden="true" />
+            Điểm thưởng & Chờ vé
+          </div>
+        </ng-template>
+        <app-loyalty-panel />
+      </nz-tab>
+
+      <!-- SECURITY (2FA TOTP) -->
+      <nz-tab [nzTitle]="securityTitle">
+        <ng-template #securityTitle>
+          <div class="flex items-center gap-2 px-2">
+            <nz-icon nzType="safety-certificate" nzTheme="outline" aria-hidden="true" />
+            {{ "mfa.tabLabel" | translate }}
+          </div>
+        </ng-template>
+        <div class="p-6 sm:p-8">
+          <app-mfa-settings />
+          <app-sessions />
         </div>
       </nz-tab>
 
-      <!-- SETTINGS -->
-      <nz-tab [nzTitle]="settingTitle">
-        <ng-template #settingTitle>
+      <!-- PRIVACY, PASSWORD & TRANSACTIONS -->
+      <nz-tab [nzTitle]="privacyTitle">
+        <ng-template #privacyTitle>
           <div class="flex items-center gap-2 px-2">
-            <nz-icon nzType="setting" />
-            {{ "Cài đặt" | translate }}
+            <nz-icon nzType="lock" nzTheme="outline" aria-hidden="true" />
+            {{ "privacy.tabLabel" | translate }}
           </div>
         </ng-template>
-        <div class="p-12 text-center">
-          <nz-empty [nzNotFoundContent]="null"></nz-empty>
-          <p class="text-gray-500">
-            {{ "Tính năng đang phát triển" | translate }}
-          </p>
-        </div>
+        <app-privacy-settings />
       </nz-tab>
     </nz-tabs>
   </div>

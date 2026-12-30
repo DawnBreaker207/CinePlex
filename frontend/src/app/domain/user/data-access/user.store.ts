@@ -12,6 +12,7 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { pipe, switchMap, tap } from 'rxjs';
 import { tapResponse } from '@ngrx/operators';
 import { Pagination } from '@core/models/common.model';
+import { errorMessage } from '@shared/utils/error.helper';
 
 export interface UserState {
   users: User[];
@@ -67,8 +68,8 @@ export const UserStore = signalStore(
                   pagination: pagination,
                   loading: false,
                 }),
-              error: (error: any) =>
-                patchState(store, { error, loadingDetails: false }),
+              error: (error) =>
+                patchState(store, { error: errorMessage(error), loadingDetails: false }),
             }),
           ),
         ),
@@ -100,8 +101,8 @@ export const UserStore = signalStore(
                   };
                 });
               },
-              error: (error: any) =>
-                patchState(store, { error, loadingDetails: false }),
+              error: (error) =>
+                patchState(store, { error: errorMessage(error), loadingDetails: false }),
             }),
           ),
         ),
@@ -112,7 +113,11 @@ export const UserStore = signalStore(
       pipe(
         tap(() => patchState(store, { saving: true, error: null })),
         switchMap(({ id, user }) =>
-          userService.updateInfo(id, user).pipe(
+          userService.updateInfo(id, {
+            username: user.username,
+            phone: user.phone,
+            address: user.address,
+          }).pipe(
             tapResponse({
               next: (updatedUser) => {
                 patchState(store, (state) => ({
@@ -126,34 +131,34 @@ export const UserStore = signalStore(
                   saving: false,
                 }));
               },
-              error: (error: any) =>
-                patchState(store, { error, loadingDetails: false }),
+              error: (error) =>
+                patchState(store, { error: errorMessage(error), loadingDetails: false }),
             }),
           ),
         ),
       ),
     ),
 
-    updateUserStatus: rxMethod<{ id: number; isDeleted: boolean }>(
+    updateUserStatus: rxMethod<{ id: number; isActive: boolean }>(
       pipe(
-        tap(({ id, isDeleted }) => {
+        tap(({ id, isActive }) => {
           patchState(store, (state) => ({
             users: state.users.map((u) =>
-              u.userId === id ? { ...u, isDeleted: isDeleted } : u,
+              u.userId === id ? { ...u, isActive: isActive } : u,
             ),
             error: null,
           }));
         }),
-        switchMap(({ id, isDeleted }) =>
-          userService.updateStatus(id, isDeleted).pipe(
+        switchMap(({ id, isActive }) =>
+          userService.updateStatus(id, isActive).pipe(
             tapResponse({
               next: () => {},
-              error: (error: any) => {
+              error: (error) => {
                 patchState(store, (state) => ({
                   users: state.users.map((u) =>
-                    u.userId === id ? { ...u, isDeleted: !isDeleted } : u,
+                    u.userId === id ? { ...u, isActive: !isActive } : u,
                   ),
-                  error,
+                  error: errorMessage(error),
                 }));
               },
             }),
