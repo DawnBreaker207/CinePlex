@@ -66,6 +66,6 @@ git push origin --delete backend-V0
 
 ### 4.4. GitHub Branch Protection Checklist (`main` & `develop`)
 - Require a Pull Request before merging (block direct pushes).
-- Require `CinePlex CI` status checks to pass (`backend-test`, `frontend-test`, `trivy`).
+- Require `CinePlex CI` status checks to pass (`backend-test`, `backend-integration`, `frontend-test`, `security-scan`).
 - Block force pushes and branch deletions on `main` and `develop`.
 - Enable **Automatically delete head branches** in repository settings so merged `feat/*`/`fix/*` branches clean up automatically.
