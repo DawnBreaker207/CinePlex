@@ -48,7 +48,7 @@ flowchart LR
 - **Release PR `develop` → `main`**: Use **Merge Commit (`--no-ff`)** to preserve release history, then create an annotated SemVer tag (`git tag -a vX.Y.Z -m "Release vX.Y.Z"`). Release on a regular cadence (weekly or per milestone) so `develop` never drifts months ahead of `main`.
 - **Hotfix PR `hotfix/*` → `main`**: **Squash & Merge**, tag patch `vX.Y.(Z+1)`, and back-port via `git cherry-pick <squashed-main-commit>` onto `develop` (never cross-merge after squashing, to avoid duplicate-history conflicts).
 - **Commit messages**: English Conventional Commits (`type(scope): summary`), zero `Co-Authored-By` or AI trailers.
-- **Current convergence path**: `feat/modular-monolith` → PR into `develop` (CI green) → Release PR into `main` + tag `v1.0.0` (and preserve as branch `backend-V6`).
+- **Released baseline**: `v1.0.0` converged onto `main` and `develop` (preserved as `backend-V6`); all new work branches from `develop`.
 
 ### 4.3. Preserving Major Branches as `backend-V<n>` (Zero Data Loss)
 ```powershell

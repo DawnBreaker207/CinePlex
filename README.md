@@ -7,7 +7,7 @@
 ![Spring Boot 3.5.3](https://img.shields.io/badge/Spring%20Boot-3.5.3-brightgreen)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-**Status:** Actively maintained (`feat/modular-monolith`) · **License:** [MIT](./LICENSE)
+**Status:** Actively maintained (`v1.0.0` on `main` / `develop`) · **License:** [MIT](./LICENSE)
 
 > [!NOTE]
 > **Why a Modular Monolith instead of microservices or a flat CRUD app?**
@@ -119,3 +119,4 @@ npx.cmd ng serve --port 4200
 | [docs/testing/testing-strategy.md](./docs/testing/testing-strategy.md) | Testing matrix (Unit, Testcontainers IT, k6, Chaos, Playwright) |
 | [docs/security/INVARIANTS.md](./docs/security/INVARIANTS.md) | Mandatory security and SRE invariants (`I1`–`I4`) |
 | [docs/security/compliance-and-rbac.md](./docs/security/compliance-and-rbac.md) | RBAC permissions matrix, Decree 13 PII policy, and audit checklist |
+| [docs/agent/rules/workflow.md](./docs/agent/rules/workflow.md) | 2-branch Git Flow (`main` + `develop`), PR rules, and release strategy |
