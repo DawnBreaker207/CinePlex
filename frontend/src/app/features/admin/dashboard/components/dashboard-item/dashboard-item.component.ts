@@ -1,15 +1,15 @@
-import { Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
-import { NzIconModule } from 'ng-zorro-antd/icon';
 
 @Component({
   selector: 'app-dashboard-item',
-  imports: [LucideAngularModule, NzIconModule],
+  imports: [LucideAngularModule],
   templateUrl: './dashboard-item.component.html',
-  styleUrl: './dashboard-item.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardItemComponent {
   title = input<string>('');
   value = input<string>('');
   icon = input<string>('');
+  trend = input<number | null>(null);
 }

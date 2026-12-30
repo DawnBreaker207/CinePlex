@@ -28,11 +28,16 @@ public class ShowtimeResponse extends BaseResponse {
     private Long theaterId;
     private String theaterName;
     private String theaterLocation;
+    private Long roomId;
+    private String roomName;
 
     private LocalDate showDate;
     private LocalTime showTime;
+    private LocalTime endTime;
 
     private BigDecimal price;
+    private BigDecimal vipPrice;
+    private String status;
 
     private Integer totalSeats;
     private Integer availableSeats;

@@ -1,0 +1,59 @@
+<div class="p-6">
+  <div class="mb-4 flex flex-col gap-3 sm:flex-row">
+    <input
+      nz-input
+      class="rounded-xl font-mono placeholder:font-sans"
+      [placeholder]="'voucher.form.requiredCode' | translate"
+      [attr.aria-label]="'voucher.form.requiredCode' | translate"
+      [ngModel]="code()"
+      (ngModelChange)="code.set($event)"
+      (keyup.enter)="claim()"
+      maxlength="50"
+    />
+    <button
+      nz-button
+      nzType="primary"
+      class="rounded-full px-6 font-semibold min-h-11"
+      [nzLoading]="voucherStore.saving()"
+      [disabled]="voucherStore.saving() || !code().trim()"
+      (click)="claim()"
+    >
+      {{ "common.add" | translate }}
+    </button>
+  </div>
+
+  @if (voucherStore.error(); as err) {
+    <app-error-state
+      [message]="err"
+      [showRetry]="false"
+      class="mb-4 block"
+    />
+  }
+
+  @if (voucherStore.userVouchers(); as vouchers) {
+    @if (vouchers.length > 0) {
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        @for (v of vouchers; track v.id) {
+          <div class="rounded-2xl bg-[var(--color-surface-elevated)]/80 p-5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono font-bold tabular-nums text-[var(--color-surface)]">{{ v.code }}</span>
+              <nz-tag [nzColor]="statusColor(v.status)" class="rounded-full m-0">
+                {{ statusLabel(v.status) | translate }}
+              </nz-tag>
+            </div>
+            <p class="mt-2 text-sm font-semibold text-[var(--color-surface)]">
+              {{ v.voucherName }}
+            </p>
+            <p class="text-xs tabular-nums text-[var(--color-text-secondary)] m-0">
+              −{{ v.discountValue | currency: "VND" }}
+              · {{ "voucher.validPeriod" | translate }}:
+              {{ v.expiredAt | date: "dd/MM/yyyy" }}
+            </p>
+          </div>
+        }
+      </div>
+    } @else if (!voucherStore.loading()) {
+      <nz-empty [nzNotFoundContent]="'voucher.empty' | translate" />
+    }
+  }
+</div>

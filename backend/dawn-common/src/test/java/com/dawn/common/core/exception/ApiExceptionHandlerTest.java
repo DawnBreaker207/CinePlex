@@ -1,6 +1,5 @@
 package com.dawn.common.core.exception;
 
-import com.dawn.common.core.exception.payload.ExceptionMessage;
 import com.dawn.common.core.exception.wrapper.PermissionDeniedException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
 import com.dawn.common.core.exception.wrapper.SeatUnavailableException;
@@ -9,12 +8,15 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 
 import java.util.List;
+import java.time.Clock;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -27,12 +29,11 @@ class ApiExceptionHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new ApiExceptionHandler();
+        handler = new ApiExceptionHandler(
+                new org.springframework.context.support.StaticMessageSource(),
+                Clock.systemUTC());
     }
 
-    // ----------------------------------------------------------------
-    // ApiException (wrapper exceptions)
-    // ----------------------------------------------------------------
 
     @Test
     @DisplayName("ResourceNotFoundException → 404")
@@ -58,6 +59,18 @@ class ApiExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("optimistic locking conflict → 409")
+    void optimisticLockFailure_shouldReturn409() {
+        ObjectOptimisticLockingFailureException ex =
+                new ObjectOptimisticLockingFailureException("Reservation", 1L);
+
+        ResponseEntity<ExceptionMessage> response = handler.handleOptimisticLockFailure(ex);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody().getCode()).isEqualTo("OPTIMISTIC_LOCK_CONFLICT");
+    }
+
+    @Test
     @DisplayName("PermissionDeniedException → đúng status của exception")
     void permissionDenied_shouldReturnCorrectStatus() {
         PermissionDeniedException ex = new PermissionDeniedException("Not allowed");
@@ -68,9 +81,6 @@ class ApiExceptionHandlerTest {
         assertThat(response.getBody().getMessage()).isEqualTo("Not allowed");
     }
 
-    // ----------------------------------------------------------------
-    // Validation
-    // ----------------------------------------------------------------
 
     @Test
     @DisplayName("MethodArgumentNotValidException → 400 với field error message")
@@ -101,12 +111,23 @@ class ApiExceptionHandlerTest {
         ResponseEntity<ExceptionMessage> response = handler.handlerValidationException(ex);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().getMessage()).isEqualTo("Invalid request");
+        assertThat(response.getBody().getMessage()).isEqualTo("Validation failed");
     }
 
-    // ----------------------------------------------------------------
-    // Access control
-    // ----------------------------------------------------------------
+
+    @Test
+    @DisplayName("BadCredentialsException → 401")
+    void badCredentials_shouldReturn401() {
+        BadCredentialsException ex = new BadCredentialsException("Bad credentials");
+
+        ResponseEntity<ExceptionMessage> response = handler.handleAuthenticationException(ex);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getMessage())
+                .isEqualTo("Invalid email/username or password");
+        assertThat(response.getBody().getCode()).isEqualTo("INVALID_CREDENTIALS");
+    }
 
     @Test
     @DisplayName("AccessDeniedException → 403")
@@ -120,9 +141,6 @@ class ApiExceptionHandlerTest {
                 .isEqualTo("You don't have permission to access this resource");
     }
 
-    // ----------------------------------------------------------------
-    // Illegal argument / state
-    // ----------------------------------------------------------------
 
     @Test
     @DisplayName("IllegalArgumentException → 400")
@@ -132,7 +150,7 @@ class ApiExceptionHandlerTest {
         ResponseEntity<ExceptionMessage> response = handler.handleIllegalException(ex);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().getMessage()).isEqualTo("Bad input");
+        assertThat(response.getBody().getMessage()).isEqualTo("Invalid request");
     }
 
     @Test
@@ -145,9 +163,6 @@ class ApiExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
-    // ----------------------------------------------------------------
-    // Fallback 500
-    // ----------------------------------------------------------------
 
     @Test
     @DisplayName("Exception generic → 500")
@@ -160,9 +175,6 @@ class ApiExceptionHandlerTest {
         assertThat(response.getBody().getMessage()).isEqualTo("Internal server error");
     }
 
-    // ----------------------------------------------------------------
-    // Response body shape
-    // ----------------------------------------------------------------
 
     @Test
     @DisplayName("Response body luôn có timestamp, status, message")

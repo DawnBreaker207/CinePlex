@@ -8,25 +8,54 @@ import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 @Hidden
 @Entity
 @Table(name = "reservation")
-@Data
+@Getter
+@Setter
+@ToString(onlyExplicitlyIncluded = true)
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-@EqualsAndHashCode(callSuper = true)
 public class Reservation extends AbstractMappedEntity {
+    @EqualsAndHashCode.Include
+
+    @ToString.Include
+
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false, updatable = false)
-    private String id;
+    private Long id;
+
+    @Column(name = "reservation_code", nullable = false, unique = true, length = 20)
+    private String reservationCode;
+
+    @Column(name = "idempotency_key", unique = true, length = 64)
+    private String idempotencyKey;
+
+    @Version
+    @Column(name = "version")
+    private Long version;
 
     @Column(name = "user_id", nullable = false)
     private Long userId;
 
     @Column(name = "showtime_id", nullable = false)
     private Long showtimeId;
+
+    @Column(name = "channel", nullable = false)
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private ReservationChannel channel = ReservationChannel.ONLINE;
+
+    @Column(name = "customer_name", length = 100)
+    private String customerName;
+
+    @Column(name = "customer_phone", length = 20)
+    private String customerPhone;
 
     @Column(name = "status", nullable = false)
     @Enumerated(EnumType.STRING)
@@ -35,7 +64,7 @@ public class Reservation extends AbstractMappedEntity {
     @Column(name = "total_amount", nullable = false)
     private BigDecimal totalAmount;
 
-    @Column(name = "voucher_code", nullable = true)
+    @Column(name = "voucher_code")
     private String voucherCode;
 
     @Column(name = "original_amount")
@@ -44,9 +73,29 @@ public class Reservation extends AbstractMappedEntity {
     @Column(name = "discount_amount")
     private BigDecimal discountAmount;
 
-    @Column(name = "is_paid")
+    @Column(name = "combo_amount", nullable = false)
+    @Builder.Default
+    private BigDecimal comboAmount = BigDecimal.ZERO;
+
+    @Column(name = "expired_at")
+    private Instant expiredAt;
+
+    @Column(name = "is_paid", nullable = false)
     @Builder.Default
     private Boolean isPaid = false;
+
+    @Column(name = "checked_in", nullable = false)
+    @Builder.Default
+    private Boolean checkedIn = false;
+
+    @Column(name = "checked_in_at")
+    private Instant checkedInAt;
+
+    @Column(name = "collected_at")
+    private Instant collectedAt;
+
+    @Column(name = "collected_by")
+    private Long collectedBy;
 
     @Column(name = "is_deleted", nullable = false)
     @Builder.Default

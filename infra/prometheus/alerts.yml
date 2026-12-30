@@ -1,0 +1,97 @@
+groups:
+  - name: cineplex-platform-alerts
+    rules:
+      - alert: CinePlexBackendDown
+        expr: up{job="backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "CinePlex backend target is down"
+          description: "Prometheus cannot scrape {{ $labels.instance }} for more than 1 minute."
+
+      - alert: HighHttp5xxErrorRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+          / clamp_min(sum(rate(http_server_requests_seconds_count[5m])), 1) > 0.05
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High HTTP 5xx error rate (> 5%)"
+          description: "5xx error ratio exceeded 5% over the last 5 minutes."
+
+      - alert: HighBookingOrPaymentLatencyP99
+        expr: |
+          histogram_quantile(0.99, sum(rate(http_server_requests_seconds_bucket{uri=~"/api/v1/(reservation|payment).*"}[5m])) by (le)) > 1.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Booking/Payment p99 latency > 1.5s"
+          description: "99th percentile latency on booking/payment exceeded 1.5s."
+
+      - alert: HikariPoolSaturated
+        expr: hikaricp_connections_pending > 5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "HikariCP connection pool has pending threads"
+          description: "More than 5 threads are waiting for a MySQL connection."
+
+      - alert: HighJvmHeapUsage
+        expr: |
+          sum(jvm_memory_used_bytes{area="heap"})
+          / clamp_min(sum(jvm_memory_max_bytes{area="heap"}), 1) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "JVM heap usage above 85%"
+          description: "Backend JVM heap utilization exceeded 85% for 5 minutes."
+
+      - alert: IdempotencyRedisUnavailable
+        expr: increase(cineplex_idempotency_redis_error_total{mode="fail_closed"}[5m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Payment idempotency Redis fail-closed triggered"
+          description: "Redis error caused 503 on payment creation."
+
+      - alert: Resilience4jCircuitBreakerOpen
+        expr: resilience4j_circuitbreaker_state{state="open"} == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "CircuitBreaker {{ $labels.name }} is OPEN"
+          description: "External dependency {{ $labels.name }} triggered an open circuit breaker."
+
+      - alert: BulkheadSaturated
+        expr: resilience4j_bulkhead_available_concurrent_calls == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Bulkhead {{ $labels.name }} saturated"
+          description: "No available concurrent call permits for {{ $labels.name }}."
+
+      - alert: OutboxDeadLetters
+        expr: increase(cineplex_outbox_dead_total[10m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Outbox dead-letter events detected"
+          description: "One or more outbox events failed all delivery retries."
+
+      - alert: RedisVelocityFailOpen
+        expr: increase(cineplex_redis_velocity_fail_open_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "VelocityGuard failed open due to Redis error"
+          description: "Redis anti-abuse guard failed open within the last 5 minutes."

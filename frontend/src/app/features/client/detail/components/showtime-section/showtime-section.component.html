@@ -1,0 +1,102 @@
+<section class="space-y-6">
+  <h2 class="text-xl sm:text-2xl font-bold tracking-[-0.025em] text-[var(--color-surface)] m-0">
+    {{ 'detail.showtimes' | translate }}
+  </h2>
+
+  <!-- SLEEK TONAL DATE PILLS (no nested card borders) -->
+  <div class="flex gap-2 overflow-x-auto pb-1 scrollbar-thin touch-manipulation">
+    @for (date of dates(); track date) {
+      @let isSelected = (selectedDate() | date: 'ddMMyy') === (date | date: 'ddMMyy');
+      <button
+        type="button"
+        (click)="selectDate(date)"
+        [attr.aria-pressed]="isSelected"
+        [attr.aria-label]="date | date: 'dd/MM/yyyy'"
+        class="min-w-[82px] cursor-pointer rounded-xl border-0 px-3.5 py-2.5 text-center transition-all duration-200 shrink-0"
+        [ngClass]="
+          isSelected
+            ? 'bg-primary text-white font-semibold shadow-[0_6px_18px_rgba(225,29,72,0.28)]'
+            : 'bg-[var(--color-surface-elevated)] text-[var(--color-text-secondary)] hover:bg-[var(--color-card-hover)] hover:text-[var(--color-surface)]'
+        "
+      >
+        <span class="block text-xs uppercase tracking-wide opacity-80">{{ date | date: 'EEE' }}</span>
+        <span class="text-base font-bold tabular-nums leading-tight mt-0.5 block">
+          {{ date | date: 'dd/MM' }}
+        </span>
+      </button>
+    }
+  </div>
+
+  <!-- OPEN CINEMA ROWS (hairline dividers instead of box soup) -->
+  <div class="divide-y divide-[var(--color-border)]">
+    @for (cinema of cinemas(); track cinema.id) {
+      <div class="py-5 first:pt-2 space-y-3.5">
+        <div class="flex items-center gap-2 text-[var(--color-surface)]">
+          <nz-icon nzType="environment" nzTheme="fill" class="text-primary text-sm" aria-hidden="true" />
+          <h3 class="text-base font-bold text-[var(--color-surface)] m-0">
+            {{ cinema.name }}
+          </h3>
+        </div>
+
+        <div class="flex flex-wrap gap-2.5">
+          @for (show of cinema.showtimes; track show.id) {
+            @let past = isPastShowtime(show.time);
+            @let soldOut = !past && show.availableSeats === 0;
+            <button
+              type="button"
+              (click)="selectShowtime(cinema.id, show)"
+              [disabled]="past"
+              [attr.aria-label]="show.time + ' - ' + (soldOut ? 'Đăng ký chờ vé' : past ? 'Đã chiếu' : show.availableSeats)"
+              class="group min-w-[116px] rounded-xl border-0 px-4 py-2.5 text-center transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40"
+              [ngClass]="
+                past
+                  ? 'bg-[var(--color-surface-elevated)] text-[var(--color-muted)]'
+                  : soldOut
+                    ? 'bg-[var(--color-surface-elevated)] text-[var(--color-text-secondary)] hover:bg-amber-500/15 cursor-pointer border border-dashed border-[var(--color-border)]'
+                    : show.availableSeats > 0 && show.availableSeats < 5
+                      ? 'bg-warning/12 hover:bg-warning text-[var(--color-surface)] hover:text-neutral-950 cursor-pointer'
+                      : 'bg-surface-card shadow-[0_2px_10px_rgba(17,17,21,0.06)] dark:shadow-none dark:bg-[var(--color-surface-elevated)] hover:bg-primary hover:text-white cursor-pointer'
+              "
+            >
+              <div class="flex items-baseline justify-center gap-1.5">
+                <span class="text-base font-bold tabular-nums transition-colors">{{ show.time }}</span>
+                @if (show.roomName) {
+                  <span class="text-xs font-medium opacity-75">{{ show.roomName }}</span>
+                }
+              </div>
+              @if (show.availableSeats >= 0) {
+                <div
+                  class="mt-0.5 text-xs tabular-nums font-medium opacity-80"
+                  [class.text-warning]="!past && !soldOut && show.availableSeats > 0 && show.availableSeats < 5"
+                >
+                  {{
+                    past
+                      ? 'Đã chiếu'
+                      : soldOut
+                        ? 'Hết vé · Chờ'
+                        : show.availableSeats + ' ' + ('detail.seatsAvailable' | translate)
+                  }}
+                </div>
+              }
+            </button>
+          }
+        </div>
+      </div>
+    } @empty {
+      <div class="flex flex-col items-center justify-center py-10 text-center">
+        <nz-icon nzType="calendar" class="mb-2.5 text-2xl text-[var(--color-muted)] opacity-60" aria-hidden="true" />
+        <p class="text-sm text-[var(--color-text-secondary)] mb-2 m-0">
+          {{ 'detail.noShowtimeToday' | translate }}
+        </p>
+        <button
+          nz-button
+          nzType="link"
+          (click)="selectDate(dates()[0])"
+          class="text-primary font-semibold cursor-pointer"
+        >
+          {{ 'detail.otherDates' | translate }}
+        </button>
+      </div>
+    }
+  </div>
+</section>

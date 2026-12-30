@@ -1,0 +1,157 @@
+<div [class]="embedded() ? 'space-y-4' : 'admin-page space-y-5'">
+  @if (!embedded()) {
+    <div>
+      <h1 class="m-0">{{ "admin.audit.title" | translate }}</h1>
+      <p class="text-sm text-[var(--color-muted)] mt-1 mb-0">
+        {{ "admin.audit.subtitle" | translate }}
+      </p>
+    </div>
+  }
+
+  @if (error(); as err) {
+    <app-error-state [message]="err" (retry)="load()" class="block" />
+  }
+
+  <app-loading [isLoading]="loading()">
+    <div class="admin-surface overflow-hidden">
+      <div class="px-4 py-3.5 border-b border-[var(--color-border)] grid grid-cols-1 md:grid-cols-4 gap-3">
+        <input nz-input [placeholder]="'admin.audit.action' | translate" [attr.aria-label]="'admin.audit.action' | translate" [ngModel]="action()" (ngModelChange)="action.set($event)" />
+        <input nz-input [placeholder]="'admin.audit.entity' | translate" [attr.aria-label]="'admin.audit.entity' | translate" [ngModel]="entity()" (ngModelChange)="entity.set($event)" />
+        <nz-select class="w-full" [nzPlaceHolder]="'common.status' | translate" [attr.aria-label]="'common.status' | translate" [ngModel]="status()" (ngModelChange)="status.set($event)" nzAllowClear>
+          <nz-option nzValue="OK" [nzLabel]="'admin.audit.statusOk' | translate" />
+          <nz-option nzValue="FAILED" [nzLabel]="'admin.audit.statusFailed' | translate" />
+          <nz-option nzValue="PENDING" [nzLabel]="'admin.audit.statusPending' | translate" />
+        </nz-select>
+        <div class="flex gap-2">
+          <button nz-button nzType="default" class="flex-1" (click)="applyFilters()">{{ "common.apply" | translate }}</button>
+          <button nz-button nzType="default" (click)="clear()">{{ "admin.reservation.clearFilters" | translate }}</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <nz-table class="admin-dense-table" [nzData]="logs()" [nzFrontPagination]="false" [nzShowPagination]="false" [nzNoResult]="'common.noData' | translate">
+          <thead>
+            <tr>
+              <th>{{ "common.time" | translate }}</th>
+              <th>{{ "admin.audit.actor" | translate }}</th>
+              <th>{{ "admin.audit.action" | translate }}</th>
+              <th>{{ "admin.audit.entity" | translate }}</th>
+              <th>{{ "common.status" | translate }}</th>
+              <th class="text-right">{{ "common.action" | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (log of logs(); track log.id) {
+              <tr>
+                <td class="tabular-nums whitespace-nowrap text-[var(--color-muted)]" [title]="log.createdAt | date: 'dd/MM/yyyy HH:mm:ss'">
+                  {{ log.createdAt | date: "dd/MM/yyyy HH:mm" }}
+                </td>
+                <td class="whitespace-nowrap font-mono text-xs text-[var(--color-text-secondary)]">
+                  @if (log.actorId) { #{{ log.actorId }} } @else { <span class="text-[var(--color-muted)]">SYSTEM</span> }
+                </td>
+                <td class="font-mono text-xs whitespace-nowrap" [class]="isRisky(log.action) ? 'text-warning font-semibold' : 'text-[var(--color-surface)]'">
+                  {{ log.action }}
+                </td>
+                <td class="font-mono tabular-nums text-xs text-[var(--color-text-secondary)] whitespace-nowrap">
+                  {{ log.entity }}{{ log.entityId ? ' #' + log.entityId : '' }}
+                </td>
+                <td class="whitespace-nowrap">
+                  <nz-tag [nzColor]="statusColor(log.status)" class="m-0">
+                    {{ statusLabelKey(log.status) | translate }}
+                  </nz-tag>
+                </td>
+                <td class="text-right whitespace-nowrap">
+                  <button type="button" class="admin-action-btn admin-action-btn-primary" [attr.aria-label]="'admin.audit.viewDiff' | translate" (click)="openDetail(log)">
+                    <i-lucide name="eye" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </nz-table>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 px-4 py-3 border-t border-[var(--color-border)]">
+        <nz-select class="w-32" [ngModel]="pageSize()" (ngModelChange)="onPageSizeChange($event)" [attr.aria-label]="'admin.kpi.pageTotal' | translate">
+          <nz-option [nzValue]="10" nzLabel="10 / trang" />
+          <nz-option [nzValue]="20" nzLabel="20 / trang" />
+          <nz-option [nzValue]="50" nzLabel="50 / trang" />
+        </nz-select>
+        <div class="flex items-center gap-2">
+          <button nz-button nzType="default" [disabled]="!canGoPrev() || loading()" (click)="prevPage()">{{ "common.previousPage" | translate }}</button>
+          <button nz-button nzType="default" [disabled]="!hasMore() || loading()" (click)="nextPage()">{{ "common.nextPage" | translate }}</button>
+        </div>
+      </div>
+    </div>
+  </app-loading>
+
+  <app-admin-drawer-shell
+    [visible]="selectedLog() !== null"
+    [title]="'admin.audit.detailTitle' | translate"
+    [subtitle]="selectedLog()?.action || ''"
+    [width]="560"
+    [readOnly]="true"
+    [showFooter]="false"
+    [maskClosable]="true"
+    (closed)="closeDetail()"
+  >
+    @if (selectedLog(); as log) {
+      <div class="space-y-5">
+        <div class="grid grid-cols-2 gap-4 rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-4 text-sm">
+          <div>
+            <p class="m-0 text-xs text-[var(--color-muted)]">{{ "admin.audit.action" | translate }}</p>
+            <p class="m-0 mt-1 font-mono text-xs font-semibold text-[var(--color-surface)]">{{ log.action }}</p>
+          </div>
+          <div>
+            <p class="m-0 text-xs text-[var(--color-muted)]">{{ "common.status" | translate }}</p>
+            <nz-tag [nzColor]="statusColor(log.status)" class="mt-1 m-0">{{ statusLabelKey(log.status) | translate }}</nz-tag>
+          </div>
+          <div>
+            <p class="m-0 text-xs text-[var(--color-muted)]">{{ "admin.audit.entity" | translate }}</p>
+            <p class="m-0 mt-1 font-mono text-xs text-[var(--color-surface)]">{{ log.entity }}{{ log.entityId ? ' #' + log.entityId : '' }}</p>
+          </div>
+          <div>
+            <p class="m-0 text-xs text-[var(--color-muted)]">{{ "common.time" | translate }}</p>
+            <p class="m-0 mt-1 tabular-nums text-xs text-[var(--color-surface)]">{{ log.createdAt | date: "dd/MM/yyyy HH:mm:ss" }}</p>
+          </div>
+          @if (log.ipAddress) {
+            <div class="col-span-2">
+              <p class="m-0 text-xs text-[var(--color-muted)]">{{ "admin.audit.ipAddress" | translate }}</p>
+              <p class="m-0 mt-1 font-mono text-xs text-[var(--color-surface)]">{{ log.ipAddress }}</p>
+            </div>
+          }
+        </div>
+
+        <div>
+          <h3 class="m-0 mb-2.5 text-sm font-semibold text-[var(--color-surface)]">{{ "admin.audit.changes" | translate }}</h3>
+          @if (diffRows().length === 0) {
+            <div class="rounded-[8px] border border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-muted)]">
+              {{ "admin.audit.noChanges" | translate }}
+            </div>
+          } @else {
+            <div class="overflow-x-auto rounded-[8px] border border-[var(--color-border)]">
+              <nz-table [nzData]="diffRows()" nzTemplateMode [nzFrontPagination]="false" class="admin-dense-table w-full">
+                <thead>
+                  <tr>
+                    <th>{{ "admin.audit.field" | translate }}</th>
+                    <th>{{ "admin.audit.before" | translate }}</th>
+                    <th>{{ "admin.audit.after" | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of diffRows(); track row.key) {
+                    <tr>
+                      <td class="text-xs font-medium text-[var(--color-surface)]">{{ row.fallbackLabel }}</td>
+                      <td class="tabular-nums text-xs text-[var(--color-muted)]">{{ row.before }}</td>
+                      <td class="tabular-nums text-xs font-semibold text-[var(--color-surface)]">{{ row.after }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </nz-table>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </app-admin-drawer-shell>
+</div>

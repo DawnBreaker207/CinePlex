@@ -1,0 +1,204 @@
+<div class="mx-auto w-full max-w-7xl px-4 pb-20 pt-8 sm:px-6 lg:px-8">
+  <!-- PAGE HEADER (display-only; theater is selected from Header dropdown) -->
+  <div class="border-b border-[var(--color-border)] pb-6 mb-10">
+    <h1 class="text-2xl sm:text-4xl font-bold tracking-[-0.03em] text-[var(--color-surface)] m-0">
+      {{ activeTheater()?.name || 'Thông tin rạp' }}
+    </h1>
+    <p class="text-sm text-[var(--color-muted)] mt-2 mb-0">
+      @if (activeTheater(); as headerTheater) {
+        <span>{{ headerTheater.location }}</span>
+      } @else {
+        <span>Thông tin giới thiệu rạp, địa chỉ, phòng chiếu, tiện ích và bản đồ chỉ đường</span>
+      }
+    </p>
+  </div>
+
+  @if (loading() && !activeTheater()) {
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div class="lg:col-span-7 aspect-[16/10] rounded-2xl bg-[var(--color-surface-elevated)] animate-pulse"></div>
+      <div class="lg:col-span-5 h-80 rounded-2xl bg-[var(--color-surface-elevated)] animate-pulse"></div>
+    </div>
+  } @else {
+    @if (activeTheater(); as t) {
+    <div class="space-y-12">
+      <!-- 1. VENUE SHOWCASE (12-col: Real Cinema Photo + Full Info) -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+        <!-- Venue Photo -->
+        <div class="lg:col-span-7">
+          <div class="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#0a0a0c] shadow-[0_14px_38px_rgba(17,17,21,0.12)] dark:shadow-[0_18px_46px_rgba(0,0,0,0.55)]">
+            <img
+              [src]="activeImage()"
+              [alt]="t.name"
+              loading="eager"
+              class="w-full h-full object-cover object-center"
+            />
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0a0a0c]/75 via-transparent to-transparent"></div>
+            <div class="absolute top-4 left-4 flex items-center gap-2">
+              <span class="px-3 py-1 rounded-full bg-primary text-white text-xs font-semibold">
+                CinePlex
+              </span>
+              <span class="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-xs font-medium tabular-nums">
+                08:00 – 24:00
+              </span>
+            </div>
+            <div class="absolute inset-x-5 bottom-4">
+              <p class="text-xs font-medium uppercase tracking-wider text-white/75 m-0">
+                Không gian chiếu phim
+              </p>
+              <p class="text-base sm:text-lg font-bold text-white m-0 mt-0.5">
+                Âm thanh Dolby Atmos · Màn hình sắc nét
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Theater Contact & Specs -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="space-y-1.5">
+            <h2 class="text-lg font-bold text-[var(--color-surface)] m-0">
+              Thông tin liên hệ &amp; quy mô
+            </h2>
+          </div>
+
+          <div class="divide-y divide-[var(--color-border)] border-y border-[var(--color-border)] text-sm">
+            <div class="py-3.5 flex items-center justify-between gap-4">
+              <span class="text-[var(--color-muted)] flex items-center gap-2">
+                <nz-icon nzType="clock-circle" aria-hidden="true" />
+                <span>Giờ mở cửa</span>
+              </span>
+              <span class="font-semibold tabular-nums text-[var(--color-surface)]">08:00 – 24:00 (Hằng ngày)</span>
+            </div>
+            <div class="py-3.5 flex items-center justify-between gap-4">
+              <span class="text-[var(--color-muted)] flex items-center gap-2">
+                <nz-icon nzType="phone" aria-hidden="true" />
+                <span>Hotline</span>
+              </span>
+              <a href="tel:19006017" class="font-bold tabular-nums text-primary hover:underline">1900 6017</a>
+            </div>
+            <div class="py-3.5 flex items-center justify-between gap-4">
+              <span class="text-[var(--color-muted)] flex items-center gap-2">
+                <nz-icon nzType="mail" aria-hidden="true" />
+                <span>Email hỗ trợ</span>
+              </span>
+              <a href="mailto:cskh@cineplex.vn" class="font-semibold text-[var(--color-surface)] hover:text-primary transition-colors">cskh@cineplex.vn</a>
+            </div>
+            <div class="py-3.5 flex items-center justify-between gap-4">
+              <span class="text-[var(--color-muted)] flex items-center gap-2">
+                <nz-icon nzType="team" aria-hidden="true" />
+                <span>Quy mô</span>
+              </span>
+              <span class="font-semibold tabular-nums text-[var(--color-surface)]">
+                {{ t.capacity }} ghế
+                @if (activeRooms().length > 0) {
+                  <span> · {{ activeRooms().length }} phòng chiếu</span>
+                }
+              </span>
+            </div>
+          </div>
+
+          @if (activeRooms().length > 0) {
+            <div class="space-y-2">
+              <p class="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)] m-0">
+                {{ "theaters.rooms" | translate }}
+              </p>
+              <div class="flex flex-wrap gap-2">
+                @for (r of activeRooms(); track r.id) {
+                  <span class="px-3 py-1 rounded-full text-xs font-semibold bg-[var(--color-surface-elevated)] text-[var(--color-surface)]">
+                    {{ r.name }} · {{ r.roomType }}
+                  </span>
+                }
+              </div>
+            </div>
+          }
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button
+              type="button"
+              (click)="viewShowtimes(t)"
+              class="h-11 px-6 rounded-full bg-primary hover:bg-primary-dark text-white text-sm font-semibold border-0 cursor-pointer transition-colors inline-flex items-center gap-2"
+            >
+              <span>Xem lịch chiếu rạp này</span>
+              <nz-icon nzType="right" class="text-xs" aria-hidden="true" />
+            </button>
+            <a
+              [href]="activeMapsUrl()"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="h-11 px-5 rounded-full bg-[var(--color-surface-elevated)] hover:bg-[var(--color-card-hover)] text-[var(--color-surface)] text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+            >
+              <nz-icon nzType="environment" aria-hidden="true" />
+              <span>Chỉ đường</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. CINEMA INTRO & AMENITIES (open hairline band) -->
+      <section class="border-t border-[var(--color-border)] pt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
+        <div class="lg:col-span-5 space-y-3">
+          <h3 class="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[var(--color-surface)] m-0">
+            Giới thiệu {{ t.name }}
+          </h3>
+          <p class="text-sm text-[var(--color-text-secondary)] leading-relaxed m-0">
+            {{ t.name }} được đầu tư hệ thống phòng chiếu chuẩn quốc tế với màn hình cong sắc nét, âm thanh vòm Dolby Atmos / 7.1 sống động và ghế ngồi êm ái có khu vực VIP, ghế đôi riêng tư. Sảnh chờ hiện đại kết hợp quầy bắp nước và đặt vé online tiện lợi giúp bạn có trải nghiệm điện ảnh trọn vẹn ngay từ khi bước vào rạp.
+          </p>
+        </div>
+
+        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          @for (item of amenities; track item.label) {
+            <div class="rounded-2xl bg-[var(--color-surface-elevated)]/75 p-4 flex items-start gap-3.5">
+              <div class="w-10 h-10 rounded-full bg-primary/12 text-primary flex items-center justify-center shrink-0">
+                <nz-icon [nzType]="item.icon" class="text-base" aria-hidden="true" />
+              </div>
+              <div class="min-w-0">
+                <h4 class="text-sm font-bold text-[var(--color-surface)] m-0">{{ item.label }}</h4>
+                <p class="text-xs text-[var(--color-muted)] mt-1 mb-0 leading-relaxed">{{ item.desc }}</p>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- 3. EMBEDDED GOOGLE MAP -->
+      <section class="border-t border-[var(--color-border)] pt-10 space-y-5">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h3 class="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[var(--color-surface)] m-0">
+              Bản đồ & chỉ đường
+            </h3>
+            <p class="text-sm text-[var(--color-muted)] mt-1 mb-0">
+              {{ t.name }} — {{ t.location }}
+            </p>
+          </div>
+          <a
+            [href]="activeMapsUrl()"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1"
+          >
+            <span>Mở trên Google Maps</span>
+            <nz-icon nzType="arrow-right" class="text-xs" aria-hidden="true" />
+          </a>
+        </div>
+
+        @if (activeMapEmbedUrl(); as embedUrl) {
+          <div class="rounded-2xl overflow-hidden bg-[var(--color-surface-elevated)] shadow-[0_10px_30px_rgba(17,17,21,0.08)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.5)]">
+            <iframe
+              [src]="embedUrl"
+              [title]="'Bản đồ ' + t.name"
+              class="block w-full h-[360px] sm:h-[420px] border-0"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen
+            ></iframe>
+          </div>
+        }
+      </section>
+    </div>
+    } @else {
+      <div class="py-20 text-center">
+        <nz-empty [nzNotFoundContent]="'theaters.pickOne' | translate" />
+      </div>
+    }
+  }
+</div>

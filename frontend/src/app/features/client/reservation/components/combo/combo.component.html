@@ -1,0 +1,104 @@
+<div class="space-y-6">
+  <div>
+    <h2 class="text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-neutral-950 dark:text-white m-0">
+      {{ "reservation.stepCombo" | translate }}
+    </h2>
+    <p class="text-sm text-[var(--color-text-secondary)] mt-1.5 mb-0">
+      {{ "reservation.comboHint" | translate }}
+    </p>
+  </div>
+
+  @if (loading()) {
+    <div class="flex justify-center py-12">
+      <nz-spin nzSimple />
+    </div>
+  } @else if (error()) {
+    <div role="alert" class="p-4 rounded-xl border border-warning/40 bg-warning/10 text-warning text-sm">
+      {{ error() }}
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      @for (combo of combos(); track combo.id) {
+        <div
+          class="rounded-2xl p-5 transition-all flex flex-col justify-between gap-4"
+          [ngClass]="
+            qtyOf(combo.id) > 0
+              ? 'bg-[var(--color-primary-light)] ring-2 ring-primary'
+              : 'bg-[var(--color-surface-elevated)] hover:bg-[var(--color-card-hover)]'
+          "
+        >
+          <div class="flex items-start gap-4">
+            <div class="w-11 h-11 rounded-xl bg-surface-card flex items-center justify-center text-primary text-lg shrink-0">
+              <nz-icon nzType="shopping" nzTheme="outline" aria-hidden="true" />
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <h3 class="text-base font-bold text-[var(--color-surface)] m-0 leading-snug">
+                {{ combo.name }}
+              </h3>
+              @if (combo.description) {
+                <p class="text-xs text-[var(--color-text-secondary)] leading-relaxed m-0">
+                  {{ combo.description }}
+                </p>
+              }
+              <p class="text-sm font-bold tabular-nums text-primary pt-1 m-0">
+                {{ combo.price | currency: "VND" }}
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-3 border-t border-[var(--color-border)]">
+            <span class="text-xs font-medium text-[var(--color-text-secondary)]">Số lượng</span>
+            <div class="flex items-center gap-3 touch-manipulation">
+              <button
+                type="button"
+                class="w-8 h-8 rounded-full border-0 bg-surface-card flex items-center justify-center text-[var(--color-surface)] hover:text-primary disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                [attr.aria-label]="'common.decrease' | translate"
+                [disabled]="qtyOf(combo.id) === 0 || saving()"
+                (click)="changeQty(combo.id, -1)"
+              >
+                <nz-icon nzType="minus" aria-hidden="true" />
+              </button>
+              <span
+                class="min-w-6 text-center text-sm font-bold tabular-nums text-[var(--color-surface)]"
+                aria-live="polite"
+              >
+                {{ qtyOf(combo.id) }}
+              </span>
+              <button
+                type="button"
+                class="w-8 h-8 rounded-full border-0 bg-primary text-[var(--color-on-primary)] hover:bg-primary-dark flex items-center justify-center disabled:opacity-50 transition-colors cursor-pointer"
+                [attr.aria-label]="'common.increase' | translate"
+                [disabled]="saving()"
+                (click)="changeQty(combo.id, 1)"
+              >
+                <nz-icon nzType="plus" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <div class="pt-5 border-t border-[var(--color-border)] flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div>
+      @if (comboTotal() > 0) {
+        <p class="text-sm text-[var(--color-text-secondary)] m-0">
+          {{ "reservation.comboTotal" | translate }}:
+          <strong class="text-primary tabular-nums text-lg ml-2">{{ comboTotal() | currency: "VND" }}</strong>
+        </p>
+      }
+    </div>
+
+    <div class="flex items-center gap-3 w-full sm:w-auto">
+      <button
+        type="button"
+        class="h-11 px-6 rounded-full font-semibold text-sm border-0 bg-[var(--color-surface-elevated)] text-[var(--color-surface)] hover:bg-[var(--color-card-hover)] cursor-pointer transition-colors disabled:opacity-50"
+        [disabled]="saving()"
+        (click)="skip()"
+      >
+        {{ "reservation.comboSkip" | translate }}
+      </button>
+    </div>
+  </div>
+</div>

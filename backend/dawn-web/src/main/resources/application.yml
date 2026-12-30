@@ -1,5 +1,12 @@
 server:
   port: 8888
+  shutdown: graceful
+  http2:
+    enabled: true
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types: application/json,text/plain,text/css,application/javascript,application/xml
 # Swagger config
 springdoc:
   swagger-ui:
@@ -7,6 +14,9 @@ springdoc:
   api-docs:
     path: /api-docs
 spring:
+  threads:
+    virtual:
+      enabled: true
   config:
     import: "optional:file:.env[.properties]"
   application:
@@ -15,16 +25,30 @@ spring:
   rabbitmq:
     host: ${RABBITMQ_HOST}
     port: ${RABBITMQ_PORT}
+    publisher-confirm-type: correlated
+    publisher-returns: true
   # Database config
   datasource:
     url: ${SPRING_DATASOURCE_URL}
     username: ${SPRING_DATASOURCE_USERNAME}
     password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      connection-init-sql: "SET time_zone = '+00:00'"
   # JPA config
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: none
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+          batch_size: 25
+        order_inserts: true
+        order_updates: true
+        batch_versioned_data: true
+        default_batch_fetch_size: 20
   #    show-sql: true
   sql:
     init:
@@ -35,21 +59,23 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
-    validate-on-migrate: false
+    validate-on-migrate: true
     baseline-on-migrate: true
   # Config Redis
   data:
+    web:
+      pageable:
+        max-page-size: 100
     redis:
       host: ${REDIS_HOST}
       port: ${REDIS_PORT}
-      timeout: 60000
-      repositories:
-        enabled: true
+      timeout: 3000ms
       lettuce:
         pool:
-          max-active: 8
-          max-idle: 8
-          min-idle: 0
+          max-active: 32
+          max-idle: 16
+          min-idle: 4
+          max-wait: 2000ms
   cache:
     type: redis
     redis:
@@ -65,17 +91,13 @@ spring:
       enabled: true
       max-file-size: 10MB
       max-request-size: 10MB
-logging:
-  level:
-    org:
-      springframework:
-        #        security: TRACE
-        #        web:
-        #          client:
-        #            RestTemplate: DEBUG
-        boot:
-          autoconfigure:
-            jdbc: debug
+#logging:
+#  level:
+#    org:
+#      springframework:
+#        boot:
+#          autoconfigure:
+#            jdbc: debug
   #Config Payment
 payment:
   # VNPay
@@ -96,9 +118,22 @@ payment:
     returnUrl: ${MOMO_RETURN_URL}
     notifyUrl: ${MOMO_IPN_URL}
     orderType: ${MOMO_ORDER_TYPE}
+  # VietQR (EMVCo + generic HMAC-SHA256 webhook for SePay/Casso/PayOS)
+  vietqr:
+    bank-bin: ${VIETQR_BANK_BIN:970422}
+    account-no: ${VIETQR_ACCOUNT_NO:}
+    account-name: ${VIETQR_ACCOUNT_NAME:CINEPLEX CINEMA}
+    webhook-secret: ${VIETQR_WEBHOOK_SECRET:}
+    checkout-base-url: ${VIETQR_CHECKOUT_BASE_URL:}
 #Config JWT
 dawn:
   app:
+    # Test-only gateway that confirms any payment without a signature.
+    # Off unless explicitly enabled (set DAWN_APP_PAYMENT_MOCK_ENABLED=true in local .env only).
+    payment:
+      mock-enabled: ${DAWN_APP_PAYMENT_MOCK_ENABLED:false}
+    jwtIssuer: ${JWT_ISSUER:cineplex}
+    jwtAudience: ${JWT_AUDIENCE:cineplex-api}
     jwtCookieName: ${JWT_COOKIE_NAME}
     jwtRefreshCookieName: ${JWT_COOKIE_REFRESH_NAME}
     jwtSecret: ${JWT_SECRET}
@@ -119,6 +154,34 @@ dawn:
     cloudName: ${CLOUDINARY_CLOUD_NAME}
     apiKey: ${CLOUDINARY_API_KEY}
     apiSecret: ${CLOUDINARY_API_SECRET}
+  tmdb:
+    api-key: ${TMDB_API_KEY:}
+# Dev-only kill switch for auth — never false outside local testing.
+app:
+  # Cinema-local zone: showtimes are wall-clock times in this zone (see ClockConfig).
+  timezone: ${APP_TIMEZONE:Asia/Ho_Chi_Minh}
+  mail:
+    from: ${MAIL_FROM:${MAIL_USERNAME}}
+  crypto:
+    master-key: ${APP_CRYPTO_MASTER_KEY:}
+  mfa:
+    enforce-admins: ${APP_MFA_ENFORCE_ADMINS:false}
+  storage:
+    provider: ${APP_STORAGE_PROVIDER:local}
+    public-base-url: ${APP_STORAGE_PUBLIC_URL:/uploads}
+    local:
+      dir: ${APP_STORAGE_LOCAL_DIR:./uploads}
+    s3:
+      endpoint: ${S3_ENDPOINT:http://localhost:8333}
+      bucket: ${S3_BUCKET:cineplex-media}
+      region: ${S3_REGION:us-east-1}
+      access-key: ${S3_ACCESS_KEY:}
+      secret-key: ${S3_SECRET_KEY:}
+  security:
+    enabled: ${APP_SECURITY_ENABLED:true}
+    trusted-proxies: ${APP_TRUSTED_PROXIES:127.0.0.1,::1}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:4200,http://localhost:5173,http://127.0.0.1:4200}
 #Config Rate Limiter
 resilience4j:
   ratelimiter:
@@ -129,14 +192,6 @@ resilience4j:
         timeout-duration: 0s
   retry:
     configs:
-      internal:
-        max-attempts: 3
-        wait-duration: 200ms
-        exponential-backoff-multiplier: 2
-        retry-exceptions:
-          - java.io.IOException
-          - org.springframework.web.client.ResourceAccessException
-          - com.dawn.common.core.exception.wrapper.InternalServiceException
       external:
         max-attempts: 3
         wait-duration: 500ms
@@ -170,20 +225,21 @@ management:
             requests: true
   tracing:
     sampling:
-      probability: 1.0
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
   zipkin:
     tracing:
-      endpoint: ${ZIPKIN_URL}
+      endpoint: ${ZIPKIN_URL:http://localhost:9411/api/v2/spans}
 loki:
-  url: ${LOKI_URL}
+  url: ${LOKI_URL:http://localhost:3100/loki/api/v1/push}
 langchain4j:
   open-ai:
     chat-model:
       base-url: ${OPEN_ROUTER_URL}
       api-key: ${OPEN_ROUTER_API_KEY}
       model-name: ${OPEN_ROUTER_API_MODEL}
-      log-requests: true
-      log-responses: true
-      timeout: 60s
+      log-requests: false
+      log-responses: false
+      timeout: 25s
       max-retries: 0
+      max-tokens: 1024
       temperature: 0.0

@@ -1,0 +1,75 @@
+<div [class]="embedded() ? 'space-y-4' : 'admin-page space-y-5'">
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    @if (!embedded()) {
+      <div>
+        <div class="flex items-baseline gap-2.5 flex-wrap">
+          <h1 class="m-0">{{ "refund.title" | translate }}</h1>
+          <span class="text-sm font-medium text-[var(--color-muted)] tabular-nums">{{ store.refunds().length }}</span>
+        </div>
+        <p class="mt-1 mb-0 text-sm text-[var(--color-muted)]">
+          {{ "refund.subtitle" | translate }}
+        </p>
+      </div>
+    } @else {
+      <p class="m-0 text-sm text-[var(--color-muted)]">
+        {{ "refund.subtitle" | translate }}
+      </p>
+    }
+    <button nz-button nzType="default" class="inline-flex items-center gap-1.5" [nzLoading]="store.loading()" (click)="store.loadRefunds()">
+      <i-lucide name="refresh-cw" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+      <span>{{ "common.reload" | translate }}</span>
+    </button>
+  </div>
+
+  <app-loading [isLoading]="store.loading()">
+    <div class="admin-surface overflow-hidden">
+      <div class="overflow-x-auto">
+        <nz-table
+          class="admin-dense-table"
+          [nzData]="store.refunds()"
+          [nzFrontPagination]="true"
+          [nzPageSize]="10"
+          [nzShowSizeChanger]="true"
+          [nzNoResult]="'refund.empty' | translate"
+        >
+          <thead>
+            <tr>
+              <th>{{ "refund.reservation" | translate }}</th>
+              <th class="text-right">{{ "refund.amount" | translate }}</th>
+              <th>{{ "refund.method" | translate }}</th>
+              <th>{{ "refund.paidAt" | translate }}</th>
+              <th>{{ "refund.requestedAt" | translate }}</th>
+              <th class="text-right">{{ "common.actions" | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of store.refunds(); track item.reservationId) {
+              <tr>
+                <td class="font-mono font-medium text-[var(--color-surface)] whitespace-nowrap">{{ item.reservationId }}</td>
+                <td class="text-right font-medium text-[var(--color-surface)] tabular-nums whitespace-nowrap">{{ item.amount | currencyFormat }}</td>
+                <td class="font-mono text-xs text-[var(--color-text-secondary)] whitespace-nowrap">{{ item.method }}</td>
+                <td class="text-[var(--color-muted)] tabular-nums whitespace-nowrap">{{ item.paidAt | date: "dd/MM/yyyy HH:mm" }}</td>
+                <td class="text-[var(--color-muted)] tabular-nums whitespace-nowrap">{{ item.createdAt | date: "dd/MM/yyyy HH:mm" }}</td>
+                <td class="text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-2">
+                    <button nz-button nzType="primary" nzSize="small" class="inline-flex items-center gap-1" [nzLoading]="store.saving()" [disabled]="store.saving()" (click)="onApprove(item.reservationId)">
+                      <i-lucide name="check-circle-2" [size]="13" [strokeWidth]="1.75" aria-hidden="true" />
+                      <span>{{ "refund.approve" | translate }}</span>
+                    </button>
+                    <button nz-button nzSize="small" nzDanger [disabled]="store.saving()" (click)="onReject(item.reservationId)">
+                      {{ "refund.reject" | translate }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </nz-table>
+      </div>
+    </div>
+  </app-loading>
+
+  @if (store.error()) {
+    <nz-alert nzType="error" [nzMessage]="store.error()" nzShowIcon nzCloseable (nzOnClose)="store.clearError()"></nz-alert>
+  }
+</div>

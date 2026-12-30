@@ -1,119 +1,167 @@
-<div class="min-h-screen bg-slate-50 py-10 px-4 sm:px-6 lg:px-8">
-  <div
-    class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8"
-  >
-    <div>
-      <h1 class="text-3xl font-bold text-gray-900">
-        {{ "Quản Lý Rạp Chiếu" | translate }}
+<div class="admin-page space-y-4">
+  <!-- HEADER -->
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <div class="flex items-baseline gap-2.5 flex-wrap">
+      <h1 class="text-xl font-semibold text-[var(--color-surface)] m-0">
+        {{ "admin.theater.manage" | translate }}
       </h1>
+      <span class="text-xs font-medium text-[var(--color-muted)] tabular-nums">
+        {{ pagination()?.totalElements ?? theaters().length }} {{ "sidebar.theaters" | translate }}
+      </span>
     </div>
     <button
       nz-button
       nzType="primary"
-      nzShape="circle"
+      class="h-8 px-3.5 font-semibold text-xs inline-flex items-center gap-1.5"
       (click)="openModal('add')"
     >
-      <nz-icon nzType="plus" nzTheme="outline" />
+      <i-lucide name="plus" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+      <span>{{ "common.add" | translate }}</span>
     </button>
   </div>
-  <div class="mb-5 flex items-center justify-between">
-    <nz-input-group nzPrefixIcon="search">
-      <input
-        nz-input
-        [placeholder]="'Tìm kiếm' | translate"
-        style="width: 500px"
-        type="text"
-      />
-    </nz-input-group>
-    <!--   Search result list-->
-    <nz-select class="w-[150px]" [nzPlaceHolder]="'Sắp xếp' | translate">
-      <nz-option
-        [nzLabel]="'Mới nhất' | translate"
-        nzValue="newest"
-      ></nz-option>
-      <nz-option [nzLabel]="'Cũ nhất' | translate" nzValue="oldest"></nz-option>
-    </nz-select>
-  </div>
+
   @let errorMsg = error();
-  @let pag = pagination();
+  @if (errorMsg) {
+    <nz-alert nzType="error" [nzMessage]="errorMsg" nzShowIcon nzCloseable></nz-alert>
+  }
+
   <app-loading [isLoading]="loading()">
-    <div
-      class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 overflow-hidden"
-    >
-      <nz-table
-        [nzData]="theaters()"
-        [nzFrontPagination]="false"
-        [nzTotal]="pag?.totalElements || 0"
-        [nzPageIndex]="(pag?.pageNumber ?? 0) + 1"
-        [nzPageSize]="pag?.pageSize ?? 10"
-        nzShowPagination
-        [nzShowSizeChanger]="true"
-        (nzQueryParams)="onQueryParamsChange($event)"
-      >
-        <thead>
-          <tr>
-            @for (header of headerColumn; track header) {
-              <th>{{ header | translate }}</th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of theaters(); track item.id) {
-            <tr
-              class="group hover:bg-gray-50 transition-colors border-b border-gray-100"
-            >
-              <td>{{ item.id }}</td>
-              <td>{{ item.name }}</td>
-              <td>{{ item.location }}</td>
-              <td>{{ item.capacity }}</td>
-              <td>{{ item.showtime.length }}</td>
-              <td>{{ item.createdAt | date: "dd/MM/yyyy" }}</td>
-              <td>
-                <div>
-                  <nz-space>
+    <div class="admin-surface overflow-hidden">
+      <!-- UNIFIED TOOLBAR -->
+      <div class="px-4 py-3.5 border-b border-[var(--color-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <ng-template #thSearchIcon>
+          <i-lucide name="search" [size]="15" [strokeWidth]="1.75" class="text-[var(--color-muted)]" aria-hidden="true" />
+        </ng-template>
+        <nz-input-group [nzPrefix]="thSearchIcon" class="w-full sm:w-80">
+          <input
+            nz-input
+            [formControl]="searchCtrl"
+            [placeholder]="'common.search' | translate"
+            [attr.aria-label]="'common.search' | translate"
+            class="w-full"
+            type="text"
+            maxlength="255"
+          />
+        </nz-input-group>
+        <nz-select
+          class="w-full sm:w-[136px]"
+          [formControl]="sortCtrl"
+          [nzPlaceHolder]="'common.sort' | translate"
+          [attr.aria-label]="'common.sort' | translate"
+        >
+          <nz-option [nzLabel]="'admin.movie.sortNewest' | translate" nzValue="newest"></nz-option>
+          <nz-option [nzLabel]="'admin.movie.sortOldest' | translate" nzValue="oldest"></nz-option>
+        </nz-select>
+      </div>
+
+      <!-- FULL-BLEED TABLE -->
+      <div class="overflow-x-auto">
+        <nz-table
+          class="admin-dense-table"
+          [nzData]="filteredTheaters()"
+          [nzFrontPagination]="false"
+          [nzTotal]="pagination()?.totalElements || 0"
+          [nzPageIndex]="(pagination()?.pageNumber ?? 0) + 1"
+          [nzPageSize]="pagination()?.pageSize ?? 10"
+          nzShowPagination
+          [nzShowSizeChanger]="true"
+          [nzNoResult]="'admin.theater.empty' | translate"
+          (nzQueryParams)="onQueryParamsChange($event)"
+        >
+          <thead>
+            <tr>
+              @for (header of headerColumn; track header; let last = $last) {
+                <th [class.text-right]="last">{{ header | translate }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of filteredTheaters(); track item.id) {
+              <tr class="transition-colors">
+                <td class="tabular-nums text-xs text-[var(--color-muted)] w-12">{{ item.id }}</td>
+                <td class="max-w-[220px]">
+                  <span class="font-semibold text-[var(--color-surface)] truncate block" [title]="item.name">
+                    {{ item.name }}
+                  </span>
+                </td>
+                <td class="max-w-[260px]">
+                  <span class="text-[var(--color-text-secondary)] truncate block" [title]="item.location">
+                    {{ item.location }}
+                  </span>
+                </td>
+                <td class="tabular-nums font-medium text-[var(--color-surface)]">{{ item.capacity }}</td>
+                <td class="tabular-nums text-[var(--color-text-secondary)]">{{ item.showtime?.length ?? 0 }}</td>
+                <td class="tabular-nums text-xs text-[var(--color-muted)]">
+                  {{ item.createdAt ? (item.createdAt | date: "dd/MM/yyyy") : "—" }}
+                </td>
+                <td class="text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-0.5">
                     <button
-                      nz-button
-                      nzType="text"
-                      nzShape="circle"
+                      type="button"
+                      class="admin-action-btn admin-action-btn-primary"
+                      [attr.aria-label]="'common.view' | translate"
+                      nz-tooltip
+                      [nzTooltipTitle]="'common.viewDetail' | translate"
                       (click)="openModal('view', item.id)"
                     >
-                      <nz-icon nzType="eye" nzTheme="twotone" />
+                      <i-lucide name="eye" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
                     </button>
                     <button
-                      nz-button
-                      nzType="text"
-                      nzShape="circle"
+                      type="button"
+                      class="admin-action-btn"
+                      [attr.aria-label]="'admin.room.title' | translate"
+                      nz-tooltip
+                      [nzTooltipTitle]="'admin.room.title' | translate"
+                      (click)="goRooms(item.id)"
+                    >
+                      <i-lucide name="layout-grid" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      class="admin-action-btn"
+                      [attr.aria-label]="'common.edit' | translate"
+                      nz-tooltip
+                      [nzTooltipTitle]="'common.edit' | translate"
                       (click)="openModal('edit', item.id)"
                     >
-                      <nz-icon
-                        nzType="edit"
-                        nzTheme="twotone"
-                        nzTwotoneColor="#52c41a"
-                      />
+                      <i-lucide name="pencil" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
                     </button>
                     <button
-                      nz-button
-                      nzType="text"
-                      nzShape="circle"
+                      type="button"
+                      class="admin-action-btn admin-action-btn-danger"
+                      [attr.aria-label]="'common.delete' | translate"
+                      nz-tooltip
+                      [nzTooltipTitle]="'common.delete' | translate"
                       (click)="onDelete(item.id)"
                     >
-                      <nz-icon
-                        nzType="delete"
-                        nzTheme="twotone"
-                        nzTwotoneColor="#e7000b"
-                      />
+                      <i-lucide name="trash-2" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
                     </button>
-                  </nz-space>
-                </div>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </nz-table>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </nz-table>
+      </div>
     </div>
   </app-loading>
-  @if (errorMsg) {
-    <nz-alert nzType="error" [nzMessage]="errorMsg" nzShowIcon nzCloseable>
-    </nz-alert>
-  }
+
+  <app-admin-drawer-shell
+    [(visible)]="drawerVisible"
+    [title]="drawerTitle()"
+    [width]="480"
+    [saving]="loading()"
+    [readOnly]="drawerMode() === 'view'"
+    [dirty]="drawerDirty()"
+    (closed)="drawerDirty.set(false)"
+    (submitted)="submitDrawer()"
+  >
+    <app-theater-form
+      [mode]="drawerMode()"
+      [theaterId]="drawerTheaterId()"
+      [active]="drawerVisible()"
+      (dirtyChange)="drawerDirty.set($event)"
+      (saved)="onDrawerSaved()"
+    />
+  </app-admin-drawer-shell>
 </div>

@@ -17,7 +17,7 @@ public class ReservationHoldSeatRequest {
     @NotNull
     private String reservationId;
 
-    @NotNull
+    // Always overwritten by the controller with the authenticated user; never trusted from the body.
     private Long userId;
 
     @NotNull

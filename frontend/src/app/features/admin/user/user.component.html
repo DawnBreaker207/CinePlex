@@ -1,64 +1,128 @@
-<div class="min-h-screen bg-slate-50 py-10 px-4 sm:px-6 lg:px-5">
-  <div
-    class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8"
-  >
-    <div class="text-3xl font-bold text-gray-900">
-      {{ "Quản lý người dùng" | translate }}
+<div [class]="embedded() ? 'space-y-4' : 'admin-page space-y-4'">
+  <!-- HEADER -->
+  @if (!embedded()) {
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+      <div class="flex items-baseline gap-2.5 flex-wrap">
+        <h1 class="text-xl font-semibold text-[var(--color-surface)] m-0">
+          {{ "admin.user.manage" | translate }}
+        </h1>
+        <span class="text-xs font-medium text-[var(--color-muted)] tabular-nums">
+          {{ userStore.pagination()?.totalElements ?? userStore.users().length }} {{ "sidebar.users" | translate }}
+        </span>
+      </div>
     </div>
-  </div>
+  }
+
+  @if (userStore.error(); as error) {
+    <nz-alert nzType="error" [nzMessage]="error" nzShowIcon nzCloseable (nzOnClose)="userStore.clearError()"></nz-alert>
+  }
 
   <app-loading [isLoading]="userStore.loading()">
-    <div
-      class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 overflow-hidden"
-    >
-      <nz-table
-        [nzData]="userStore.users()"
-        nzShowPagination
-        [nzFrontPagination]="false"
-        [nzTotal]="userStore.pagination()?.totalElements || 0"
-        [nzPageIndex]="pageIndex"
-        [nzPageSize]="pageSize"
-        (nzQueryParams)="onQueryParamsChange($event)"
-        [nzShowSizeChanger]="true"
-      >
-        <thead>
-          <tr>
-            @for (item of headerColumns; track item) {
-              <th>{{ item | translate }}</th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of userStore.users(); track item.userId) {
-            <tr
-              class="group hover:bg-gray-50 transition-colors border-b border-gray-100"
-            >
-              <td class="px-6 py-4">
-                <div class="font-bold text-gray-900 text-base">
-                  {{ item.username }}
-                </div>
-                <div class="text-sm text-gray-500">
-                  {{ item.email }} &bull;
-                  {{ item.createdAt | date: "dd/MM/yyyy" }}
-                </div>
-              </td>
-              <td>
-                @let tag = item.isDeleted | isDeleted;
-                <nz-tag [nzColor]="tag.color">
-                  {{ tag.label }}
-                </nz-tag>
-              </td>
-              <td>
-                <nz-switch
-                  [ngModel]="!item.isDeleted"
-                  (ngModelChange)="updateStatus(item.userId, !$event)"
-                >
-                </nz-switch>
-              </td>
+    <div class="bg-surface-card rounded-[6px] border border-[var(--color-border)] overflow-hidden">
+      <!-- DENSE TOOLBAR -->
+      <div class="px-4 py-3 border-b border-[var(--color-border)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="admin-segmented" role="tablist">
+          <button
+            type="button"
+            class="admin-segmented-btn"
+            [attr.data-active]="statusFilter() === 'ALL'"
+            (click)="statusFilter.set('ALL')"
+          >
+            {{ "admin.user.all" | translate }} <span class="tabular-nums opacity-70 ml-1">{{ userStore.users().length }}</span>
+          </button>
+          <button
+            type="button"
+            class="admin-segmented-btn"
+            [attr.data-active]="statusFilter() === 'ACTIVE'"
+            (click)="statusFilter.set('ACTIVE')"
+          >
+            {{ "admin.kpi.active" | translate }} <span class="tabular-nums opacity-70 ml-1">{{ activeCount() }}</span>
+          </button>
+          <button
+            type="button"
+            class="admin-segmented-btn"
+            [attr.data-active]="statusFilter() === 'INACTIVE'"
+            (click)="statusFilter.set('INACTIVE')"
+          >
+            {{ "admin.kpi.inactive" | translate }} <span class="tabular-nums opacity-70 ml-1">{{ lockedCount() }}</span>
+          </button>
+        </div>
+
+        <nz-input-group nzPrefixIcon="search" class="w-full lg:w-72">
+          <input
+            nz-input
+            [placeholder]="'admin.user.searchPlaceholder' | translate"
+            [attr.aria-label]="'admin.user.searchPlaceholder' | translate"
+            [ngModel]="searchText()"
+            (ngModelChange)="searchText.set($event)"
+          />
+        </nz-input-group>
+      </div>
+
+      <!-- DENSE TABLE -->
+      <div class="overflow-x-auto px-4 pb-4">
+        <nz-table
+          class="admin-dense-table"
+          [nzData]="filteredUsers()"
+          nzShowPagination
+          [nzFrontPagination]="false"
+          [nzTotal]="userStore.pagination()?.totalElements || 0"
+          [nzPageIndex]="pageIndex"
+          [nzPageSize]="pageSize"
+          (nzQueryParams)="onQueryParamsChange($event)"
+          [nzShowSizeChanger]="true"
+          [nzNoResult]="'admin.user.empty' | translate"
+        >
+          <thead>
+            <tr>
+              <th>{{ "common.info" | translate }}</th>
+              <th>Role</th>
+              <th>{{ "common.createdAt" | translate }}</th>
+              <th>{{ "common.status" | translate }}</th>
+              <th class="text-right">{{ "common.actions" | translate }}</th>
             </tr>
-          }
-        </tbody>
-      </nz-table>
+          </thead>
+          <tbody>
+            @for (item of filteredUsers(); track item.userId) {
+              <tr class="transition-colors">
+                <td>
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-7 h-7 rounded-md bg-[var(--color-surface-elevated)] border border-[var(--color-border)] text-[var(--color-text-secondary)] text-xs font-semibold flex items-center justify-center shrink-0">
+                      {{ initials(item.username) }}
+                    </span>
+                    <div class="min-w-0">
+                      <div class="font-semibold text-[var(--color-surface)] text-sm truncate">{{ item.username }}</div>
+                      <div class="text-xs text-[var(--color-muted)] truncate">{{ item.email }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="whitespace-nowrap font-mono text-xs font-medium text-[var(--color-text-secondary)]">
+                  {{ item.role || 'USER' }}
+                </td>
+                <td class="tabular-nums text-xs text-[var(--color-muted)] whitespace-nowrap">
+                  {{ item.createdAt ? (item.createdAt | date: "dd/MM/yyyy") : "—" }}
+                </td>
+                <td class="whitespace-nowrap">
+                  @let tag = !item.isActive | isDeleted;
+                  <nz-tag [nzColor]="tag.color" class="m-0 text-xs font-semibold">
+                    {{ tag.label | translate }}
+                  </nz-tag>
+                </td>
+                <td class="text-right">
+                  <nz-switch
+                    nzSize="small"
+                    [ngModel]="item.isActive"
+                    [attr.aria-label]="'admin.user.toggleStatus' | translate"
+                    (ngModelChange)="updateStatus(item.userId, $event)"
+                    nz-tooltip
+                    [nzTooltipTitle]="'admin.user.toggleStatus' | translate"
+                  ></nz-switch>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </nz-table>
+      </div>
     </div>
   </app-loading>
 </div>

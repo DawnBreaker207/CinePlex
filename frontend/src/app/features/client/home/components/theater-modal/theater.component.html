@@ -1,16 +1,18 @@
 <div>
   <div class="mb-4">
-    <div class="block font-semibold mb-2">{{ "Chọn rạp" | translate }}</div>
-    <select
-      class="w-full p-2 border border-gray-300 rounded"
-      (change)="onSelect($event)"
-      [value]="selectedTheaterId() ?? ''"
+    <span class="block font-semibold mb-2 text-gray-800 dark:text-gray-100">
+      {{ "home.selectTheater" | translate }}
+    </span>
+    <nz-select
+      class="w-full"
+      nzSize="large"
+      [ngModel]="selectedTheaterId()"
+      (ngModelChange)="onSelect($event)"
+      [nzPlaceHolder]="'home.selectTheater' | translate"
     >
       @for (theater of theaters(); track theater.id) {
-        <option [value]="theater.id">
-          {{ theater.name }}
-        </option>
+        <nz-option [nzValue]="theater.id" [nzLabel]="theater.name" />
       }
-    </select>
+    </nz-select>
   </div>
 </div>

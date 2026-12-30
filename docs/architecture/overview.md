@@ -1,86 +1,72 @@
-## 🏗️ System Architecture Specification
+# CinePlex System Architecture (`docs/architecture/overview.md`)
 
-The CinePlex architecture follows a **Modular Monolith** pattern. This approach provides the logical organization of microservices—ensuring high domain isolation—while maintaining the deployment simplicity of a single runtime and unified database.
+> Overview of the 10-module Spring Boot 3.5 / Java 21 Modular Monolith, 3-phase booking flow, realtime SSE, and infrastructure topology.
 
----
+## 1. High-Level Topology
 
-### 🖼️ 1. The Big Picture
+**Nginx** acts as the single entry point: terminating SSL/TLS, enforcing Content-Security-Policy (CSP) and security headers (`infra/nginx/security-headers.conf`), serving Angular SPA static assets, and proxying `/api/*` and SSE connections to the Spring Boot core.
 
-The system architecture is designed as a multi-tier flow. **Nginx** serves as the primary entry point, handling SSL termination and request routing before passing traffic to the Spring Boot core.
+![System Architecture](./assets/Diagram.png)
 
-<div align="center">
-  <img src="./assets/Diagram.png" alt="System Architecture" width="100%"/>
-  <p>
-    <i>Figure 1: System interaction flow: From Client-side interaction to Infrastructure persistence</i>
-  </p>
-</div>
+*Figure 1: System interaction flow from Client through Nginx to Core Backend and Infrastructure*
 
-> [!TIP] > **Why Modular Monolith?** Choosing this pattern avoids the network latency and the overhead of managing distributed transactions common in Microservices. It keeps the codebase decoupled and clean while significantly simplifying maintenance and deployment.
+> **Why Modular Monolith?** Avoids network latency and distributed-transaction orchestration overhead of microservices while preserving strict module boundaries via automated architecture tests (`ModularArchitectureTest`).
 
----
+## 2. Backend Organization (10 Maven Modules)
 
-### ⚙️ 2. Backend Organization
+The backend is split into 10 independent Maven modules under `com.dawn.*`. Cross-module communication is permitted **only** via `*ModuleApi` interfaces or `dawn-common` (enforced by 11 ArchUnit rules in `ModularArchitectureTest`).
 
-The backend is partitioned into independent Maven/Gradle modules under the `dawn-*` namespace.
+| Module | Domain & Responsibilities | Key Technologies |
+| --- | --- | --- |
+| `dawn-web` | Bootstrapper (`@SpringBootApplication`), REST Controllers, OpenAPI, ArchUnit & IT tests | Spring Web, OpenAPI |
+| `dawn-common` | Shared Kernel: exceptions, `ResponsePage`, `AuditLog`, `Outbox` (Claim-then-Publish), `AfterCommit`, `@DistributedIdempotent`, `ClockConfig`, `FileSignatureValidator` | Spring AOP, Redis, JPA |
+| `dawn-identity` | Auth core: **RS256 JWKS** (`DatabaseJwkSource`, `/.well-known/jwks.json`), **TOTP MFA** (RFC 6238), Refresh Token rotation, `TokenRevocationService`, RBAC, dual Account+IP `LoginLockoutService`, Decree 13 PII anonymization | Spring Security, Redis |
+| `dawn-catalog` | Movie catalog (+ TMDB Backend Proxy), `Article`, and `Voucher` (maker-checker, `@ValidTimeWindow`, `VoucherQueryService`) | Flyway, JPA |
+| `dawn-cinema` | Cinema infrastructure: `Theater`, `Room`, `SeatTemplate`, `Showtime` (`ShowtimeQueryService` + commands) | Flyway, JPA |
+| `dawn-booking` | **Booking Engine**: reservation lifecycle, Redis Lua soft seat hold (`SeatHoldService`), counter sale (`CounterSaleService`), reconciliation, PII listener | Redis, RabbitMQ, Outbox |
+| `dawn-payment` | Payment gateways (**VNPay, MoMo, VietQR EMVCo + HMAC webhook, Mock**), callback verification, 2-step refunds (`PaymentRefundSupport`), `reservation_id` dual-write | Resilience4j, ZXing |
+| `dawn-notification` | Realtime notifications (SSE `SseService` + `SseHeartbeatJob` 20s, STOMP auth, `ShowtimeSseTokenStore`) and confirmation emails | SSE, WebSocket, JavaMail |
+| `dawn-reporting` | Dashboard analytics (`JdbcClient` + Virtual Threads + `daily_revenue_rollup`) and PDF/Excel report exports | RabbitMQ, JasperReports |
+| `dawn-ai` | **Read-Only** chatbot (Redis `ChatMemoryStore`, `<untrusted_data>`, PII mask), forecasting & Classical ML (`CinemaAnomalyDetector`, `CustomerDemandClusterer`) | LangChain4j |
 
-#### The Bootstrapper: `dawn-web`
+## 3. Realtime Sync & 3-Phase Booking Flow
 
-**`dawn-web`** is the heart of the system. It contains the `@SpringBootApplication` and acts as the primary bootstrapper that starts the entire Spring context. Beyond configuration, it serves as the **API Gateway Layer**, housing all REST controllers and orchestrating requests between the frontend and the underlying business modules.
+### 3.1. Realtime Seat Sync (Redis + SSE)
+- **Redis Soft Hold**: Selecting seats acquires an atomic Redis Lua lock with a 15-minute TTL (business rule `BR-01`; state transitions in [state-machine.md](./state-machine.md)).
+- **SSE Heartbeat & Watchdog**: Seat state changes (`HOLD` / `RELEASE` / `BOOKED`) broadcast over SSE (`/api/v1/notification/subscribe/showtime/**`). The backend emits heartbeats every **20 seconds** (`SseHeartbeatJob`) and the frontend `ZombieSocketWatchdog` (**45 seconds**) reconnects silently on stalled streams.
 
-#### Module Breakdown
+### 3.2. 3-Phase Booking Flow
+1. **Phase 1 — Initialize Reservation (`INIT`)**: Create a draft `Reservation` with a unique `reservationCode` to track booking intent before locking seats.
+2. **Phase 2 — Soft Seat Hold (`HOLD` in Redis)**: Lock seats atomically in Redis with `VelocityGuard`, avoiding database write bloat on abandoned checkouts.
+3. **Phase 3 — Payment & Confirmation (`PAID` / `CONFIRMED`)**:
+   - Payment URL creation (`POST /api/v1/payment/create`) is guarded by `@DistributedIdempotent(failClosed = true)` (invariant `I2` — returns `409 CONFLICT` on duplicates, `503 SERVICE_UNAVAILABLE` if Redis is down).
+   - On gateway callback confirmation, the system commits tickets and payment to MySQL, releases Redis locks, writes an **Outbox** record (processed outside DB transactions via Claim-then-Publish), and triggers async RabbitMQ workers (PDF tickets, email) via `AfterCommit.run(...)`.
 
-| Module              | Domain                                                       | Technical Implementation |
-| ------------------- | ------------------------------------------------------------ | ------------------------ |
-| `dawn-identity`     | Auth core: JWT issuance, user security, and RBAC.            | Spring Security          |
-| `dawn-catalog`      | Metadata management for movies and news articles.            | Flyway, JPA              |
-| `dawn-cinema`       | Physical domain: Theaters and showtimes.                     | Flyway, JPA              |
-| `dawn-booking`      | **The Logic Engine**: Reservation lifecycle and seat states. | Redis                    |
-| `dawn-payment`      | Financial gateway: VNPay integration and checksum security.  | VNPay SDK                |
-| `dawn-notification` | Real-time alerts and event-based signaling.                  | SSE, Mail                |
-| `dawn-reporting`    | Heavy-lift worker: JasperReport PDF generation.              | RabbitMQ, Jasper         |
-| `dawn-common`       | Shared Kernel: Global exceptions, base DTOs, and utils.      | Lombok                   |
+## 4. Frontend & State Management
 
----
+The frontend is built with **Angular 20 (Zoneless Change Detection)** organized by **Domain-Driven Design** (`core/`, `domain/`, `features/`, `layout/`, `shared/`):
 
-### 📦 3. Concurrency & Booking Lifecycle
+- **State Management**: 100% **`@ngrx/signals` (`signalStore`)** with `withCallState()` (`core/stores/call-state.feature.ts`); NgRx Classic Store has been completely removed.
+- **Resilience & UX**: Client-server clock sync via `ServerClockService`, silent background requests via `HTTP_CONTEXT.silent()`, and leak prevention via `takeUntilDestroyed`.
+- **Runtime Config**: Resolves API URLs dynamically at boot from `/assets/config.json` (`loadRuntimeConfig()`) rather than hardcoding at build time.
 
-Managing high-traffic seat selection is the most critical part of the system. To prevent "Race Conditions" and "Double Booking," the system utilizes a multi-stage strategy.
+## 5. Infrastructure & Observability
 
-#### 💺 3.1. Real-time Seat Sync (Redis)
+- **Containerization**: Orchestrated via `infra/docker-compose.yml` (App, MySQL, Redis, RabbitMQ, Nginx), `infra/docker-compose.scale.yml` (ProxySQL + multi-replica), and `infra/docker-compose.monitor.yml`.
+- **Database Migration**: Schema managed by Flyway (`db/migration/schema/V1..V5`); local demo seeds live separately in `db/seed/` (`V100..V105`) and load only under the `local` profile.
+- **Observability & SRE**: Prometheus (with alert rules in `infra/prometheus/alerts.yml`), Grafana, Tempo (distributed tracing), Loki + Promtail (log aggregation).
+- **Media CDN**: Movie posters and article thumbnails are stored on Cloudinary; the database stores URLs only after magic-byte validation via `FileSignatureValidator`.
 
-Direct database row-locking is avoided to ensure high performance.
+## 6. Package & Folder Grouping Standard
 
-- **Key-Value Storage:** When a user selects a seat, the system creates a **Redis Key-Value pair** with a 15-minute expiration. This reserves the seat during the checkout window.
-- **Pub/Sub Synchronization:** To keep the UI reactive, the backend leverages **Redis Pub/Sub**. Any status change (Lock/Unlock/Sold) is published to a channel. The Frontend listens to những update này qua WebSockets hoặc SSE, allowing all active users to see real-time seat changes without page refreshes.
+CinePlex follows a **Hybrid Grouping Standard** combining clear module boundaries with pragmatic folder sizing (Rule of Three — avoid 1–2 file micro-folders):
 
-#### 🎟️ 3.2. The 3-Phase Workflow
-
-The booking process is strictly divided into three phases to guarantee data integrity and keep the database clean:
-
-1.  **Phase 1: Order Initiation (Drafting)**
-    An **Order ID** is generated first. This pre-order state tracks the transaction intent before bất kỳ ghế nào được giữ, ensuring every payment attempt is traceable.
-2.  **Phase 2: The Soft Hold (Redis Phase)**
-    Selected seats are pushed to **Redis**. They appear "Occupied" to other users but are not yet committed to the MySQL database. This prevents "failed transaction" data from cluttering the primary database tables.
-
-3.  **Phase 3: Final Sync & Fulfillment (Post-Payment)**
-    Only after the payment gateway (VNPay) confirms success does the system finalize the process:
-    - **Persistence:** Data is moved from **Redis** to **MySQL** for permanent storage.
-    - **Cleanup:** Temporary Redis keys are deleted to free up memory.
-    - **Async Tasks:** An event is triggered via **RabbitMQ**. A background worker picks this up to generate the **JasperReport PDF** and send the confirmation **Email**. This keeps the API response time low by offloading heavy tasks to background threads.
-
----
-
-### 🎨 4. Frontend & State Management
-
-The frontend follows **Domain-Driven Design (DDD)** principles, organizing the code by features (Booking, Admin, Auth) rather than generic components.
-
-- **NgRx:** A centralized store acts as the "Single Source of Truth." For a high-speed seat map, this is essential to prevent state desync and ensure predictable UI behavior.
-- **Nginx Proxy:** Besides serving static assets, Nginx acts as a proxy to handle CORS and protect the internal API structure.
-
----
-
-### 🐳 5. Infrastructure
-
-- **Containerization:** The entire environment (App, MySQL, Redis, RabbitMQ) is orchestrated via a single `docker-compose.yml` for consistent deployments across environments.
-- **Network Security:** Only Nginx is exposed to the public internet. All databases and message brokers reside within a private Docker network, accessible only by the backend modules.
-- **Cloudinary:** All media assets (movie posters/articles) are stored on Cloudinary. The database only maintains URLs, keeping the storage footprint small and the backup process fast.
+- **Backend (Hybrid Modular Monolith):**
+  - **Level 1 — Maven Module per Bounded Context:** `dawn-*` modules communicate exclusively via `*ModuleApi` interfaces or `dawn-common` (enforced by `ModularArchitectureTest`).
+  - **Level 2 — Package-by-Layer (default for `<= ~60` files):** `api/`, `internal/`, `controller/`, `service/`, `service/impl/`, `repository/`, `model/`, `dto/{request,response}/`, `config/`, `policy/`, `helper/`. Keep single-file constants, exceptions, and configs flat inside their parent layer rather than creating 1-file sub-packages.
+  - **Level 3 — Vertical Sub-Feature Slice:** Extract a dedicated sub-package (e.g., `com.dawn.booking.combo.*`) only when a module grows beyond ~60 files and contains a distinct aggregate with `>= 4–5` cohesive files across layers.
+- **Frontend (Feature-Sliced Angular 20):**
+  - `core/`: application-wide singletons (`auth/`, `config/`, `guards/`, `interceptors/`, `stores/`, and 5 semantic `core/services/` groups: `realtime/`, `browser/`, `ui/`, `error/`, `io/`).
+  - `domain/<entity>/{data-access,models}/`: stateless HTTP services, SignalStores, and domain/DTO models.
+  - `features/{client,admin,auth}/<feature>/`: routed page components at the feature root + `components/` for extracted modals/sub-views (keeping components `<= ~150` lines TS).
+  - `shared/{components,directives,pipes,utils}/`: reusable presentation primitives with zero business logic.

@@ -3,7 +3,9 @@ package com.dawn.common.infra.redis.service;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.dawn.common.core.exception.wrapper.RedisStorageException;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -60,6 +62,10 @@ public class RedisService {
         redisTemplate.opsForHash().put(key, field, value);
     }
 
+    public Long deleteHashField(String key, String field) {
+        return redisTemplate.opsForHash().delete(key, field);
+    }
+
     public Boolean setIfAbsent(String key, Object value, Duration ttl) {
         return redisTemplate.opsForValue().setIfAbsent(key, value, ttl);
     }
@@ -68,7 +74,11 @@ public class RedisService {
         return redisTemplate.delete(key);
     }
 
-    public Long getExpired(String key) {
+    public void publish(String channel, String message) {
+        stringRedisTemplate.convertAndSend(channel, message);
+    }
+
+    public Long getTimeToLive(String key) {
         return redisTemplate.getExpire(key, TimeUnit.SECONDS);
     }
 
@@ -92,17 +102,30 @@ public class RedisService {
         return redisTemplate.execute(script, keys, args);
     }
 
-    public List lockMulti(List<String> keys, String owner, Duration ttl) {
+    public List<Object> lockMulti(List<String> keys, String owner, Duration ttl) {
         if (keys == null || keys.isEmpty()) return Collections.singletonList(1L);
+        String token = owner + ":" + System.currentTimeMillis();
         try {
-            return stringRedisTemplate.execute(
+            List<Object> result = stringRedisTemplate.execute(
                     scriptLockMulti,
                     keys,
-                    owner,
+                    token,
                     String.valueOf(ttl.getSeconds()));
-        } catch (Exception e) {
-            log.error("Redis error: {}", e.getMessage());
-            return Arrays.asList(0L, keys.get(0), "System_error");
+            if (result == null) {
+                throw new RedisStorageException("Redis returned no seat lock result");
+            }
+            if (result != null && !result.isEmpty() && Long.valueOf(1L).equals(result.getFirst())) {
+                keys.forEach(key -> {
+                    Long ttlLeft = getTimeToLive(key);
+                    if (ttlLeft != null && ttlLeft < ttl.getSeconds() * 0.3) {
+                        log.warn("Lock {} sắp hết hạn, còn {}s, transaction chưa xong", key, ttlLeft);
+                    }
+                });
+            }
+            return result;
+        } catch (DataAccessException e) {
+            log.error("Redis error: {}", e.getMessage(), e);
+            throw new RedisStorageException("Failed to acquire seat locks", e);
         }
     }
 
@@ -115,9 +138,9 @@ public class RedisService {
                     Collections.singletonList(key),
                     expectedOwner);
             return Long.valueOf(1L).equals(result);
-        } catch (Exception e) {
-            log.error("Redis error: {}", e.getMessage());
-            return false;
+        } catch (DataAccessException e) {
+            log.error("Redis error: {}", e.getMessage(), e);
+            throw new RedisStorageException("Failed to release seat lock", e);
         }
     }
 
@@ -125,14 +148,16 @@ public class RedisService {
         if (keys == null || keys.isEmpty()) return Collections.emptyList();
         try {
             List<String> values = stringRedisTemplate.opsForValue().multiGet(keys);
-            if (values == null) return List.of();
+            if (values == null || values.size() != keys.size()) {
+                throw new RedisStorageException("Redis returned an incomplete seat lock result");
+            }
             return values
                     .stream()
                     .map(v -> (Object) v)
                     .collect(Collectors.toList());
-        } catch (Exception e) {
-            log.error("Redis multiGet error for key {}: {}", keys, e.getMessage());
-            return Collections.nCopies(keys.size(), null);
+        } catch (DataAccessException e) {
+            log.error("Redis multiGet error for keys {}", keys, e);
+            throw new RedisStorageException("Failed to read seat locks", e);
         }
     }
 }

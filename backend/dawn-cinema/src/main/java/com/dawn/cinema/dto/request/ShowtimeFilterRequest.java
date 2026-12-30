@@ -14,4 +14,6 @@ public class ShowtimeFilterRequest extends DatetimeFilterRequest {
     private Long theaterId;
 
     private Long movieId;
+
+    private Boolean includePast;
 }

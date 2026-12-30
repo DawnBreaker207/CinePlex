@@ -1876,11 +1876,8 @@
       "item": [
         {
           "name": "VNPay Request",
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          },
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
@@ -1892,26 +1889,12 @@
               }
             },
             "url": {
-              "raw": "{{BASE_URL_PAYMENT}}/create?reservationId=ORD-312414141&amount=1000000&paymentType=vnpay",
+              "raw": "{{BASE_URL_PAYMENT}}/create",
               "host": [
                 "{{BASE_URL_PAYMENT}}"
               ],
               "path": [
                 "create"
-              ],
-              "query": [
-                {
-                  "key": "reservationId",
-                  "value": "ORD-312414141"
-                },
-                {
-                  "key": "amount",
-                  "value": "1000000"
-                },
-                {
-                  "key": "paymentType",
-                  "value": "vnpay"
-                }
               ]
             }
           },
@@ -1919,15 +1902,12 @@
         },
         {
           "name": "Momo Request",
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          },
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "",
+              "raw": "{\n    \"reservationId\": \"ORD-312414141\",\n    \"amount\": 1000000,\n    \"paymentType\": \"momo\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1935,26 +1915,12 @@
               }
             },
             "url": {
-              "raw": "{{BASE_URL_PAYMENT}}/create?reservationId=ORD-312414141&amount=1000000&paymentType=momo",
+              "raw": "{{BASE_URL_PAYMENT}}/create",
               "host": [
                 "{{BASE_URL_PAYMENT}}"
               ],
               "path": [
                 "create"
-              ],
-              "query": [
-                {
-                  "key": "reservationId",
-                  "value": "ORD-312414141"
-                },
-                {
-                  "key": "amount",
-                  "value": "1000000"
-                },
-                {
-                  "key": "paymentType",
-                  "value": "momo"
-                }
               ]
             }
           },
@@ -2374,6 +2340,136 @@
             }
           },
           "response": []
+        }
+      ]
+    },
+    {
+      "name": "Security, MFA, VietQR & AI ML",
+      "item": [
+        {
+          "name": "JWKS RS256 Public Keys",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/.well-known/jwks.json"
+            }
+          }
+        },
+        {
+          "name": "MFA Status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/mfa/status"
+            }
+          }
+        },
+        {
+          "name": "MFA Setup",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/mfa/setup"
+            }
+          }
+        },
+        {
+          "name": "MFA Enable",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/mfa/enable"
+            }
+          }
+        },
+        {
+          "name": "Audit Chain Verify",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/audit-logs/verify"
+            }
+          }
+        },
+        {
+          "name": "VietQR Generate QR",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/payment/vietqr/qr?txnRef=CP-DEMO&amount=120000"
+            }
+          }
+        },
+        {
+          "name": "VietQR Webhook Callback",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/payment/callback/vietqr"
+            }
+          }
+        },
+        {
+          "name": "AI Anomaly Flags",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/ai/flags"
+            }
+          }
+        },
+        {
+          "name": "AI Demand Segments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/ai/analytics/segments"
+            }
+          }
         }
       ]
     }

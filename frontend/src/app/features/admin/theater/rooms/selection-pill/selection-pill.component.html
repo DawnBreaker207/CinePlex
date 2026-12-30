@@ -1,0 +1,78 @@
+<div
+  class="z-30 flex items-center gap-1 rounded-[6px] border border-[var(--color-border)] bg-surface-card px-2 py-1 shadow-sm transition-opacity duration-150"
+  [class.absolute]="!docked()"
+  [style.top.px]="!docked() ? top() : null"
+  [style.left]="docked() ? '50%' : left() + 'px'"
+  [style.transform]="docked() ? 'translateX(-50%)' : null"
+  [style.position]="docked() ? 'fixed' : null"
+  [style.bottom]="docked() ? '1rem' : null"
+  [class.opacity-0]="dimmed()"
+  [class.pointer-events-none]="dimmed()"
+>
+  <span class="flex h-5 min-w-5 items-center justify-center rounded-[4px] bg-[var(--color-surface)] px-1.5 text-xs font-semibold tabular-nums text-[var(--color-bg)]">
+    {{ count() }}
+  </span>
+  <span [nzTooltipTitle]="coupleDisabled() ? coupleHint() : typeHint()" nzTooltipPlacement="top" nz-tooltip>
+    <button
+      type="button"
+      class="admin-action-btn disabled:opacity-30"
+      [disabled]="coupleDisabled()"
+      [attr.aria-label]="typeHint()"
+      (click)="toggleList.emit()"
+    >
+      <i-lucide name="palette" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+    </button>
+  </span>
+  <button
+    type="button"
+    class="admin-action-btn admin-action-btn-danger"
+    [attr.aria-label]="'admin.room.deleteSelected' | translate"
+    nz-tooltip
+    [nzTooltipTitle]="'admin.room.deleteSelected' | translate"
+    nz-popconfirm
+    [nzPopconfirmTitle]="deleteTitle()"
+    (nzOnConfirm)="requestDelete.emit()"
+  >
+    <i-lucide name="trash-2" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+  </button>
+  <button
+    type="button"
+    class="admin-action-btn"
+    [attr.aria-label]="'admin.room.clearSelection' | translate"
+    nz-tooltip
+    [nzTooltipTitle]="'admin.room.clearSelection' | translate"
+    (click)="requestClear.emit()"
+  >
+    <i-lucide name="x" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+  </button>
+  @if (listOpen()) {
+    <div class="absolute top-full right-0 z-40 mt-1 w-40 overflow-hidden rounded-[6px] border border-[var(--color-border)] bg-surface-card py-1 shadow-sm">
+      <button
+        type="button"
+        class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-[var(--color-surface)] bg-transparent border-0 cursor-pointer hover:bg-[var(--color-surface-elevated)]"
+        (click)="pickType.emit('NORMAL')"
+      >
+        <span class="h-3 w-3 rounded-[3px] bg-slate-300"></span>
+        {{ "admin.room.type.NORMAL" | translate }}
+      </button>
+      <button
+        type="button"
+        class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-[var(--color-surface)] bg-transparent border-0 cursor-pointer hover:bg-[var(--color-surface-elevated)]"
+        (click)="pickType.emit('VIP')"
+      >
+        <span class="h-3 w-3 rounded-[3px] bg-[var(--color-gold)]"></span>
+        {{ "admin.room.type.VIP" | translate }}
+      </button>
+      <button
+        type="button"
+        class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-[var(--color-surface)] bg-transparent border-0 cursor-pointer hover:bg-[var(--color-surface-elevated)] disabled:opacity-40"
+        [disabled]="!coupleAllowed()"
+        [title]="pairHint()"
+        (click)="pickType.emit('COUPLE')"
+      >
+        <span class="h-3 w-3 rounded-[3px] bg-purple-500"></span>
+        {{ "admin.room.type.COUPLE" | translate }}
+      </button>
+    </div>
+  }
+</div>

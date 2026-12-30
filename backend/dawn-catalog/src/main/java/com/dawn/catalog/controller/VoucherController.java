@@ -1,19 +1,24 @@
 package com.dawn.catalog.controller;
 
 import com.dawn.catalog.dto.request.VoucherRequest;
+import com.dawn.catalog.dto.response.UserVoucherResponse;
 import com.dawn.catalog.dto.response.VoucherCalculation;
 import com.dawn.catalog.dto.response.VoucherResponse;
 import com.dawn.catalog.service.VoucherService;
+import com.dawn.common.core.constant.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import com.dawn.common.core.dto.response.ResponsePage;
+import com.dawn.common.infra.security.SecurityPolicy;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @RestController
 @RequestMapping("/voucher")
@@ -22,11 +27,13 @@ import java.math.BigDecimal;
 public class VoucherController {
 
     private final VoucherService voucherService;
+    private final SecurityPolicy securityPolicy;
 
-    @GetMapping()
+    @GetMapping
     @Operation(summary = "Get all vouchers")
-    public ResponseObject<ResponsePage<VoucherResponse>> findALl(Pageable pageable) {
-        return ResponseObject.success(voucherService.getAll(pageable));
+    public ResponseObject<ResponsePage<VoucherResponse>> findAll(Pageable pageable) {
+        boolean includeHidden = securityPolicy.hasAnyRole("MANAGER", "ADMIN", "OWNER");
+        return ResponseObject.success(voucherService.getAll(pageable, includeHidden));
     }
 
     @GetMapping("/{code}")
@@ -40,37 +47,49 @@ public class VoucherController {
     public ResponseObject<VoucherCalculation> calculateVoucher(
             @RequestParam(name = "code") String code,
             @RequestParam(name = "total") BigDecimal total) {
-        return ResponseObject.success(voucherService.calculate(code, total));
+        return ResponseObject.success(
+                voucherService.calculate(code, total, securityPolicy.requireAuthenticated()));
     }
 
     @PostMapping
+    @PreAuthorize(AuthorizationExpressions.CAN_MANAGE_PRICING)
     @Operation(summary = "Create new voucher")
     public ResponseObject<VoucherResponse> create(@RequestBody @Valid VoucherRequest req) {
         return ResponseObject.created(voucherService.create(req));
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize(AuthorizationExpressions.CAN_MANAGE_PRICING)
     @Operation(summary = "Update existing voucher")
     public ResponseObject<VoucherResponse> update(@PathVariable Long id, @RequestBody @Valid VoucherRequest req) {
         return ResponseObject.success(voucherService.update(id, req));
     }
 
-    @PostMapping("/use")
-    public ResponseObject<Void> applyVoucher(@RequestParam(name = "code") String code) {
-        voucherService.useVoucher(code);
-        return ResponseObject.success(null);
-    }
-
-    @PostMapping("/release")
-    public ResponseObject<Void> releaseVoucher(@RequestParam(name = "code") String code) {
-        voucherService.releaseVoucher(code);
-        return ResponseObject.success(null);
+    @PutMapping("/{id}/approve")
+    @PreAuthorize(AuthorizationExpressions.CAN_MANAGE_PRICING)
+    @Operation(summary = "Approve a pending voucher (maker-checker: approver must differ from creator)")
+    public ResponseObject<VoucherResponse> approve(@PathVariable Long id) {
+        return ResponseObject.success(voucherService.approveVoucher(id));
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize(AuthorizationExpressions.CAN_MANAGE_PRICING)
     @Operation(summary = "Delete voucher")
     public ResponseObject<Void> delete(@PathVariable Long id) {
         voucherService.delete(id);
         return ResponseObject.deleted();
+    }
+
+    @PostMapping("/claim")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Claim a voucher for current user")
+    public ResponseObject<UserVoucherResponse> claimVoucher(@RequestParam String code) {
+        return ResponseObject.success(voucherService.claimVoucher(code, securityPolicy.requireAuthenticated()));
+    }
+
+    @GetMapping("/user")
+    @Operation(summary = "Get all vouchers claimed by the current user")
+    public ResponseObject<List<UserVoucherResponse>> getUserVouchers() {
+        return ResponseObject.success(voucherService.getUserVouchers(securityPolicy.requireAuthenticated()));
     }
 }

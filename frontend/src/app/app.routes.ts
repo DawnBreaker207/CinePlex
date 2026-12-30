@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { AdminGuard } from '@core/guards/admin.guard';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'client', pathMatch: 'full' },
+  { path: '', redirectTo: 'home', pathMatch: 'full' },
   {
     path: '',
     loadChildren: () =>
@@ -10,7 +10,7 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
-    canActivateChild: [AdminGuard],
+    canMatch: [AdminGuard],
     loadChildren: () =>
       import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },

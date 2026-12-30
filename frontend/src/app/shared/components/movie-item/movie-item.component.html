@@ -1,42 +1,71 @@
-<article
-  class="h-full overflow-hidden rounded-xl border border-slate-200 bg-white"
->
-  <a
-    [routerLink]="['/movie/detail', movie().id]"
-    class="block h-40 bg-slate-100"
-  >
-    <img
-      [src]="
-          movie().backdrop ||
-          movie().poster ||
-          'https://placehold.co/300x400/DBEAFE/1F2937?text=Soon'
-        "
-      [alt]="movie().title"
-      class="h-full w-full object-cover"
-    />
-  </a>
-  <div class="space-y-2 p-3">
+<article class="group flex flex-col h-full">
+  <!-- FRAMELESS 2:3 POSTER with smooth hover-reveal booking pill -->
+  <div class="relative aspect-[2/3] w-full overflow-hidden rounded-2xl bg-[var(--color-surface-elevated)] shadow-[0_8px_24px_rgba(17,17,21,0.08)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 group-hover:shadow-[0_18px_36px_rgba(17,17,21,0.16)] dark:group-hover:shadow-[0_20px_40px_rgba(0,0,0,0.6)]">
     <a
       [routerLink]="['/movie/detail', movie().id]"
-      class="block truncate font-['Bricolage_Grotesque'] text-[13px] font-semibold text-slate-900 hover:text-[#E53E3E]"
+      class="block w-full h-full"
+      [attr.aria-label]="movie().title"
+    >
+      <img
+        [src]="movie().poster || movie().backdrop || ''"
+        [alt]="movie().title"
+        dawnImgFallback
+        loading="lazy"
+        class="w-full h-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
+      />
+    </a>
+
+    <!-- Rating Pill (top-left, subtle glass) -->
+    @if (movie().rating !== undefined && movie().rating !== null) {
+      <span class="absolute top-3 left-3 z-10 pointer-events-none inline-flex items-center gap-1 bg-black/65 backdrop-blur-md text-white text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full">
+        <span class="text-amber-400">★</span>
+        <span>{{ movie().rating }}</span>
+      </span>
+    }
+
+    <!-- Hover-reveal booking scrim (desktop; tapping poster works on mobile) -->
+    <div class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/80 via-black/30 to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-250 ease-out"></div>
+    <div class="absolute inset-x-3 bottom-3 z-10 flex justify-center opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]">
+      @if (canBook()) {
+        <button
+          type="button"
+          class="w-full h-9 rounded-full text-xs font-semibold border-0 bg-primary hover:bg-primary-dark text-white cursor-pointer shadow-[0_6px_18px_rgba(225,29,72,0.4)] transition-colors"
+          (click)="onSelectMovie(movie().id)"
+        >
+          {{ "common.bookTicket" | translate }}
+        </button>
+      } @else {
+        <a
+          [routerLink]="['/movie/detail', movie().id]"
+          class="w-full h-9 rounded-full text-xs font-semibold bg-white/90 hover:bg-white text-neutral-900 flex items-center justify-center transition-colors"
+        >
+          {{ "common.viewDetail" | translate }}
+        </a>
+      }
+    </div>
+  </div>
+
+  <!-- CLEAN EDITORIAL META (no boxed bottom button) -->
+  <div class="pt-3.5 px-0.5 flex flex-col gap-1">
+    <a
+      [routerLink]="['/movie/detail', movie().id]"
+      class="block text-sm sm:text-[15px] font-bold text-[var(--color-surface)] group-hover:text-primary line-clamp-2 leading-snug transition-colors"
       [title]="movie().title"
     >
       {{ movie().title }}
     </a>
-    <p
-      class="truncate text-[11px] text-slate-500"
-      [title]="movie().genres.join(', ')"
-    >
-      {{ movie().genres.join(", ") || "Đang cập nhật thể loại" }}
-    </p>
-    <button
-      nz-button
-      nzBlock
-      nzType="primary"
-      class="rounded-lg border-none bg-[#E53E3E] text-white hover:bg-[#C53030]"
-      (click)="onSelectMovie(movie().id)"
-    >
-      {{ 'Đặt vé' | translate }}
-    </button>
+
+    <div class="flex items-center gap-1.5 text-xs text-[var(--color-muted)] tabular-nums min-w-0">
+      <span class="truncate" [title]="movie().genres.join(', ')">
+        @if (movie().genres.length > 0) {
+          {{ movie().genres.slice(0, 2).join(", ") }}
+        } @else {
+          {{ "movie.genreUpdating" | translate }}
+        }
+      </span>
+      @if (movie().duration) {
+        <span class="shrink-0 whitespace-nowrap">· {{ movie().duration }} phút</span>
+      }
+    </div>
   </div>
 </article>

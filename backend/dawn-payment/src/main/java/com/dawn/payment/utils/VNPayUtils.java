@@ -1,24 +1,30 @@
 package com.dawn.payment.utils;
 
+import com.dawn.common.infra.web.ClientIps;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.stream.Collectors;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
-public class VNPayUtils {
+@Slf4j
+public final class VNPayUtils {
+
+    private VNPayUtils() {}
+
     public static String hmacSHA512(final String key, final String data) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(data, "data");
         try {
-
-            if (key == null || data == null) {
-                throw new NullPointerException();
-            }
             final Mac hmac512 = Mac.getInstance("HmacSHA512");
-            byte[] hmacKeyBytes = key.getBytes();
+            byte[] hmacKeyBytes = key.getBytes(StandardCharsets.UTF_8);
             final SecretKeySpec secretKey = new SecretKeySpec(hmacKeyBytes, "HmacSHA512");
             hmac512.init(secretKey);
             byte[] dataBytes = data.getBytes(StandardCharsets.UTF_8);
@@ -29,22 +35,14 @@ public class VNPayUtils {
             }
             return sb.toString();
 
-        } catch (Exception ex) {
-            return "";
+        } catch (GeneralSecurityException ex) {
+            log.error("HMAC SHA512 computation failed", ex);
+            throw new IllegalStateException("HMAC SHA512 computation failed", ex);
         }
     }
 
     public static String getIpAddress(HttpServletRequest request) {
-        String ipAdress;
-        try {
-            ipAdress = request.getHeader("X-FORWARDED-FOR");
-            if (ipAdress == null) {
-                ipAdress = request.getRemoteAddr();
-            }
-        } catch (Exception e) {
-            ipAdress = "Invalid IP:" + e.getMessage();
-        }
-        return ipAdress;
+        return ClientIps.resolve(request);
     }
 
     public static String getRandomNumber(int len) {

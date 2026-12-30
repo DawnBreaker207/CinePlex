@@ -25,7 +25,7 @@ public interface UserMappingHelper {
                         .map(role -> role.getName().name())
                         .collect(Collectors.toSet())
                 )
-                .isDeleted(u.getIsDeleted())
+                .isActive(u.getIsActive())
                 .build();
     }
 
@@ -33,7 +33,6 @@ public interface UserMappingHelper {
         return User
                 .builder()
                 .username(u.getUsername())
-                .avatar(u.getAvatar())
                 .address(u.getAddress())
                 .phone(u.getPhone())
                 .build();

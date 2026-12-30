@@ -8,8 +8,10 @@ export interface Jwt {
 }
 
 export interface JWTPayload extends JWTDecodePayload {
+  uid?: number;
+  username?: string;
   email: string;
-  roles: string[];
+  roles?: string[];
 }
 
 export interface RefreshToken {

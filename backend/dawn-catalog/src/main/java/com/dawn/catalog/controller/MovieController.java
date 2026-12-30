@@ -3,16 +3,18 @@ package com.dawn.catalog.controller;
 import com.dawn.catalog.dto.request.MovieRequest;
 import com.dawn.catalog.dto.response.MovieResponse;
 import com.dawn.catalog.service.MovieService;
+import com.dawn.catalog.service.TmdbProxyService;
+import com.dawn.common.core.constant.AuthorizationExpressions;
 import com.dawn.common.core.dto.response.ResponseObject;
 import com.dawn.common.core.dto.response.ResponsePage;
+import com.fasterxml.jackson.databind.JsonNode;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/movie")
@@ -21,6 +23,7 @@ import java.util.List;
 public class MovieController {
 
     private final MovieService movieService;
+    private final TmdbProxyService tmdbProxyService;
 
     @GetMapping("")
     public ResponseObject<ResponsePage<MovieResponse>> findAll(@ModelAttribute MovieRequest m, Pageable pageable) {
@@ -37,26 +40,39 @@ public class MovieController {
         return ResponseObject.success(movieService.findByMovieId(id));
     }
 
-    @PostMapping("/batch")
-    public ResponseObject<List<MovieResponse>> findAllByIds(@RequestBody List<Long> ids) {
-        return ResponseObject.success(movieService.findAllByIds(ids));
+    @GetMapping("/tmdb/search")
+    @RateLimiter(name = "limit")
+    @PreAuthorize(AuthorizationExpressions.ROLE_MANAGER)
+    public ResponseObject<JsonNode> searchTmdbMovies(
+            @RequestParam String query,
+            @RequestParam(defaultValue = "en-US") String language) {
+        return ResponseObject.success(tmdbProxyService.searchMovies(query, language));
+    }
+
+    @GetMapping("/tmdb/{tmdbId}")
+    @RateLimiter(name = "limit")
+    @PreAuthorize(AuthorizationExpressions.ROLE_MANAGER)
+    public ResponseObject<JsonNode> getTmdbMovie(
+            @PathVariable Long tmdbId,
+            @RequestParam(defaultValue = "en-US") String language) {
+        return ResponseObject.success(tmdbProxyService.getMovie(tmdbId, language));
     }
 
     @PostMapping("")
     @RateLimiter(name = "limit")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('MODERATOR')")
-    public ResponseObject<MovieResponse> create(@RequestBody MovieRequest m) {
+    @PreAuthorize(AuthorizationExpressions.ROLE_MANAGER)
+    public ResponseObject<MovieResponse> create(@Valid @RequestBody MovieRequest m) {
         return ResponseObject.created(movieService.create(m));
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('MODERATOR')")
-    public ResponseObject<MovieResponse> update(@PathVariable Long id, @RequestBody MovieRequest m) {
+    @PreAuthorize(AuthorizationExpressions.ROLE_MANAGER)
+    public ResponseObject<MovieResponse> update(@PathVariable Long id, @Valid @RequestBody MovieRequest m) {
         return ResponseObject.success(movieService.update(id, m));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('MODERATOR')")
+    @PreAuthorize(AuthorizationExpressions.ROLE_MANAGER)
     public ResponseObject<Void> delete(@PathVariable Long id) {
         movieService.delete(id);
         return ResponseObject.deleted();

@@ -1,77 +1,151 @@
-import { Component, input, OnInit } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import type { EChartsCoreOption } from 'echarts/core';
-import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzIconModule } from 'ng-zorro-antd/icon';
-import { RevenuePoint } from '@domain/dashboard/models/dashboard.model';
-import { TranslatePipe } from '@ngx-translate/core';
+import { LucideAngularModule } from 'lucide-angular';
+import { RevenuePoint, DailyForecast } from '@domain/dashboard/models/dashboard.model';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { CHART_COLORS } from '@shared/utils/colors';
+import dayjs from 'dayjs';
 
 @Component({
   selector: 'app-revenue-chart',
-  imports: [NgxEchartsDirective, NzIconModule, NzButtonModule, TranslatePipe],
+  imports: [NgxEchartsDirective, LucideAngularModule, TranslatePipe],
   templateUrl: './revenue-chart.component.html',
-  styleUrl: './revenue-chart.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RevenueChartComponent implements OnInit {
+export class RevenueChartComponent {
+  private readonly translate = inject(TranslateService);
+  private readonly langChange = toSignal(this.translate.onLangChange);
   revenues = input<RevenuePoint[]>([]);
-  options!: EChartsCoreOption;
+  forecast = input<DailyForecast[]>([]);
+  granularity = input<'day' | 'week' | 'month'>('day');
 
-  ngOnInit() {
-    const { date, revenue } = this.revenues().reduce(
-      (acc, r) => {
-        acc.date.push(r.date.toString());
-        acc.revenue.push(r.revenue);
-        return acc;
-      },
-      {
-        date: [] as string[],
-        revenue: [] as number[],
-      },
-    );
-    this.loadChartData(date, revenue);
-  }
+  private readonly grouped = computed(() => {
+    const revenues = this.revenues();
+    const granularity = this.granularity();
+    if (granularity === 'day') {
+      return revenues.map((r) => ({
+        label: dayjs(r.date).format('DD/MM'),
+        value: r.revenue,
+      }));
+    }
+    const key =
+      granularity === 'week'
+        ? (d: dayjs.Dayjs) => d.startOf('week')
+        : (d: dayjs.Dayjs) => d.startOf('month');
+    const map = new Map<string, { label: string; sum: number }>();
+    for (const r of revenues) {
+      const bucket = key(dayjs(r.date));
+      const id = bucket.toISOString();
+      const entry = map.get(id) ?? {
+        label:
+          granularity === 'week'
+            ? bucket.format('DD/MM')
+            : bucket.format('MM/yyyy'),
+        sum: 0,
+      };
+      entry.sum += r.revenue;
+      map.set(id, entry);
+    }
+    return [...map.values()].map((p) => ({ label: p.label, value: p.sum }));
+  });
 
-  loadChartData(name: string[], data: number[]) {
-    this.options = {
+  options = computed<EChartsCoreOption>(() => {
+    this.langChange();
+    const revenueLabel = this.translate.instant('admin.dashboard.chart.revenue');
+    const forecastLabel = this.translate.instant('admin.dashboard.chart.forecast');
+    const points = this.grouped();
+    const showForecast = this.granularity() === 'day' && this.forecast().length > 0;
+    const forecastPoints = showForecast
+      ? this.forecast().map((f) => ({
+          label: dayjs(f.date).format('DD/MM'),
+          value: f.projectedRevenue,
+        }))
+      : [];
+    const date = [
+      ...points.map((p) => p.label),
+      ...forecastPoints.map((p) => p.label),
+    ];
+    const revenue = points.map((p) => p.value);
+    const primary = CHART_COLORS.primary();
+    const gold = CHART_COLORS.warning();
+    const formatVnd = (val: number) =>
+      new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(val);
+    const formatAxisVnd = (val: number) => {
+      if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(val % 1_000_000 === 0 ? 0 : 1)} tr`;
+      if (val >= 1_000) return `${Math.round(val / 1_000)}k`;
+      return `${val}`;
+    };
+    // Bridge the last actual revenue point into the first forecast segment so the line stays continuous.
+    const bridgedForecast =
+      forecastPoints.length > 0
+        ? revenue.length > 0
+          ? [
+              ...revenue.slice(0, -1).map(() => null),
+              revenue[revenue.length - 1],
+              ...forecastPoints.map((p) => p.value),
+            ]
+          : forecastPoints.map((p) => p.value)
+        : [];
+    return {
       tooltip: {
         trigger: 'axis',
+        valueFormatter: (value: unknown) =>
+          typeof value === 'number' ? formatVnd(value) : '',
+      },
+      legend: {
+        show: forecastPoints.length > 0,
+        data: [revenueLabel, forecastLabel],
+        top: 0,
+        textStyle: { color: CHART_COLORS.textSecondary() },
       },
       grid: {
         left: '3%',
         right: '4%',
         bottom: '3%',
         containLabel: true,
-        top: '10%',
+        top: '14%',
       },
       xAxis: {
         type: 'category',
-        data: name,
+        data: date,
         axisLine: {
           lineStyle: {
-            color: '#e0e0e0',
+            color: CHART_COLORS.border(),
           },
         },
         axisLabel: {
-          color: '#666',
+          color: CHART_COLORS.textSecondary(),
         },
       },
       yAxis: {
         type: 'value',
+        axisLabel: {
+          color: CHART_COLORS.textSecondary(),
+          formatter: formatAxisVnd,
+        },
         axisLine: {
           show: false,
         },
         splitLine: {
           lineStyle: {
             type: 'dashed',
-            color: '#f0f0f0',
+            color: CHART_COLORS.border(),
           },
         },
       },
       series: [
         {
-          name: 'Revenue',
+          name: revenueLabel,
           type: 'line',
-          data: data,
+          data: revenue,
           smooth: true,
           showSymbol: false,
           areaStyle: {
@@ -84,23 +158,36 @@ export class RevenueChartComponent implements OnInit {
               colorStops: [
                 {
                   offset: 0,
-                  color: 'rgba(24,144,255,0.2)',
+                  color: primary + '33',
                 },
                 {
                   offset: 1,
-                  color: 'rgba(24,144,255,0)',
+                  color: primary + '00',
                 },
               ],
             },
           },
           itemStyle: {
-            color: '#1890ff',
+            color: primary,
           },
           lineStyle: {
             width: 3,
           },
         },
+        ...(forecastPoints.length > 0
+          ? [
+              {
+                name: forecastLabel,
+                type: 'line' as const,
+                data: bridgedForecast,
+                smooth: true,
+                showSymbol: false,
+                itemStyle: { color: gold },
+                lineStyle: { width: 2, type: 'dashed' as const, color: gold },
+              },
+            ]
+          : []),
       ],
     };
-  }
+  });
 }

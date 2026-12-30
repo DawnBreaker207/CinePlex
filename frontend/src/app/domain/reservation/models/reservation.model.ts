@@ -8,15 +8,29 @@ import {
 import { User } from '@domain/user/models/user.model';
 import { Showtime } from '@domain/showtime/models/showtime.model';
 import { ReservationStatus } from '@core/constants/enum';
-import { Seat } from '@domain/seat/models/seat.model';
 
 export interface Reservation extends DateModel, IsDeleted {
   id: string;
+  reservationCode: string;
   user: User;
   showtime: Showtime;
   reservationStatus: ReservationStatus;
   totalAmount: number;
-  seats: Seat[];
+  // BE sends seat numbers (List<String>), not seat objects.
+  seats: string[];
+  checkedIn?: boolean;
+  checkedInAt?: string;
+  collectedAt?: string;
+  comboAmount?: number;
+  originalAmount?: number;
+  discountAmount?: number;
+  voucherCode?: string;
+  comboOrder?: {
+    orderCode: string;
+    totalAmount: number;
+    items: { comboId: number; name: string; quantity: number; unitPrice: number; subtotal: number }[];
+  };
+  channel?: string;
 }
 
 export interface ReservationInitRequest {
@@ -27,7 +41,9 @@ export interface ReservationInitRequest {
 }
 
 export interface ReservationInitResponse {
-  reservationId: string;
+  reservationCode: string;
+  /** @deprecated Legacy BE returned reservationId; kept for mock compat. */
+  reservationId?: string;
   showtimeId: number;
   ttl: number;
   expiredAt: Date;
@@ -47,7 +63,8 @@ export interface ReservationFilter extends FilterQuery, FilterSort, FilterDate {
 }
 
 export interface ReservationProfile {
-  reservationId: string;
+  reservationCode?: string;
+  reservationId?: string;
   moviePoster: string;
   movieTitle: string;
   room: string;

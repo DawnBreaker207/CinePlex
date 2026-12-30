@@ -1,0 +1,9 @@
+{
+  "title": "CinePlex — HikariCP Database Pool",
+  "uid": "cineplex-hikaricp",
+  "schemaVersion": 39,
+  "panels": [
+    { "type": "timeseries", "title": "Active vs Idle Connections", "targets": [{ "expr": "hikaricp_connections_active" }, { "expr": "hikaricp_connections_idle" }] },
+    { "type": "timeseries", "title": "Pending Threads", "targets": [{ "expr": "hikaricp_connections_pending" }] }
+  ]
+}

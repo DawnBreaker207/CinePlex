@@ -1,5 +1,6 @@
 package com.dawn.identity.model;
 
+import com.dawn.common.core.model.AuthenticatedUser;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -16,7 +17,7 @@ import java.util.stream.Collectors;
 @Getter
 @AllArgsConstructor
 @Builder
-public class UserDetailsImpl implements UserDetails {
+public class UserDetailsImpl implements UserDetails, AuthenticatedUser {
     @Serial
     private static final long serialVersionUID = 1L;
 
@@ -28,6 +29,9 @@ public class UserDetailsImpl implements UserDetails {
 
     @JsonIgnore
     private String password;
+
+    @Builder.Default
+    private Boolean active = true;
 
     private Collection<? extends GrantedAuthority> authorities;
 
@@ -46,6 +50,7 @@ public class UserDetailsImpl implements UserDetails {
                 .username(user.getUsername())
                 .email(user.getEmail())
                 .password(user.getPassword())
+                .active(user.getIsActive())
                 .authorities(authorities)
                 .build();
     }
@@ -67,6 +72,6 @@ public class UserDetailsImpl implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return !Boolean.FALSE.equals(active);
     }
 }

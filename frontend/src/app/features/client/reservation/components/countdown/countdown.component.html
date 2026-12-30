@@ -1,5 +1,20 @@
 <span
-  class="font-mono text-base md:text-lg font-bold text-red-600 tracking-wider"
+  role="timer"
+  aria-live="off"
+  [attr.aria-label]="'reservation.countdownHint' | translate"
+  nz-tooltip
+  [nzTooltipTitle]="'reservation.countdownHint' | translate"
+  nzTooltipTrigger="click"
+  class="text-sm md:text-base font-bold tracking-wide tabular-nums px-3 py-1 rounded-full transition-all duration-300 inline-flex items-center gap-2"
+  [ngClass]="{
+    'text-amber-800 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-400/15': !isUrgent(),
+    'text-red-700 dark:text-red-400 bg-red-100/80 dark:bg-red-500/20 animate-pulse': isUrgent()
+  }"
 >
+  <span
+    class="w-2 h-2 rounded-full inline-block"
+    [ngClass]="isUrgent() ? 'bg-red-600 dark:bg-red-400' : 'bg-amber-500 dark:bg-amber-400'"
+  ></span>
   {{ reservationStore.formattedTTL() }}
 </span>
+<span class="sr-only" aria-live="polite">{{ announceMsg() }}</span>

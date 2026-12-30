@@ -15,11 +15,15 @@ public interface UserService {
 
     UserResponse update(Long id, UserRequest userDetails);
 
+    UserResponse updateAvatar(Long id, String avatarUrl);
+
     UserResponse updateStatus(Long id, Boolean status);
 
     UserResponse findByEmail(String email);
 
     List<UserResponse> findAllByIds(List<Long> ids);
+
+    List<UserResponse> searchUsers(String keyword);
 
     boolean existsByRolesName(String roleName);
 

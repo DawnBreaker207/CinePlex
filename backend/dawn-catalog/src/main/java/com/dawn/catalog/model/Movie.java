@@ -1,6 +1,5 @@
 package com.dawn.catalog.model;
 
-
 import com.dawn.common.core.model.AbstractMappedEntity;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -17,12 +16,20 @@ import java.util.Set;
 @Entity
 @Table(name = "movie")
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@Data
+@Getter
+@Setter
+@ToString(onlyExplicitlyIncluded = true)
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-@EqualsAndHashCode(callSuper = true)
 public class Movie extends AbstractMappedEntity {
+
+    @EqualsAndHashCode.Include
+
+
+    @ToString.Include
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -71,7 +78,13 @@ public class Movie extends AbstractMappedEntity {
     @Column(name = "film_id")
     private String filmId;
 
-    @Column(name = "is_deleted", nullable = false)
+    @Column(name = "trailer_url")
+    private String trailerUrl;
+
+    @Column(name = "age_rating")
+    private String ageRating;
+
+    @Column(name = "is_active", nullable = false)
     @Builder.Default
-    private Boolean isDeleted = false;
+    private Boolean isActive = true;
 }

@@ -1,119 +1,121 @@
-<div align="center">
+# CinePlex
 
-# 🎬 CinePlex - Reservation System
+**Single-brand cinema ticketing, box-office POS, and operations platform** built on a 10-module Java 21 / Spring Boot 3.5 Modular Monolith and an Angular 20 Zoneless frontend.
 
-**A high-concurrency, modular monolith platform for theater seat reservations.**
+[![CI](https://github.com/DawnBreaker207/CinePlex/actions/workflows/ci.yml/badge.svg)](https://github.com/DawnBreaker207/CinePlex/actions/workflows/ci.yml)
+![Java 21](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot 3.5.3](https://img.shields.io/badge/Spring%20Boot-3.5.3-brightgreen)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-[![Backend](https://img.shields.io/badge/Backend-%20Spring%20Boot-6DB33F?style=for-the-badge&logo=springboot)](./docs/architecture/overview.md)
-[![Frontend](https://img.shields.io/badge/Frontend-Angular%20-DD0031?style=for-the-badge&logo=angular)](./docs/architecture/overview.md)
-[![Infrastructure](https://img.shields.io/badge/Infrastructure-Docker-2496ED?style=for-the-badge&logo=docker)](./docs/deployment/setup.md)
+**Status:** Actively maintained (`feat/modular-monolith`) · **License:** [MIT](./LICENSE)
 
-</div>
+> [!NOTE]
+> **Why a Modular Monolith instead of microservices or a flat CRUD app?**
+> CinePlex keeps all 10 `dawn-*` domains in one deployable JAR with **ArchUnit-enforced module boundaries** (`*ModuleApi` + `dawn-common` events) so cross-module calls stay local and refactorable without distributed-transaction overhead, while hot paths still isolate contention via **Redis Lua atomic seat holds**, **Transactional Outbox** (RabbitMQ), and **`JdbcClient` + `daily_revenue_rollup`**.
 
-## 📝 Project Overview
+**Deliberate Scope (Non-Goals):** CinePlex is **Single-Brand B2C + B2E** only. Multi-tenant SaaS isolation, separate OAuth2 authorization servers, and mutating AI actions are intentionally excluded ([master-plan.md](./docs/architecture/master-plan.md)).
 
-**CinePlex** is built to solve the messiest part of cinema management: **Double Booking**. By combining **Distributed Locking** via Redis and a **Modular Monolith** architecture, the system handles high-traffic seat selection without crashing the database or allowing race conditions.
+---
 
-It serves as a technical showcase for how to keep a large system clean using isolated domain modules and a reactive frontend.
+## Interface Preview
 
-## 📁 Project structure
+| Client Booking Home | Admin Revenue & ECharts Dashboard | Box-Office POS & Check-In |
+| --- | --- | --- |
+| ![CinePlex client booking homepage with featured movie hero and showtime quick-finder](./docs/assets/client-home.png) | ![CinePlex admin dashboard with revenue KPI cards and ECharts payment/revenue analytics](./docs/assets/admin-dashboard.png) | ![CinePlex box-office POS workspace with showtimes, combo, check-in, and shift ledger tabs](./docs/assets/admin-pos.png) |
 
-```text
-├── frontend/             # Angular Application
-│   ├── src/app/
-│   │   ├── core/         # Singleton services, interceptors, and guards
-│   │   ├── domain/       # Models, domain services and state management
-│   │   ├── features/     # Feature modules (Admin dashboard, Client portal, Error pages)
-│   │   ├── layout/       # Static layout components (Header, Footer, Sidebar)
-│   │   └── shared/       # Reusable components, pipes, directives, and utility services
-├── backend/              # Spring Boot Modular Monolith
-│   ├── dawn-web/         # Application entry point & API Gateway Layer
-│   ├── dawn-common/      # Shared kernel: Common utilities, base DTOs, and global exceptions
-│   ├── dawn-booking/     # Domain: Seat reservation lifecycle & Redis locking logic
-│   ├── dawn-cinema/      # Domain: Theater management and showtimes
-│   ├── dawn-identity/    # Domain: Security core, JWT, and RBAC
-│   └── dawn-*            # Other isolated domain modules (Catalog, Notification, etc.)
-├── infra/                # Infrastructure & Orchestration
-│   ├── docker-compose.yml# Multi-container setup (App, MySQL, Redis, RabbitMQ)
-│   └── nginx.conf        # Reverse proxy, SSL termination, and Load balancing
-└── docs/                 # Extended Technical Documentation & API Refs
+---
+
+## Quickstart (Local)
+
+### Prerequisites
+- **Java 21** (Temurin/JDK 21; Maven Wrapper `./mvnw` / `.\mvnw.cmd` included)
+- **Node.js 20+** & **npm**
+- **Docker & Docker Compose** (MySQL `8.4.5`, Redis `7`, RabbitMQ)
+
+### 1. Start Infrastructure
+```powershell
+Set-Location infra
+Copy-Item .example.env .env   # review ports/credentials before starting
+docker compose up -d
 ```
 
-## 🏗️ System Architecture
-
-- **Backend (`dawn-*` modules):** A modular monolith approach where core contexts (Booking, Catalog, Identity) are isolated, sharing infrastructure through a dedicated `common` module.
-- **Frontend (Angular):** A domain-centric frontend using **NgRx** for state management, ensuring a unidirectional and predictable data flow.
-- **Infrastructure:** Real-time seat "holding" is handled by **Redis**, while **RabbitMQ** manages background jobs like email triggers and PDF generation.
-
-> [!TIP] > **Deep Dive:** Explore our [System Overview Documentation](./docs/architecture/overview.md) for a full breakdown
-
----
-
-## 🛠️ Technology stack
-
-| Layer              | Technologies                                                                      |
-| :----------------- | :-------------------------------------------------------------------------------- |
-| **Backend**        | Java 17, Spring Boot 3.5, Spring Data JPA, Spring Security (JWT), Flyway          |
-| **Frontend**       | Angular 17+, NgRx (Store & Effects), RxJS, TailwindCSS, Ng-Zorro                  |
-| **Infrastructure** | MySQL 8.0, Redis (Pub/Sub & KV), RabbitMQ (Message Queue), Docker                 |
-| **Services**       | VNPay(Payment), Jasper Reports(PDF), ZXing (Barcode), Cloudinary (Images Storage) |
-
----
-
-## 🔥 Features
-
-- **Distributed Seat Locking:** Uses Redis TTL to lock seats for 15 minutes during checkout.
-- **Real-time Sync:** Redis Pub/Sub pushes seat status updates to all active users instantly.
-- **Async Processing:** RabbitMQ offloads heavy JasperReport generation and emailing to background workers.
-- **Secure Checkout:** Full integration with the VNPay Sandbox gateway including checksum verification.
-- **Admin Analytics:** Real-time dashboard for revenue, occupancy rates, and movie performance.
-
----
-
-## 🚀 Quick start (Dockerized 🐳)
-
-```bash
-# 1. Clone & Setup Environment
-git clone https://github.com/DawnBreaker207/CinePlex
-
-cd CinePlex
-
-cp .example.env .env # ⚠️ See /docs/deployment/setup.md for full .env guide
-
-# 2. Run the Cluster
-docker compose up --build
+### 2. Run Backend (`:8888`)
+```powershell
+Set-Location backend
+Copy-Item .env.example .env   # fill in local DB/Redis/RabbitMQ/JWT values
+.\mvnw.cmd test -q
+.\mvnw.cmd spring-boot:run -pl dawn-web "-Dspring-boot.run.profiles=dev,local"
 ```
 
-> 🔑 **Default Credentials:** See the [Credentials Section](./docs/deployment/setup.md#credentials) in our Setup Guide.
+Verify the backend is healthy and dynamic pricing rules are active:
+```powershell
+Invoke-RestMethod http://localhost:8888/actuator/health
+# Expected: @{ status = "UP" }
+```
 
-## 🔥 API Reference
+### 3. Run Frontend (`:4200`)
+```powershell
+Set-Location frontend
+npm.cmd install
+npm.cmd run lint
+npx.cmd ng serve --port 4200
+```
 
-CinePlex exposes a RESTful API. For a hands-on experience, you can import our Postman collection.
-
-> 💡 **Detailed Specification:** For full request/response models and error codes, please visit our **[Full API Documentation](./docs/api/endpoints.md)** or check the **[Swagger UI](http://localhost:8888/api/v1/swagger-ui.html)**.
-
-### 📑 API Categories
-
-| Category   | Description                            | Reference                                      |
-| :--------- | :------------------------------------- | :--------------------------------------------- |
-| Identity   | Auth,JWT Rotation, User & Role Manager | [Link](./docs/api/endpoints.md#authentication) |
-| Catalog    | Movies, Articles                       | [Link](./docs/api/endpoints.md#movies)         |
-| Cinema     | Theaters, Showtimes                    | [Link](./docs/api/endpoints.md#theaters)       |
-| Booking    | Real-time Seat Locking & Reservations  | [Link](./docs/api/endpoints.md#reservations)   |
-| Management | Analytics, Jasper Reports, Dashboard   | [Link](./docs/api/endpoints.md#dashboard)      |
-
-<p align="left">
-  <a href="./docs/postman/Collection.json" target="_blank">
-    <img src="https://img.shields.io/badge/Postman-Download_Collection-FF6C37?style=flat-square&logo=postman&logoColor=white" alt="Download Postman Collection">
-  </a>
-</p>
+- **Client Web:** `http://localhost:4200` · **Admin / POS:** `http://localhost:4200/admin`
+- **Swagger UI:** `http://localhost:8888/api/v1/swagger-ui.html`
+- **Demo Accounts (`dev,local` only):** See [docs/operations/setup.md](./docs/operations/setup.md#6-seeded-demo-accounts-devlocal-only)
 
 ---
 
-📚 Documentation Index
+## Architecture & Core Capabilities
 
-| Section                                                | Content                                                    |
-| :----------------------------------------------------- | :--------------------------------------------------------- |
-| [Business Logic](./docs/business/user-story.md)        | User Stories, Business Rules, and Concurrency logic        |
-| [System Architecture](./docs/architecture/overview.md) | Backend Multiple Module and Frontend structure             |
-| [Deployment Guide](./docs/deployment/setup.md)         | Full `.env` configuration, VNPay Setup, and Mailtrap guide |
+![CinePlex 10-Module Modular Monolith & 3-Phase Booking Architecture](./docs/architecture/assets/Diagram.png)
+
+- **3-Phase Booking & Realtime Seat Map:** Redis Lua atomic seat holds (`SeatHold`), server-side `PaymentQuote` pricing, and live SSE seat-map broadcasts (`ShowtimeSseTokenStore`).
+- **Box-Office POS & Check-In:** Unified counter sale (tickets + combos + voucher + phone customer lookup), QR ticket check-in, and shift cashflow ledger.
+- **Dynamic Pricing Engine:** Day-of-week, time-window, and holiday rules with floor guardrails (`max(35k, 50% base)`), automatic upcoming `AVAILABLE` seat sync, and 3-tier client fallback.
+- **Customer Engagement:** Loyalty points-to-voucher redemption, sold-out showtime waitlist with RabbitMQ email alerts, and verified movie reviews.
+- **Analytics & Read-Only AI:** Extended ECharts dashboard, DB-backed K-Means customer demand clustering, anomaly detection, and strictly read-only LangChain4j AI chat.
+
+<details>
+<summary><strong>10-Module Backend Map (backend/dawn-*)</strong> — enforced by ModularArchitectureTest</summary>
+
+| Module | Responsibility |
+| --- | --- |
+| `dawn-common` | Shared error handling, `ResponseObject`, `AfterCommit`, `ClockConfig`, Outbox, Two-Tier Cache, crypto/JWT utilities |
+| `dawn-identity` | Auth, RS256 JWKS, Refresh Tokens, TOTP MFA, RBAC roles/permissions, Decree 13 account anonymization |
+| `dawn-catalog` | Movies (TMDB proxy), genres, campaigns, articles, vouchers, verified reviews, loyalty |
+| `dawn-cinema` | Theaters, rooms, seat templates/instances, showtimes, dynamic pricing engine, waitlist |
+| `dawn-booking` | 3-phase reservations, tickets, counter POS, gate check-in, combos, cashflow ledger |
+| `dawn-payment` | VNPay, MoMo, EMVCo VietQR checkout & HMAC webhook verification, refund workflow |
+| `dawn-notification` | SSE seat-map streaming, STOMP/WebSocket notifications, async email & waitlist listeners |
+| `dawn-reporting` | Revenue KPIs, `daily_revenue_rollup`, extended dashboard analytics, scheduled report mail |
+| `dawn-ai` | Read-only LangChain4j AI chat (`<untrusted_data>` + PII masking), K-Means segmentation, anomaly flags |
+| `dawn-web` | Spring Boot entrypoint, OpenAPI/Swagger, Actuator, ArchUnit & integration test suite |
+
+</details>
+
+---
+
+## Security & Data Posture
+
+- **Auth & Ledger:** RS256 JWKS (`/.well-known/jwks.json`), TOTP MFA, refresh-token rotation & revocation, and SHA-256 hash-chained `audit_log`.
+- **RBAC & Privacy:** `AuthorizationExpressions` across `USER | STAFF | MANAGER | ADMIN | OWNER` and Decree 13/2023/ND-CP PII anonymization.
+- **Migrations & Seeds:** Flyway schema `V1`–`V5` (`validate-on-migrate: true`); demo seeds `V100`–`V105` load strictly under the `local` profile.
+
+---
+
+## Documentation
+
+| Document | Purpose |
+| --- | --- |
+| [docs/INDEX.md](./docs/INDEX.md) | Central index separating AI agent rules from system & business docs |
+| [docs/ONBOARDING.md](./docs/ONBOARDING.md) | 15-minute local onboarding guide and pre-commit verification commands |
+| [docs/architecture/overview.md](./docs/architecture/overview.md) | Modular Monolith architecture and 3-phase booking flow |
+| [docs/architecture/database-schema.md](./docs/architecture/database-schema.md) | MySQL schema, table relationships, and canonical enum matrix |
+| [docs/api/endpoints.md](./docs/api/endpoints.md) | REST API `/api/v1/*` reference, RBAC, and idempotency |
+| [docs/operations/setup.md](./docs/operations/setup.md) | Environment setup, Docker Compose, Flyway seeds, and demo accounts |
+| [docs/operations/runbooks.md](./docs/operations/runbooks.md) | Production readiness, incident playbook, backup/restore, and cutover runbooks |
+| [docs/testing/testing-strategy.md](./docs/testing/testing-strategy.md) | Testing matrix (Unit, Testcontainers IT, k6, Chaos, Playwright) |
+| [docs/security/INVARIANTS.md](./docs/security/INVARIANTS.md) | Mandatory security and SRE invariants (`I1`–`I4`) |
+| [docs/security/compliance-and-rbac.md](./docs/security/compliance-and-rbac.md) | RBAC permissions matrix, Decree 13 PII policy, and audit checklist |
