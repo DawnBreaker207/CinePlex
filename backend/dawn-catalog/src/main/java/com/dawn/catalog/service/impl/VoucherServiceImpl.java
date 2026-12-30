@@ -1,7 +1,6 @@
 package com.dawn.catalog.service.impl;
 
 import com.dawn.catalog.constant.DiscountType;
-import com.dawn.catalog.constant.VoucherType;
 import com.dawn.catalog.dto.request.VoucherRequest;
 import com.dawn.catalog.dto.response.UserVoucherResponse;
 import com.dawn.catalog.dto.response.VoucherCalculation;
@@ -37,11 +36,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 import java.util.Optional;
 
 @Slf4j
