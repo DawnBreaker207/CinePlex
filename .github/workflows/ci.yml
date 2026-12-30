@@ -61,7 +61,7 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Run Testcontainers IT suite
-        run: chmod +x mvnw && ./mvnw test -Pintegration -pl dawn-booking,dawn-web -Dtest="*IT" -Dsurefire.failIfNoSpecifiedTests=false -Duser.timezone=UTC
+        run: chmod +x mvnw && ./mvnw test -Pintegration -pl dawn-booking,dawn-web -am -Dtest="*IT" -Dsurefire.failIfNoSpecifiedTests=false -Duser.timezone=UTC
 
   frontend-test:
     name: Frontend Typecheck, Lint, Build & Unit Tests

@@ -5,8 +5,6 @@ import com.dawn.common.core.exception.wrapper.InvalidRequestException;
 import com.dawn.common.core.exception.wrapper.PermissionDeniedException;
 import com.dawn.common.core.exception.wrapper.RefreshTokenReuseException;
 import com.dawn.common.core.exception.wrapper.ResourceNotFoundException;
-import com.dawn.common.core.utils.JWTUtils;
-import com.dawn.common.infra.security.TokenRevocationService;
 import com.dawn.common.infra.web.ClientIps;
 import com.dawn.identity.dto.request.LoginRequest;
 import com.dawn.identity.dto.request.RegisterRequest;

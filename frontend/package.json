@@ -98,5 +98,8 @@
     "esbuild@0.25.5": true,
     "lmdb@3.4.1": true,
     "msgpackr-extract@3.0.3": true
+  },
+  "overrides": {
+    "websocket-driver": ">=0.8.0"
   }
 }
