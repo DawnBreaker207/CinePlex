@@ -37,7 +37,7 @@
     "@ngx-translate/core": "^17.0.0",
     "@ngx-translate/http-loader": "^17.0.0",
     "@stomp/rx-stomp": "^2.0.1",
-    "@stomp/stompjs": "^7.1.1",
+    "@stomp/stompjs": "^7.5.0",
     "dayjs": "^1.11.13",
     "dexie": "^4.2.1",
     "echarts": "^6.0.0",
