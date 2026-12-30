@@ -38,24 +38,24 @@ flowchart LR
 - **Short-lived branches**:
   - From `develop`: `feat/<slug>`, `fix/<slug>`, `refactor/<slug>`, `perf/<slug>`, `docs/<slug>`.
   - From `main`: `hotfix/<slug>` (urgent production fixes only).
-- **Historical Architecture Milestones (Read-Only Version Branches — `V<n>` Convention)**: Preserve major architectural milestones and full-scale refactors as read-only historical branches (`backend-V0`..`backend-V4`, `V5`, `V6`, ...):
+- **Historical Architecture Milestones (Read-Only Version Branches — `backend-V<n>` Convention)**: Preserve major architectural milestones and full-scale refactors as read-only historical branches (`backend-V0`..`backend-V6`, ...):
   - `backend-V0`..`backend-V4`: Preserved historical backend architecture milestones (do not delete or commit to).
-  - `V5` (`e521cb47`, formerly `feat/update-sse`): SSE upgrade & Java 21 migration prep.
-  - `V6` (formerly `feat/modular-monolith`, also tagged `v1.0.0` on `main`): 10-module Modular Monolith, Angular 20 Zoneless, Dynamic Pricing, POS & AI Insights.
+  - `backend-V5` (`e521cb47`, formerly `feat/update-sse`): SSE upgrade & Java 21 migration prep.
+  - `backend-V6` (`4cb91bcc`, formerly `feat/modular-monolith`, also tagged `v1.0.0` on `main`): 10-module Modular Monolith, Angular 20 Zoneless, Dynamic Pricing, POS & AI Insights.
 
 ### 4.2. Merge, Tagging & Hygiene Rules
 - **Feature/Fix PRs → `develop`**: Use **Squash & Merge** (1 PR = 1 clean Conventional Commit) after `.github/workflows/ci.yml` passes, then delete the source branch.
 - **Release PR `develop` → `main`**: Use **Merge Commit (`--no-ff`)** to preserve release history, then create an annotated SemVer tag (`git tag -a vX.Y.Z -m "Release vX.Y.Z"`). Release on a regular cadence (weekly or per milestone) so `develop` never drifts months ahead of `main`.
 - **Hotfix PR `hotfix/*` → `main`**: **Squash & Merge**, tag patch `vX.Y.(Z+1)`, and back-port via `git cherry-pick <squashed-main-commit>` onto `develop` (never cross-merge after squashing, to avoid duplicate-history conflicts).
 - **Commit messages**: English Conventional Commits (`type(scope): summary`), zero `Co-Authored-By` or AI trailers.
-- **Current convergence path**: `feat/modular-monolith` → PR into `develop` (CI green) → Release PR into `main` + tag `v1.0.0` (and preserve as branch `V6`).
+- **Current convergence path**: `feat/modular-monolith` → PR into `develop` (CI green) → Release PR into `main` + tag `v1.0.0` (and preserve as branch `backend-V6`).
 
-### 4.3. Preserving Major Branches as `V<n>` (Zero Data Loss)
+### 4.3. Preserving Major Branches as `backend-V<n>` (Zero Data Loss)
 ```powershell
-# 1. Push the milestone branch under its V<n> historical name
-git push origin origin/feat/update-sse:refs/heads/V5
-# 2. Remove only the temporary feat/* branch name after V<n> is verified on origin
-git push origin --delete feat/update-sse
+# 1. Rename the milestone branch on GitHub to backend-V<n> (preserves full history)
+gh api -X POST "repos/DawnBreaker207/CinePlex/branches/feat%2Fupdate-sse/rename" -f new_name="backend-V5"
+# 2. Prune stale local tracking refs
+git fetch --prune origin
 ```
 
 ### 4.4. GitHub Branch Protection Checklist (`main` & `develop`)

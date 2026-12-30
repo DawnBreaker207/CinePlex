@@ -2,13 +2,54 @@ version: 2
 updates:
   - package-ecosystem: maven
     directory: /backend
+    target-branch: develop
+    open-pull-requests-limit: 1
     schedule:
       interval: weekly
+    groups:
+      backend-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+
   - package-ecosystem: npm
     directory: /frontend
+    target-branch: develop
+    open-pull-requests-limit: 1
     schedule:
       interval: weekly
+    groups:
+      frontend-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+
   - package-ecosystem: github-actions
     directory: /
+    target-branch: develop
+    open-pull-requests-limit: 1
     schedule:
       interval: monthly
+    groups:
+      actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
