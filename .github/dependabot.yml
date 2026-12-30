@@ -35,6 +35,8 @@ updates:
       - dependency-name: "*"
         update-types:
           - "version-update:semver-major"
+      - dependency-name: "zone.js"
+        versions: [">= 0.16.0"]
 
   - package-ecosystem: github-actions
     directory: /
