@@ -38,11 +38,28 @@ flowchart LR
 - **Short-lived branches**:
   - From `develop`: `feat/<slug>`, `fix/<slug>`, `refactor/<slug>`, `perf/<slug>`, `docs/<slug>`.
   - From `main`: `hotfix/<slug>` (urgent production fixes only).
-- **Read-only archive branches**: `backend-V0`..`backend-V4` preserve historical architecture milestones; do not commit to or delete them.
+- **Historical Architecture Milestones (Annotated Tags — `V<n>` Convention)**: Archive completed architectural phases as immutable annotated tags (`V0`..`V6`) so `origin` stays clean with only `main` and `develop`:
+  - `V0` (`f9a9a389`, formerly `backend-V0`): Initial backend models & MVP
+  - `V1` (`aadf7a06`, formerly `backend-V1`): Authorization & security foundation
+  - `V2` (`8b972c64`, formerly `backend-V2`): MyBatis / persistence transition
+  - `V3` (`0d662776`, formerly `backend-V3`): RabbitMQ async messaging integration
+  - `V4` (`f1c2afd5`, formerly `backend-V4`): Hexagonal & initial SSE service
+  - `V5` (`e521cb47`, formerly `feat/update-sse`): SSE upgrade & Java 21 migration prep
+  - `V6` / `v1.0.0` (from `feat/modular-monolith` once merged into `develop` → `main`): 10-module Modular Monolith, Angular 20 Zoneless, Dynamic Pricing, POS & AI Insights
 
 ### 4.2. Merge, Tagging & Hygiene Rules
 - **Feature/Fix PRs → `develop`**: Use **Squash & Merge** (1 PR = 1 clean Conventional Commit) after `.github/workflows/ci.yml` passes, then delete the source branch.
 - **Release PR `develop` → `main`**: Use **Merge Commit (`--no-ff`)** to preserve release history, then create an annotated SemVer tag (`git tag -a vX.Y.Z -m "Release vX.Y.Z"`).
 - **Hotfix PR `hotfix/*` → `main`**: **Squash & Merge**, tag patch `vX.Y.(Z+1)`, and immediately merge/cherry-pick back into `develop` so fixes are never lost.
 - **Commit messages**: English Conventional Commits (`type(scope): summary`), zero `Co-Authored-By` or AI trailers.
-- **Current convergence path**: `feat/modular-monolith` → PR into `develop` (CI green) → Release PR into `main` + tag `v1.0.0`.
+- **Current convergence path**: `feat/modular-monolith` → PR into `develop` (CI green) → Release PR into `main` + tag `v1.0.0` (and archive as `V6`).
+
+### 4.3. Archiving Old Branches Safely (Zero Data Loss)
+```powershell
+# 1. Create an annotated tag pointing to the branch's final commit
+git tag -a V0 origin/backend-V0 -m "Milestone V0: Initial backend models & MVP"
+# 2. Push the tag to origin and verify it exists remotely
+git push origin V0
+# 3. Delete the old branch only after the tag is confirmed on origin
+git push origin --delete backend-V0
+```
